@@ -1,7 +1,7 @@
 import "server-only";
 import { createSafeActionClient } from "next-safe-action";
 import { getActor } from "@/lib/identity/actor";
-import { hasPermission, type ActorContext } from "@/lib/identity/actor-core";
+import { hasPermission } from "@/lib/identity/actor-core";
 
 export class ActionError extends Error {
   constructor(public code: string) {
@@ -41,11 +41,4 @@ export function permissionActionClient(permission: string) {
     }
     return next({ ctx });
   });
-}
-
-export function canActor(
-  actor: Pick<ActorContext, "permissions">,
-  permission: string,
-) {
-  return hasPermission(actor, permission);
 }

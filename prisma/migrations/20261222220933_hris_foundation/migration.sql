@@ -1,6 +1,3 @@
--- CreateSchema
-CREATE SCHEMA IF NOT EXISTS "public";
-
 -- CreateEnum
 CREATE TYPE "TenantStatus" AS ENUM ('ACTIVE', 'INACTIVE');
 
@@ -9,9 +6,6 @@ CREATE TYPE "CompanyStatus" AS ENUM ('ACTIVE', 'INACTIVE');
 
 -- CreateEnum
 CREATE TYPE "AccountType" AS ENUM ('PLATFORM_ADMIN', 'TENANT_ADMIN', 'HRD', 'PAYROLL', 'RECRUITER', 'HIRING_MANAGER', 'MANAGER', 'EMPLOYEE', 'FINANCE', 'ATTENDANCE_ADMIN', 'AUDITOR', 'CANDIDATE');
-
--- CreateEnum
-CREATE TYPE "UserStatus" AS ENUM ('PENDING_ACTIVATION', 'ACTIVE', 'SUSPENDED', 'REVOKED');
 
 -- CreateEnum
 CREATE TYPE "IdentityProvider" AS ENUM ('GOOGLE', 'SAML', 'PASSWORD');
@@ -213,6 +207,62 @@ CREATE TYPE "NotificationChannel" AS ENUM ('IN_APP', 'EMAIL');
 
 -- CreateEnum
 CREATE TYPE "NotificationMessageStatus" AS ENUM ('QUEUED', 'SENT', 'READ', 'FAILED', 'SKIPPED');
+
+-- AlterEnum
+BEGIN;
+CREATE TYPE "UserStatus_new" AS ENUM ('PENDING_ACTIVATION', 'ACTIVE', 'SUSPENDED', 'REVOKED');
+ALTER TABLE "users" ALTER COLUMN "status" DROP DEFAULT;
+ALTER TABLE "users" ALTER COLUMN "status" TYPE "UserStatus_new" USING (
+  CASE "status"::text
+    WHEN 'pending' THEN 'PENDING_ACTIVATION'
+    WHEN 'active' THEN 'ACTIVE'
+    WHEN 'suspended' THEN 'SUSPENDED'
+    ELSE 'PENDING_ACTIVATION'
+  END::"UserStatus_new"
+);
+ALTER TYPE "UserStatus" RENAME TO "UserStatus_old";
+ALTER TYPE "UserStatus_new" RENAME TO "UserStatus";
+DROP TYPE "UserStatus_old";
+ALTER TABLE "users" ALTER COLUMN "status" SET DEFAULT 'PENDING_ACTIVATION';
+COMMIT;
+
+-- DropForeignKey
+ALTER TABLE "users" DROP CONSTRAINT "users_role_id_fkey";
+
+-- DropIndex
+DROP INDEX "users_role_id_idx";
+
+-- DropIndex
+DROP INDEX "roles_name_key";
+
+-- Clear obsolete boilerplate RBAC rows before reshaping those tables.
+DELETE FROM "role_permissions";
+DELETE FROM "roles";
+DELETE FROM "permissions";
+
+-- AlterTable
+ALTER TABLE "users" DROP COLUMN "department",
+DROP COLUMN "role_id",
+ADD COLUMN     "account_type" "AccountType" NOT NULL DEFAULT 'EMPLOYEE',
+ADD COLUMN     "tenant_id" TEXT,
+ALTER COLUMN "status" SET DEFAULT 'PENDING_ACTIVATION';
+
+-- AlterTable
+ALTER TABLE "roles" DROP COLUMN "label",
+ADD COLUMN     "code" TEXT NOT NULL,
+ADD COLUMN     "kind" "RoleKind" NOT NULL,
+ADD COLUMN     "tenant_id" TEXT;
+
+-- AlterTable
+ALTER TABLE "permissions" ADD COLUMN     "action" TEXT NOT NULL,
+ADD COLUMN     "module" TEXT NOT NULL;
+
+-- AlterTable
+ALTER TABLE "role_permissions" ADD COLUMN     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ADD COLUMN     "updated_at" TIMESTAMP(3) NOT NULL;
+
+-- DropTable
+DROP TABLE "settings";
 
 -- CreateTable
 CREATE TABLE "groups" (
@@ -549,25 +599,6 @@ CREATE TABLE "notification_messages" (
 );
 
 -- CreateTable
-CREATE TABLE "users" (
-    "id" TEXT NOT NULL,
-    "name" TEXT NOT NULL,
-    "email" TEXT NOT NULL,
-    "email_verified" BOOLEAN NOT NULL DEFAULT false,
-    "image" TEXT,
-    "tenant_id" TEXT,
-    "account_type" "AccountType" NOT NULL DEFAULT 'EMPLOYEE',
-    "status" "UserStatus" NOT NULL DEFAULT 'PENDING_ACTIVATION',
-    "phone_number" TEXT,
-    "job_title" TEXT,
-    "two_factor_enabled" BOOLEAN NOT NULL DEFAULT false,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
-
-    CONSTRAINT "users_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
 CREATE TABLE "identity_links" (
     "id" TEXT NOT NULL,
     "user_id" TEXT NOT NULL,
@@ -580,45 +611,6 @@ CREATE TABLE "identity_links" (
     "updated_at" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "identity_links_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "roles" (
-    "id" TEXT NOT NULL,
-    "tenant_id" TEXT,
-    "code" TEXT NOT NULL,
-    "name" TEXT NOT NULL,
-    "description" TEXT,
-    "kind" "RoleKind" NOT NULL,
-    "is_system" BOOLEAN NOT NULL DEFAULT false,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
-
-    CONSTRAINT "roles_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "permissions" (
-    "id" TEXT NOT NULL,
-    "key" TEXT NOT NULL,
-    "module" TEXT NOT NULL,
-    "action" TEXT NOT NULL,
-    "label" TEXT NOT NULL,
-    "description" TEXT,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
-
-    CONSTRAINT "permissions_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "role_permissions" (
-    "role_id" TEXT NOT NULL,
-    "permission_id" TEXT NOT NULL,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
-
-    CONSTRAINT "role_permissions_pkey" PRIMARY KEY ("role_id","permission_id")
 );
 
 -- CreateTable
@@ -666,66 +658,6 @@ CREATE TABLE "impersonation_sessions" (
     "updated_at" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "impersonation_sessions_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "sessions" (
-    "id" TEXT NOT NULL,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
-    "user_id" TEXT NOT NULL,
-    "expires_at" TIMESTAMP(3) NOT NULL,
-    "token" TEXT NOT NULL,
-    "ip_address" TEXT,
-    "user_agent" TEXT,
-
-    CONSTRAINT "sessions_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "accounts" (
-    "id" TEXT NOT NULL,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
-    "provider_id" TEXT NOT NULL,
-    "account_id" TEXT NOT NULL,
-    "user_id" TEXT NOT NULL,
-    "access_token" TEXT,
-    "refresh_token" TEXT,
-    "id_token" TEXT,
-    "access_token_expires_at" TIMESTAMP(3),
-    "refresh_token_expires_at" TIMESTAMP(3),
-    "scope" TEXT,
-    "password" TEXT,
-
-    CONSTRAINT "accounts_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "verifications" (
-    "id" TEXT NOT NULL,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
-    "value" TEXT NOT NULL,
-    "expires_at" TIMESTAMP(3) NOT NULL,
-    "identifier" TEXT NOT NULL,
-
-    CONSTRAINT "verifications_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "two_factors" (
-    "id" TEXT NOT NULL,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
-    "secret" TEXT NOT NULL,
-    "backup_codes" TEXT NOT NULL,
-    "user_id" TEXT NOT NULL,
-    "verified" BOOLEAN NOT NULL DEFAULT true,
-    "failed_verification_count" INTEGER NOT NULL DEFAULT 0,
-    "locked_until" TIMESTAMP(3),
-
-    CONSTRAINT "two_factors_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -1816,28 +1748,10 @@ CREATE UNIQUE INDEX "notification_templates_tenant_id_code_channel_locale_key" O
 CREATE INDEX "notification_messages_tenant_id_user_id_status_idx" ON "notification_messages"("tenant_id", "user_id", "status");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "users_email_key" ON "users"("email");
-
--- CreateIndex
-CREATE INDEX "users_tenant_id_idx" ON "users"("tenant_id");
-
--- CreateIndex
-CREATE INDEX "users_status_idx" ON "users"("status");
-
--- CreateIndex
 CREATE INDEX "identity_links_user_id_idx" ON "identity_links"("user_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "identity_links_tenant_id_provider_external_subject_key" ON "identity_links"("tenant_id", "provider", "external_subject");
-
--- CreateIndex
-CREATE INDEX "roles_tenant_id_idx" ON "roles"("tenant_id");
-
--- CreateIndex
-CREATE UNIQUE INDEX "roles_tenant_id_code_key" ON "roles"("tenant_id", "code");
-
--- CreateIndex
-CREATE UNIQUE INDEX "permissions_key_key" ON "permissions"("key");
 
 -- CreateIndex
 CREATE INDEX "user_roles_user_id_effective_from_idx" ON "user_roles"("user_id", "effective_from");
@@ -1853,24 +1767,6 @@ CREATE INDEX "impersonation_sessions_actor_user_id_ended_at_idx" ON "impersonati
 
 -- CreateIndex
 CREATE INDEX "impersonation_sessions_target_user_id_ended_at_idx" ON "impersonation_sessions"("target_user_id", "ended_at");
-
--- CreateIndex
-CREATE UNIQUE INDEX "sessions_token_key" ON "sessions"("token");
-
--- CreateIndex
-CREATE INDEX "sessions_user_id_idx" ON "sessions"("user_id");
-
--- CreateIndex
-CREATE INDEX "accounts_user_id_idx" ON "accounts"("user_id");
-
--- CreateIndex
-CREATE INDEX "accounts_provider_id_account_id_idx" ON "accounts"("provider_id", "account_id");
-
--- CreateIndex
-CREATE INDEX "verifications_identifier_idx" ON "verifications"("identifier");
-
--- CreateIndex
-CREATE INDEX "two_factors_user_id_idx" ON "two_factors"("user_id");
 
 -- CreateIndex
 CREATE INDEX "persons_tenant_id_idx" ON "persons"("tenant_id");
@@ -2115,6 +2011,15 @@ CREATE INDEX "saved_report_views_tenant_id_idx" ON "saved_report_views"("tenant_
 -- CreateIndex
 CREATE UNIQUE INDEX "saved_report_views_user_id_report_key_name_key" ON "saved_report_views"("user_id", "report_key", "name");
 
+-- CreateIndex
+CREATE INDEX "users_tenant_id_idx" ON "users"("tenant_id");
+
+-- CreateIndex
+CREATE INDEX "roles_tenant_id_idx" ON "roles"("tenant_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "roles_tenant_id_code_key" ON "roles"("tenant_id", "code");
+
 -- AddForeignKey
 ALTER TABLE "tenants" ADD CONSTRAINT "tenants_group_id_fkey" FOREIGN KEY ("group_id") REFERENCES "groups"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
@@ -2218,12 +2123,6 @@ ALTER TABLE "identity_links" ADD CONSTRAINT "identity_links_tenant_id_fkey" FORE
 ALTER TABLE "roles" ADD CONSTRAINT "roles_tenant_id_fkey" FOREIGN KEY ("tenant_id") REFERENCES "tenants"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "role_permissions" ADD CONSTRAINT "role_permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "role_permissions" ADD CONSTRAINT "role_permissions_permission_id_fkey" FOREIGN KEY ("permission_id") REFERENCES "permissions"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "user_roles" ADD CONSTRAINT "user_roles_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -2246,15 +2145,6 @@ ALTER TABLE "impersonation_sessions" ADD CONSTRAINT "impersonation_sessions_acto
 
 -- AddForeignKey
 ALTER TABLE "impersonation_sessions" ADD CONSTRAINT "impersonation_sessions_target_user_id_fkey" FOREIGN KEY ("target_user_id") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "accounts" ADD CONSTRAINT "accounts_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "two_factors" ADD CONSTRAINT "two_factors_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "persons" ADD CONSTRAINT "persons_tenant_id_fkey" FOREIGN KEY ("tenant_id") REFERENCES "tenants"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -2699,7 +2589,6 @@ ALTER TABLE "saved_report_views" ADD CONSTRAINT "saved_report_views_tenant_id_fk
 
 -- AddForeignKey
 ALTER TABLE "saved_report_views" ADD CONSTRAINT "saved_report_views_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
 
 
 -- Append-only audit trail: reject UPDATE and DELETE at the database level.

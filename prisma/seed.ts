@@ -8,6 +8,8 @@ import {
   LEAVE_HR_HEAD_ROLE,
   PERMISSION_REGISTRY,
   SYSTEM_ROLE_SEEDS,
+  permissionKeysForRole,
+  validateRolePresets,
 } from "../src/lib/identity/permission-registry";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -286,6 +288,12 @@ async function ensureRole(params: {
 }
 
 async function seedRoles(stcTenantId: string) {
+  const presetProblems = validateRolePresets();
+  if (presetProblems.length > 0) {
+    throw new Error(
+      `Invalid role permission presets: ${presetProblems.join(", ")}`,
+    );
+  }
   const permissionIds = await seedPermissions();
   const roleIds = new Map<string, string>();
   for (const definition of SYSTEM_ROLE_SEEDS) {
@@ -296,7 +304,7 @@ async function seedRoles(stcTenantId: string) {
       description: definition.description,
       kind: "SYSTEM",
       isSystem: true,
-      permissionKeys: definition.permissions,
+      permissionKeys: permissionKeysForRole(definition.code),
       permissionIds,
     });
     roleIds.set(role.code, role.id);
