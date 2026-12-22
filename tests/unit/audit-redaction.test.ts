@@ -8,7 +8,23 @@ import {
 describe("audit redaction", () => {
   it("deep-redacts every sensitive key in objects and arrays", () => {
     const input = {
+      safeNote: "Ada",
       fullName: "Ada",
+      legalName: "Ada Lovelace",
+      preferredName: "Ada",
+      dateOfBirth: "1990-01-01",
+      gender: "FEMALE",
+      photo: "photo-key",
+      photoDocumentId: "doc-1",
+      phone: "08123456789",
+      phoneNumber: "08123456789",
+      personalEmail: "ada@example.com",
+      email: "ada@example.com",
+      address: { city: "Jakarta" },
+      maritalStatus: "SINGLE",
+      dependents: [{ name: "kid" }],
+      emergencyContact: { name: "Bob" },
+      education: [{ school: "example" }],
       nik: "3171000000000001",
       npwp: "123",
       bpjsKesehatanNo: "bpjs-k",
@@ -20,8 +36,19 @@ describe("audit redaction", () => {
       salary: 12_000_000,
       gross: 13_000_000,
       net: 11_000_000,
+      totalGross: 45_000_000,
+      totalNet: 40_000_000,
       allowances: [{ type: "transport", amount: 500_000 }],
       deductions: [{ type: "tax", amount: 100_000 }],
+      compensation: 12_000_000,
+      grossAmount: 13_000_000,
+      netAmount: 11_000_000,
+      amount: 500_000,
+      takeHomePay: 11_000_000,
+      taxableIncome: 9_000_000,
+      pph21: 100_000,
+      bonus: 1_000_000,
+      overtimePay: 200_000,
       nested: {
         deeper: [
           {
@@ -36,7 +63,7 @@ describe("audit redaction", () => {
     for (const key of SENSITIVE_AUDIT_KEYS) {
       expect(redacted[key]).toBe(REDACTED_VALUE);
     }
-    expect(redacted.fullName).toBe("Ada");
+    expect(redacted.safeNote).toBe("Ada");
     expect(redacted.nested).toEqual({
       deeper: [
         {

@@ -3,7 +3,7 @@ import { ulid } from "ulid";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { POST as runJobsRoute } from "@/app/api/internal/jobs/run/route";
 import { listAuditEvents, writeAudit } from "@/lib/audit";
-import { prisma } from "@/lib/db/prisma";
+import { getPlatformPrisma } from "@/lib/platform/db";
 import { DomainError } from "@/lib/platform/errors";
 import {
   getConsumersForEvent,
@@ -23,6 +23,10 @@ import {
 } from "@/lib/platform/outbox";
 
 const DB_TEST_TIMEOUT = 20_000;
+
+process.env.DATABASE_URL ??=
+  "postgresql://postgres:postgres@127.0.0.1:5432/next_boilerplate?schema=public";
+const prisma = getPlatformPrisma();
 
 const runMarker = ulid();
 let groupId: string;
@@ -98,6 +102,54 @@ afterAll(async () => {
 });
 
 describe("idempotency", () => {
+  it(
+    "accepts the documented ctx-based withIdempotency signature",
+    async () => {
+      const key = `idem-ctx-${ulid()}`;
+      const scopeKey = "POST /api/v1/leaves";
+      const requestHash = hashRequest({ days: 2 });
+      let calls = 0;
+      const handler = async () => {
+        calls += 1;
+        return { status: 201, body: { leaveId: "leave-ctx-1" } };
+      };
+      const ctx = { tenantId, userId: "user-ctx", requestId: "req_ctx" };
+
+      const first = await withIdempotency(
+        ctx,
+        scopeKey,
+        key,
+        requestHash,
+        handler,
+      );
+      expect(first).toEqual({
+        replayed: false,
+        status: 201,
+        body: { leaveId: "leave-ctx-1" },
+      });
+      const replay = await withIdempotency(
+        ctx,
+        scopeKey,
+        key,
+        requestHash,
+        handler,
+      );
+      expect(replay).toEqual({
+        replayed: true,
+        status: 201,
+        body: { leaveId: "leave-ctx-1" },
+      });
+      expect(calls).toBe(1);
+
+      const conflict = await captureDomainError(
+        withIdempotency(ctx, scopeKey, key, hashRequest({ days: 3 }), handler),
+      );
+      expect(conflict.code).toBe("IDEMPOTENCY_CONFLICT");
+      expect(conflict.httpStatus).toBe(409);
+    },
+    DB_TEST_TIMEOUT,
+  );
+
   it(
     "replays a stored response for the same hash and rejects a different hash",
     async () => {
@@ -330,6 +382,52 @@ describe("idempotency", () => {
 
 describe("audit", () => {
   it(
+    "writeAudit accepts the documented ctx-based input",
+    async () => {
+      const stc = await seededTenant("STC");
+      const entityId = `audit-ctx-${ulid()}`;
+      const row = await prisma.$transaction((tx) =>
+        writeAudit(tx, {
+          ctx: {
+            tenantId: stc.id,
+            userId: "ctx-actor",
+            companyIds: [],
+            permissions: new Set(["hris.audit.read"]),
+            impersonation: null,
+            requestId: "req_ctx_audit",
+            scopes: [
+              {
+                scopeType: "COMPANY",
+                companyId: null,
+                orgUnitId: null,
+                effectiveFrom: new Date("2026-01-01T00:00:00.000Z"),
+                effectiveTo: null,
+              },
+            ],
+          },
+          action: "CONFIG_UPDATED",
+          entityType: "config",
+          entityId,
+          before: { key: "old", value: 1 },
+          after: { key: "new", value: 2 },
+          reason: "ctx shape",
+          sensitive: true,
+        }),
+      );
+      const stored = await prisma.auditEvent.findUniqueOrThrow({
+        where: { id: row.id },
+      });
+      expect(stored.tenantId).toBe(stc.id);
+      expect(stored.actorUserId).toBe("ctx-actor");
+      expect(stored.requestId).toBe("req_ctx_audit");
+      expect(Array.isArray(stored.actorScope)).toBe(true);
+      expect(stored.action).toBe("CONFIG_UPDATED");
+      expect(stored.sensitive).toBe(true);
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
     "writeAudit redacts sensitive fields in before/after snapshots",
     async () => {
       const stc = await seededTenant("STC");
@@ -344,6 +442,11 @@ describe("audit", () => {
           entityId,
           before: {
             fullName: "Before",
+            legalName: "Before Legal",
+            phone: "08123456789",
+            personalEmail: "before@example.com",
+            totalGross: 45000000,
+            totalNet: 40000000,
             nik: "3171000000000001",
             npwp: "123",
             nested: {
@@ -383,7 +486,12 @@ describe("audit", () => {
       expect(stored.sensitive).toBe(true);
       expect(stored.requestId).toBe("req_audit_1");
       expect(stored.before).toMatchObject({
-        fullName: "Before",
+        fullName: "[REDACTED]",
+        legalName: "[REDACTED]",
+        phone: "[REDACTED]",
+        personalEmail: "[REDACTED]",
+        totalGross: "[REDACTED]",
+        totalNet: "[REDACTED]",
         nik: "[REDACTED]",
         npwp: "[REDACTED]",
         nested: {
@@ -403,7 +511,7 @@ describe("audit", () => {
         list: [{ bpjsKesehatanNo: "[REDACTED]", note: "ok" }],
       });
       expect(stored.after).toMatchObject({
-        fullName: "After",
+        fullName: "[REDACTED]",
         bank_account_number: "[REDACTED]",
       });
     },

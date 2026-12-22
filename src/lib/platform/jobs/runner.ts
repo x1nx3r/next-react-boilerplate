@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db/prisma";
+import { getPlatformPrisma } from "@/lib/platform/db";
 import { toJsonValue } from "@/lib/platform/json";
 import {
   getRegisteredJobs,
@@ -49,7 +49,7 @@ async function executeJob(name: string, handler: JobHandler, now: Date) {
       ? toJsonValue(stats)
       : undefined;
 
-  const run = await prisma.jobRun.create({
+  const run = await getPlatformPrisma().jobRun.create({
     data: {
       jobType: name,
       status,

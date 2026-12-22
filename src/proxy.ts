@@ -20,6 +20,11 @@ function matches(pathname: string, routes: string[]) {
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  // Token-gated internal routes authenticate themselves (e.g. the job runner
+  // checks x-internal-job-token) and must not be redirected to the login page.
+  if (matches(pathname, ["/api/internal"])) {
+    return NextResponse.next();
+  }
   const sessionCookie = getSessionCookie(request, {
     cookiePrefix: "next-boilerplate",
   });
@@ -35,6 +40,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api/auth|api/health|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!api/auth|api/health|api/internal|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

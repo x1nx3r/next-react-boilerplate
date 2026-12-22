@@ -1,5 +1,5 @@
 import type { AuditEvent, Prisma } from "@/generated/prisma/client";
-import { prisma } from "@/lib/db/prisma";
+import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
 
 export type AuditQueryActor = {
@@ -53,6 +53,7 @@ export async function listAuditEvents(
   actor: AuditQueryActor,
   filters: ListAuditEventsFilters = {},
 ): Promise<{ data: AuditEvent[]; nextCursor: string | null }> {
+  const prisma = getPlatformPrisma();
   if (!actor.permissions.has("hris.audit.read")) {
     throw domainError(
       "FORBIDDEN_SCOPE",

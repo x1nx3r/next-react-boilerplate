@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
-import { prisma } from "@/lib/db/prisma";
+import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
 import { toJsonValue } from "@/lib/platform/json";
 
@@ -38,14 +38,27 @@ export type IdempotencyParams = {
   ttlHours?: number;
 };
 
+export type IdempotencyContext = {
+  tenantId: string;
+  userId?: string;
+  requestId?: string;
+  [key: string]: unknown;
+};
+
+export type IdempotencyOptions = {
+  ttlHours?: number;
+};
+
 export type IdempotencyHandlerResponse<T> = {
   status: number;
   body: T;
 };
 
+export type IdempotencyHandlerResult<T> = IdempotencyHandlerResponse<T> | T;
+
 export type IdempotencyHandler<T> = (
   tx: Prisma.TransactionClient,
-) => Promise<IdempotencyHandlerResponse<T>> | IdempotencyHandlerResponse<T>;
+) => Promise<IdempotencyHandlerResult<T>> | IdempotencyHandlerResult<T>;
 
 export type IdempotencyResult<T> = {
   replayed: boolean;
@@ -80,7 +93,26 @@ function isUniqueViolation(error: unknown): boolean {
   return (error as { code?: unknown }).code === "P2002";
 }
 
-function validateParams(params: IdempotencyParams): number {
+function normalizeHandlerResponse<T>(
+  value: IdempotencyHandlerResult<T>,
+): IdempotencyHandlerResponse<T> {
+  if (
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    typeof (value as { status?: unknown }).status === "number" &&
+    "body" in (value as Record<string, unknown>)
+  ) {
+    const response = value as IdempotencyHandlerResponse<T>;
+    return { status: response.status, body: response.body };
+  }
+  return { status: 200, body: value as T };
+}
+
+function validateParams(params: IdempotencyParams | undefined): number {
+  if (!params) {
+    throw domainError("VALIDATION_FAILED", { params: "must_be_an_object" });
+  }
   if (!params.tenantId?.trim()) {
     throw domainError("VALIDATION_FAILED", { tenantId: "must_not_be_empty" });
   }
@@ -104,12 +136,64 @@ function validateParams(params: IdempotencyParams): number {
   return ttlHours;
 }
 
-export async function withIdempotency<T>(
+/**
+ * Documented ctx-based signature (03-platform §2):
+ * withIdempotency(ctx, scopeKey, key, requestHash, fn, options?).
+ */
+export function withIdempotency<T>(
+  ctx: IdempotencyContext,
+  scopeKey: string,
+  key: string,
+  requestHash: string,
+  handler: IdempotencyHandler<T>,
+  options?: IdempotencyOptions,
+): Promise<IdempotencyResult<T>>;
+/**
+ * Explicit-client signature used by the slice prompt and tests:
+ * withIdempotency(prisma, params, handler).
+ */
+export function withIdempotency<T>(
   prismaClient: PrismaClient,
   params: IdempotencyParams,
   handler: IdempotencyHandler<T>,
+): Promise<IdempotencyResult<T>>;
+export async function withIdempotency<T>(
+  first: PrismaClient | IdempotencyContext,
+  second: IdempotencyParams | string,
+  third: IdempotencyHandler<T> | string,
+  fourth?: string,
+  fifth?: IdempotencyHandler<T>,
+  sixth?: IdempotencyOptions,
 ): Promise<IdempotencyResult<T>> {
+  const usingPrisma =
+    typeof (first as { $transaction?: unknown }).$transaction === "function";
+  let prismaClient: PrismaClient;
+  let params: IdempotencyParams;
+  let handler: IdempotencyHandler<T>;
+
+  if (usingPrisma) {
+    prismaClient = first as PrismaClient;
+    params = second as IdempotencyParams;
+    handler = third as IdempotencyHandler<T>;
+  } else {
+    const ctx = first as IdempotencyContext | undefined;
+    prismaClient = getPlatformPrisma();
+    params = {
+      tenantId: ctx?.tenantId ?? "",
+      scopeKey: second as string,
+      key: third as string,
+      requestHash: fourth ?? "",
+      ttlHours: sixth?.ttlHours,
+    };
+    handler = fifth as IdempotencyHandler<T>;
+  }
+
   const ttlHours = validateParams(params);
+  if (typeof handler !== "function") {
+    throw domainError("VALIDATION_FAILED", {
+      handler: "must_be_a_function",
+    });
+  }
   const now = new Date();
   const where = {
     tenantId_scopeKey_key: {
@@ -135,8 +219,8 @@ export async function withIdempotency<T>(
         await tx.idempotencyKey.delete({ where: { id: current.id } });
       }
 
-      const response = await handler(tx);
-      const status = response.status ?? 200;
+      const response = normalizeHandlerResponse(await handler(tx));
+      const status = Number.isFinite(response.status) ? response.status : 200;
       const body = response.body;
       await tx.idempotencyKey.create({
         data: {
@@ -164,7 +248,7 @@ export async function withIdempotency<T>(
 export async function cleanupExpiredIdempotencyKeys(
   now: Date = new Date(),
 ): Promise<number> {
-  const result = await prisma.idempotencyKey.deleteMany({
+  const result = await getPlatformPrisma().idempotencyKey.deleteMany({
     where: { expiresAt: { lte: now } },
   });
   return result.count;

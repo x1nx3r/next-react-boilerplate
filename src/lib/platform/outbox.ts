@@ -1,6 +1,6 @@
 import { ulid } from "ulid";
 import type { Prisma } from "@/generated/prisma/client";
-import { prisma } from "@/lib/db/prisma";
+import { getPlatformPrisma } from "@/lib/platform/db";
 import {
   EVENT_PRODUCERS,
   EVENT_TYPES,
@@ -190,6 +190,7 @@ export async function dispatchEvents(
   now: Date = new Date(),
 ): Promise<DispatchStats> {
   registerBuiltInConsumers();
+  const prisma = getPlatformPrisma();
   const stats: DispatchStats = { processed: 0, delivered: 0, failed: 0 };
 
   const candidates = await prisma.domainEvent.findMany({
