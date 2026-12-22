@@ -31,7 +31,6 @@ export function AppSidebar({ user }: { user: SessionUser }) {
   const t = useTranslations("nav");
   const navUser: NavUserConfig = {
     permissions: user.permissions,
-    role: user.role?.name ?? null,
   };
   const mainItems = filterNavItems(mainNavItems, navUser);
   const adminItems = shouldShowAdminGroup(navUser)

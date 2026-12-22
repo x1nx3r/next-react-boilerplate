@@ -30,9 +30,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { requireSession } from "@/lib/auth/session";
 import { getDashboardData } from "@/lib/dashboard/queries";
-import { can } from "@/lib/rbac/authorize";
+import { requireActor } from "@/lib/identity/actor";
+import { hasPermission } from "@/lib/identity/actor-core";
+import { requireSession } from "@/lib/identity/session";
 
 function initials(name: string) {
   return name
@@ -45,19 +46,30 @@ function initials(name: string) {
 }
 
 function statusVariant(status: string) {
-  if (status === "active") return "default" as const;
-  if (status === "suspended") return "destructive" as const;
+  if (status === "ACTIVE") return "default" as const;
+  if (status === "SUSPENDED" || status === "REVOKED") {
+    return "destructive" as const;
+  }
   return "secondary" as const;
 }
 
 export default async function DashboardPage() {
-  const session = await requireSession();
+  const [session, actor] = await Promise.all([
+    requireSession(),
+    requireActor(),
+  ]);
   const [t, tCommon, tUserColumns, locale] = await Promise.all([
     getTranslations("dashboard"),
     getTranslations("common"),
     getTranslations("users.columns"),
     getLocale(),
   ]);
+  const statusLabel = (status: string) => {
+    if (status === "ACTIVE") return tCommon("active");
+    if (status === "PENDING_ACTIVATION") return tCommon("pending");
+    if (status === "SUSPENDED") return tCommon("suspended");
+    return status;
+  };
   const numberFormat = new Intl.NumberFormat(
     locale === "id" ? "id-ID" : "en-US",
   );
@@ -66,7 +78,7 @@ export default async function DashboardPage() {
     { dateStyle: "medium" },
   );
 
-  if (!can(session.user, "view_admin")) {
+  if (!hasPermission(actor, "hris.identity.user.read")) {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader
@@ -102,22 +114,16 @@ export default async function DashboardPage() {
                 {session.user.role?.label ?? tCommon("unknown")}
               </Badge>
               <Badge variant={statusVariant(session.user.status)}>
-                {tCommon(session.user.status)}
+                {statusLabel(session.user.status)}
               </Badge>
             </div>
           </CardContent>
-          <div className="relative grid gap-4 border-t border-border/60 p-6 sm:grid-cols-3">
+          <div className="relative grid gap-4 border-t border-border/60 p-6 sm:grid-cols-2">
             <div className="flex flex-col gap-1 text-sm">
               <span className="text-muted-foreground">
                 {tCommon("jobTitle")}
               </span>
               <span>{session.user.jobTitle ?? "—"}</span>
-            </div>
-            <div className="flex flex-col gap-1 text-sm">
-              <span className="text-muted-foreground">
-                {tCommon("department")}
-              </span>
-              <span>{session.user.department ?? "—"}</span>
             </div>
             <div className="flex flex-col gap-1 text-sm">
               <span className="text-muted-foreground">{tCommon("phone")}</span>
@@ -133,7 +139,7 @@ export default async function DashboardPage() {
           />
           <StatCard
             label={tCommon("status")}
-            value={tCommon(session.user.status)}
+            value={statusLabel(session.user.status)}
             icon={CheckCircle2}
           />
           <StatCard
@@ -246,12 +252,12 @@ export default async function DashboardPage() {
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">
-                        {user.role?.label ?? tCommon("unknown")}
+                        {user.userRoles[0]?.role.name ?? tCommon("unknown")}
                       </Badge>
                     </TableCell>
                     <TableCell>
                       <Badge variant={statusVariant(user.status)}>
-                        {tCommon(user.status)}
+                        {statusLabel(user.status)}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right text-muted-foreground">

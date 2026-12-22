@@ -5,8 +5,6 @@ import {
   ShieldTickIcon as ShieldCheck,
   Users01Icon as Users,
 } from "@x1nx3r/altics-react-icons";
-import type { Permission } from "@/lib/rbac/permissions";
-import type { RoleName } from "@/lib/rbac/roles";
 import type { AppIcon } from "@/types/icon";
 
 export type NavTitleKey =
@@ -23,14 +21,12 @@ export type NavItem = {
   titleKey: NavTitleKey;
   href: string;
   icon: AppIcon;
-  permissions?: Permission[];
-  roles?: RoleName[];
+  permissions?: string[];
   children?: NavItem[];
 };
 
 export type NavUser = {
-  permissions: Permission[];
-  role: string | null;
+  permissions: string[];
 };
 
 export const mainNavItems: NavItem[] = [
@@ -46,36 +42,28 @@ export const adminNavItems: NavItem[] = [
     titleKey: "users",
     href: "/admin/users",
     icon: Users,
-    permissions: ["manage_users"],
+    permissions: ["hris.identity.user.read"],
   },
   {
     titleKey: "roles",
     href: "/admin/roles",
     icon: KeyRound,
-    permissions: ["manage_roles"],
+    permissions: ["hris.identity.role.read"],
   },
 ];
 
 export const adminGroup = {
   labelKey: "administration" as const,
   icon: ShieldCheck,
-  permissions: ["view_admin"] as Permission[],
+  permissions: ["hris.identity.user.read", "hris.identity.role.read"],
 };
 
 export function canSeeNavItem(item: NavItem, user: NavUser): boolean {
   if (item.permissions?.length) {
-    const hasPermission = item.permissions.some((permission) =>
+    return item.permissions.some((permission) =>
       user.permissions.includes(permission),
     );
-    if (!hasPermission) return false;
   }
-
-  if (item.roles?.length) {
-    if (!user.role || !item.roles.includes(user.role as RoleName)) {
-      return false;
-    }
-  }
-
   return true;
 }
 
@@ -93,7 +81,6 @@ export function shouldShowAdminGroup(user: NavUser): boolean {
   const hasGroupPermission = adminGroup.permissions.some((permission) =>
     user.permissions.includes(permission),
   );
-
   return hasGroupPermission && filterNavItems(adminNavItems, user).length > 0;
 }
 

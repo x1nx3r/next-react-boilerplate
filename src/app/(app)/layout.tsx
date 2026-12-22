@@ -1,7 +1,8 @@
 import { AppHeader } from "@/components/app-shell/app-header";
 import { AppSidebar } from "@/components/app-shell/app-sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { requireSession } from "@/lib/auth/session";
+import { requireActor } from "@/lib/identity/actor";
+import { requireSession } from "@/lib/identity/session";
 import type { SessionUser } from "@/types/auth";
 
 export default async function AppLayout({
@@ -9,21 +10,17 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await requireSession();
+  const [session, actor] = await Promise.all([
+    requireSession(),
+    requireActor(),
+  ]);
   const user: SessionUser = {
     id: session.user.id,
     name: session.user.name,
     email: session.user.email,
-    role: session.user.role
-      ? {
-          id: session.user.role.id,
-          name: session.user.role.name,
-          label: session.user.role.label,
-        }
-      : null,
-    permissions: session.user.permissions,
+    role: session.user.role,
+    permissions: [...actor.permissions],
   };
-
   return (
     <SidebarProvider>
       <AppSidebar user={user} />

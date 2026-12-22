@@ -1,111 +1,77 @@
-import Link from "next/link";
-import { getLocale, getTranslations } from "next-intl/server";
-import { PlusIcon as Plus } from "@x1nx3r/altics-react-icons";
-
+import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
-import { DataPagination } from "@/components/common/data-pagination";
-import { RegistrationApprovalCard } from "@/components/users/registration-approval-card";
-import { UsersTable } from "@/components/users/users-table";
-import { UsersToolbar } from "@/components/users/users-toolbar";
-import { Button } from "@/components/ui/button";
-import { requirePermission } from "@/lib/auth/session";
-import { canDeleteUser, canManageUser, type Actor } from "@/lib/rbac/authorize";
+import { Badge } from "@/components/ui/badge";
 import {
-  getRegistrationApproval,
-  getSuperadminCount,
-  getUsersPage,
-  getAllRoles,
-} from "@/lib/users/queries";
-import { parseUserFilters, USERS_PAGE_SIZE } from "@/lib/users/schema";
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { prisma } from "@/lib/db/prisma";
+import { requireActor } from "@/lib/identity/actor";
+import { hasPermission } from "@/lib/identity/actor-core";
 
-export default async function UsersPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const session = await requirePermission("manage_users");
-  const [params, t, tCommon, locale] = await Promise.all([
-    searchParams,
+export default async function UsersPage() {
+  const actor = await requireActor();
+  if (!hasPermission(actor, "hris.identity.user.read")) {
+    redirect("/403");
+  }
+  const [t, tCommon] = await Promise.all([
     getTranslations("users"),
     getTranslations("common"),
-    getLocale(),
   ]);
-  const filters = parseUserFilters(params);
-  const actor: Actor = {
-    id: session.user.id,
-    role: session.user.role ? { name: session.user.role.name } : null,
-    permissions: session.user.permissions,
-  };
-
-  const [
-    { users, page, pageCount, total },
-    roles,
-    approvalRequired,
-    superadminCount,
-  ] = await Promise.all([
-    getUsersPage(filters),
-    getAllRoles(),
-    getRegistrationApproval(),
-    getSuperadminCount(),
-  ]);
-
-  const dateFormat = new Intl.DateTimeFormat(
-    locale === "id" ? "id-ID" : "en-US",
-    { dateStyle: "medium" },
-  );
-
-  const rows = users.map((user) => ({
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    roleLabel: user.role?.label ?? tCommon("unknown"),
-    status: user.status,
-    createdAtLabel: dateFormat.format(user.createdAt),
-    canManage: canManageUser(actor, user),
-    canDelete: canDeleteUser(actor, user, superadminCount),
-  }));
+  const users = await prisma.user.findMany({
+    where: { tenantId: actor.tenantId || undefined },
+    include: {
+      userRoles: {
+        include: { role: true },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title={t("title")}
-        description={t("description")}
-        actions={
-          <Button asChild>
-            <Link href="/admin/users/create">
-              <Plus data-icon="inline-start" />
-              {t("create")}
-            </Link>
-          </Button>
-        }
-      />
-      <RegistrationApprovalCard
-        key={approvalRequired ? "approval-on" : "approval-off"}
-        enabled={approvalRequired}
-      />
-      <div className="flex flex-col gap-3">
-        <UsersToolbar
-          roles={roles.map((role) => ({
-            name: role.name,
-            label: role.label,
-          }))}
-          initialSearch={filters.search}
-          initialRole={filters.role}
-          initialStatus={filters.status}
-        />
-        <UsersTable users={rows} />
-        <DataPagination
-          page={page}
-          pageCount={pageCount}
-          total={total}
-          pageSize={USERS_PAGE_SIZE}
-          basePath="/admin/users"
-          query={{
-            search: filters.search,
-            role: filters.role,
-            status: filters.status,
-          }}
-        />
+      <PageHeader title={t("title")} description={t("description")} />
+      <div className="overflow-x-auto rounded-lg border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("columns.name")}</TableHead>
+              <TableHead>{t("columns.email")}</TableHead>
+              <TableHead>{t("columns.role")}</TableHead>
+              <TableHead>{tCommon("status")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {users.map((user) => (
+              <TableRow key={user.id}>
+                <TableCell className="font-medium">{user.name}</TableCell>
+                <TableCell>{user.email}</TableCell>
+                <TableCell>
+                  <div className="flex flex-wrap gap-1">
+                    {user.userRoles.length === 0 ? (
+                      <span className="text-sm text-muted-foreground">—</span>
+                    ) : (
+                      user.userRoles.map(({ role }) => (
+                        <Badge key={role.id} variant="outline">
+                          {role.code}
+                        </Badge>
+                      ))
+                    )}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <Badge variant="secondary">{user.status}</Badge>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

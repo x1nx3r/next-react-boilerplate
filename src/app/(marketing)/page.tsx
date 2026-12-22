@@ -18,7 +18,6 @@ import { ProductPreview } from "@/components/marketing/product-preview";
 import { StackList } from "@/components/marketing/stack-list";
 import { Button } from "@/components/ui/button";
 import { getSession } from "@/lib/auth/session";
-import { ROLE_LABELS, ROLES } from "@/lib/rbac/roles";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("landing.meta");
@@ -106,12 +105,9 @@ export default async function LandingPage() {
   };
 
   const demoAccounts = [
-    {
-      role: ROLE_LABELS[ROLES.SUPERADMIN],
-      email: "superadmin@example.com",
-    },
-    { role: ROLE_LABELS[ROLES.HR], email: "hr@example.com" },
-    { role: ROLE_LABELS[ROLES.USER], email: "user@example.com" },
+    { role: "Platform Admin", email: "platform@example.com" },
+    { role: "Tenant Admin", email: "tenant.admin@example.com" },
+    { role: "HRD", email: "hrd@example.com" },
   ];
 
   return (
@@ -251,14 +247,6 @@ export default async function LandingPage() {
               <div className="mt-8 flex flex-wrap gap-3">
                 <Button asChild size="lg">
                   <Link href="/login">{tDemo("signIn")}</Link>
-                </Button>
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className="border-background/20 bg-transparent text-background hover:bg-background/10 hover:text-background"
-                >
-                  <Link href="/register">{tDemo("create")}</Link>
                 </Button>
               </div>
             </div>

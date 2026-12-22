@@ -45,12 +45,6 @@ export async function MarketingFooter() {
             >
               {t("signIn")}
             </Link>
-            <Link
-              href="/register"
-              className="text-muted-foreground transition-colors hover:text-foreground"
-            >
-              {t("create")}
-            </Link>
           </div>
         </div>
       </div>

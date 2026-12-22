@@ -1,33 +1,14 @@
 import "server-only";
-
 import { APIError } from "better-auth/api";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { ulid } from "ulid";
-
 import { prisma } from "@/lib/db/prisma";
 import { env } from "@/lib/env";
+import { sessionDenialReason } from "@/lib/identity/actor-core";
 import { sendAuthEmail } from "@/lib/mail/send-auth-email";
-
-async function isRegistrationApprovalRequired() {
-  const setting = await prisma.setting.findUnique({
-    where: { key: "registration_approval" },
-    select: { value: true },
-  });
-
-  return setting?.value === "true";
-}
-
-async function getDefaultRoleId() {
-  const role = await prisma.role.findUnique({
-    where: { name: "user" },
-    select: { id: true },
-  });
-
-  return role?.id ?? null;
-}
 
 // A session preview is served from p-<session>.<public-base>, not from the
 // local dev URL. Better Auth validates the request origin, so use the public
@@ -55,18 +36,25 @@ export const auth = betterAuth({
       status: {
         type: "string",
         required: false,
-        defaultValue: "active",
+        defaultValue: "PENDING_ACTIVATION",
         input: false,
       },
-      roleId: {
+      tenantId: {
         type: "string",
         required: false,
+        input: false,
+      },
+      accountType: {
+        type: "string",
+        required: false,
+        defaultValue: "EMPLOYEE",
         input: false,
       },
     },
   },
   emailAndPassword: {
     enabled: true,
+    disableSignUp: true,
     minPasswordLength: 8,
     maxPasswordLength: 128,
     autoSignIn: false,
@@ -82,7 +70,7 @@ export const auth = betterAuth({
     },
   },
   emailVerification: {
-    sendOnSignUp: true,
+    sendOnSignUp: false,
     expiresIn: 60 * 60,
     sendVerificationEmail: async ({ user, url }) => {
       await sendAuthEmail({
@@ -109,24 +97,6 @@ export const auth = betterAuth({
     storage: "memory",
   },
   databaseHooks: {
-    user: {
-      create: {
-        before: async (user) => {
-          const [approvalRequired, defaultRoleId] = await Promise.all([
-            isRegistrationApprovalRequired(),
-            getDefaultRoleId(),
-          ]);
-
-          return {
-            data: {
-              ...user,
-              status: approvalRequired ? "pending" : "active",
-              roleId: (user.roleId as string | undefined) ?? defaultRoleId,
-            },
-          };
-        },
-      },
-    },
     session: {
       create: {
         before: async (session) => {
@@ -134,23 +104,14 @@ export const auth = betterAuth({
             where: { id: session.userId },
             select: { status: true },
           });
-
           if (!user) {
             throw new APIError("UNAUTHORIZED", {
               message: "ACCOUNT_NOT_FOUND",
             });
           }
-
-          if (user.status === "pending") {
-            throw new APIError("FORBIDDEN", {
-              message: "ACCOUNT_PENDING",
-            });
-          }
-
-          if (user.status === "suspended") {
-            throw new APIError("FORBIDDEN", {
-              message: "ACCOUNT_SUSPENDED",
-            });
+          const denial = sessionDenialReason(user.status);
+          if (denial) {
+            throw new APIError("FORBIDDEN", { message: denial });
           }
         },
       },
@@ -165,6 +126,5 @@ export const auth = betterAuth({
     nextCookies(),
   ],
 });
-
 export type Auth = typeof auth;
 export type AuthSession = typeof auth.$Infer.Session;

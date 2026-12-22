@@ -9,7 +9,5 @@ export const profileSchema = z.object({
   email: z.email("validation.email"),
   phone: z.string().trim().max(40).optional().or(z.literal("")),
   jobTitle: z.string().trim().max(120).optional().or(z.literal("")),
-  department: z.string().trim().max(120).optional().or(z.literal("")),
 });
-
 export type ProfileInput = z.infer<typeof profileSchema>;

@@ -29,6 +29,12 @@ export function authErrorMessage(
   ) {
     return t("auth.messages.suspended");
   }
+  if (
+    normalized.includes("revoked") ||
+    normalized.includes("account_revoked")
+  ) {
+    return t("errors.accountInactive");
+  }
 
   if (
     normalized.includes("invalid_email_or_password") ||

@@ -1,3 +1,4 @@
+
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -7,55 +8,1097 @@ datasource db {
   provider = "postgresql"
 }
 
-enum UserStatus {
-  pending
-  active
-  suspended
+// ---------------------------------------------------------------------------
+// Enums (docs/hris/01-domain-model.md §2 + supporting enums)
+// ---------------------------------------------------------------------------
+
+enum TenantStatus {
+  ACTIVE
+  INACTIVE
 }
 
+enum CompanyStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AccountType {
+  PLATFORM_ADMIN
+  TENANT_ADMIN
+  HRD
+  PAYROLL
+  RECRUITER
+  HIRING_MANAGER
+  MANAGER
+  EMPLOYEE
+  FINANCE
+  ATTENDANCE_ADMIN
+  AUDITOR
+  CANDIDATE
+}
+
+enum UserStatus {
+  PENDING_ACTIVATION
+  ACTIVE
+  SUSPENDED
+  REVOKED
+}
+
+enum IdentityProvider {
+  GOOGLE
+  SAML
+  PASSWORD
+}
+
+enum RoleKind {
+  SYSTEM
+  TENANT
+}
+
+enum ScopeType {
+  OWN
+  DIRECT_REPORTS
+  DEPARTMENT
+  COMPANY
+  TENANT
+  GROUP
+}
+
+enum ImpersonationMode {
+  READ_ONLY
+  READ_WRITE
+}
+
+enum ConfigArea {
+  ORGANIZATION
+  EMPLOYMENT
+  ATTENDANCE
+  LEAVE
+  PAYROLL
+  HIRING
+  PERFORMANCE
+  COMPETENCY
+  WORKFLOW
+  NOTIFICATION
+  DOCUMENTS
+}
+
+enum WorkflowType {
+  LEAVE_REQUEST
+  ATTENDANCE_CORRECTION
+  EMPLOYMENT_EVENT
+  PAYROLL_ADJUSTMENT
+  DEVELOPMENT_PLAN
+  VACANCY_PUBLISH
+  ONBOARDING_WAIVER
+}
+
+enum WorkflowStatus {
+  DRAFT
+  SUBMITTED
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  RETURNED
+  COMPLETED
+  CANCELLED
+}
+
+enum WorkflowTaskStatus {
+  PENDING
+  COMPLETED
+  SKIPPED
+  EXPIRED
+  CANCELLED
+}
+
+enum ApprovalActionType {
+  SUBMIT
+  APPROVE
+  REJECT
+  RETURN
+  RESUBMIT
+  CANCEL
+  DELEGATE
+  COMPLETE
+  FORCE_CLOSE
+}
+
+enum DomainEventStatus {
+  PENDING
+  PROCESSING
+  DONE
+  FAILED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  UNSPECIFIED
+}
+
+enum PersonStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum EmploymentStatus {
+  PREBOARDING
+  PROBATION
+  ACTIVE
+  NOTICE_PERIOD
+  TERMINATED
+  ARCHIVED
+}
+
+enum OrgUnitType {
+  DIVISION
+  DEPARTMENT
+  TEAM
+}
+
+enum MasterType {
+  JOB_FAMILY
+  ROLE_CATEGORY
+  LEVEL
+  GRADE
+  EMPLOYMENT_TYPE
+  EMPLOYMENT_STATUS
+}
+
+enum EmploymentEventType {
+  JOIN
+  PROBATION_CONFIRM
+  PROMOTION
+  TRANSFER
+  MANAGER_CHANGE
+  COMPANY_CHANGE
+  STATUS_CHANGE
+  CONTRACT_CHANGE
+  RESIGNATION
+  REHIRE
+}
+
+enum EventStatus {
+  PENDING_APPROVAL
+  SCHEDULED
+  APPLIED
+  REJECTED
+  CANCELLED
+}
+
+enum ReportingType {
+  PRIMARY
+  SECONDARY
+}
+
+enum OnboardingTaskStatus {
+  NOT_STARTED
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  WAIVED
+}
+
+enum ImportStatus {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+  PARTIAL
+}
+
+enum AttendanceEventType {
+  CLOCK_IN
+  CLOCK_OUT
+}
+
+enum AttendanceSource {
+  MOBILE
+  BIOMETRIC
+  IMPORT
+  ADMIN
+}
+
+enum WorkMode {
+  WFO
+  WFH
+  HYBRID
+}
+
+enum GeofenceResult {
+  INSIDE
+  OUTSIDE
+  NOT_APPLICABLE
+}
+
+enum NormalizedStatus {
+  VALID
+  INVALID
+  EXCEPTION
+  QUARANTINED
+}
+
+enum AttendanceDayStatus {
+  PRESENT
+  LATE
+  ABSENT
+  LEAVE
+  HOLIDAY
+  EXCEPTION
+  PENDING
+}
+
+enum AttendanceExceptionType {
+  MISSING_IN
+  MISSING_OUT
+}
+
+enum AttendanceExceptionStatus {
+  OPEN
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum CorrectionType {
+  MISSING_IN
+  MISSING_OUT
+  WRONG_TIME
+}
+
+enum CorrectionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  RETURNED
+  CANCELLED
+}
+
+enum LeaveUnit {
+  DAY
+  HOUR
+}
+
+enum LeaveAccrualMethod {
+  ANNUAL_GRANT
+  MONTHLY
+  NONE
+}
+
+enum LeaveRequestStatus {
+  DRAFT
+  SUBMITTED
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  RETURNED
+  COMPLETED
+  CANCELLED
+}
+
+enum SalaryComponentType {
+  EARNING
+  DEDUCTION
+  EMPLOYER_COST
+}
+
+enum PayrollPeriodStatus {
+  OPEN
+  CLOSED
+}
+
+enum PayrollRunType {
+  REGULAR
+  SPECIAL
+}
+
+enum PayrollRunStatus {
+  DRAFT
+  CALCULATING
+  REVIEW
+  VERIFIED
+  APPROVED
+  FINALIZED
+  PAID
+}
+
+enum PayrollItemStatus {
+  CALCULATED
+  FROZEN
+}
+
+enum AdjustmentType {
+  EARNING
+  DEDUCTION
+}
+
+enum AdjustmentStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  APPLIED
+}
+
+enum PayslipStatus {
+  GENERATED
+  ISSUED
+  PAID
+  FAILED
+  REVOKED
+}
+
+enum PopulationEligibility {
+  ELIGIBLE
+  EXCLUDED
+  JOINER
+  RESIGNER
+}
+
+enum PaymentAttemptStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  RETURNED
+}
+
+enum VacancyStatus {
+  DRAFT
+  OPEN
+  ON_HOLD
+  CLOSED
+  ARCHIVED
+}
+
+enum CandidateStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum ApplicationStatus {
+  IN_PROGRESS
+  HIRED
+  REJECTED
+  WITHDRAWN
+}
+
+enum InterviewStatus {
+  SCHEDULED
+  COMPLETED
+  NO_SHOW
+  CANCELLED
+}
+
+enum InterviewMode {
+  ONLINE
+  OFFLINE
+}
+
+enum OfferStatus {
+  DRAFT
+  READY_TO_SEND
+  SENT
+  ACCEPTED
+  DECLINED
+  EXPIRED
+}
+
+enum ScorecardRecommendation {
+  HIRE
+  NO_HIRE
+  HOLD
+}
+
+enum DeliveryChannel {
+  EMAIL
+  WHATSAPP
+  PORTAL
+}
+
+enum CycleFrequency {
+  LIVE
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  SEMESTER
+  ANNUAL
+}
+
+enum CycleStatus {
+  DRAFT
+  PUBLISHED
+  IN_PROGRESS
+  CALIBRATION
+  FINALIZED
+  CLOSED
+}
+
+enum ReviewType {
+  SELF
+  MANAGER
+  PEER
+}
+
+enum ReviewStatus {
+  DRAFT
+  SUBMITTED
+  IN_REVIEW
+  CALIBRATED
+  FINAL
+}
+
+enum GoalStatus {
+  DRAFT
+  ACTIVE
+  CHANGED
+  CLOSED
+}
+
+enum GapStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+enum DevelopmentPlanStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+  CLOSED
+}
+
+enum TalentReviewStatus {
+  DRAFT
+  FINALIZED
+}
+
+enum ExportFormat {
+  XLSX
+  PDF
+  CSV
+}
+
+enum ExportJobStatus {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+}
+
+enum ViewVisibility {
+  PRIVATE
+  SHARED
+}
+
+enum ResetPolicy {
+  YEARLY
+  NEVER
+}
+
+enum ScorecardStatus {
+  DRAFT
+  SUBMITTED
+}
+
+enum DocumentVersionStatus {
+  CURRENT
+  SUPERSEDED
+  DISPOSED
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+}
+
+enum NotificationMessageStatus {
+  QUEUED
+  SENT
+  READ
+  FAILED
+  SKIPPED
+}
+
+// ---------------------------------------------------------------------------
+// Platform (§3) + Workflow / Documents / Notifications (03-platform.md)
+// ---------------------------------------------------------------------------
+
+model Group {
+  id        String   @id @default(ulid())
+  code      String   @unique
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  tenants   Tenant[]
+  companies Company[]
+
+  @@map("groups")
+}
+
+model Tenant {
+  id              String       @id @default(ulid())
+  groupId         String       @map("group_id")
+  code            String       @unique
+  name            String
+  status          TenantStatus @default(ACTIVE)
+  defaultTimezone String       @default("Asia/Jakarta") @map("default_timezone")
+  settings        Json?
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Restrict)
+
+  companies                 Company[]
+  users                     User[]
+  roles                     Role[]
+  identityLinks             IdentityLink[]
+  idempotencyKeys           IdempotencyKey[]
+  domainEvents              DomainEvent[]
+  configEntries             ConfigEntry[]
+  auditEvents               AuditEvent[]
+  persons                   Person[]
+  employees                 Employee[]
+  employments               Employment[]
+  organizationUnits         OrganizationUnit[]
+  positions                 Position[]
+  masterValues              MasterValue[]
+  reportingAssignments      ReportingAssignment[]
+  employmentEvents          EmploymentEvent[]
+  employeeCodeTemplates     EmployeeCodeTemplate[]
+  numberSequences           NumberSequence[]
+  onboardingTemplates       OnboardingTemplate[]
+  onboardingTasks           OnboardingTask[]
+  importJobs                ImportJob[]
+  workSites                 WorkSite[]
+  shifts                    Shift[]
+  workSchedules             WorkSchedule[]
+  attendanceEvents          AttendanceEvent[]
+  attendanceDays            AttendanceDay[]
+  attendanceExceptions      AttendanceException[]
+  attendanceCorrections     AttendanceCorrection[]
+  leaveTypes                LeaveType[]
+  leaveBalances             LeaveBalance[]
+  leaveBalanceLedgers       LeaveBalanceLedger[]
+  leaveRequests             LeaveRequest[]
+  salaryComponents          SalaryComponent[]
+  compensations             Compensation[]
+  payrollPeriods            PayrollPeriod[]
+  payrollRuns               PayrollRun[]
+  payrollItems              PayrollItem[]
+  payrollAdjustments        PayrollAdjustment[]
+  payslips                  Payslip[]
+  populationSnapshots       PopulationSnapshot[]
+  paymentAttempts           PaymentAttempt[]
+  vacancies                 Vacancy[]
+  candidates                Candidate[]
+  applications              Application[]
+  interviews                Interview[]
+  scorecards                Scorecard[]
+  offers                    Offer[]
+  offerTemplates            OfferTemplate[]
+  performanceCycles         PerformanceCycle[]
+  goals                     Goal[]
+  performanceReviews        PerformanceReview[]
+  competencyFrameworks      CompetencyFramework[]
+  competencies              Competency[]
+  competencyMappings        CompetencyMapping[]
+  competencyGaps            CompetencyGap[]
+  developmentPlans          DevelopmentPlan[]
+  careerPaths               CareerPath[]
+  talentReviews             TalentReview[]
+  reportExportJobs          ReportExportJob[]
+  savedReportViews          SavedReportView[]
+  workflowDefinitions       WorkflowDefinition[]
+  workflowInstances         WorkflowInstance[]
+  workflowTasks             WorkflowTask[]
+  approvalActions           ApprovalAction[]
+  workflowDelegations       WorkflowDelegation[]
+  documentTypes             DocumentType[]
+  documents                 Document[]
+  documentVersions          DocumentVersion[]
+  notificationTemplates     NotificationTemplate[]
+  notificationMessages      NotificationMessage[]
+
+  @@map("tenants")
+}
+
+model Company {
+  id        String        @id @default(ulid())
+  tenantId  String        @map("tenant_id")
+  groupId   String        @map("group_id")
+  code      String
+  name      String
+  status    CompanyStatus @default(ACTIVE)
+  timezone  String        @default("Asia/Jakarta")
+  currency  String        @default("IDR")
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  group  Group  @relation(fields: [groupId], references: [id], onDelete: Restrict)
+
+  configEntries         ConfigEntry[]
+  auditEvents           AuditEvent[]
+  userRoles             UserRole[]
+  accessScopes          AccessScope[]
+  employees             Employee[]
+  employments           Employment[]
+  organizationUnits     OrganizationUnit[]
+  positions             Position[]
+  onboardingTemplates   OnboardingTemplate[]
+  workSites             WorkSite[]
+  shifts                Shift[]
+  payrollPeriods        PayrollPeriod[]
+  payrollRuns           PayrollRun[]
+  vacancies             Vacancy[]
+  performanceCycles     PerformanceCycle[]
+  workflowInstances     WorkflowInstance[]
+  documents             Document[]
+
+  @@unique([tenantId, code])
+  @@map("companies")
+}
+
+model IdempotencyKey {
+  id             String   @id @default(ulid())
+  tenantId       String   @map("tenant_id")
+  scopeKey       String   @map("scope_key")
+  key            String
+  requestHash    String   @map("request_hash")
+  responseStatus Int      @map("response_status")
+  responseBody   Json     @map("response_body")
+  expiresAt      DateTime @map("expires_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, scopeKey, key])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+model DomainEvent {
+  id             String              @id @default(ulid())
+  tenantId       String              @map("tenant_id")
+  eventType      String              @map("event_type")
+  aggregateType  String              @map("aggregate_type")
+  aggregateId    String              @map("aggregate_id")
+  payload        Json
+  schemaVersion  Int                 @default(1) @map("schema_version")
+  correlationId  String?             @map("correlation_id")
+  occurredAt     DateTime            @default(now()) @map("occurred_at")
+  status         DomainEventStatus   @default(PENDING)
+  attempts       Int                 @default(0)
+  availableAt    DateTime            @default(now()) @map("available_at")
+  processedAt    DateTime?           @map("processed_at")
+  lastError      String?             @map("last_error")
+  createdAt      DateTime            @default(now()) @map("created_at")
+
+  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  deliveries EventDelivery[]
+
+  @@index([status, availableAt])
+  @@index([tenantId])
+  @@map("domain_events")
+}
+
+model EventDelivery {
+  id          String            @id @default(ulid())
+  eventId     String            @map("event_id")
+  consumer    String
+  status      DomainEventStatus @default(PENDING)
+  processedAt DateTime?         @map("processed_at")
+  lastError   String?           @map("last_error")
+  createdAt   DateTime          @default(now()) @map("created_at")
+
+  event DomainEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@unique([eventId, consumer])
+  @@map("event_deliveries")
+}
+
+model ConfigEntry {
+  id            String     @id @default(ulid())
+  tenantId      String     @map("tenant_id")
+  companyId     String?    @map("company_id")
+  area          ConfigArea
+  key           String
+  value         Json
+  effectiveFrom DateTime   @default(now()) @map("effective_from")
+  createdBy     String     @map("created_by")
+  reason        String?
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, companyId, area, key, effectiveFrom])
+  @@map("config_entries")
+}
+
+model JobRun {
+  id         String    @id @default(ulid())
+  jobType    String    @map("job_type")
+  status     String
+  startedAt  DateTime  @default(now()) @map("started_at")
+  finishedAt DateTime? @map("finished_at")
+  stats      Json?
+  error      String?
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@map("job_runs")
+}
+
+model AuditEvent {
+  id          String   @id @default(ulid())
+  tenantId    String   @map("tenant_id")
+  companyId   String?  @map("company_id")
+  actorUserId String?  @map("actor_user_id")
+  actorScope  Json?    @map("actor_scope")
+  action      String
+  entityType  String   @map("entity_type")
+  entityId    String   @map("entity_id")
+  before      Json?
+  after       Json?
+  reason      String?
+  requestId   String?  @map("request_id")
+  ip          String?
+  userAgent   String?  @map("user_agent")
+  sensitive   Boolean  @default(false)
+  occurredAt  DateTime @default(now()) @map("occurred_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, entityType, entityId])
+  @@index([tenantId, actorUserId, occurredAt])
+  @@index([tenantId, action, occurredAt])
+  @@map("audit_events")
+}
+
+model WorkflowDefinition {
+  id        String       @id @default(ulid())
+  tenantId  String       @map("tenant_id")
+  type      WorkflowType
+  version   Int          @default(1)
+  config    Json
+  active    Boolean      @default(true)
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  tenant     Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  instances  WorkflowInstance[]
+
+  @@unique([tenantId, type, version])
+  @@map("workflow_definitions")
+}
+
+model WorkflowInstance {
+  id            String         @id @default(ulid())
+  tenantId      String         @map("tenant_id")
+  companyId     String?        @map("company_id")
+  definitionId  String?        @map("definition_id")
+  type          WorkflowType
+  entityType    String         @map("entity_type")
+  entityId      String         @map("entity_id")
+  status        WorkflowStatus @default(SUBMITTED)
+  payload       Json?
+  currentStep   String?        @map("current_step")
+  iteration     Int            @default(0)
+  requestedBy   String         @map("requested_by")
+  startedAt     DateTime       @default(now()) @map("started_at")
+  completedAt   DateTime?      @map("completed_at")
+  cancelledAt   DateTime?      @map("cancelled_at")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  tenant     Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company    Company?            @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  definition WorkflowDefinition? @relation(fields: [definitionId], references: [id], onDelete: SetNull)
+  tasks      WorkflowTask[]
+  actions    ApprovalAction[]
+
+  employmentEvents      EmploymentEvent[]
+  attendanceCorrections AttendanceCorrection[]
+  leaveRequests         LeaveRequest[]
+  payrollAdjustments    PayrollAdjustment[]
+  developmentPlans      DevelopmentPlan[]
+
+  @@index([tenantId, entityType, entityId])
+  @@index([tenantId, status])
+  @@map("workflow_instances")
+}
+
+model WorkflowTask {
+  id                 String             @id @default(ulid())
+  tenantId           String             @map("tenant_id")
+  instanceId         String             @map("instance_id")
+  stepKey            String             @map("step_key")
+  stepIndex          Int                @default(0) @map("step_index")
+  status             WorkflowTaskStatus @default(PENDING)
+  assigneeUserId     String?            @map("assignee_user_id")
+  assigneeRoleCode   String?            @map("assignee_role_code")
+  dueAt              DateTime?          @map("due_at")
+  completedAt        DateTime?          @map("completed_at")
+  completedByUserId  String?            @map("completed_by_user_id")
+  action             ApprovalActionType?
+  comment            String?
+  delegatedFromUserId String?           @map("delegated_from_user_id")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  tenant   Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  instance WorkflowInstance @relation(fields: [instanceId], references: [id], onDelete: Restrict)
+  actions  ApprovalAction[]
+
+  @@index([instanceId, status])
+  @@index([assigneeUserId, status])
+  @@index([tenantId])
+  @@map("workflow_tasks")
+}
+
+model ApprovalAction {
+  id                 String             @id @default(ulid())
+  tenantId           String             @map("tenant_id")
+  instanceId         String             @map("instance_id")
+  taskId             String?            @map("task_id")
+  actorUserId        String             @map("actor_user_id")
+  action             ApprovalActionType
+  comment            String?
+  delegatedFromUserId String?           @map("delegated_from_user_id")
+  metadata           Json?
+  createdAt          DateTime           @default(now()) @map("created_at")
+
+  tenant   Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  instance WorkflowInstance @relation(fields: [instanceId], references: [id], onDelete: Restrict)
+  task     WorkflowTask?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([instanceId, createdAt])
+  @@index([tenantId, createdAt])
+  @@map("approval_actions")
+}
+
+model WorkflowDelegation {
+  id              String   @id @default(ulid())
+  tenantId        String   @map("tenant_id")
+  delegatorUserId String   @map("delegator_user_id")
+  delegateUserId  String   @map("delegate_user_id")
+  startsAt        DateTime @map("starts_at")
+  endsAt          DateTime @map("ends_at")
+  reason          String
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, delegateUserId, endsAt])
+  @@map("workflow_delegations")
+}
+
+model DocumentType {
+  id           String   @id @default(ulid())
+  tenantId     String   @map("tenant_id")
+  code         String
+  name         String
+  sensitive    Boolean  @default(false)
+  retentionDays Int?    @map("retention_days")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  documents Document[]
+
+  @@unique([tenantId, code])
+  @@map("document_types")
+}
+
+model Document {
+  id               String    @id @default(ulid())
+  tenantId         String    @map("tenant_id")
+  companyId        String?   @map("company_id")
+  documentTypeId   String    @map("document_type_id")
+  entityType       String    @map("entity_type")
+  entityId         String    @map("entity_id")
+  title            String?
+  currentVersionId String?   @map("current_version_id")
+  retentionDays    Int?      @map("retention_days")
+  legalHold        Boolean   @default(false) @map("legal_hold")
+  archivedAt       DateTime? @map("archived_at")
+  createdBy        String    @map("created_by")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company        Company?        @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  documentType   DocumentType    @relation(fields: [documentTypeId], references: [id], onDelete: Restrict)
+  currentVersion DocumentVersion? @relation("DocumentCurrentVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
+  versions       DocumentVersion[] @relation("DocumentVersions")
+
+  @@index([tenantId, entityType, entityId])
+  @@map("documents")
+}
+
+model DocumentVersion {
+  id             String                @id @default(ulid())
+  tenantId       String                @map("tenant_id")
+  documentId     String                @map("document_id")
+  versionNumber  Int                   @map("version_number")
+  storageKey     String                @map("storage_key")
+  fileName       String                @map("file_name")
+  mimeType       String                @map("mime_type")
+  sizeBytes      Int                   @map("size_bytes")
+  checksumSha256 String                @map("checksum_sha256")
+  status         DocumentVersionStatus @default(CURRENT)
+  uploadedBy     String                @map("uploaded_by")
+  uploadedAt     DateTime              @default(now()) @map("uploaded_at")
+  supersededAt   DateTime?             @map("superseded_at")
+  disposedAt     DateTime?             @map("disposed_at")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+
+  tenant            Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  document          Document  @relation("DocumentVersions", fields: [documentId], references: [id], onDelete: Restrict)
+  currentForDocuments Document[] @relation("DocumentCurrentVersion")
+
+  @@unique([documentId, versionNumber])
+  @@index([tenantId])
+  @@map("document_versions")
+}
+
+model NotificationTemplate {
+  id        String              @id @default(ulid())
+  tenantId  String              @map("tenant_id")
+  code      String
+  channel   NotificationChannel
+  locale    String
+  subject   String?
+  body      String
+  mandatory Boolean             @default(false)
+  active    Boolean             @default(true)
+  createdAt DateTime            @default(now()) @map("created_at")
+  updatedAt DateTime            @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, code, channel, locale])
+  @@map("notification_templates")
+}
+
+model NotificationMessage {
+  id           String                    @id @default(ulid())
+  tenantId     String                    @map("tenant_id")
+  userId       String                    @map("user_id")
+  templateCode String?                   @map("template_code")
+  channel      NotificationChannel
+  status       NotificationMessageStatus @default(QUEUED)
+  locale       String?
+  subject      String?
+  body         String?
+  payload      Json?
+  attempts     Int                       @default(0)
+  sentAt       DateTime?                 @map("sent_at")
+  readAt       DateTime?                 @map("read_at")
+  error        String?
+  createdAt    DateTime                  @default(now()) @map("created_at")
+  updatedAt    DateTime                  @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, userId, status])
+  @@map("notification_messages")
+}
+
+// ---------------------------------------------------------------------------
+// Identity (§4 + Better Auth)
+// ---------------------------------------------------------------------------
+
 model User {
-  id               String     @id @default(ulid())
+  id               String       @id @default(ulid())
   name             String
-  email            String     @unique
-  emailVerified    Boolean    @default(false) @map("email_verified")
+  email            String       @unique
+  emailVerified    Boolean      @default(false) @map("email_verified")
   image            String?
-  roleId           String?    @map("role_id")
-  status           UserStatus @default(active)
-  phoneNumber      String?    @map("phone_number")
-  jobTitle         String?    @map("job_title")
-  department       String?    @map("department")
-  twoFactorEnabled Boolean    @default(false) @map("two_factor_enabled")
-  createdAt        DateTime   @default(now()) @map("created_at")
-  updatedAt        DateTime   @updatedAt @map("updated_at")
+  tenantId         String?      @map("tenant_id")
+  accountType      AccountType  @default(EMPLOYEE) @map("account_type")
+  status           UserStatus   @default(PENDING_ACTIVATION)
+  phoneNumber      String?      @map("phone_number")
+  jobTitle         String?      @map("job_title")
+  twoFactorEnabled Boolean      @default(false) @map("two_factor_enabled")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
 
-  role       Role?       @relation(fields: [roleId], references: [id], onDelete: SetNull)
-  sessions   Session[]
-  accounts   Account[]
-  twoFactors TwoFactor[]
+  tenant                 Tenant?                @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  sessions               Session[]
+  accounts               Account[]
+  twoFactors             TwoFactor[]
+  identityLinks          IdentityLink[]
+  userRoles              UserRole[]
+  accessScopes           AccessScope[]
+  impersonationStarted   ImpersonationSession[] @relation("ImpersonationActor")
+  impersonationTargeted  ImpersonationSession[] @relation("ImpersonationTarget")
+  notificationMessages   NotificationMessage[]
+  savedReportViews       SavedReportView[]
+  onboardingTasksOwned   OnboardingTask[]       @relation("OnboardingTaskOwner")
 
-  @@index([roleId])
+  @@index([tenantId])
   @@index([status])
   @@map("users")
 }
 
+model IdentityLink {
+  id              String           @id @default(ulid())
+  userId          String           @map("user_id")
+  tenantId        String           @map("tenant_id")
+  provider        IdentityProvider
+  externalSubject String           @map("external_subject")
+  emailSnapshot   String?          @map("email_snapshot")
+  revokedAt       DateTime?        @map("revoked_at")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, provider, externalSubject])
+  @@index([userId])
+  @@map("identity_links")
+}
+
 model Role {
   id          String   @id @default(ulid())
-  name        String   @unique
-  label       String
+  tenantId    String?  @map("tenant_id")
+  code        String
+  name        String
   description String?
+  kind        RoleKind
   isSystem    Boolean  @default(false) @map("is_system")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  users       User[]
-  permissions RolePermission[]
+  tenant          Tenant?          @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  permissions     RolePermission[]
+  userRoles       UserRole[]
 
+  @@unique([tenantId, code])
+  @@index([tenantId])
   @@map("roles")
 }
 
 model Permission {
   id          String   @id @default(ulid())
   key         String   @unique
+  module      String
+  action      String
   label       String
   description String?
   createdAt   DateTime @default(now()) @map("created_at")
@@ -69,6 +1112,8 @@ model Permission {
 model RolePermission {
   roleId       String @map("role_id")
   permissionId String @map("permission_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
   role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
   permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
@@ -77,14 +1122,64 @@ model RolePermission {
   @@map("role_permissions")
 }
 
-model Setting {
-  id        String   @id @default(ulid())
-  key       String   @unique
-  value     String?
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+model UserRole {
+  id            String    @id @default(ulid())
+  userId        String    @map("user_id")
+  roleId        String    @map("role_id")
+  companyId     String?   @map("company_id")
+  effectiveFrom DateTime  @default(now()) @map("effective_from")
+  effectiveTo   DateTime? @map("effective_to")
+  assignedBy    String?   @map("assigned_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
 
-  @@map("settings")
+  user    User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role    Role     @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  company Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+
+  @@index([userId, effectiveFrom])
+  @@index([roleId])
+  @@map("user_roles")
+}
+
+model AccessScope {
+  id            String    @id @default(ulid())
+  userId        String    @map("user_id")
+  scopeType     ScopeType @map("scope_type")
+  companyId     String?   @map("company_id")
+  orgUnitId     String?   @map("org_unit_id")
+  effectiveFrom DateTime  @default(now()) @map("effective_from")
+  effectiveTo   DateTime? @map("effective_to")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  user    User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  company Company?         @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  orgUnit OrganizationUnit? @relation(fields: [orgUnitId], references: [id], onDelete: SetNull)
+
+  @@index([userId, effectiveFrom])
+  @@map("access_scopes")
+}
+
+model ImpersonationSession {
+  id             String            @id @default(ulid())
+  actorUserId    String            @map("actor_user_id")
+  targetUserId   String            @map("target_user_id")
+  reason         String
+  mode           ImpersonationMode @default(READ_ONLY)
+  expiresAt      DateTime          @map("expires_at")
+  startedAt      DateTime          @default(now()) @map("started_at")
+  endedAt        DateTime?         @map("ended_at")
+  allowedActions Json?             @map("allowed_actions")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  actor  User @relation("ImpersonationActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+  target User @relation("ImpersonationTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
+
+  @@index([actorUserId, endedAt])
+  @@index([targetUserId, endedAt])
+  @@map("impersonation_sessions")
 }
 
 model Session {
@@ -152,4 +1247,1346 @@ model TwoFactor {
 
   @@index([userId])
   @@map("two_factors")
+}
+
+// ---------------------------------------------------------------------------
+// MOD-001 People
+// ---------------------------------------------------------------------------
+
+model Person {
+  id                 String       @id @default(ulid())
+  tenantId           String       @map("tenant_id")
+  legalName          String       @map("legal_name")
+  preferredName      String?      @map("preferred_name")
+  dateOfBirth        DateTime?    @map("date_of_birth") @db.Date
+  gender             Gender?
+  personalEmail      String?      @map("personal_email")
+  phone              String?
+  address            Json?
+  maritalStatus      String?      @map("marital_status")
+  dependents         Json?
+  emergencyContact   Json?        @map("emergency_contact")
+  education          Json?
+  photoDocumentId    String?      @map("photo_document_id")
+  nik                String?
+  npwp               String?
+  bpjsKesehatanNo    String?      @map("bpjs_kesehatan_no")
+  bpjsTkNo           String?      @map("bpjs_tk_no")
+  bankName           String?      @map("bank_name")
+  bankAccountNumber  String?      @map("bank_account_number")
+  bankAccountHolder  String?      @map("bank_account_holder")
+  status             PersonStatus @default(ACTIVE)
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  employees Employee[]
+  candidates Candidate[]
+
+  @@index([tenantId])
+  @@index([tenantId, nik])
+  @@index([tenantId, npwp])
+  @@map("persons")
+}
+
+model Employee {
+  id                String           @id @default(ulid())
+  tenantId          String           @map("tenant_id")
+  personId          String           @map("person_id")
+  employeeCode      String           @map("employee_code")
+  companyId         String           @map("company_id")
+  status            EmploymentStatus @default(PREBOARDING)
+  statusEffectiveAt DateTime         @map("status_effective_at")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  person   Person   @relation(fields: [personId], references: [id], onDelete: Restrict)
+  company  Company  @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  employment Employment?
+
+  reportingAssignments ReportingAssignment[] @relation("ReportingEmployee")
+  managedAssignments   ReportingAssignment[] @relation("ReportingManager")
+  events               EmploymentEvent[]
+  onboardingTasks      OnboardingTask[]
+  workSchedules        WorkSchedule[]
+  attendanceEvents     AttendanceEvent[]
+  attendanceDays       AttendanceDay[]
+  attendanceExceptions AttendanceException[]
+  attendanceCorrections AttendanceCorrection[]
+  leaveBalances        LeaveBalance[]
+  leaveBalanceLedgers  LeaveBalanceLedger[]
+  leaveRequests        LeaveRequest[]
+  compensations        Compensation[]
+  payrollItems         PayrollItem[]
+  payrollAdjustments   PayrollAdjustment[]
+  payslips             Payslip[]
+  populationSnapshots  PopulationSnapshot[]
+  managedVacancies     Vacancy[]             @relation("VacancyHiringManager")
+  interviewerAssignments InterviewInterviewer[]
+  scorecards           Scorecard[]
+  goals                Goal[]
+  performanceReviews   PerformanceReview[]   @relation("ReviewSubject")
+  reviewsGiven         PerformanceReview[]   @relation("ReviewReviewer")
+  competencyGaps       CompetencyGap[]
+  developmentPlans     DevelopmentPlan[]
+
+  @@unique([tenantId, employeeCode])
+  @@index([tenantId, personId])
+  @@index([tenantId, companyId])
+  @@index([tenantId, status])
+  @@map("employees")
+}
+
+model Employment {
+  id                String           @id @default(ulid())
+  tenantId          String           @map("tenant_id")
+  employeeId        String           @unique @map("employee_id")
+  companyId         String           @map("company_id")
+  orgUnitId         String?          @map("org_unit_id")
+  positionId        String?          @map("position_id")
+  employmentTypeId  String?          @map("employment_type_id")
+  startDate         DateTime         @map("start_date") @db.Date
+  endDate           DateTime?        @map("end_date") @db.Date
+  contractEndDate   DateTime?        @map("contract_end_date") @db.Date
+  probationEndDate  DateTime?        @map("probation_end_date") @db.Date
+  status            EmploymentStatus @default(PREBOARDING)
+  statusEffectiveAt DateTime         @map("status_effective_at")
+  leaveFlag         Boolean          @default(false) @map("leave_flag")
+  inactiveFlag      Boolean          @default(false) @map("inactive_flag")
+  version           Int              @default(0)
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+
+  tenant         Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  employee       Employee         @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  company        Company          @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  orgUnit        OrganizationUnit? @relation(fields: [orgUnitId], references: [id], onDelete: SetNull)
+  position       Position?        @relation(fields: [positionId], references: [id], onDelete: SetNull)
+  employmentType MasterValue?     @relation("EmploymentType", fields: [employmentTypeId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, companyId])
+  @@map("employments")
+}
+
+model OrganizationUnit {
+  id        String      @id @default(ulid())
+  tenantId  String      @map("tenant_id")
+  companyId String      @map("company_id")
+  parentId  String?     @map("parent_id")
+  type      OrgUnitType
+  name      String
+  code      String
+  status    String      @default("ACTIVE")
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company  Company  @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  parent   OrganizationUnit? @relation("OrgUnitParent", fields: [parentId], references: [id], onDelete: SetNull)
+  children OrganizationUnit[] @relation("OrgUnitParent")
+
+  employments  Employment[]
+  positions    Position[]
+  accessScopes AccessScope[]
+  vacancies    Vacancy[]
+
+  @@unique([tenantId, companyId, code])
+  @@map("organization_units")
+}
+
+model Position {
+  id          String   @id @default(ulid())
+  tenantId    String   @map("tenant_id")
+  companyId   String?  @map("company_id")
+  title       String
+  orgUnitId   String?  @map("org_unit_id")
+  jobFamilyId String?  @map("job_family_id")
+  levelId     String?  @map("level_id")
+  gradeId     String?  @map("grade_id")
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company   Company?  @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  orgUnit   OrganizationUnit? @relation(fields: [orgUnitId], references: [id], onDelete: SetNull)
+  jobFamily MasterValue?      @relation("PositionJobFamily", fields: [jobFamilyId], references: [id], onDelete: SetNull)
+  level     MasterValue?      @relation("PositionLevel", fields: [levelId], references: [id], onDelete: SetNull)
+  grade     MasterValue?      @relation("PositionGrade", fields: [gradeId], references: [id], onDelete: SetNull)
+
+  employments        Employment[]
+  competencyMappings CompetencyMapping[]
+  vacancies          Vacancy[]
+  careerPaths        CareerPath[] @relation("CareerFromPosition")
+
+  @@index([tenantId, companyId])
+  @@map("positions")
+}
+
+model MasterValue {
+  id          String     @id @default(ulid())
+  tenantId    String     @map("tenant_id")
+  type        MasterType
+  code        String
+  name        String
+  rank        Int?
+  description String?
+  parentId    String?    @map("parent_id")
+  active      Boolean    @default(true)
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  tenant Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  parent MasterValue? @relation("MasterValueParent", fields: [parentId], references: [id], onDelete: SetNull)
+  children MasterValue[] @relation("MasterValueParent")
+
+  employments         Employment[]          @relation("EmploymentType")
+  positionJobFamilies Position[]            @relation("PositionJobFamily")
+  positionLevels      Position[]            @relation("PositionLevel")
+  positionGrades      Position[]            @relation("PositionGrade")
+  onboardingTemplates OnboardingTemplate[]
+  vacancies           Vacancy[]
+  careerPaths         CareerPath[]
+
+  @@unique([tenantId, type, code])
+  @@map("master_values")
+}
+
+model ReportingAssignment {
+  id                String       @id @default(ulid())
+  tenantId          String       @map("tenant_id")
+  employeeId        String       @map("employee_id")
+  managerEmployeeId String       @map("manager_employee_id")
+  type              ReportingType @default(PRIMARY)
+  effectiveFrom     DateTime     @map("effective_from") @db.Date
+  effectiveTo       DateTime?    @map("effective_to") @db.Date
+  note              String?
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  employee        Employee @relation("ReportingEmployee", fields: [employeeId], references: [id], onDelete: Restrict)
+  managerEmployee Employee @relation("ReportingManager", fields: [managerEmployeeId], references: [id], onDelete: Restrict)
+
+  @@index([employeeId, type, effectiveFrom])
+  @@index([managerEmployeeId, type, effectiveFrom])
+  @@index([tenantId])
+  @@map("reporting_assignments")
+}
+
+model EmploymentEvent {
+  id                 String              @id @default(ulid())
+  tenantId           String              @map("tenant_id")
+  employeeId         String              @map("employee_id")
+  eventType          EmploymentEventType @map("event_type")
+  effectiveDate      DateTime            @map("effective_date") @db.Date
+  reason             String
+  beforeSnapshot     Json?               @map("before_snapshot")
+  afterSnapshot      Json?               @map("after_snapshot")
+  documentId         String?             @map("document_id")
+  status             EventStatus         @default(PENDING_APPROVAL)
+  workflowInstanceId String?             @map("workflow_instance_id")
+  createdBy          String              @map("created_by")
+  appliedAt          DateTime?           @map("applied_at")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  employee         Employee          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  workflowInstance WorkflowInstance? @relation(fields: [workflowInstanceId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, employeeId, effectiveDate])
+  @@map("employment_events")
+}
+
+model EmployeeCodeTemplate {
+  id             String      @id @default(ulid())
+  tenantId       String      @map("tenant_id")
+  prefix         String
+  sequenceLength Int         @map("sequence_length")
+  yearFlag       Boolean     @default(false) @map("year_flag")
+  resetPolicy    ResetPolicy @default(NEVER) @map("reset_policy")
+  nextSequence   Int         @default(1) @map("next_sequence")
+  active         Boolean     @default(true)
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, active])
+  @@map("employee_code_templates")
+}
+
+model NumberSequence {
+  id        String   @id @default(ulid())
+  tenantId  String   @map("tenant_id")
+  key       String
+  nextValue Int      @default(1) @map("next_value")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, key])
+  @@map("number_sequences")
+}
+
+model OnboardingTemplate {
+  id                String   @id @default(ulid())
+  tenantId          String   @map("tenant_id")
+  companyId         String?  @map("company_id")
+  employmentTypeId  String?  @map("employment_type_id")
+  name              String
+  active            Boolean  @default(true)
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  tenant         Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company        Company?                 @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  employmentType MasterValue?             @relation(fields: [employmentTypeId], references: [id], onDelete: SetNull)
+  tasks          OnboardingTemplateTask[]
+
+  @@index([tenantId, active])
+  @@map("onboarding_templates")
+}
+
+model OnboardingTemplateTask {
+  id               String   @id @default(ulid())
+  templateId       String   @map("template_id")
+  code             String
+  title            String
+  ownerRole        String?  @map("owner_role")
+  dueOffsetDays    Int?     @map("due_offset_days")
+  required         Boolean  @default(true)
+  requiresEvidence Boolean  @default(false) @map("requires_evidence")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  template OnboardingTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+
+  @@unique([templateId, code])
+  @@map("onboarding_template_tasks")
+}
+
+model OnboardingTask {
+  id                   String               @id @default(ulid())
+  tenantId             String               @map("tenant_id")
+  employeeId           String               @map("employee_id")
+  taskCode             String               @map("task_code")
+  title                String
+  ownerUserId          String?              @map("owner_user_id")
+  dueDate              DateTime?            @map("due_date") @db.Date
+  status               OnboardingTaskStatus @default(NOT_STARTED)
+  evidenceDocumentId   String?              @map("evidence_document_id")
+  waiverReason         String?              @map("waiver_reason")
+  completedAt          DateTime?            @map("completed_at")
+  createdAt            DateTime             @default(now()) @map("created_at")
+  updatedAt            DateTime             @updatedAt @map("updated_at")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  ownerUser User?   @relation("OnboardingTaskOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+
+  @@unique([employeeId, taskCode])
+  @@index([tenantId])
+  @@map("onboarding_tasks")
+}
+
+model ImportJob {
+  id          String       @id @default(ulid())
+  tenantId    String       @map("tenant_id")
+  entityType  String       @map("entity_type") @default("EMPLOYEE")
+  status      ImportStatus @default(QUEUED)
+  totalRows   Int          @default(0) @map("total_rows")
+  successRows Int          @default(0) @map("success_rows")
+  errorRows   Int          @default(0) @map("error_rows")
+  errors      Json?
+  createdBy   String       @map("created_by")
+  finishedAt  DateTime?    @map("finished_at")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, status])
+  @@map("import_jobs")
+}
+
+// ---------------------------------------------------------------------------
+// MOD-005 Attendance & leave
+// ---------------------------------------------------------------------------
+
+model WorkSite {
+  id        String   @id @default(ulid())
+  tenantId  String   @map("tenant_id")
+  companyId String   @map("company_id")
+  name      String
+  address   String?
+  timezone  String   @default("Asia/Jakarta")
+  latitude  Decimal? @db.Decimal(10, 7)
+  longitude Decimal? @db.Decimal(10, 7)
+  radiusM   Int      @default(150) @map("radius_m")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  tenant  Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company Company         @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  events  AttendanceEvent[]
+
+  @@index([tenantId])
+  @@map("work_sites")
+}
+
+model Shift {
+  id                   String   @id @default(ulid())
+  tenantId             String   @map("tenant_id")
+  companyId            String?  @map("company_id")
+  code                 String
+  name                 String
+  startMinute          Int      @map("start_minute")
+  endMinute            Int      @map("end_minute")
+  crossesMidnight      Boolean  @default(false) @map("crosses_midnight")
+  breakMinutes         Int      @default(0) @map("break_minutes")
+  lateToleranceMinutes Int      @default(0) @map("late_tolerance_minutes")
+  active               Boolean  @default(true)
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company   Company?       @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  schedules WorkSchedule[]
+
+  @@unique([tenantId, code])
+  @@map("shifts")
+}
+
+model WorkSchedule {
+  id            String    @id @default(ulid())
+  tenantId      String    @map("tenant_id")
+  employeeId    String    @map("employee_id")
+  shiftId       String?   @map("shift_id")
+  effectiveFrom DateTime  @map("effective_from") @db.Date
+  effectiveTo   DateTime? @map("effective_to") @db.Date
+  workDays      Int[]     @map("work_days")
+  active        Boolean   @default(true)
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  shift    Shift?   @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+
+  @@index([employeeId, effectiveFrom])
+  @@index([tenantId])
+  @@map("work_schedules")
+}
+
+model AttendanceEvent {
+  id               String              @id @default(ulid())
+  tenantId         String              @map("tenant_id")
+  employeeId       String              @map("employee_id")
+  eventType        AttendanceEventType @map("event_type")
+  sourceType       AttendanceSource    @map("source_type")
+  occurredAt       DateTime            @map("occurred_at")
+  receivedAt       DateTime            @default(now()) @map("received_at")
+  workMode         WorkMode?           @map("work_mode")
+  latitude         Decimal?            @db.Decimal(10, 7)
+  longitude        Decimal?            @db.Decimal(10, 7)
+  accuracyM        Int?                @map("accuracy_m")
+  siteId           String?             @map("site_id")
+  geofenceResult   GeofenceResult?     @map("geofence_result")
+  photoDocumentId  String?             @map("photo_document_id")
+  deviceId         String?             @map("device_id")
+  rawPayloadRef    String?             @map("raw_payload_ref")
+  normalizedStatus NormalizedStatus    @default(VALID) @map("normalized_status")
+  capturedOffline  Boolean             @default(false) @map("captured_offline")
+  idempotencyKey   String?             @map("idempotency_key")
+  correctsEventId  String?             @map("corrects_event_id")
+  batchId          String?             @map("batch_id")
+  createdBy        String?             @map("created_by")
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  employee    Employee    @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  site        WorkSite?   @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  corrects    AttendanceEvent?  @relation("AttendanceCorrection", fields: [correctsEventId], references: [id], onDelete: SetNull)
+  correctedBy AttendanceEvent[] @relation("AttendanceCorrection")
+
+  @@unique([employeeId, eventType, occurredAt, sourceType])
+  @@index([idempotencyKey])
+  @@index([tenantId, employeeId, occurredAt])
+  @@index([batchId])
+  @@map("attendance_events")
+}
+
+model AttendanceDay {
+  id             String              @id @default(ulid())
+  tenantId       String              @map("tenant_id")
+  employeeId     String              @map("employee_id")
+  workDate       DateTime            @map("work_date") @db.Date
+  timezone       String
+  clockInAt      DateTime?           @map("clock_in_at")
+  clockOutAt     DateTime?           @map("clock_out_at")
+  workedMinutes  Int                 @default(0) @map("worked_minutes")
+  lateMinutes    Int                 @default(0) @map("late_minutes")
+  dayStatus      AttendanceDayStatus @map("day_status")
+  workMode       WorkMode?           @map("work_mode")
+  geofenceResult GeofenceResult?     @map("geofence_result")
+  computedAt     DateTime            @map("computed_at")
+  version        Int                 @default(0)
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@unique([employeeId, workDate])
+  @@index([tenantId, workDate])
+  @@map("attendance_days")
+}
+
+model AttendanceException {
+  id         String                    @id @default(ulid())
+  tenantId   String                    @map("tenant_id")
+  employeeId String                    @map("employee_id")
+  workDate   DateTime                  @map("work_date") @db.Date
+  type       AttendanceExceptionType
+  status     AttendanceExceptionStatus @default(OPEN)
+  detectedAt DateTime                  @default(now()) @map("detected_at")
+  createdAt  DateTime                  @default(now()) @map("created_at")
+  updatedAt  DateTime                  @updatedAt @map("updated_at")
+
+  tenant      Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  employee    Employee               @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  corrections AttendanceCorrection[]
+
+  @@index([tenantId, employeeId, workDate, type])
+  @@map("attendance_exceptions")
+}
+
+model AttendanceCorrection {
+  id                   String           @id @default(ulid())
+  tenantId             String           @map("tenant_id")
+  employeeId           String           @map("employee_id")
+  exceptionId          String?          @map("exception_id")
+  workDate             DateTime         @map("work_date") @db.Date
+  correctionType       CorrectionType   @map("correction_type")
+  proposedTime         DateTime?        @map("proposed_time")
+  reason               String
+  attachmentDocumentId String?          @map("attachment_document_id")
+  status               CorrectionStatus @default(PENDING)
+  workflowInstanceId   String?          @map("workflow_instance_id")
+  requestedBy          String           @map("requested_by")
+  decidedBy            String?          @map("decided_by")
+  decidedAt            DateTime?        @map("decided_at")
+  batchId              String?          @map("batch_id")
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  employee         Employee          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  exception        AttendanceException? @relation(fields: [exceptionId], references: [id], onDelete: SetNull)
+  workflowInstance WorkflowInstance? @relation(fields: [workflowInstanceId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, employeeId, workDate])
+  @@map("attendance_corrections")
+}
+
+model LeaveType {
+  id                     String             @id @default(ulid())
+  tenantId               String             @map("tenant_id")
+  code                   String
+  name                   String
+  unit                   LeaveUnit
+  paid                   Boolean            @default(true)
+  accrualMethod          LeaveAccrualMethod @map("accrual_method")
+  annualQuota            Decimal?           @db.Decimal(9, 2) @map("annual_quota")
+  carryForwardCap        Decimal?           @db.Decimal(9, 2) @map("carry_forward_cap")
+  expiryPolicy           Json?              @map("expiry_policy")
+  requiresAttachment     Boolean            @default(false) @map("requires_attachment")
+  payrollImpact          Boolean            @default(false) @map("payroll_impact")
+  eligibleEmploymentTypes String[]          @default([]) @map("eligible_employment_types")
+  active                 Boolean            @default(true)
+  createdAt              DateTime           @default(now()) @map("created_at")
+  updatedAt              DateTime           @updatedAt @map("updated_at")
+
+  tenant         Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  balances       LeaveBalance[]
+  ledgerEntries  LeaveBalanceLedger[]
+  requests       LeaveRequest[]
+
+  @@unique([tenantId, code])
+  @@map("leave_types")
+}
+
+model LeaveBalance {
+  id             String   @id @default(ulid())
+  tenantId       String   @map("tenant_id")
+  employeeId     String   @map("employee_id")
+  leaveTypeId    String   @map("leave_type_id")
+  periodYear     Int      @map("period_year")
+  opening        Decimal  @default(0) @db.Decimal(9, 2)
+  granted        Decimal  @default(0) @db.Decimal(9, 2)
+  carriedForward Decimal  @default(0) @map("carried_forward") @db.Decimal(9, 2)
+  used           Decimal  @default(0) @db.Decimal(9, 2)
+  pending        Decimal  @default(0) @db.Decimal(9, 2)
+  expired        Decimal  @default(0) @db.Decimal(9, 2)
+  version        Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  tenant    Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  employee  Employee            @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  leaveType LeaveType           @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  ledgerEntries LeaveBalanceLedger[]
+
+  @@unique([employeeId, leaveTypeId, periodYear])
+  @@index([tenantId])
+  @@map("leave_balances")
+}
+
+model LeaveBalanceLedger {
+  id            String   @id @default(ulid())
+  tenantId      String   @map("tenant_id")
+  balanceId     String   @map("balance_id")
+  employeeId    String   @map("employee_id")
+  leaveTypeId   String   @map("leave_type_id")
+  delta         Decimal  @db.Decimal(9, 2)
+  bucket        String
+  reason        String
+  referenceType String?  @map("reference_type")
+  referenceId   String?  @map("reference_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  tenant    Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  balance   LeaveBalance @relation(fields: [balanceId], references: [id], onDelete: Restrict)
+  employee  Employee    @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  leaveType LeaveType   @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, employeeId, createdAt])
+  @@map("leave_balance_ledger")
+}
+
+model LeaveRequest {
+  id                   String             @id @default(ulid())
+  tenantId             String             @map("tenant_id")
+  employeeId           String             @map("employee_id")
+  leaveTypeId          String             @map("leave_type_id")
+  startDate            DateTime           @map("start_date") @db.Date
+  endDate              DateTime           @map("end_date") @db.Date
+  daysRequested        Decimal            @map("days_requested") @db.Decimal(9, 2)
+  reason               String
+  attachmentDocumentId String?            @map("attachment_document_id")
+  status               LeaveRequestStatus @default(DRAFT)
+  workflowInstanceId   String?            @map("workflow_instance_id")
+  requestedBy          String             @map("requested_by")
+  decidedAt            DateTime?          @map("decided_at")
+  cancelledAt          DateTime?          @map("cancelled_at")
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  employee         Employee          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  leaveType        LeaveType         @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  workflowInstance WorkflowInstance? @relation(fields: [workflowInstanceId], references: [id], onDelete: SetNull)
+
+  @@index([employeeId, startDate, endDate])
+  @@index([tenantId, status])
+  @@map("leave_requests")
+}
+
+// ---------------------------------------------------------------------------
+// MOD-002 Payroll
+// ---------------------------------------------------------------------------
+
+model SalaryComponent {
+  id            String              @id @default(ulid())
+  tenantId      String              @map("tenant_id")
+  code          String
+  name          String
+  type          SalaryComponentType
+  taxable       Boolean             @default(true)
+  defaultAmount Decimal?            @map("default_amount") @db.Decimal(18, 2)
+  bpjsCategory  String?             @map("bpjs_category")
+  pph21Flag     Boolean             @default(false) @map("pph21_flag")
+  status        String              @default("ACTIVE")
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+
+  tenant Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  items  PayrollItem[]
+
+  @@unique([tenantId, code])
+  @@map("salary_components")
+}
+
+model Compensation {
+  id            String   @id @default(ulid())
+  tenantId      String   @map("tenant_id")
+  employeeId    String   @map("employee_id")
+  effectiveDate DateTime @map("effective_date") @db.Date
+  baseSalary    Decimal  @map("base_salary") @db.Decimal(18, 2)
+  allowances    Json?
+  sourceEventId String?  @map("source_event_id")
+  createdBy     String   @map("created_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@unique([employeeId, effectiveDate])
+  @@index([tenantId])
+  @@map("compensations")
+}
+
+model PayrollPeriod {
+  id          String              @id @default(ulid())
+  tenantId    String              @map("tenant_id")
+  companyId   String              @map("company_id")
+  periodMonth String              @map("period_month")
+  cutOffDate  DateTime            @map("cut_off_date") @db.Date
+  timezone    String              @default("Asia/Jakarta")
+  status      PayrollPeriodStatus @default(OPEN)
+  closedAt    DateTime?           @map("closed_at")
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   DateTime            @updatedAt @map("updated_at")
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  runs    PayrollRun[]
+  snapshots PopulationSnapshot[]
+
+  @@unique([companyId, periodMonth])
+  @@index([tenantId])
+  @@map("payroll_periods")
+}
+
+model PayrollRun {
+  id                    String           @id @default(ulid())
+  tenantId              String           @map("tenant_id")
+  companyId             String           @map("company_id")
+  periodId              String           @map("period_id")
+  runType               PayrollRunType   @default(REGULAR) @map("run_type")
+  status                PayrollRunStatus @default(DRAFT)
+  version               Int              @default(0)
+  employeeCount         Int?             @map("employee_count")
+  totalGross            Decimal?         @map("total_gross") @db.Decimal(18, 2)
+  totalNet              Decimal?         @map("total_net") @db.Decimal(18, 2)
+  calculationStartedAt  DateTime?        @map("calculation_started_at")
+  calculatedAt          DateTime?        @map("calculated_at")
+  verifiedAt            DateTime?        @map("verified_at")
+  verifiedBy            String?          @map("verified_by")
+  approvedAt            DateTime?        @map("approved_at")
+  approvedBy            String?          @map("approved_by")
+  financeSignOffAt      DateTime?        @map("finance_sign_off_at")
+  financeSignOffBy      String?          @map("finance_sign_off_by")
+  finalizedAt           DateTime?        @map("finalized_at")
+  finalizedBy           String?          @map("finalized_by")
+  paidAt                DateTime?        @map("paid_at")
+  createdBy             String           @map("created_by")
+  createdAt             DateTime         @default(now()) @map("created_at")
+  updatedAt             DateTime         @updatedAt @map("updated_at")
+
+  tenant  Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company Company        @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  period  PayrollPeriod  @relation(fields: [periodId], references: [id], onDelete: Restrict)
+  items   PayrollItem[]
+  adjustments PayrollAdjustment[]
+  payslips Payslip[]
+  snapshots PopulationSnapshot[]
+  paymentAttempts PaymentAttempt[]
+
+  @@index([tenantId, periodId])
+  @@map("payroll_runs")
+}
+
+model PayrollItem {
+  id            String              @id @default(ulid())
+  tenantId      String              @map("tenant_id")
+  runId         String              @map("run_id")
+  employeeId    String              @map("employee_id")
+  componentId   String?             @map("component_id")
+  componentCode String              @map("component_code")
+  type          SalaryComponentType
+  amount        Decimal             @db.Decimal(18, 2)
+  taxable       Boolean?
+  prorationFlag Boolean             @default(false) @map("proration_flag")
+  trace         Json?
+  status        PayrollItemStatus   @default(CALCULATED)
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+
+  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  run       PayrollRun      @relation(fields: [runId], references: [id], onDelete: Restrict)
+  employee  Employee        @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  component SalaryComponent? @relation(fields: [componentId], references: [id], onDelete: SetNull)
+
+  @@index([runId, employeeId])
+  @@index([tenantId])
+  @@map("payroll_items")
+}
+
+model PayrollAdjustment {
+  id                 String           @id @default(ulid())
+  tenantId           String           @map("tenant_id")
+  runId              String           @map("run_id")
+  employeeId         String           @map("employee_id")
+  adjustmentType     AdjustmentType   @map("adjustment_type")
+  amount             Decimal          @db.Decimal(18, 2)
+  reason             String
+  documentId         String?          @map("document_id")
+  status             AdjustmentStatus @default(PENDING_APPROVAL)
+  workflowInstanceId String?          @map("workflow_instance_id")
+  requestedBy        String           @map("requested_by")
+  appliedAt          DateTime?        @map("applied_at")
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  run              PayrollRun        @relation(fields: [runId], references: [id], onDelete: Restrict)
+  employee         Employee          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  workflowInstance WorkflowInstance? @relation(fields: [workflowInstanceId], references: [id], onDelete: SetNull)
+
+  @@index([runId, employeeId])
+  @@index([tenantId])
+  @@map("payroll_adjustments")
+}
+
+model Payslip {
+  id             String        @id @default(ulid())
+  tenantId       String        @map("tenant_id")
+  runId          String        @map("run_id")
+  employeeId     String        @map("employee_id")
+  payslipNumber  String?       @map("payslip_number")
+  gross          Decimal       @db.Decimal(18, 2)
+  deductions     Json
+  net            Decimal       @db.Decimal(18, 2)
+  status         PayslipStatus @default(GENERATED)
+  documentId     String?       @map("document_id")
+  issuedAt       DateTime?     @map("issued_at")
+  paidAt         DateTime?     @map("paid_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  run      PayrollRun @relation(fields: [runId], references: [id], onDelete: Restrict)
+  employee Employee  @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@unique([runId, employeeId])
+  @@index([tenantId])
+  @@map("payslips")
+}
+
+model PopulationSnapshot {
+  id          String               @id @default(ulid())
+  tenantId    String               @map("tenant_id")
+  periodId    String               @map("period_id")
+  runId       String?              @map("run_id")
+  employeeId  String               @map("employee_id")
+  eligibility PopulationEligibility
+  snapshotAt  DateTime             @default(now()) @map("snapshot_at")
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  period   PayrollPeriod @relation(fields: [periodId], references: [id], onDelete: Restrict)
+  run      PayrollRun?   @relation(fields: [runId], references: [id], onDelete: SetNull)
+  employee Employee      @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, periodId, employeeId])
+  @@map("population_snapshots")
+}
+
+model PaymentAttempt {
+  id        String               @id @default(ulid())
+  tenantId  String               @map("tenant_id")
+  runId     String               @map("run_id")
+  amount    Decimal              @db.Decimal(18, 2)
+  reference String?
+  status    PaymentAttemptStatus @default(PENDING)
+  createdBy String               @map("created_by")
+  createdAt DateTime             @default(now()) @map("created_at")
+  updatedAt DateTime             @updatedAt @map("updated_at")
+
+  tenant Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  run    PayrollRun @relation(fields: [runId], references: [id], onDelete: Restrict)
+
+  @@index([runId])
+  @@index([tenantId])
+  @@map("payment_attempts")
+}
+
+// ---------------------------------------------------------------------------
+// MOD-003 Hiring
+// ---------------------------------------------------------------------------
+
+model Vacancy {
+  id                    String        @id @default(ulid())
+  tenantId              String        @map("tenant_id")
+  companyId             String        @map("company_id")
+  title                 String
+  positionId            String?       @map("position_id")
+  orgUnitId             String?       @map("org_unit_id")
+  employmentTypeId      String?       @map("employment_type_id")
+  headcount             Int           @default(1)
+  description           String
+  requirements          String?
+  hiringManagerEmployeeId String?     @map("hiring_manager_employee_id")
+  pipelineConfig        Json          @map("pipeline_config")
+  scorecardConfig       Json          @map("scorecard_config")
+  status                VacancyStatus @default(DRAFT)
+  publishedAt           DateTime?     @map("published_at")
+  createdBy             String        @map("created_by")
+  createdAt             DateTime      @default(now()) @map("created_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+
+  tenant             Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company            Company   @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  position           Position? @relation(fields: [positionId], references: [id], onDelete: SetNull)
+  orgUnit            OrganizationUnit? @relation(fields: [orgUnitId], references: [id], onDelete: SetNull)
+  employmentType     MasterValue? @relation(fields: [employmentTypeId], references: [id], onDelete: SetNull)
+  hiringManager      Employee? @relation("VacancyHiringManager", fields: [hiringManagerEmployeeId], references: [id], onDelete: SetNull)
+  applications       Application[]
+
+  @@index([tenantId, companyId, status])
+  @@map("vacancies")
+}
+
+model Candidate {
+  id              String          @id @default(ulid())
+  tenantId        String          @map("tenant_id")
+  email           String
+  phone           String?
+  fullName        String          @map("full_name")
+  externalSubject String?         @map("external_subject")
+  profile         Json?
+  cvDocumentId    String?         @map("cv_document_id")
+  linkedPersonId  String?         @map("linked_person_id")
+  status          CandidateStatus @default(ACTIVE)
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  tenant       Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  linkedPerson Person?     @relation(fields: [linkedPersonId], references: [id], onDelete: SetNull)
+  applications Application[]
+
+  @@unique([tenantId, email])
+  @@map("candidates")
+}
+
+model Application {
+  id           String            @id @default(ulid())
+  tenantId     String            @map("tenant_id")
+  vacancyId    String            @map("vacancy_id")
+  candidateId  String            @map("candidate_id")
+  currentStage String            @map("current_stage")
+  status       ApplicationStatus @default(IN_PROGRESS)
+  source       String?
+  sourceDetail String?           @map("source_detail")
+  snapshot     Json?
+  appliedAt    DateTime          @default(now()) @map("applied_at")
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  vacancy   Vacancy   @relation(fields: [vacancyId], references: [id], onDelete: Restrict)
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Restrict)
+  interviews Interview[]
+  offers    Offer[]
+
+  @@index([tenantId, vacancyId, status])
+  @@index([candidateId, vacancyId])
+  @@map("applications")
+}
+
+model Interview {
+  id              String          @id @default(ulid())
+  tenantId        String          @map("tenant_id")
+  applicationId   String          @map("application_id")
+  scheduledAt     DateTime        @map("scheduled_at")
+  durationMinutes Int             @map("duration_minutes")
+  mode            InterviewMode
+  locationOrUrl   String?         @map("location_or_url")
+  status          InterviewStatus @default(SCHEDULED)
+  createdBy       String          @map("created_by")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  tenant       Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  application  Application            @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  interviewers InterviewInterviewer[]
+  scorecards   Scorecard[]
+
+  @@index([tenantId, applicationId])
+  @@map("interviews")
+}
+
+model InterviewInterviewer {
+  interviewId String @map("interview_id")
+  employeeId  String @map("employee_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Restrict)
+  employee  Employee  @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@id([interviewId, employeeId])
+  @@map("interview_interviewers")
+}
+
+model Scorecard {
+  id                   String                  @id @default(ulid())
+  tenantId             String                  @map("tenant_id")
+  interviewId          String                  @map("interview_id")
+  interviewerEmployeeId String                 @map("interviewer_employee_id")
+  scores               Json
+  recommendation       ScorecardRecommendation
+  notes                String?
+  status               ScorecardStatus         @default(DRAFT)
+  submittedAt          DateTime?               @map("submitted_at")
+  createdAt            DateTime                @default(now()) @map("created_at")
+  updatedAt            DateTime                @updatedAt @map("updated_at")
+
+  tenant               Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  interview            Interview @relation(fields: [interviewId], references: [id], onDelete: Restrict)
+  interviewerEmployee  Employee  @relation(fields: [interviewerEmployeeId], references: [id], onDelete: Restrict)
+
+  @@unique([interviewId, interviewerEmployeeId])
+  @@index([tenantId])
+  @@map("scorecards")
+}
+
+model Offer {
+  id                String          @id @default(ulid())
+  tenantId          String          @map("tenant_id")
+  applicationId     String          @map("application_id")
+  templateId        String?         @map("template_id")
+  fields            Json
+  offeredSalary     Decimal?        @map("offered_salary") @db.Decimal(18, 2)
+  proposedStartDate DateTime        @map("proposed_start_date") @db.Date
+  expiryDate        DateTime?       @map("expiry_date") @db.Date
+  status            OfferStatus     @default(DRAFT)
+  documentId        String?         @map("document_id")
+  deliveryChannel   DeliveryChannel? @map("delivery_channel")
+  sentAt            DateTime?       @map("sent_at")
+  respondedAt       DateTime?       @map("responded_at")
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+
+  tenant      Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  application Application    @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  template    OfferTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, applicationId])
+  @@map("offers")
+}
+
+model OfferTemplate {
+  id           String   @id @default(ulid())
+  tenantId     String   @map("tenant_id")
+  name         String
+  bodyTemplate String   @map("body_template")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  tenant Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  offers Offer[]
+
+  @@index([tenantId])
+  @@map("offer_templates")
+}
+
+// ---------------------------------------------------------------------------
+// MOD-004 Performance, competency, career
+// ---------------------------------------------------------------------------
+
+model PerformanceCycle {
+  id                 String         @id @default(ulid())
+  tenantId           String         @map("tenant_id")
+  companyId          String         @map("company_id")
+  name               String
+  periodStart        DateTime       @map("period_start") @db.Date
+  periodEnd          DateTime       @map("period_end") @db.Date
+  frequency          CycleFrequency
+  weights            Json
+  ratingScale        Int            @default(5) @map("rating_scale")
+  enable360          Boolean        @default(false) @map("enable_360")
+  enableCalibration  Boolean        @default(false) @map("enable_calibration")
+  population         Json?
+  status             CycleStatus    @default(DRAFT)
+  publishedAt        DateTime?      @map("published_at")
+  closedAt           DateTime?      @map("closed_at")
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
+
+  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company      Company            @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  goals        Goal[]
+  reviews      PerformanceReview[]
+  competencyGaps CompetencyGap[]
+  developmentPlans DevelopmentPlan[]
+  talentReviews TalentReview[]
+
+  @@index([tenantId, companyId, status])
+  @@map("performance_cycles")
+}
+
+model Goal {
+  id                String     @id @default(ulid())
+  tenantId          String     @map("tenant_id")
+  cycleId           String     @map("cycle_id")
+  employeeId        String     @map("employee_id")
+  title             String
+  description       String?
+  unit              String?
+  weight            Decimal    @db.Decimal(9, 4)
+  measurementMethod String?    @map("measurement_method")
+  behavioralRef     Json?      @map("behavioral_ref")
+  status            GoalStatus @default(DRAFT)
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
+
+  tenant   Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  cycle    PerformanceCycle @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+  employee Employee         @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  versions GoalVersion[]
+
+  @@index([tenantId, cycleId, employeeId])
+  @@map("goals")
+}
+
+model GoalVersion {
+  id            String   @id @default(ulid())
+  goalId        String   @map("goal_id")
+  effectiveFrom DateTime @map("effective_from") @db.Date
+  targetValue   Decimal  @map("target_value") @db.Decimal(18, 2)
+  weight        Decimal  @db.Decimal(9, 4)
+  reason        String
+  createdBy     String   @map("created_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Restrict)
+
+  @@index([goalId, effectiveFrom])
+  @@map("goal_versions")
+}
+
+model PerformanceReview {
+  id                String       @id @default(ulid())
+  tenantId          String       @map("tenant_id")
+  cycleId           String       @map("cycle_id")
+  employeeId        String       @map("employee_id")
+  reviewType        ReviewType   @map("review_type")
+  reviewerEmployeeId String?     @map("reviewer_employee_id")
+  status            ReviewStatus @default(DRAFT)
+  scores            Json?
+  comments          String?
+  overallRating     Decimal?     @map("overall_rating") @db.Decimal(9, 4)
+  weightedScore     Decimal?     @map("weighted_score") @db.Decimal(9, 4)
+  calibratedRating  Decimal?     @map("calibrated_rating") @db.Decimal(9, 4)
+  calibrationNotes  String?      @map("calibration_notes")
+  submittedAt       DateTime?    @map("submitted_at")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  cycle              PerformanceCycle @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+  employee           Employee         @relation("ReviewSubject", fields: [employeeId], references: [id], onDelete: Restrict)
+  reviewerEmployee   Employee?        @relation("ReviewReviewer", fields: [reviewerEmployeeId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, cycleId, employeeId])
+  @@map("performance_reviews")
+}
+
+model CompetencyFramework {
+  id        String   @id @default(ulid())
+  tenantId  String   @map("tenant_id")
+  name      String
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  tenant       Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  competencies Competency[]
+  mappings     CompetencyMapping[]
+
+  @@index([tenantId])
+  @@map("competency_frameworks")
+}
+
+model Competency {
+  id          String   @id @default(ulid())
+  tenantId    String   @map("tenant_id")
+  frameworkId String   @map("framework_id")
+  code        String
+  name        String
+  category    String?
+  description String?
+  levels      Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  tenant    Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  framework CompetencyFramework @relation(fields: [frameworkId], references: [id], onDelete: Restrict)
+  mappings  CompetencyMapping[]
+  gaps      CompetencyGap[]
+
+  @@unique([frameworkId, code])
+  @@index([tenantId])
+  @@map("competencies")
+}
+
+model CompetencyMapping {
+  id            String   @id @default(ulid())
+  tenantId      String   @map("tenant_id")
+  positionId    String   @map("position_id")
+  frameworkId   String   @map("framework_id")
+  competencyId  String   @map("competency_id")
+  expectedLevel Int?     @map("expected_level")
+  required      Boolean  @default(true)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  tenant     Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  position   Position            @relation(fields: [positionId], references: [id], onDelete: Restrict)
+  framework  CompetencyFramework @relation(fields: [frameworkId], references: [id], onDelete: Restrict)
+  competency Competency          @relation(fields: [competencyId], references: [id], onDelete: Restrict)
+
+  @@unique([positionId, competencyId, frameworkId])
+  @@index([tenantId])
+  @@map("competency_mappings")
+}
+
+model CompetencyGap {
+  id            String    @id @default(ulid())
+  tenantId      String    @map("tenant_id")
+  employeeId    String    @map("employee_id")
+  cycleId       String?   @map("cycle_id")
+  competencyId  String    @map("competency_id")
+  expectedLevel Int?      @map("expected_level")
+  currentLevel  Int?      @map("current_level")
+  gap           Int?
+  status        GapStatus @default(OPEN)
+  computedAt    DateTime  @map("computed_at")
+  context       Json?
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  tenant     Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  employee   Employee            @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  cycle      PerformanceCycle?   @relation(fields: [cycleId], references: [id], onDelete: SetNull)
+  competency Competency          @relation(fields: [competencyId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, employeeId, cycleId])
+  @@map("competency_gaps")
+}
+
+model DevelopmentPlan {
+  id                 String                @id @default(ulid())
+  tenantId           String                @map("tenant_id")
+  employeeId         String                @map("employee_id")
+  cycleId            String?               @map("cycle_id")
+  items              Json
+  status             DevelopmentPlanStatus @default(DRAFT)
+  workflowInstanceId String?               @map("workflow_instance_id")
+  approvedAt         DateTime?             @map("approved_at")
+  createdAt          DateTime              @default(now()) @map("created_at")
+  updatedAt          DateTime              @updatedAt @map("updated_at")
+
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  employee         Employee          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  cycle            PerformanceCycle? @relation(fields: [cycleId], references: [id], onDelete: SetNull)
+  workflowInstance WorkflowInstance? @relation(fields: [workflowInstanceId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@map("development_plans")
+}
+
+model CareerPath {
+  id                String   @id @default(ulid())
+  tenantId          String   @map("tenant_id")
+  fromPositionId    String?  @map("from_position_id")
+  jobFamilyId       String?  @map("job_family_id")
+  nextRoles         Json     @map("next_roles")
+  readinessCriteria Json?    @map("readiness_criteria")
+  active            Boolean  @default(true)
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  tenant       Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  fromPosition Position?   @relation("CareerFromPosition", fields: [fromPositionId], references: [id], onDelete: SetNull)
+  jobFamily    MasterValue? @relation(fields: [jobFamilyId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@map("career_paths")
+}
+
+model TalentReview {
+  id         String             @id @default(ulid())
+  tenantId   String             @map("tenant_id")
+  cycleId    String?            @map("cycle_id")
+  name       String
+  status     TalentReviewStatus @default(DRAFT)
+  placements Json
+  createdAt  DateTime           @default(now()) @map("created_at")
+  updatedAt  DateTime           @updatedAt @map("updated_at")
+
+  tenant Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  cycle  PerformanceCycle? @relation(fields: [cycleId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@map("talent_reviews")
+}
+
+// ---------------------------------------------------------------------------
+// MOD-008 Reporting
+// ---------------------------------------------------------------------------
+
+model ReportExportJob {
+  id                 String         @id @default(ulid())
+  tenantId           String         @map("tenant_id")
+  requestedBy        String         @map("requested_by")
+  reportKey          String         @map("report_key")
+  format             ExportFormat
+  filters            Json
+  status             ExportJobStatus @default(QUEUED)
+  rowCount           Int?           @map("row_count")
+  artifactStorageKey String?        @map("artifact_storage_key")
+  artifactExpiresAt  DateTime?      @map("artifact_expires_at")
+  error              String?
+  startedAt          DateTime?      @map("started_at")
+  finishedAt         DateTime?      @map("finished_at")
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, status])
+  @@map("report_export_jobs")
+}
+
+model SavedReportView {
+  id         String         @id @default(ulid())
+  tenantId   String         @map("tenant_id")
+  userId     String         @map("user_id")
+  reportKey  String         @map("report_key")
+  name       String
+  filters    Json
+  sort       Json?
+  visibility ViewVisibility @default(PRIVATE)
+  createdAt  DateTime       @default(now()) @map("created_at")
+  updatedAt  DateTime       @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, reportKey, name])
+  @@index([tenantId])
+  @@map("saved_report_views")
 }

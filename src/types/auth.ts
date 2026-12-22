@@ -1,5 +1,3 @@
-import type { Permission } from "@/lib/rbac/permissions";
-
 export type SessionUser = {
   id: string;
   name: string;
@@ -9,15 +7,15 @@ export type SessionUser = {
     name: string;
     label: string;
   } | null;
-  permissions: Permission[];
+  permissions: string[];
 };
 
 export type SessionUserWithProfile = SessionUser & {
   emailVerified: boolean;
   image: string | null;
-  status: "pending" | "active" | "suspended";
+  status: string;
+  accountType: string;
   phoneNumber: string | null;
   jobTitle: string | null;
-  department: string | null;
   twoFactorEnabled: boolean;
 };

@@ -1,14 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-import { resetSuperadminName } from "./db";
+import { resetPlatformAdminName } from "./db";
 import { loginAs } from "./helpers";
 
 test.beforeAll(async () => {
-  await resetSuperadminName();
+  await resetPlatformAdminName();
 });
 
 test.afterAll(async () => {
-  await resetSuperadminName();
+  await resetPlatformAdminName();
 });
 
 test("profile changes persist and can be reverted", async ({ page }) => {

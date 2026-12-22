@@ -40,7 +40,6 @@ export function ProfileForm({
     email: string;
     phoneNumber: string | null;
     jobTitle: string | null;
-    department: string | null;
   };
 }) {
   const t = useTranslations("settings.profile");
@@ -56,7 +55,6 @@ export function ProfileForm({
       email: user.email,
       phone: user.phoneNumber ?? "",
       jobTitle: user.jobTitle ?? "",
-      department: user.department ?? "",
     },
   });
 
@@ -136,12 +134,6 @@ export function ProfileForm({
                 {t("jobTitle")}
               </FieldLabel>
               <Input id="profile-job-title" {...form.register("jobTitle")} />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="profile-department">
-                {t("department")}
-              </FieldLabel>
-              <Input id="profile-department" {...form.register("department")} />
             </Field>
           </FieldGroup>
         </CardContent>

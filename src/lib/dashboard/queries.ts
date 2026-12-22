@@ -1,9 +1,7 @@
 import "server-only";
-
 import { TZDate } from "@date-fns/tz";
 import { format, startOfDay, subDays } from "date-fns";
 import { enUS, id as idLocale } from "date-fns/locale";
-
 import { prisma } from "@/lib/db/prisma";
 
 const APP_TIME_ZONE = "Asia/Jakarta";
@@ -23,20 +21,20 @@ export async function getDashboardData(locale: "en" | "id" = "id") {
     recentSignups,
   ] = await Promise.all([
     prisma.user.count(),
-    prisma.user.count({ where: { status: "active" } }),
-    prisma.user.count({ where: { status: "pending" } }),
+    prisma.user.count({ where: { status: "ACTIVE" } }),
+    prisma.user.count({ where: { status: "PENDING_ACTIVATION" } }),
     prisma.role.findMany({
-      orderBy: { name: "asc" },
+      orderBy: { code: "asc" },
       select: {
+        code: true,
         name: true,
-        label: true,
-        _count: { select: { users: true } },
+        _count: { select: { userRoles: true } },
       },
     }),
     prisma.user.findMany({
       orderBy: { createdAt: "desc" },
       take: 5,
-      include: { role: true },
+      include: { userRoles: { include: { role: true } } },
     }),
     prisma.user.findMany({
       where: { createdAt: { gte: since } },
@@ -45,7 +43,6 @@ export async function getDashboardData(locale: "en" | "id" = "id") {
   ]);
 
   const buckets = new Map<string, { label: string; users: number }>();
-
   for (let index = 0; index < 30; index += 1) {
     const day = subDays(now, 29 - index);
     buckets.set(format(day, "yyyy-MM-dd"), {
@@ -53,14 +50,12 @@ export async function getDashboardData(locale: "en" | "id" = "id") {
       users: 0,
     });
   }
-
   for (const signup of recentSignups) {
     const key = format(
       new TZDate(signup.createdAt, APP_TIME_ZONE),
       "yyyy-MM-dd",
     );
     const bucket = buckets.get(key);
-
     if (bucket) {
       bucket.users += 1;
     }
@@ -72,9 +67,9 @@ export async function getDashboardData(locale: "en" | "id" = "id") {
     pendingUsers,
     rolesCount: roles.length,
     roleData: roles.map((role) => ({
-      name: role.name,
-      label: role.label,
-      users: role._count.users,
+      name: role.code,
+      label: role.name,
+      users: role._count.userRoles,
     })),
     signupData: [...buckets.values()].reduce<
       Array<{ date: string; users: number }>

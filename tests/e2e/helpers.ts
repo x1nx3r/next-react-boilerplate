@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 export async function loginAs(
   page: Page,
-  email = "superadmin@example.com",
+  email = "platform@example.com",
   password = "password",
 ) {
   await page.goto("/login");

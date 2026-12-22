@@ -1,5 +1,4 @@
 import "dotenv/config";
-
 import { Client } from "pg";
 
 const testDatabaseUrl =
@@ -11,7 +10,6 @@ async function withClient(
 ): Promise<void> {
   const client = new Client({ connectionString: testDatabaseUrl });
   await client.connect();
-
   try {
     await callback(client);
   } finally {
@@ -19,35 +17,10 @@ async function withClient(
   }
 }
 
-export async function deleteUsersByEmail(emails: string[]) {
-  if (emails.length === 0) return;
-
-  await withClient(async (client) => {
-    await client.query("DELETE FROM users WHERE email = ANY($1)", [emails]);
-  });
-}
-
-export async function deleteRoleByName(name: string) {
+export async function resetPlatformAdminName() {
   await withClient(async (client) => {
     await client.query(
-      "DELETE FROM roles WHERE name = $1 AND is_system = false",
-      [name],
-    );
-  });
-}
-
-export async function resetSuperadminName() {
-  await withClient(async (client) => {
-    await client.query(
-      "UPDATE users SET name = 'Super Admin' WHERE email = 'superadmin@example.com'",
-    );
-  });
-}
-
-export async function resetRegistrationApproval() {
-  await withClient(async (client) => {
-    await client.query(
-      "UPDATE settings SET value = 'false' WHERE key = 'registration_approval'",
+      "UPDATE users SET name = 'Platform Admin' WHERE email = 'platform@example.com'",
     );
   });
 }
