@@ -12,11 +12,11 @@ import {
 } from "@/components/ui/table";
 import { prisma } from "@/lib/db/prisma";
 import { requireActor } from "@/lib/identity/actor";
-import { hasPermission } from "@/lib/identity/actor-core";
+import { can } from "@/lib/identity/authorize";
 
 export default async function UsersPage() {
   const actor = await requireActor();
-  if (!hasPermission(actor, "hris.identity.user.read")) {
+  if (!can(actor, "hris.identity.user.read")) {
     redirect("/403");
   }
   const [t, tCommon] = await Promise.all([

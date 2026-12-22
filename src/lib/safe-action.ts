@@ -1,7 +1,7 @@
 import "server-only";
 import { createSafeActionClient } from "next-safe-action";
 import { getActor } from "@/lib/identity/actor";
-import { hasPermission } from "@/lib/identity/actor-core";
+import { PermissionError, requirePermission } from "@/lib/identity/authorize";
 
 export class ActionError extends Error {
   constructor(public code: string) {
@@ -29,15 +29,19 @@ export const authActionClient = actionClient.use(async ({ next }) => {
   return next({ ctx: { actor } });
 });
 
-/**
- * Temporary permission gate until W0.2 replaces it with the real
- * authorization engine. It checks the canonical permission token against the
- * actor's effective permission set.
- */
+/** Permission gate backed by the shared authorization engine. */
 export function permissionActionClient(permission: string) {
   return authActionClient.use(async ({ next, ctx }) => {
-    if (!hasPermission(ctx.actor, permission)) {
-      throw new ActionError("errors.forbidden");
+    try {
+      requirePermission(ctx.actor, permission);
+    } catch (error) {
+      if (
+        error instanceof PermissionError &&
+        error.code === "FORBIDDEN_SCOPE"
+      ) {
+        throw new ActionError("errors.forbidden");
+      }
+      throw error;
     }
     return next({ ctx });
   });

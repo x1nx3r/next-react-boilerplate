@@ -5,6 +5,7 @@ import {
   ShieldTickIcon as ShieldCheck,
   Users01Icon as Users,
 } from "@x1nx3r/altics-react-icons";
+import { can, hasAny } from "@/lib/identity/authorize";
 import type { AppIcon } from "@/types/icon";
 
 export type NavTitleKey =
@@ -60,9 +61,7 @@ export const adminGroup = {
 
 export function canSeeNavItem(item: NavItem, user: NavUser): boolean {
   if (item.permissions?.length) {
-    return item.permissions.some((permission) =>
-      user.permissions.includes(permission),
-    );
+    return item.permissions.some((permission) => can(user, permission));
   }
   return true;
 }
@@ -78,9 +77,7 @@ export function filterNavItems(items: NavItem[], user: NavUser): NavItem[] {
 }
 
 export function shouldShowAdminGroup(user: NavUser): boolean {
-  const hasGroupPermission = adminGroup.permissions.some((permission) =>
-    user.permissions.includes(permission),
-  );
+  const hasGroupPermission = hasAny(user, adminGroup.permissions);
   return hasGroupPermission && filterNavItems(adminNavItems, user).length > 0;
 }
 

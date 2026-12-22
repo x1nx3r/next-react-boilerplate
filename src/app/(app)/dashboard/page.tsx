@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/table";
 import { getDashboardData } from "@/lib/dashboard/queries";
 import { requireActor } from "@/lib/identity/actor";
-import { hasPermission } from "@/lib/identity/actor-core";
+import { can } from "@/lib/identity/authorize";
 import { requireSession } from "@/lib/identity/session";
 
 function initials(name: string) {
@@ -78,7 +78,7 @@ export default async function DashboardPage() {
     { dateStyle: "medium" },
   );
 
-  if (!hasPermission(actor, "hris.identity.user.read")) {
+  if (!can(actor, "hris.identity.user.read")) {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader
