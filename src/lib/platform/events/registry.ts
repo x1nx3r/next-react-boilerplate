@@ -1,0 +1,56 @@
+import type {
+  EventConsumerHandler,
+  EventType,
+} from "@/lib/platform/events/catalogue";
+import { isEventType } from "@/lib/platform/events/catalogue";
+
+export type RegisteredConsumer = {
+  consumerName: string;
+  handler: EventConsumerHandler;
+};
+
+const consumers = new Map<EventType, Map<string, EventConsumerHandler>>();
+
+export function registerConsumer(
+  eventType: EventType,
+  consumerName: string,
+  handler: EventConsumerHandler,
+): void {
+  if (!isEventType(eventType)) {
+    throw new Error(`Unknown event type: ${String(eventType)}`);
+  }
+  if (typeof consumerName !== "string" || consumerName.trim().length === 0) {
+    throw new Error("Consumer name must be a non-empty string.");
+  }
+  if (typeof handler !== "function") {
+    throw new Error("Consumer handler must be a function.");
+  }
+  const forEvent =
+    consumers.get(eventType) ?? new Map<string, EventConsumerHandler>();
+  forEvent.set(consumerName, handler);
+  consumers.set(eventType, forEvent);
+}
+
+export function getConsumersForEvent(eventType: string): RegisteredConsumer[] {
+  if (!isEventType(eventType)) return [];
+  const forEvent = consumers.get(eventType);
+  if (!forEvent) return [];
+  return [...forEvent.entries()].map(([consumerName, handler]) => ({
+    consumerName,
+    handler,
+  }));
+}
+
+/** Clears all registered consumers. Intended for tests. */
+export function resetConsumers(): void {
+  consumers.clear();
+}
+
+/**
+ * Registers in-process consumers for the event catalogue. Later slices add
+ * their registerConsumer(...) calls here; W0.3 ships the placeholder so the
+ * dispatcher has a stable hook.
+ */
+export function registerBuiltInConsumers(): void {
+  // No built-in consumers yet. Other modules register here in later slices.
+}

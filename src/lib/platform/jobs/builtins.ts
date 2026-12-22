@@ -1,0 +1,11 @@
+import { cleanupExpiredIdempotencyKeys } from "@/lib/platform/idempotency";
+import { dispatchEvents } from "@/lib/platform/outbox";
+import { registerJob } from "@/lib/platform/jobs/registry";
+
+export function registerBuiltInJobs(): void {
+  registerJob("outbox.dispatch", async (now) => dispatchEvents(now));
+  registerJob("idempotency.cleanup", async (now) => {
+    const deleted = await cleanupExpiredIdempotencyKeys(now);
+    return { deleted };
+  });
+}
