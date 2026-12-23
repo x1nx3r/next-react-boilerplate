@@ -1,0 +1,29 @@
+import { getActor } from "@/lib/identity/actor";
+import { requirePermission } from "@/lib/identity/authorize";
+import {
+  employeeErrorResponse,
+  employeeJsonResponse,
+  requireEmployeeRouteActor,
+} from "@/lib/people/employee-http";
+import { getImportJob } from "@/lib/people/import";
+import { getRequestId } from "@/lib/platform/errors";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ jobId: string }> },
+) {
+  const requestId = getRequestId(request);
+  try {
+    const actor = requireEmployeeRouteActor(await getActor(), requestId);
+    requirePermission(actor, "hris.bulk.import", {
+      tenantId: actor.tenantId,
+    });
+    const { jobId } = await context.params;
+    const job = await getImportJob(actor, jobId);
+    return employeeJsonResponse({ data: job }, requestId);
+  } catch (error) {
+    return employeeErrorResponse(error, requestId);
+  }
+}

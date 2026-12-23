@@ -13,4 +13,13 @@ export function registerBuiltInJobs(): void {
       now,
     ),
   );
+  registerJob("people.import", async (now) =>
+    (await import("@/lib/people/import")).runEmployeeImportJob(now),
+  );
+  registerJob("export.process", async (now) =>
+    (await import("@/lib/people/export")).runExportProcessJob(now),
+  );
+  registerJob("export.expire", async (now) =>
+    (await import("@/lib/people/export")).runExportExpireJob(now),
+  );
 }
