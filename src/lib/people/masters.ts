@@ -1,5 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
-import type { EmploymentStatus, MasterValue } from "@/generated/prisma/client";
+import { EmploymentStatus, type MasterValue } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { assertTenant, requirePermission } from "@/lib/identity/authorize";
@@ -17,6 +17,9 @@ import {
   type UpsertMasterValueInput,
 } from "./org-schemas";
 
+const EMPLOYMENT_STATUS_CODES = new Set<string>(
+  Object.values(EmploymentStatus),
+);
 function serializeMasterValue(value: MasterValue) {
   return {
     masterValueId: value.id,
@@ -80,7 +83,11 @@ async function assertMasterNotInUse(
     });
     inUse = count > 0;
   } else if (value.type === "EMPLOYMENT_STATUS") {
-    if (value.code !== "TERMINATED" && value.code !== "ARCHIVED") {
+    if (
+      value.code !== "TERMINATED" &&
+      value.code !== "ARCHIVED" &&
+      EMPLOYMENT_STATUS_CODES.has(value.code)
+    ) {
       const count = await db.employment.count({
         where: {
           tenantId: value.tenantId,

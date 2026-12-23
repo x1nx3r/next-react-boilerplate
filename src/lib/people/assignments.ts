@@ -253,7 +253,9 @@ export async function changeManager(
   }
   const data = parseWithSchema(changeManagerSchema, input);
   const effectiveDate = parseDateOnly(data.effectiveDate, "effectiveDate");
-  const newType = data.type ?? "PRIMARY";
+  if (data.type !== undefined && data.type !== "PRIMARY") {
+    throw domainError("VALIDATION_FAILED", { type: "must_be_primary" });
+  }
   requirePermission(actor, "hris.assignment.manage", {
     tenantId: actor.tenantId,
   });
@@ -307,30 +309,25 @@ export async function changeManager(
         effectiveDate: "must_be_after_current_effective_from",
       });
     }
-    if (newType === "PRIMARY") {
-      const existing = await db.reportingAssignment.findMany({
-        where: {
-          tenantId: actor.tenantId,
-          employeeId: employee.id,
-          type: "PRIMARY",
-        },
-        select: { id: true, effectiveFrom: true, effectiveTo: true },
+    const existing = await db.reportingAssignment.findMany({
+      where: {
+        tenantId: actor.tenantId,
+        employeeId: employee.id,
+        type: "PRIMARY",
+      },
+      select: { id: true, effectiveFrom: true, effectiveTo: true },
+    });
+    const conflict = existing.some((row) => {
+      const range =
+        current && row.id === current.id
+          ? { start: row.effectiveFrom, end: closedDate }
+          : { start: row.effectiveFrom, end: row.effectiveTo };
+      return effectiveRangesOverlap({ start: effectiveDate, end: null }, range);
+    });
+    if (conflict) {
+      throw peopleError("ASSIGNMENT_CONFLICT", 409, {
+        employeeId: "primary_overlap",
       });
-      const conflict = existing.some((row) => {
-        const range =
-          current && row.id === current.id
-            ? { start: row.effectiveFrom, end: closedDate }
-            : { start: row.effectiveFrom, end: row.effectiveTo };
-        return effectiveRangesOverlap(
-          { start: effectiveDate, end: null },
-          range,
-        );
-      });
-      if (conflict) {
-        throw peopleError("ASSIGNMENT_CONFLICT", 409, {
-          employeeId: "primary_overlap",
-        });
-      }
     }
     if (current) {
       const closed = await db.reportingAssignment.update({
@@ -354,7 +351,7 @@ export async function changeManager(
         tenantId: actor.tenantId,
         employeeId: employee.id,
         managerEmployeeId: data.managerEmployeeId,
-        type: newType,
+        type: "PRIMARY",
         effectiveFrom: effectiveDate,
         effectiveTo: null,
         note: data.reason,

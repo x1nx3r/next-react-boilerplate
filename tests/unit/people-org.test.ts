@@ -837,6 +837,23 @@ describe("master values", () => {
     });
   });
 
+  it("archives an EMPLOYMENT_STATUS master whose code is not an enum value", async () => {
+    await withRollback(async (tx) => {
+      const actor = makeActor();
+      const custom = await upsertMasterValue(
+        actor,
+        {
+          type: "EMPLOYMENT_STATUS",
+          code: `CONTRACTOR-${ulid()}`,
+          name: "Contractor",
+        },
+        tx,
+      );
+      const archived = await archiveMasterValue(actor, custom.id, tx);
+      expect(archived.active).toBe(false);
+    });
+  });
+
   it("refuses to archive an employment status in use by an active employment", async () => {
     await withRollback(async (tx) => {
       const actor = makeActor();

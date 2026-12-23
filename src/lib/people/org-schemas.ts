@@ -256,7 +256,7 @@ export const changeManagerSchema = z.object({
   managerEmployeeId: z.string().trim().min(1, "must_not_be_empty"),
   effectiveDate: dateInput,
   reason: z.string().trim().min(1, "must_not_be_empty").max(1000, "too_long"),
-  type: z.enum(REPORTING_TYPES, { error: "invalid_value" }).optional(),
+  type: z.enum(["PRIMARY"], { error: "must_be_primary" }).optional(),
   expectedEffectiveFrom: dateInput.nullable().optional(),
 });
 export type ChangeManagerInput = z.infer<typeof changeManagerSchema>;

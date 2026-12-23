@@ -533,6 +533,60 @@ describe("reporting assignments", () => {
     });
   });
 
+  it("rejects changeManager for non-PRIMARY types and keeps the old PRIMARY open", async () => {
+    await withRollback(async (tx) => {
+      const actor = makeActor();
+      const subject = await createEmployeeFixture(tx);
+      const managerOne = await createEmployeeFixture(tx);
+      const managerTwo = await createEmployeeFixture(tx);
+      const initial = await createReportingAssignment(
+        actor,
+        {
+          employeeId: subject.employee.id,
+          managerEmployeeId: managerOne.employee.id,
+          type: "PRIMARY",
+          effectiveFrom: "2025-01-01",
+        },
+        tx,
+      );
+      const error = await captureDomainError(
+        changeManager(
+          actor,
+          subject.employee.id,
+          {
+            managerEmployeeId: managerTwo.employee.id,
+            effectiveDate: "2025-09-01",
+            reason: "Reorg",
+            type: "SECONDARY",
+          } as never,
+          tx,
+        ),
+      );
+      expect(error.code).toBe("VALIDATION_FAILED");
+      expect(error.httpStatus).toBe(422);
+      const unchanged = await tx.reportingAssignment.findUnique({
+        where: { id: initial.id },
+      });
+      expect(unchanged?.effectiveTo).toBeNull();
+      const primaries = await tx.reportingAssignment.findMany({
+        where: {
+          tenantId,
+          employeeId: subject.employee.id,
+          type: "PRIMARY",
+        },
+      });
+      expect(primaries).toHaveLength(1);
+      const secondaries = await tx.reportingAssignment.count({
+        where: {
+          tenantId,
+          employeeId: subject.employee.id,
+          type: "SECONDARY",
+        },
+      });
+      expect(secondaries).toBe(0);
+    });
+  });
+
   it("ends an assignment with audit and event", async () => {
     await withRollback(async (tx) => {
       const actor = makeActor();
