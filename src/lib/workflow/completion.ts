@@ -3,6 +3,7 @@ import type { Prisma, WorkflowInstance } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { getPlatformPrisma } from "@/lib/platform/db";
+import { toJsonValue } from "@/lib/platform/json";
 export type CompletionHandlerContext = {
   instance: WorkflowInstance;
   actor: ActorContext;
@@ -114,6 +115,20 @@ async function runCompletionAndComplete(
   const completed = await db.workflowInstance.update({
     where: { id: instance.id },
     data: { status: "COMPLETED", completedAt },
+  });
+  await db.approvalAction.create({
+    data: {
+      tenantId: completed.tenantId,
+      instanceId: completed.id,
+      taskId: null,
+      actorUserId: actor.userId,
+      action: "COMPLETE",
+      metadata: toJsonValue({
+        from: "APPROVED",
+        to: "COMPLETED",
+        type: completed.type,
+      }),
+    },
   });
   await writeAudit(db, {
     ctx: actor,

@@ -609,7 +609,17 @@ describe("workflow engine", () => {
         });
         expect(actions.filter((a) => a.action === "SUBMIT")).toHaveLength(1);
         expect(actions.filter((a) => a.action === "APPROVE")).toHaveLength(2);
-        expect(actions.filter((a) => a.action === "COMPLETE")).toHaveLength(1);
+        const completeActions = actions.filter((a) => a.action === "COMPLETE");
+        expect(completeActions).toHaveLength(2);
+        expect(
+          completeActions.some((action) => {
+            const meta = action.metadata as {
+              from?: string;
+              to?: string;
+            } | null;
+            return meta?.from === "APPROVED" && meta?.to === "COMPLETED";
+          }),
+        ).toBe(true);
         expect(
           actions.find((a) => a.action === "APPROVE")?.delegatedFromUserId,
         ).toBeNull();
@@ -706,6 +716,78 @@ describe("workflow engine", () => {
           tenantId,
         });
         expect(secondRetry.checked).toBe(0);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "creates one active task for a sequential role pool",
+    async () => {
+      await withRollback(async (tx) => {
+        const role = await createRole(tx);
+        const firstUser = await createUser(tx);
+        const secondUser = await createUser(tx);
+        const requesterUser = await createUser(tx);
+        await assignRole(tx, firstUser.id, role.id);
+        await assignRole(tx, secondUser.id, role.id);
+        await defineWorkflow(tx, "LEAVE_REQUEST", [
+          {
+            key: "hrd",
+            mode: "SEQUENTIAL",
+            approverSource: "ROLE",
+            roleCode: role.code,
+          },
+        ]);
+        const started = await startWorkflow(
+          plainActor(requesterUser.id),
+          {
+            type: "LEAVE_REQUEST",
+            entityType: "LeaveRequest",
+            entityId: `leave-${ulid()}`,
+            companyId,
+          },
+          { tx },
+        );
+        const tasks = await tx.workflowTask.findMany({
+          where: { instanceId: started.id },
+          orderBy: [{ assigneeUserId: "asc" }],
+        });
+        expect(tasks).toHaveLength(1);
+        expect(tasks[0].status).toBe("PENDING");
+        expect(tasks[0].assigneeUserId).toBe(
+          [firstUser.id, secondUser.id].sort()[0],
+        );
+        const otherUser =
+          tasks[0].assigneeUserId === firstUser.id ? secondUser : firstUser;
+        const forbidden = await captureDomainError(
+          act(plainActor(otherUser.id), tasks[0].id, "APPROVE", undefined, {
+            tx,
+          }),
+        );
+        expect(forbidden.code).toBe("FORBIDDEN_SCOPE");
+        const completed = await act(
+          plainActor(tasks[0].assigneeUserId ?? ""),
+          tasks[0].id,
+          "APPROVE",
+          undefined,
+          { tx },
+        );
+        expect(completed.status).toBe("COMPLETED");
+        const actions = await tx.approvalAction.findMany({
+          where: { instanceId: started.id },
+        });
+        const completionAction = actions.find((action) => {
+          const meta = action.metadata as {
+            from?: string;
+            to?: string;
+          } | null;
+          return (
+            action.action === "COMPLETE" &&
+            meta?.from === "APPROVED" &&
+            meta?.to === "COMPLETED"
+          );
+        });
+        expect(completionAction).toBeTruthy();
       });
     },
     DB_TEST_TIMEOUT,
@@ -1461,6 +1543,7 @@ describe("workflow engine", () => {
           where: { instanceId: started.id },
         });
         expect(actions.map((action) => action.action).sort()).toEqual([
+          "COMPLETE",
           "COMPLETE",
           "SUBMIT",
         ]);

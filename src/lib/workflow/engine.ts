@@ -173,7 +173,11 @@ async function createStepTasks(
     : null;
   const assigneeRoleCode =
     input.step.approverSource === "ROLE" ? (input.step.roleCode ?? null) : null;
-  for (const assigneeUserId of input.approvers) {
+  const assignees =
+    input.step.mode === "SEQUENTIAL"
+      ? input.approvers.slice(0, 1)
+      : input.approvers;
+  for (const assigneeUserId of assignees) {
     await db.workflowTask.create({
       data: {
         tenantId: input.tenantId,
