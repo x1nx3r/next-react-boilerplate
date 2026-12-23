@@ -67,6 +67,7 @@
   },
   "nav": {
     "dashboard": "Dashboard",
+    "notifications": "Notifications",
     "administration": "Administration",
     "users": "Users",
     "roles": "Roles",
@@ -231,6 +232,8 @@
     "IMPERSONATION_INACTIVE_TARGET": "Only active accounts can be impersonated.",
     "INVALID_SCOPE_COMPANY": "The selected company is not valid for this user's tenant.",
     "INVALID_SCOPE_ORG_UNIT": "The selected organization unit is not valid for this user's tenant.",
+    "conflictState": "This notification is no longer unread.",
+    "validationFailed": "Some fields are invalid.",
     "INVALID_CURSOR": "The pagination cursor is invalid."
   },
   "dashboard": {
@@ -832,6 +835,42 @@
     "invalidCursor": "The pagination cursor expired; showing the first page.",
     "showing": "{count} events",
     "readOnly": "Audit records are append-only and cannot be edited or deleted."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "description": "Updates and alerts for your account.",
+    "unread": "Unread",
+    "read": "Read",
+    "untitled": "Notification",
+    "noBody": "No message content.",
+    "markRead": "Mark read",
+    "markingRead": "Marking read...",
+    "markAllRead": "Mark all read",
+    "markingAllRead": "Marking all...",
+    "markedRead": "Notification marked as read.",
+    "markedAllRead": "All notifications marked as read.",
+    "bell": {
+      "label": "Notifications",
+      "unreadLabel": "Notifications, {count} unread"
+    },
+    "filter": {
+      "label": "Filter notifications",
+      "all": "All",
+      "unreadOnly": "Unread only",
+      "showAll": "Show all notifications"
+    },
+    "empty": {
+      "title": "No notifications",
+      "description": "You're all caught up. New alerts will appear here.",
+      "unreadTitle": "No unread notifications",
+      "unreadDescription": "You have read every notification.",
+      "action": "Back to dashboard"
+    },
+    "error": {
+      "title": "Could not load notifications",
+      "description": "Something went wrong while loading your notifications. Try again.",
+      "retry": "Try again"
+    }
   },
   "impersonation": {
     "banner": "{actor} is impersonating {target}.",

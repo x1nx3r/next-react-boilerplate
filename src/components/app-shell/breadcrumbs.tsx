@@ -26,6 +26,7 @@ export function Breadcrumbs() {
     roles: () => tNav("roles"),
     access: () => tNav("access"),
     audit: () => tNav("audit"),
+    notifications: () => tNav("notifications"),
     settings: () => tNav("settings"),
     profile: () => tNav("profile"),
     password: () => tNav("password"),

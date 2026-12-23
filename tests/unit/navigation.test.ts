@@ -67,6 +67,7 @@ describe("navigation configuration", () => {
   it("only links to routes that exist and has no dead links", () => {
     const allowed = new Set([
       "/dashboard",
+      "/notifications",
       "/admin/users",
       "/admin/roles",
       "/admin/access",
@@ -85,7 +86,7 @@ describe("navigation configuration", () => {
 
   it("renders the admin group only for users holding an admin token", () => {
     const admin = filterNavGroups(platformAdmin);
-    expect(admin.map((group) => group.key)).toEqual(["home", "admin"]);
+    expect(admin.map((group) => group.key)).toEqual(["home", "work", "admin"]);
     const adminItems =
       admin.find((group) => group.key === "admin")?.items ?? [];
     expect(adminItems.map((item) => item.href)).toEqual([
@@ -100,6 +101,7 @@ describe("navigation configuration", () => {
   it("hides the admin group and all items without permissions", () => {
     expect(filterNavGroups(noPermissions).map((group) => group.key)).toEqual([
       "home",
+      "work",
     ]);
     expect(filterNavItems(adminNavItems, noPermissions)).toEqual([]);
     expect(shouldShowAdminGroup(noPermissions)).toBe(false);
@@ -156,6 +158,17 @@ describe("navigation configuration", () => {
     ).toEqual(["/admin/roles"]);
   });
 
+  it("shows /notifications in the work group to everyone without a token", () => {
+    for (const user of [noPermissions, platformAdmin]) {
+      const work = filterNavGroups(user).find((group) => group.key === "work");
+      expect(work?.items.map((item) => item.href)).toEqual(["/notifications"]);
+      const notifications = work?.items[0];
+      expect(notifications).toBeDefined();
+      if (!notifications) return;
+      expect(notifications.permissions).toBeUndefined();
+      expect(canSeeNavItem(notifications, user)).toBe(true);
+    }
+  });
   it("keeps HRD-style audit visibility without exposing role administration", () => {
     const hrdLike: NavUser = {
       permissions: [
@@ -165,7 +178,7 @@ describe("navigation configuration", () => {
       ],
     };
     const groups = filterNavGroups(hrdLike);
-    expect(groups.map((group) => group.key)).toEqual(["home", "admin"]);
+    expect(groups.map((group) => group.key)).toEqual(["home", "work", "admin"]);
     const adminItems =
       groups.find((group) => group.key === "admin")?.items ?? [];
     expect(adminItems.map((item) => item.href)).toEqual([

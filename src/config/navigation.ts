@@ -1,4 +1,5 @@
 import {
+  Bell01Icon as Bell,
   ClipboardCheckIcon as ClipboardCheck,
   Key01Icon as KeyRound,
   LayoutGrid01Icon as LayoutGrid,
@@ -28,7 +29,8 @@ export type NavTitleKey =
   | "performance"
   | "reports"
   | "access"
-  | "audit";
+  | "audit"
+  | "notifications";
 
 export type NavItem = {
   titleKey: NavTitleKey;
@@ -69,6 +71,13 @@ export const mainNavItems: NavItem[] = [
   },
 ];
 
+export const workNavItems: NavItem[] = [
+  {
+    titleKey: "notifications",
+    href: "/notifications",
+    icon: Bell,
+  },
+];
 export const adminNavItems: NavItem[] = [
   {
     titleKey: "users",
@@ -133,7 +142,7 @@ export const navGroups: NavGroup[] = [
   {
     key: "work",
     titleKey: "work",
-    items: [],
+    items: workNavItems,
   },
   {
     key: "payroll",

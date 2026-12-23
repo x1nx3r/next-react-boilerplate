@@ -1,5 +1,6 @@
 import { AppHeader } from "@/components/app-shell/app-header";
 import { AppSidebar } from "@/components/app-shell/app-sidebar";
+import { getUnreadNotificationCount } from "@/components/notifications/queries";
 import { ImpersonationBanner } from "@/components/identity/impersonation-banner";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { requireActor } from "@/lib/identity/actor";
@@ -15,9 +16,10 @@ export default async function AppLayout({
     requireSession(),
     requireActor(),
   ]);
-  const activeImpersonation = actor.impersonation
-    ? await getActiveImpersonation(actor)
-    : null;
+  const [activeImpersonation, unreadCount] = await Promise.all([
+    actor.impersonation ? getActiveImpersonation(actor) : Promise.resolve(null),
+    getUnreadNotificationCount(actor),
+  ]);
   const user: SessionUser = {
     id: session.user.id,
     name: session.user.name,
@@ -29,7 +31,7 @@ export default async function AppLayout({
     <SidebarProvider>
       <AppSidebar user={user} />
       <SidebarInset>
-        <AppHeader />
+        <AppHeader unreadCount={unreadCount} />
         {activeImpersonation ? (
           <ImpersonationBanner
             impersonation={{

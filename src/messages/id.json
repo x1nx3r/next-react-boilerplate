@@ -67,6 +67,7 @@
   },
   "nav": {
     "dashboard": "Dasbor",
+    "notifications": "Notifikasi",
     "administration": "Administrasi",
     "users": "Pengguna",
     "roles": "Peran",
@@ -231,6 +232,8 @@
     "IMPERSONATION_INACTIVE_TARGET": "Hanya akun aktif yang dapat disamarkan.",
     "INVALID_SCOPE_COMPANY": "Perusahaan terpilih tidak valid untuk tenant pengguna ini.",
     "INVALID_SCOPE_ORG_UNIT": "Unit organisasi terpilih tidak valid untuk tenant pengguna ini.",
+    "conflictState": "Notifikasi ini sudah tidak berstatus belum dibaca.",
+    "validationFailed": "Beberapa isian tidak valid.",
     "INVALID_CURSOR": "Kursor halaman tidak valid."
   },
   "dashboard": {
@@ -832,6 +835,42 @@
     "invalidCursor": "Kursor halaman kedaluwarsa; menampilkan halaman pertama.",
     "showing": "{count} peristiwa",
     "readOnly": "Rekaman audit bersifat append-only dan tidak dapat diubah atau dihapus."
+  },
+  "notifications": {
+    "title": "Notifikasi",
+    "description": "Pembaruan dan peringatan untuk akun Anda.",
+    "unread": "Belum dibaca",
+    "read": "Sudah dibaca",
+    "untitled": "Notifikasi",
+    "noBody": "Tidak ada isi pesan.",
+    "markRead": "Tandai dibaca",
+    "markingRead": "Menandai dibaca...",
+    "markAllRead": "Tandai semua dibaca",
+    "markingAllRead": "Menandai semua...",
+    "markedRead": "Notifikasi ditandai sudah dibaca.",
+    "markedAllRead": "Semua notifikasi ditandai sudah dibaca.",
+    "bell": {
+      "label": "Notifikasi",
+      "unreadLabel": "Notifikasi, {count} belum dibaca"
+    },
+    "filter": {
+      "label": "Filter notifikasi",
+      "all": "Semua",
+      "unreadOnly": "Belum dibaca",
+      "showAll": "Tampilkan semua notifikasi"
+    },
+    "empty": {
+      "title": "Tidak ada notifikasi",
+      "description": "Semua beres. Peringatan baru akan muncul di sini.",
+      "unreadTitle": "Tidak ada notifikasi belum dibaca",
+      "unreadDescription": "Anda sudah membaca semua notifikasi.",
+      "action": "Kembali ke dasbor"
+    },
+    "error": {
+      "title": "Gagal memuat notifikasi",
+      "description": "Terjadi kesalahan saat memuat notifikasi Anda. Coba lagi.",
+      "retry": "Coba lagi"
+    }
   },
   "impersonation": {
     "banner": "{actor} sedang menyamar sebagai {target}.",
