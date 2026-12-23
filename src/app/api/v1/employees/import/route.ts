@@ -5,7 +5,7 @@ import {
   employeeJsonResponse,
   requireEmployeeRouteActor,
 } from "@/lib/people/employee-http";
-import { startEmployeeImport } from "@/lib/people/import";
+import { listImportJobs, startEmployeeImport } from "@/lib/people/import";
 import { domainError, getRequestId } from "@/lib/platform/errors";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +15,32 @@ function optionalField(form: FormData, name: string): string | undefined {
   return typeof value === "string" && value.trim().length > 0
     ? value.trim()
     : undefined;
+}
+
+export async function GET(request: Request) {
+  const requestId = getRequestId(request);
+  try {
+    const actor = requireEmployeeRouteActor(await getActor(), requestId);
+    requirePermission(actor, "hris.bulk.import", {
+      tenantId: actor.tenantId,
+    });
+    const url = new URL(request.url);
+    const limitParam = url.searchParams.get("limit");
+    const limit =
+      limitParam && /^\d+$/.test(limitParam) && Number(limitParam) > 0
+        ? Number(limitParam)
+        : undefined;
+    const result = await listImportJobs(actor, {
+      limit,
+      cursor: url.searchParams.get("cursor") ?? undefined,
+    });
+    return employeeJsonResponse(
+      { data: result.data, nextCursor: result.nextCursor },
+      requestId,
+    );
+  } catch (error) {
+    return employeeErrorResponse(error, requestId);
+  }
 }
 
 export async function POST(request: Request) {

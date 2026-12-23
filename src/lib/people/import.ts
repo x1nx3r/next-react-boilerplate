@@ -6,11 +6,7 @@ import type {
 } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
 import { getStorage, type StorageAdapter } from "@/lib/documents/storage";
-import type {
-  ActorContext,
-  ActorScope,
-  ScopeTypeValue,
-} from "@/lib/identity/actor-core";
+import type { ActorContext } from "@/lib/identity/actor-core";
 import { can, requirePermission } from "@/lib/identity/authorize";
 import { getConfig } from "@/lib/platform/config";
 import { getPlatformPrisma } from "@/lib/platform/db";
@@ -134,10 +130,17 @@ function assertCsvFormat(
   ) {
     throw unsupported();
   }
+  const hasSignature = (...signature: number[]): boolean =>
+    bytes.length >= signature.length &&
+    signature.every((value, index) => bytes[index] === value);
   if (
-    bytes.length >= 2 &&
-    ((bytes[0] === 0x50 && bytes[1] === 0x4b) ||
-      (bytes[0] === 0xd0 && bytes[1] === 0xcf))
+    hasSignature(0x50, 0x4b) || // zip / xlsx
+    hasSignature(0xd0, 0xcf) || // legacy xls
+    hasSignature(0x25, 0x50, 0x44, 0x46) || // %PDF
+    hasSignature(0x1f, 0x8b) || // gzip
+    hasSignature(0x89, 0x50, 0x4e, 0x47) || // png
+    hasSignature(0xff, 0xd8, 0xff) || // jpeg
+    hasSignature(0x47, 0x49, 0x46, 0x38) // gif
   ) {
     throw unsupported();
   }
@@ -265,9 +268,6 @@ export async function startEmployeeImport(
         totalRows,
         storageKey,
         clientRequestId: key ?? null,
-        requesterCompanyIds: actor.companyIds ?? [],
-        requesterScopes: actor.scopes ?? [],
-        requesterPermissions: [...(actor.permissions ?? [])],
       },
     });
     return job.id;
@@ -625,82 +625,6 @@ async function finalizeImportJob(
   });
 }
 
-const SCOPE_TYPES: readonly ScopeTypeValue[] = [
-  "OWN",
-  "DIRECT_REPORTS",
-  "DEPARTMENT",
-  "COMPANY",
-  "TENANT",
-  "GROUP",
-];
-
-function toDate(value: unknown): Date | null {
-  if (value instanceof Date && !Number.isNaN(value.getTime())) return value;
-  if (typeof value === "string") {
-    const parsed = new Date(value);
-    if (!Number.isNaN(parsed.getTime())) return parsed;
-  }
-  return null;
-}
-
-function restoreRequesterActor(
-  job: { id: string; tenantId: string; createdBy: string },
-  requestId: string,
-  snapshot: Record<string, unknown> | null,
-): ActorContext | null {
-  if (!snapshot) return null;
-  const rawPermissions = snapshot.requesterPermissions;
-  const rawScopes = snapshot.requesterScopes;
-  const rawCompanyIds = snapshot.requesterCompanyIds;
-  if (
-    !Array.isArray(rawPermissions) ||
-    !Array.isArray(rawScopes) ||
-    !Array.isArray(rawCompanyIds)
-  ) {
-    return null;
-  }
-  const permissions = new Set(
-    rawPermissions.filter(
-      (value): value is string => typeof value === "string",
-    ),
-  );
-  if (!permissions.has("hris.bulk.import")) return null;
-  const scopes: ActorScope[] = [];
-  for (const raw of rawScopes) {
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
-    const record = raw as Record<string, unknown>;
-    if (
-      typeof record.scopeType !== "string" ||
-      !SCOPE_TYPES.includes(record.scopeType as ScopeTypeValue)
-    ) {
-      continue;
-    }
-    const effectiveFrom = toDate(record.effectiveFrom);
-    if (!effectiveFrom) continue;
-    const effectiveTo = toDate(record.effectiveTo);
-    scopes.push({
-      ...(typeof record.id === "string" ? { id: record.id } : {}),
-      scopeType: record.scopeType as ScopeTypeValue,
-      companyId: typeof record.companyId === "string" ? record.companyId : null,
-      orgUnitId: typeof record.orgUnitId === "string" ? record.orgUnitId : null,
-      effectiveFrom,
-      effectiveTo,
-    });
-  }
-  const companyIds = rawCompanyIds.filter(
-    (value): value is string => typeof value === "string",
-  );
-  return {
-    userId: job.createdBy,
-    tenantId: job.tenantId,
-    companyIds,
-    permissions,
-    scopes,
-    impersonation: null,
-    requestId,
-  };
-}
-
 async function processImportJob(
   db: DbClient,
   tx: Prisma.TransactionClient | undefined,
@@ -737,14 +661,12 @@ async function processImportJob(
       ? startedAfter.storageKey
       : importStorageKey(job.tenantId, job.id);
   const requestId = startedAudit?.requestId ?? `req_import_${job.id}`;
-  const resolvedRequester = await resolveRequesterActor(db, {
+  const requester = await resolveRequesterActor(db, {
     userId: job.createdBy,
     tenantId: job.tenantId,
     requestId,
     now,
   });
-  const requester =
-    resolvedRequester ?? restoreRequesterActor(job, requestId, startedAfter);
   if (
     !requester ||
     !can(requester, "hris.bulk.import", { tenantId: job.tenantId })
@@ -947,6 +869,37 @@ function normalizeImportErrors(value: unknown): ImportRowError[] {
   return errors;
 }
 
+function toImportJobView(job: {
+  id: string;
+  tenantId: string;
+  entityType: string;
+  status: ImportStatus;
+  totalRows: number;
+  successRows: number;
+  errorRows: number;
+  errors: unknown;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+  finishedAt: Date | null;
+}): ImportJobView {
+  return {
+    id: job.id,
+    jobId: job.id,
+    tenantId: job.tenantId,
+    entityType: job.entityType,
+    status: job.status,
+    totalRows: job.totalRows,
+    successRows: job.successRows,
+    errorRows: job.errorRows,
+    errors: normalizeImportErrors(job.errors),
+    createdBy: job.createdBy,
+    createdAt: job.createdAt,
+    updatedAt: job.updatedAt,
+    finishedAt: job.finishedAt,
+  };
+}
+
 /**
  * Reads one import job for the actor's tenant. Another tenant's job is
  * TENANT_SCOPE_VIOLATION; unknown ids are NOT_FOUND.
@@ -968,19 +921,69 @@ export async function getImportJob(
   if (job.tenantId !== actor.tenantId) {
     throw domainError("TENANT_SCOPE_VIOLATION");
   }
+  return toImportJobView(job);
+}
+
+export type ListImportJobsOptions = {
+  limit?: number;
+  cursor?: string;
+  tx?: Prisma.TransactionClient;
+};
+
+const DEFAULT_IMPORT_LIST_LIMIT = 20;
+const MAX_IMPORT_LIST_LIMIT = 100;
+
+function encodeImportCursor(id: string): string {
+  return Buffer.from(JSON.stringify({ id }), "utf8").toString("base64url");
+}
+
+function decodeImportCursor(cursor: string): string {
+  const trimmed = cursor.trim();
+  if (!trimmed) {
+    throw domainError("VALIDATION_FAILED", { cursor: "invalid_cursor" });
+  }
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(trimmed, "base64url").toString("utf8"),
+    ) as { id?: unknown };
+    if (typeof parsed.id === "string" && parsed.id.trim().length > 0) {
+      return parsed.id.trim();
+    }
+  } catch {
+    // Allow a raw job id when passed directly.
+  }
+  if (/^[A-Za-z0-9_-]{1,64}$/.test(trimmed)) return trimmed;
+  throw domainError("VALIDATION_FAILED", { cursor: "invalid_cursor" });
+}
+
+/** Lists employee import jobs in the actor's tenant, newest first. */
+export async function listImportJobs(
+  actor: ActorContext,
+  options: ListImportJobsOptions = {},
+): Promise<{ data: ImportJobView[]; nextCursor: string | null }> {
+  requirePermission(actor, "hris.bulk.import", {
+    tenantId: actor?.tenantId ?? undefined,
+  });
+  const rawLimit = options.limit ?? DEFAULT_IMPORT_LIST_LIMIT;
+  const numericLimit = Number(rawLimit);
+  const limit = Number.isFinite(numericLimit)
+    ? Math.min(Math.max(Math.trunc(numericLimit), 1), MAX_IMPORT_LIST_LIMIT)
+    : DEFAULT_IMPORT_LIST_LIMIT;
+  const db: DbClient = options.tx ?? getPlatformPrisma();
+  const cursorId = options.cursor ? decodeImportCursor(options.cursor) : null;
+  const jobs = await db.importJob.findMany({
+    where: { tenantId: actor.tenantId, entityType: EMPLOYEE_IMPORT_ENTITY },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit + 1,
+    ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+  });
+  const hasNext = jobs.length > limit;
+  const page = hasNext ? jobs.slice(0, limit) : jobs;
   return {
-    id: job.id,
-    jobId: job.id,
-    tenantId: job.tenantId,
-    entityType: job.entityType,
-    status: job.status,
-    totalRows: job.totalRows,
-    successRows: job.successRows,
-    errorRows: job.errorRows,
-    errors: normalizeImportErrors(job.errors),
-    createdBy: job.createdBy,
-    createdAt: job.createdAt,
-    updatedAt: job.updatedAt,
-    finishedAt: job.finishedAt,
+    data: page.map((job) => toImportJobView(job)),
+    nextCursor:
+      hasNext && page.length > 0
+        ? encodeImportCursor(page[page.length - 1].id)
+        : null,
   };
 }

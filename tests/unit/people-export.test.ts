@@ -428,7 +428,7 @@ describe("employee export", () => {
         const text = exportText(download.bytes);
         expect(text.charCodeAt(0)).toBe(0xfeff);
         expect(text).toContain("# ");
-        expect(text).toContain('"report":"employee.directory"');
+        expect(text).toContain("employee.directory");
         const parsed = parseCsv(new Uint8Array(download.bytes));
         for (const hidden of [
           "nik",
@@ -581,13 +581,16 @@ describe("employee export", () => {
         });
         const text = exportText(download.bytes);
         const parsed = parseCsv(new Uint8Array(download.bytes));
-        const codes = parsed.records.map(
-          (record) => record.values.employeeCode,
+        const dataRows = parsed.records.filter(
+          (record) =>
+            record.cells.length === parsed.header.length &&
+            !record.cells[0]?.startsWith("# "),
         );
+        const codes = dataRows.map((record) => record.values.employeeCode);
         expect(codes).toContain(own.employeeCode);
         expect(codes).not.toContain(other.employeeCode);
         expect(text).not.toContain("Other Tenant Person");
-        expect(parsed.records).toHaveLength(1);
+        expect(dataRows).toHaveLength(1);
       });
     },
     DB_TEST_TIMEOUT,

@@ -401,6 +401,15 @@ describe("import idempotency", () => {
         expect(replayedBody.data.jobId).toBe(createdBody.data.jobId);
         const jobs = await tx.importJob.findMany({ where: { tenantId } });
         expect(jobs).toHaveLength(1);
+
+        const listed = await importRoute.GET(new Request(url));
+        expect(listed.status).toBe(200);
+        const listedBody = (await listed.json()) as {
+          data: Array<{ id: string; jobId: string }>;
+          nextCursor: string | null;
+        };
+        expect(Array.isArray(listedBody.data)).toBe(true);
+        expect(listedBody.nextCursor).toBeNull();
       });
     },
     DB_TEST_TIMEOUT,

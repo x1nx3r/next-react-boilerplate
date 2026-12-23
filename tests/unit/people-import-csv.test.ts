@@ -55,7 +55,7 @@ describe("parseCsv", () => {
     expect(parsed.records[1]?.values.notes).toBe("plain");
   });
 
-  it("trims header names, skips blank lines and # comment rows", () => {
+  it("trims header names and skips blank lines without dropping # records", () => {
     const csv = [
       " legalName , personalEmail ",
       "",
@@ -66,9 +66,28 @@ describe("parseCsv", () => {
     ].join("\r\n");
     const parsed = parseCsv(csv);
     expect(parsed.header).toEqual(["legalName", "personalEmail"]);
-    expect(parsed.totalRows).toBe(2);
-    expect(parsed.records[0]?.row).toBe(1);
+    expect(parsed.totalRows).toBe(3);
+    expect(parsed.records[0]).toMatchObject({
+      row: 1,
+      values: {
+        legalName: "# metadata comment",
+        personalEmail: " with comma",
+      },
+    });
     expect(parsed.records[1]?.row).toBe(2);
+    expect(parsed.records[1]?.values.legalName).toBe("Ayu");
+    expect(parsed.records[2]?.row).toBe(3);
+    expect(parsed.records[2]?.values.legalName).toBe("Budi");
+  });
+
+  it("preserves valid RFC 4180 records whose first field starts with #", () => {
+    const parsed = parseCsv(
+      "legalName,personalEmail\n#Ann,ann@example.com\n#Bob\n",
+    );
+    expect(parsed.totalRows).toBe(2);
+    expect(parsed.records[0]?.values.legalName).toBe("#Ann");
+    expect(parsed.records[0]?.values.personalEmail).toBe("ann@example.com");
+    expect(parsed.records[1]?.values.legalName).toBe("#Bob");
   });
 
   it("keeps extra and missing cells for row-level validation", () => {

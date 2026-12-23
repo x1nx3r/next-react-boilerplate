@@ -496,7 +496,7 @@ async function generateEmployeeDirectoryCsv(
     rowCount: employees.length,
     filters,
   };
-  lines.push(`# ${JSON.stringify(metadata)}`);
+  lines.push(serializeCsvRow([`# ${JSON.stringify(metadata)}`]));
   lines.push(...rows);
   const content = `\uFEFF${lines.join("\n")}\n`;
   const bytes = new Uint8Array(Buffer.from(content, "utf8"));

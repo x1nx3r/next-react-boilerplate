@@ -13,6 +13,7 @@ import { DomainError } from "@/lib/platform/errors";
 import { createEmployee } from "@/lib/people/employees";
 import {
   getImportJob,
+  listImportJobs,
   runEmployeeImportJob,
   startEmployeeImport,
 } from "@/lib/people/import";
@@ -377,6 +378,9 @@ describe("employee import", () => {
         expect(queued.totalRows).toBe(3);
         expect(queued.successRows).toBe(0);
         expect(queued.errors).toEqual([]);
+        const listed = await listImportJobs(actor, { tx });
+        expect(listed.data.map((job) => job.id)).toContain(jobId);
+        expect(listed.nextCursor).toBeNull();
 
         const result = await runEmployeeImportJob(new Date(), { tx });
         expect(result.jobs.find((job) => job.jobId === jobId)?.status).toBe(
@@ -664,6 +668,77 @@ describe("employee import", () => {
   );
 
   it(
+    "fails queued jobs when the requester is suspended or deleted",
+    async () => {
+      await withRollback(async (tx) => {
+        const suspended = await seedRequester(tx, {
+          permissions: ["hris.bulk.import"],
+        });
+        const suspendedEmail = `suspended-${ulid()}@example.com`;
+        const suspendedJob = await startEmployeeImport(
+          suspended.actor,
+          {
+            bytes: Buffer.from(
+              csvFromRows([validRow({ personalEmail: suspendedEmail })]),
+              "utf8",
+            ),
+            fileName: "suspended.csv",
+          },
+          { tx },
+        );
+        await tx.user.update({
+          where: { id: suspended.userId },
+          data: { status: "SUSPENDED" },
+        });
+        await runEmployeeImportJob(new Date(), { tx });
+        const suspendedResult = await getImportJob(
+          suspended.actor,
+          suspendedJob,
+          tx,
+        );
+        expect(suspendedResult.status).toBe("FAILED");
+        expect(suspendedResult.successRows).toBe(0);
+        expect(suspendedResult.errorRows).toBe(1);
+        expect(suspendedResult.errors[0]?.code).toBe("FORBIDDEN_SCOPE");
+
+        const deleted = await seedRequester(tx, {
+          permissions: ["hris.bulk.import"],
+        });
+        const deletedEmail = `deleted-${ulid()}@example.com`;
+        const deletedJob = await startEmployeeImport(
+          deleted.actor,
+          {
+            bytes: Buffer.from(
+              csvFromRows([validRow({ personalEmail: deletedEmail })]),
+              "utf8",
+            ),
+            fileName: "deleted.csv",
+          },
+          { tx },
+        );
+        await tx.accessScope.deleteMany({ where: { userId: deleted.userId } });
+        await tx.userRole.deleteMany({ where: { userId: deleted.userId } });
+        await tx.user.delete({ where: { id: deleted.userId } });
+        await runEmployeeImportJob(new Date(), { tx });
+        const deletedResult = await getImportJob(deleted.actor, deletedJob, tx);
+        expect(deletedResult.status).toBe("FAILED");
+        expect(deletedResult.successRows).toBe(0);
+        expect(deletedResult.errorRows).toBe(1);
+        expect(deletedResult.errors[0]?.code).toBe("FORBIDDEN_SCOPE");
+        const employees = await tx.employee.count({
+          where: {
+            tenantId,
+            person: {
+              personalEmail: { in: [suspendedEmail, deletedEmail] },
+            },
+          },
+        });
+        expect(employees).toBe(0);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
     "rejects non-CSV formats and oversized files",
     async () => {
       await withRollback(async (tx) => {
@@ -691,6 +766,19 @@ describe("employee import", () => {
           ),
         );
         expect(zipMagic.code).toBe("IMPORT_FORMAT_UNSUPPORTED");
+
+        const pdfMagic = await captureDomainError(
+          startEmployeeImport(
+            actor,
+            {
+              bytes: Buffer.from("%PDF-1.4\n1 0 obj\n<<>>\nendobj\n", "utf8"),
+              fileName: "employees.csv",
+            },
+            { tx },
+          ),
+        );
+        expect(pdfMagic.code).toBe("IMPORT_FORMAT_UNSUPPORTED");
+        expect(pdfMagic.httpStatus).toBe(422);
 
         await tx.configEntry.create({
           data: {

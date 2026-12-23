@@ -35,8 +35,8 @@ function decodeText(input: string | Uint8Array): string {
 
 /**
  * RFC 4180 CSV parser: quoted fields, doubled quotes, commas and newlines
- * inside quotes, CRLF/LF/CR line endings, UTF-8 BOM stripping, a header row
- * and `#` comment rows. Pure and side-effect free so it can be unit tested.
+ * inside quotes, CRLF/LF/CR line endings, UTF-8 BOM stripping and a header
+ * row. Pure and side-effect free so it can be unit tested.
  */
 export function parseCsv(input: string | Uint8Array): ParsedCsv {
   const text = decodeText(input);
@@ -97,14 +97,6 @@ export function parseCsv(input: string | Uint8Array): ParsedCsv {
         continue;
       }
       invalidCsv("Unexpected character after a closing quote.");
-    }
-
-    if (ch === "#" && record.length === 0 && field.length === 0) {
-      while (i < text.length && text[i] !== "\r" && text[i] !== "\n") i += 1;
-      if (i < text.length) {
-        i += text[i] === "\r" && text[i + 1] === "\n" ? 2 : 1;
-      }
-      continue;
     }
 
     if (ch === '"') {
