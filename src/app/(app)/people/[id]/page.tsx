@@ -1,0 +1,513 @@
+import Link from "next/link";
+import type { Route } from "next";
+import { notFound, redirect } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import { ArrowLeftIcon as ArrowLeft } from "@x1nx3r/altics-react-icons";
+import { PageHeader } from "@/components/common/page-header";
+import { EditEmployeeDialog } from "@/components/people/edit-employee-dialog";
+import { ProfileField } from "@/components/people/profile-field";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { requireActor } from "@/lib/identity/actor";
+import { can } from "@/lib/identity/authorize";
+import { EMPLOYMENT_STATUS_VALUES } from "@/lib/people/employee-schemas";
+import {
+  getEmployee,
+  type EmployeeDetail,
+} from "@/lib/people/employee-queries";
+import { listMasterValues } from "@/lib/people/org-queries";
+import { DomainError } from "@/lib/platform/errors";
+import {
+  displayFieldValue,
+  employeeProfileFormDefaults,
+  formatDetailValue,
+  GENDER_VALUES,
+  isMaskedField,
+  MASKED_PLACEHOLDER,
+} from "@/lib/people/ui-helpers";
+
+type SearchParams = Record<string, string | string[] | undefined>;
+const TAB_VALUES = new Set(["profile", "timeline", "documents", "onboarding"]);
+
+function firstParam(value: string | string[] | undefined): string {
+  if (Array.isArray(value)) return (value[0] ?? "").trim();
+  return (value ?? "").trim();
+}
+
+function formatDateLabel(value: unknown, locale: string): string {
+  if (value === null || value === undefined || value === "") return "—";
+  const date =
+    value instanceof Date
+      ? value
+      : typeof value === "string"
+        ? new Date(value)
+        : null;
+  if (!date || Number.isNaN(date.getTime())) {
+    return formatDetailValue(value);
+  }
+  return new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", {
+    dateStyle: "medium",
+  }).format(date);
+}
+
+export default async function EmployeeDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  const [actor, routeParams, search] = await Promise.all([
+    requireActor(),
+    params,
+    searchParams,
+  ]);
+  if (!can(actor, "hris.employee.read")) {
+    redirect("/403");
+  }
+  let detail: EmployeeDetail;
+  try {
+    detail = await getEmployee(actor, routeParams.id);
+  } catch (error) {
+    if (error instanceof DomainError) {
+      if (error.code === "NOT_FOUND") notFound();
+      if (
+        error.code === "FORBIDDEN_SCOPE" ||
+        error.code === "TENANT_SCOPE_VIOLATION"
+      ) {
+        redirect("/403");
+      }
+    }
+    throw error;
+  }
+  const canUpdate = can(actor, "hris.employee.update");
+  const [tDetail, tFields, tStatuses, tGenders, locale, masters] =
+    await Promise.all([
+      getTranslations("people.detail"),
+      getTranslations("people.fields"),
+      getTranslations("people.statuses"),
+      getTranslations("people.genders"),
+      getLocale(),
+      can(actor, "hris.master.read")
+        ? listMasterValues(actor, { type: "EMPLOYMENT_TYPE" })
+        : Promise.resolve([]),
+    ]);
+  const statusText = tStatuses as unknown as (key: string) => string;
+  const genderText = tGenders as unknown as (key: string) => string;
+  const person = detail.person;
+  const employment = detail.employment ?? {};
+  const orgUnit = detail.orgUnit ?? {};
+  const position = detail.position ?? {};
+  const maskedFields = detail.maskedFields;
+  const rawTab = firstParam(search.tab);
+  const initialTab = TAB_VALUES.has(rawTab) ? rawTab : "profile";
+  const legalName = displayFieldValue(
+    person.legalName,
+    maskedFields,
+    "legalName",
+  );
+  const codeLabel = displayFieldValue(
+    detail.employeeCode ?? null,
+    maskedFields,
+    "employeeCode",
+  );
+  const rawStatus =
+    typeof detail.status === "string"
+      ? detail.status
+      : typeof employment.status === "string"
+        ? employment.status
+        : "";
+  const statusLabel = isMaskedField(maskedFields, "status")
+    ? MASKED_PLACEHOLDER
+    : rawStatus &&
+        (EMPLOYMENT_STATUS_VALUES as readonly string[]).includes(rawStatus)
+      ? statusText(rawStatus)
+      : formatDetailValue(rawStatus);
+  const rawGender = typeof person.gender === "string" ? person.gender : "";
+  const genderLabel =
+    rawGender && (GENDER_VALUES as readonly string[]).includes(rawGender)
+      ? genderText(rawGender)
+      : rawGender;
+  const employmentTypeId =
+    typeof employment.employmentTypeId === "string"
+      ? employment.employmentTypeId
+      : "";
+  const employmentTypeLabel = employmentTypeId
+    ? (masters.find((master) => master.id === employmentTypeId)?.name ?? null)
+    : null;
+  const orgUnitLabel = orgUnit.name
+    ? `${String(orgUnit.code ?? "")} · ${String(orgUnit.name)}`.trim()
+    : null;
+  const positionLabel =
+    typeof position.title === "string" ? position.title : null;
+  const reportingLines = detail.reportingLines;
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={legalName}
+        description={tDetail("headerMeta", {
+          code: codeLabel,
+          status: statusLabel,
+        })}
+        actions={
+          <>
+            <Button asChild variant="outline" size="sm">
+              <Link href={"/people" as Route}>
+                <ArrowLeft />
+                {tDetail("back")}
+              </Link>
+            </Button>
+            {canUpdate ? (
+              <EditEmployeeDialog
+                employeeId={detail.employeeId}
+                initialValues={employeeProfileFormDefaults(person)}
+                maskedFields={maskedFields}
+              />
+            ) : null}
+          </>
+        }
+      />
+      {maskedFields.length > 0 ? (
+        <Alert>
+          <AlertDescription>
+            {tDetail("maskedHint", { fields: maskedFields.join(", ") })}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      <Tabs defaultValue={initialTab} className="gap-4">
+        <TabsList>
+          <TabsTrigger value="profile">{tDetail("tabs.profile")}</TabsTrigger>
+          <TabsTrigger value="timeline">{tDetail("tabs.timeline")}</TabsTrigger>
+          <TabsTrigger value="documents">
+            {tDetail("tabs.documents")}
+          </TabsTrigger>
+          <TabsTrigger value="onboarding">
+            {tDetail("tabs.onboarding")}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="profile" className="flex flex-col gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>{tDetail("sections.identity")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ProfileField
+                  label={tFields("legalName")}
+                  field="legalName"
+                  value={person.legalName}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("preferredName")}
+                  field="preferredName"
+                  value={person.preferredName}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("dateOfBirth")}
+                  field="dateOfBirth"
+                  value={formatDateLabel(person.dateOfBirth, locale)}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("gender")}
+                  field="gender"
+                  value={genderLabel}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("photoDocumentId")}
+                  field="photoDocumentId"
+                  value={person.photoDocumentId}
+                  maskedFields={maskedFields}
+                />
+              </dl>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>{tDetail("sections.contact")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ProfileField
+                  label={tFields("personalEmail")}
+                  field="personalEmail"
+                  value={person.personalEmail}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("phone")}
+                  field="phone"
+                  value={person.phone}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("address")}
+                  field="address"
+                  value={person.address}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("maritalStatus")}
+                  field="maritalStatus"
+                  value={person.maritalStatus}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("dependents")}
+                  field="dependents"
+                  value={person.dependents}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("emergencyContact")}
+                  field="emergencyContact"
+                  value={person.emergencyContact}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("education")}
+                  field="education"
+                  value={person.education}
+                  maskedFields={maskedFields}
+                />
+              </dl>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>{tDetail("sections.statutory")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ProfileField
+                  label={tFields("nik")}
+                  field="nik"
+                  value={person.nik}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("npwp")}
+                  field="npwp"
+                  value={person.npwp}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("bpjsKesehatanNo")}
+                  field="bpjsKesehatanNo"
+                  value={person.bpjsKesehatanNo}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("bpjsTkNo")}
+                  field="bpjsTkNo"
+                  value={person.bpjsTkNo}
+                  maskedFields={maskedFields}
+                />
+              </dl>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>{tDetail("sections.bank")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ProfileField
+                  label={tFields("bankName")}
+                  field="bankName"
+                  value={person.bankName}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("bankAccountNumber")}
+                  field="bankAccountNumber"
+                  value={person.bankAccountNumber}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("bankAccountHolder")}
+                  field="bankAccountHolder"
+                  value={person.bankAccountHolder}
+                  maskedFields={maskedFields}
+                />
+              </dl>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>{tDetail("sections.employment")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ProfileField
+                  label={tFields("employeeCode")}
+                  field="employeeCode"
+                  value={detail.employeeCode ?? null}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("status")}
+                  field="status"
+                  value={statusLabel}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("orgUnit")}
+                  field="orgUnitId"
+                  value={orgUnitLabel}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("position")}
+                  field="positionId"
+                  value={positionLabel}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("employmentType")}
+                  field="employmentTypeId"
+                  value={employmentTypeLabel}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("startDate")}
+                  field="startDate"
+                  value={formatDateLabel(employment.startDate, locale)}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("endDate")}
+                  field="endDate"
+                  value={formatDateLabel(employment.endDate, locale)}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("contractEndDate")}
+                  field="contractEndDate"
+                  value={formatDateLabel(employment.contractEndDate, locale)}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("probationEndDate")}
+                  field="probationEndDate"
+                  value={formatDateLabel(employment.probationEndDate, locale)}
+                  maskedFields={maskedFields}
+                />
+              </dl>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>{tDetail("sections.reporting")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {reportingLines.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {tDetail("noReportingLines")}
+                </p>
+              ) : (
+                <div className="overflow-x-auto rounded-lg border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>{tDetail("reporting.manager")}</TableHead>
+                        <TableHead>{tDetail("reporting.type")}</TableHead>
+                        <TableHead>{tDetail("reporting.from")}</TableHead>
+                        <TableHead>{tDetail("reporting.to")}</TableHead>
+                        <TableHead>{tDetail("reporting.note")}</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {reportingLines.map((line) => (
+                        <TableRow key={String(line.id)}>
+                          <TableCell>
+                            {formatDetailValue(line.managerName)}
+                          </TableCell>
+                          <TableCell>{formatDetailValue(line.type)}</TableCell>
+                          <TableCell>
+                            {formatDateLabel(line.effectiveFrom, locale)}
+                          </TableCell>
+                          <TableCell>
+                            {formatDateLabel(line.effectiveTo, locale)}
+                          </TableCell>
+                          <TableCell>{formatDetailValue(line.note)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="timeline">
+          <Card>
+            <CardContent className="p-6">
+              <Empty className="border border-dashed">
+                <EmptyHeader>
+                  <EmptyTitle>
+                    {tDetail("placeholders.timelineTitle")}
+                  </EmptyTitle>
+                  <EmptyDescription>
+                    {tDetail("placeholders.timelineDescription")}
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="documents">
+          <Card>
+            <CardContent className="p-6">
+              <Empty className="border border-dashed">
+                <EmptyHeader>
+                  <EmptyTitle>
+                    {tDetail("placeholders.documentsTitle")}
+                  </EmptyTitle>
+                  <EmptyDescription>
+                    {tDetail("placeholders.documentsDescription")}
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="onboarding">
+          <Card>
+            <CardContent className="p-6">
+              <Empty className="border border-dashed">
+                <EmptyHeader>
+                  <EmptyTitle>
+                    {tDetail("placeholders.onboardingTitle")}
+                  </EmptyTitle>
+                  <EmptyDescription>
+                    {tDetail("placeholders.onboardingDescription")}
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

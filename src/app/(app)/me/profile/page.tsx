@@ -1,0 +1,187 @@
+import { redirect } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/common/page-header";
+import { ProfileField } from "@/components/people/profile-field";
+import { SelfProfileForm } from "@/components/people/self-profile-form";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { requireActor } from "@/lib/identity/actor";
+import { can } from "@/lib/identity/authorize";
+import { getConfig } from "@/lib/platform/config";
+import {
+  EMPLOYMENT_STATUS_VALUES,
+  resolveSelfServiceFields,
+} from "@/lib/people/employee-schemas";
+import { getSelfProfileSummary } from "@/lib/people/ui-queries";
+import {
+  employeeProfileFormDefaults,
+  formatDetailValue,
+  GENDER_VALUES,
+} from "@/lib/people/ui-helpers";
+
+function formatDateLabel(value: unknown, locale: string): string {
+  if (value === null || value === undefined || value === "") return "—";
+  const date =
+    value instanceof Date
+      ? value
+      : typeof value === "string"
+        ? new Date(value)
+        : null;
+  if (!date || Number.isNaN(date.getTime())) {
+    return formatDetailValue(value);
+  }
+  return new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", {
+    dateStyle: "medium",
+  }).format(date);
+}
+
+export default async function SelfProfilePage() {
+  const actor = await requireActor();
+  if (!can(actor, "hris.self.read")) {
+    redirect("/403");
+  }
+  const summary = await getSelfProfileSummary(actor);
+  const [t, tFields, tStatuses, tGenders, locale] = await Promise.all([
+    getTranslations("me.profile"),
+    getTranslations("people.fields"),
+    getTranslations("people.statuses"),
+    getTranslations("people.genders"),
+    getLocale(),
+  ]);
+  if (!summary) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title={t("title")} description={t("description")} />
+        <Card>
+          <CardContent className="p-6">
+            <Empty className="border border-dashed">
+              <EmptyHeader>
+                <EmptyTitle>{t("noEmployeeTitle")}</EmptyTitle>
+                <EmptyDescription>{t("noEmployeeHelper")}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+  const configured = await getConfig<unknown>(
+    actor.tenantId,
+    summary.companyId,
+    "EMPLOYMENT",
+    "self_service_fields",
+  );
+  const allowedFields = resolveSelfServiceFields(configured);
+  const maskedFields = summary.maskedFields;
+  const statusText = tStatuses as unknown as (key: string) => string;
+  const genderText = tGenders as unknown as (key: string) => string;
+  const rawStatus = summary.status ?? "";
+  const statusLabel =
+    rawStatus &&
+    (EMPLOYMENT_STATUS_VALUES as readonly string[]).includes(rawStatus)
+      ? statusText(rawStatus)
+      : formatDetailValue(rawStatus);
+  const rawGender =
+    typeof summary.person.gender === "string" ? summary.person.gender : "";
+  const genderLabel =
+    rawGender && (GENDER_VALUES as readonly string[]).includes(rawGender)
+      ? genderText(rawGender)
+      : rawGender;
+  const photoDocumentId =
+    typeof summary.person.photoDocumentId === "string"
+      ? summary.person.photoDocumentId
+      : null;
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title={t("title")} description={t("description")} />
+      {maskedFields.length > 0 ? (
+        <Alert>
+          <AlertDescription>
+            {t("maskedHint", { fields: maskedFields.join(", ") })}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("summaryTitle")}</CardTitle>
+          <CardDescription>{t("summaryDescription")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ProfileField
+              label={tFields("legalName")}
+              field="legalName"
+              value={summary.person.legalName}
+              maskedFields={maskedFields}
+            />
+            <ProfileField
+              label={tFields("employeeCode")}
+              field="employeeCode"
+              value={summary.employeeCode}
+              maskedFields={maskedFields}
+            />
+            <ProfileField
+              label={tFields("status")}
+              field="status"
+              value={statusLabel}
+              maskedFields={maskedFields}
+            />
+            <ProfileField
+              label={tFields("orgUnit")}
+              field="orgUnitId"
+              value={summary.orgUnitName}
+              maskedFields={maskedFields}
+            />
+            <ProfileField
+              label={tFields("position")}
+              field="positionId"
+              value={summary.positionTitle}
+              maskedFields={maskedFields}
+            />
+            <ProfileField
+              label={tFields("employmentType")}
+              field="employmentTypeId"
+              value={summary.employmentTypeName}
+              maskedFields={maskedFields}
+            />
+            <ProfileField
+              label={tFields("gender")}
+              field="gender"
+              value={genderLabel}
+              maskedFields={maskedFields}
+            />
+            <ProfileField
+              label={tFields("startDate")}
+              field="startDate"
+              value={formatDateLabel(summary.startDate, locale)}
+              maskedFields={maskedFields}
+            />
+            <ProfileField
+              label={tFields("endDate")}
+              field="endDate"
+              value={formatDateLabel(summary.endDate, locale)}
+              maskedFields={maskedFields}
+            />
+          </dl>
+        </CardContent>
+      </Card>
+      <SelfProfileForm
+        initialValues={employeeProfileFormDefaults(summary.person)}
+        allowedFields={allowedFields}
+        photoDocumentId={photoDocumentId}
+      />
+    </div>
+  );
+}

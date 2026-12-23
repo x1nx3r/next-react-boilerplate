@@ -78,7 +78,6 @@
     "security": "Security",
     "home": "Home",
     "people": "People",
-    "organization": "Organization",
     "me": "Me",
     "work": "Work",
     "payroll": "Payroll",
@@ -86,7 +85,10 @@
     "performance": "Performance",
     "reports": "Reports",
     "access": "Access scopes",
-    "audit": "Audit log"
+    "audit": "Audit log",
+    "organization": "Organization",
+    "directory": "Directory",
+    "myProfile": "My profile"
   },
   "auth": {
     "brand": {
@@ -192,7 +194,12 @@
     "reasonLength": "Reason must be 5 to 500 characters.",
     "durationRange": "Duration must be between 1 and 60 minutes.",
     "invalidImpersonationMode": "Choose a valid impersonation mode.",
-    "maxLength": "This value is too long."
+    "maxLength": "This value is too long.",
+    "nik": "NIK must be 16 digits.",
+    "npwp": "NPWP must be 15–16 digits or formatted 00.000.000.0-000.000.",
+    "bankAccountNumber": "Bank account number must contain digits only.",
+    "date": "Enter a valid date.",
+    "invalid": "Choose a valid value."
   },
   "errors": {
     "unexpected": "Something went wrong. Try again.",
@@ -235,7 +242,13 @@
     "INVALID_SCOPE_ORG_UNIT": "The selected organization unit is not valid for this user's tenant.",
     "conflictState": "This notification is no longer unread.",
     "validationFailed": "Some fields are invalid.",
-    "INVALID_CURSOR": "The pagination cursor is invalid."
+    "INVALID_CURSOR": "The pagination cursor is invalid.",
+    "EMPLOYEE_DUPLICATE": "An employee with this contact already exists.",
+    "IDENTITY_ALREADY_REGISTERED": "This identity is already registered.",
+    "EMPLOYEE_CODE_CONFLICT": "Could not allocate a unique employee code. Try again.",
+    "FIELD_RESTRICTED": "One or more fields are outside your allowed scope.",
+    "CONFLICT_STATE": "This change conflicts with the current employment state.",
+    "VALIDATION_FAILED": "Some fields are invalid. Check the highlighted inputs."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1019,6 +1032,168 @@
       "masterSaved": "Master value saved.",
       "masterUpdated": "Master value updated.",
       "masterArchived": "Master value archived."
+    }
+  },
+  "people": {
+    "maskedHint": "Some values are masked for your role.",
+    "fields": {
+      "legalName": "Legal name",
+      "preferredName": "Preferred name",
+      "personalEmail": "Personal email",
+      "phone": "Phone",
+      "dateOfBirth": "Date of birth",
+      "gender": "Gender",
+      "genderPlaceholder": "Select gender",
+      "maritalStatus": "Marital status",
+      "nik": "NIK",
+      "npwp": "NPWP",
+      "bpjsKesehatanNo": "BPJS Kesehatan number",
+      "bpjsTkNo": "BPJS Ketenagakerjaan number",
+      "bankName": "Bank name",
+      "bankAccountNumber": "Bank account number",
+      "bankAccountHolder": "Bank account holder",
+      "address": "Address",
+      "addressLine": "Address line",
+      "addressCity": "City",
+      "addressProvince": "Province",
+      "addressPostalCode": "Postal code",
+      "emergencyContact": "Emergency contact",
+      "emergencyName": "Emergency contact name",
+      "emergencyPhone": "Emergency contact phone",
+      "education": "Education",
+      "educationSchool": "School or university",
+      "educationLevel": "Level",
+      "educationYear": "Year",
+      "employmentType": "Employment type",
+      "employmentTypePlaceholder": "Select employment type",
+      "orgUnit": "Organization unit",
+      "orgUnitPlaceholder": "Select organization unit",
+      "position": "Position",
+      "positionPlaceholder": "Select position",
+      "startDate": "Start date",
+      "probationEndDate": "Probation end date",
+      "endDate": "End date",
+      "contractEndDate": "Contract end date",
+      "employeeCode": "Employee code",
+      "status": "Status",
+      "photoDocumentId": "Photo document",
+      "dependents": "Dependents"
+    },
+    "statuses": {
+      "PREBOARDING": "Preboarding",
+      "PROBATION": "Probation",
+      "ACTIVE": "Active",
+      "NOTICE_PERIOD": "Notice period",
+      "TERMINATED": "Terminated",
+      "ARCHIVED": "Archived"
+    },
+    "genders": {
+      "MALE": "Male",
+      "FEMALE": "Female",
+      "OTHER": "Other",
+      "UNSPECIFIED": "Unspecified"
+    },
+    "directory": {
+      "title": "Employee directory",
+      "description": "Search and browse employees within your access scope.",
+      "newEmployee": "New employee",
+      "searchLabel": "Search",
+      "searchPlaceholder": "Code, name or email",
+      "orgUnit": "Organization unit",
+      "allOrgUnits": "All organization units",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "apply": "Apply",
+      "clear": "Clear",
+      "columns": {
+        "code": "Employee code",
+        "name": "Legal name",
+        "orgUnit": "Organization unit",
+        "position": "Position",
+        "status": "Status"
+      },
+      "maskedHint": "Some columns are masked for your role.",
+      "invalidCursor": "The page cursor was invalid. Showing the first page instead.",
+      "empty": "No employees found",
+      "emptyHelper": "Employees matching your filters will appear here.",
+      "showingRows": "Showing {count} rows"
+    },
+    "create": {
+      "title": "New employee",
+      "description": "Create a person, employee record and preboarding employment in one step.",
+      "back": "Back to directory",
+      "formTitle": "Employee details",
+      "formDescription": "Identity and contact fields are followed by optional HR fields and the first employment.",
+      "sections": {
+        "identity": "Identity",
+        "statutory": "Statutory and bank (optional)",
+        "statutoryHint": "Optional HR-only fields. Leave blank when not available yet.",
+        "employment": "Employment"
+      },
+      "success": "Employee created.",
+      "submit": "Create employee",
+      "submitPending": "Creating..."
+    },
+    "edit": {
+      "trigger": "Edit",
+      "title": "Edit employee profile",
+      "description": "Update the person profile. Employment-controlled fields are managed through employment events.",
+      "success": "Profile updated.",
+      "submit": "Save changes",
+      "submitPending": "Saving..."
+    },
+    "detail": {
+      "headerMeta": "{code} · {status}",
+      "back": "Back to directory",
+      "maskedHint": "Some fields are masked for your role: {fields}.",
+      "tabs": {
+        "profile": "Profile",
+        "timeline": "Timeline",
+        "documents": "Documents",
+        "onboarding": "Onboarding"
+      },
+      "sections": {
+        "identity": "Identity",
+        "contact": "Contact and family",
+        "statutory": "Statutory",
+        "bank": "Bank",
+        "employment": "Employment",
+        "reporting": "Reporting lines"
+      },
+      "noReportingLines": "No reporting lines recorded.",
+      "reporting": {
+        "manager": "Manager",
+        "type": "Type",
+        "from": "From",
+        "to": "To",
+        "note": "Note"
+      },
+      "placeholders": {
+        "timelineTitle": "Timeline",
+        "timelineDescription": "Employment timeline will be added in a later slice.",
+        "documentsTitle": "Documents",
+        "documentsDescription": "Employee documents will be added in a later slice.",
+        "onboardingTitle": "Onboarding",
+        "onboardingDescription": "Onboarding checklist will be added in a later slice."
+      }
+    }
+  },
+  "me": {
+    "profile": {
+      "title": "My profile",
+      "description": "View your identity summary and update the fields your organization allows.",
+      "summaryTitle": "Identity and employment",
+      "summaryDescription": "Read-only summary from your employee record.",
+      "noEmployeeTitle": "No employee record linked",
+      "noEmployeeHelper": "Your account is not linked to an employee record with this email. Contact HR to link it.",
+      "editTitle": "Editable details",
+      "editDescription": "Only fields enabled by your organization's self-service configuration are shown.",
+      "saved": "Profile updated.",
+      "save": "Save changes",
+      "saving": "Saving...",
+      "noEditableFields": "No self-service fields are editable for your account right now.",
+      "photoReadOnly": "Photos are managed by HR and are read-only here.",
+      "maskedHint": "Some fields are masked for your role: {fields}."
     }
   }
 }

@@ -1,0 +1,667 @@
+import { z } from "zod";
+import {
+  encodeCursorHistory,
+  parseCursorHistory,
+} from "@/lib/identity/schemas";
+import {
+  EMPLOYMENT_STATUS_VALUES,
+  type CreateEmployeeInput,
+} from "@/lib/people/employee-schemas";
+
+export const MASKED_PLACEHOLDER = "••••";
+export const GENDER_VALUES = [
+  "MALE",
+  "FEMALE",
+  "OTHER",
+  "UNSPECIFIED",
+] as const;
+export type GenderValue = (typeof GENDER_VALUES)[number];
+
+export function isGenderValue(value: string): value is GenderValue {
+  return (GENDER_VALUES as readonly string[]).includes(value);
+}
+
+export const EMPLOYEE_PROFILE_FIELDS = [
+  "legalName",
+  "preferredName",
+  "personalEmail",
+  "phone",
+  "dateOfBirth",
+  "gender",
+  "maritalStatus",
+  "nik",
+  "npwp",
+  "bpjsKesehatanNo",
+  "bpjsTkNo",
+  "bankName",
+  "bankAccountNumber",
+  "bankAccountHolder",
+  "address",
+  "emergencyContact",
+  "education",
+] as const;
+
+export const SELF_PROFILE_SUPPORTED_FIELDS = [
+  "phone",
+  "personalEmail",
+  "preferredName",
+  "maritalStatus",
+  "address",
+  "emergencyContact",
+  "education",
+] as const;
+
+export type PeopleSearchFilters = {
+  q: string;
+  orgUnitId: string;
+  status: string;
+  cursor: string | null;
+  history: string[];
+};
+
+type RawSearchParams = Record<string, string | string[] | undefined>;
+const ORG_UNIT_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+const CURSOR_MAX_LENGTH = 1024;
+
+function firstParam(value: string | string[] | undefined): string {
+  if (Array.isArray(value)) return (value[0] ?? "").trim();
+  return (value ?? "").trim();
+}
+
+/**
+ * Whitelists directory search params: q is trimmed, orgUnitId must look like
+ * an id, status must be a known employment status and cursor/history reuse
+ * the audit cursor stack encoding. Unknown values are dropped, not forwarded.
+ */
+export function parsePeopleSearchParams(
+  params: RawSearchParams,
+): PeopleSearchFilters {
+  const q = firstParam(params.q).slice(0, 120);
+  const rawOrgUnitId = firstParam(params.orgUnitId);
+  const orgUnitId = ORG_UNIT_ID_PATTERN.test(rawOrgUnitId) ? rawOrgUnitId : "";
+  const rawStatus = firstParam(params.status);
+  const status = (EMPLOYMENT_STATUS_VALUES as readonly string[]).includes(
+    rawStatus,
+  )
+    ? rawStatus
+    : "";
+  const cursor = firstParam(params.cursor).slice(0, CURSOR_MAX_LENGTH) || null;
+  const history = parseCursorHistory(firstParam(params.history));
+  return { q, orgUnitId, status, cursor, history };
+}
+
+export function buildPeopleHref(input: {
+  q?: string;
+  orgUnitId?: string;
+  status?: string;
+  cursor?: string | null;
+  history?: readonly string[];
+}): string {
+  const search = new URLSearchParams();
+  const q = input.q?.trim();
+  if (q) search.set("q", q);
+  const orgUnitId = input.orgUnitId?.trim();
+  if (orgUnitId) search.set("orgUnitId", orgUnitId);
+  const status = input.status?.trim();
+  if (status) search.set("status", status);
+  if (input.cursor) search.set("cursor", input.cursor);
+  const encodedHistory = encodeCursorHistory(input.history ?? []);
+  if (encodedHistory) search.set("history", encodedHistory);
+  const query = search.toString();
+  return query ? `/people?${query}` : "/people";
+}
+
+export function isMaskedField(
+  maskedFields: readonly string[] | undefined,
+  field: string,
+): boolean {
+  return maskedFields !== undefined && maskedFields.includes(field);
+}
+
+export function formatDetailValue(value: unknown): string {
+  if (value === null || value === undefined) return "—";
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime())
+      ? "—"
+      : value.toISOString().slice(0, 10);
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed : "—";
+  }
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  if (Array.isArray(value)) {
+    const parts = value
+      .map((item) => formatDetailValue(item))
+      .filter((part) => part !== "—");
+    return parts.length > 0 ? parts.join("; ") : "—";
+  }
+  if (typeof value === "object") {
+    const parts = Object.values(value as Record<string, unknown>)
+      .map((item) => formatDetailValue(item))
+      .filter((part) => part !== "—");
+    return parts.length > 0 ? parts.join(", ") : "—";
+  }
+  return String(value);
+}
+
+export function displayFieldValue(
+  value: unknown,
+  maskedFields: readonly string[] | undefined,
+  field: string,
+): string {
+  if (isMaskedField(maskedFields, field)) return MASKED_PLACEHOLDER;
+  return formatDetailValue(value);
+}
+
+function textValue(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  return "";
+}
+
+function dateInputValue(value: unknown): string {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime())
+      ? ""
+      : value.toISOString().slice(0, 10);
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (/^\d{4}-\d{2}-\d{2}T/.test(trimmed)) return trimmed.slice(0, 10);
+    return trimmed;
+  }
+  return "";
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  return {};
+}
+
+type AddressFormValue = {
+  line: string;
+  city: string;
+  province: string;
+  postalCode: string;
+};
+
+function readAddressForm(value: unknown): AddressFormValue {
+  if (typeof value === "string") {
+    return { line: value, city: "", province: "", postalCode: "" };
+  }
+  const record = asRecord(value);
+  return {
+    line: textValue(record.line ?? record.street),
+    city: textValue(record.city),
+    province: textValue(record.province),
+    postalCode: textValue(record.postalCode ?? record.postal_code),
+  };
+}
+
+function compactRecord(
+  entries: readonly (readonly [string, string])[],
+): Record<string, string> | null {
+  const output: Record<string, string> = {};
+  for (const [key, rawValue] of entries) {
+    const value = rawValue.trim();
+    if (value.length > 0) output[key] = value;
+  }
+  return Object.keys(output).length > 0 ? output : null;
+}
+
+function buildAddressJson(
+  value: AddressFormValue,
+): Record<string, string> | null {
+  return compactRecord([
+    ["line", value.line],
+    ["city", value.city],
+    ["province", value.province],
+    ["postalCode", value.postalCode],
+  ]);
+}
+
+type EmergencyContactFormValue = {
+  name: string;
+  phone: string;
+};
+
+function readEmergencyContactForm(value: unknown): EmergencyContactFormValue {
+  if (typeof value === "string") return { name: value, phone: "" };
+  const record = asRecord(value);
+  return {
+    name: textValue(record.name),
+    phone: textValue(record.phone),
+  };
+}
+
+function buildEmergencyContactJson(
+  value: EmergencyContactFormValue,
+): Record<string, string> | null {
+  return compactRecord([
+    ["name", value.name],
+    ["phone", value.phone],
+  ]);
+}
+
+type EducationFormValue = {
+  school: string;
+  level: string;
+  year: string;
+};
+
+function readEducationForm(value: unknown): EducationFormValue {
+  if (typeof value === "string") {
+    return { school: value, level: "", year: "" };
+  }
+  const source = Array.isArray(value) ? value[0] : value;
+  const record = asRecord(source);
+  return {
+    school: textValue(record.school),
+    level: textValue(record.level ?? record.degree),
+    year: textValue(record.year),
+  };
+}
+
+function buildEducationJson(
+  value: EducationFormValue,
+): Array<Record<string, string>> | null {
+  const record = compactRecord([
+    ["school", value.school],
+    ["level", value.level],
+    ["year", value.year],
+  ]);
+  return record ? [record] : null;
+}
+
+export type OrgTreeOptionNode = {
+  orgUnitId: string;
+  name: string;
+  code: string;
+  status: string;
+  children: readonly OrgTreeOptionNode[];
+};
+
+export type OrgUnitSelectOption = {
+  id: string;
+  name: string;
+  code: string;
+  depth: number;
+};
+
+export function flattenOrgTreeOptions(
+  nodes: readonly OrgTreeOptionNode[],
+  depth = 0,
+): OrgUnitSelectOption[] {
+  const options: OrgUnitSelectOption[] = [];
+  for (const node of nodes) {
+    if (node.status === "ACTIVE") {
+      options.push({
+        id: node.orgUnitId,
+        name: node.name,
+        code: node.code,
+        depth,
+      });
+    }
+    options.push(...flattenOrgTreeOptions(node.children, depth + 1));
+  }
+  return options;
+}
+
+const dateOnlyFormSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "validation.date")
+  .refine((value) => {
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    return (
+      !Number.isNaN(parsed.getTime()) &&
+      parsed.toISOString().slice(0, 10) === value
+    );
+  }, "validation.date");
+
+function optionalText(max: number) {
+  return z
+    .union([z.literal(""), z.string().trim().max(max, "validation.max")])
+    .optional();
+}
+
+function optionalDate() {
+  return z.union([z.literal(""), dateOnlyFormSchema]).optional();
+}
+
+const optionalEmailSchema = z
+  .union([z.literal(""), z.email("validation.email")])
+  .optional();
+const optionalNikSchema = z
+  .union([
+    z.literal(""),
+    z
+      .string()
+      .trim()
+      .regex(/^\d{16}$/, "validation.nik"),
+  ])
+  .optional();
+const optionalNpwpSchema = z
+  .union([
+    z.literal(""),
+    z
+      .string()
+      .trim()
+      .regex(
+        /^(?:\d{15,16}|\d{2}\.\d{3}\.\d{3}\.\d-\d{3}\.\d{3})$/,
+        "validation.npwp",
+      ),
+  ])
+  .optional();
+const optionalBankAccountSchema = z
+  .union([
+    z.literal(""),
+    z
+      .string()
+      .trim()
+      .regex(/^\d+$/, "validation.bankAccountNumber")
+      .max(34, "validation.max"),
+  ])
+  .optional();
+const optionalGenderSchema = z
+  .union([
+    z.literal(""),
+    z.enum(GENDER_VALUES, { message: "validation.invalidStatus" }),
+  ])
+  .optional();
+
+export const createEmployeeFormSchema = z.object({
+  legalName: z
+    .string()
+    .trim()
+    .min(1, "validation.required")
+    .max(200, "validation.max"),
+  preferredName: optionalText(120),
+  personalEmail: optionalEmailSchema,
+  phone: optionalText(40),
+  dateOfBirth: optionalDate(),
+  gender: optionalGenderSchema,
+  nik: optionalNikSchema,
+  npwp: optionalNpwpSchema,
+  bankName: optionalText(120),
+  bankAccountNumber: optionalBankAccountSchema,
+  bankAccountHolder: optionalText(160),
+  employmentTypeId: z
+    .string()
+    .trim()
+    .min(1, "validation.required")
+    .max(64, "validation.max"),
+  orgUnitId: z
+    .string()
+    .trim()
+    .min(1, "validation.required")
+    .max(64, "validation.max"),
+  positionId: z
+    .string()
+    .trim()
+    .min(1, "validation.required")
+    .max(64, "validation.max"),
+  startDate: dateOnlyFormSchema,
+  probationEndDate: optionalDate(),
+});
+export type CreateEmployeeFormInput = z.infer<typeof createEmployeeFormSchema>;
+
+export const employeeProfileFormSchema = z.object({
+  legalName: z
+    .string()
+    .trim()
+    .min(1, "validation.required")
+    .max(200, "validation.max"),
+  preferredName: optionalText(120),
+  personalEmail: optionalEmailSchema,
+  phone: optionalText(40),
+  dateOfBirth: optionalDate(),
+  gender: optionalGenderSchema,
+  maritalStatus: optionalText(80),
+  nik: optionalNikSchema,
+  npwp: optionalNpwpSchema,
+  bpjsKesehatanNo: optionalText(32),
+  bpjsTkNo: optionalText(32),
+  bankName: optionalText(120),
+  bankAccountNumber: optionalBankAccountSchema,
+  bankAccountHolder: optionalText(160),
+  addressLine: optionalText(200),
+  addressCity: optionalText(120),
+  addressProvince: optionalText(120),
+  addressPostalCode: optionalText(20),
+  emergencyName: optionalText(160),
+  emergencyPhone: optionalText(40),
+  educationSchool: optionalText(200),
+  educationLevel: optionalText(120),
+  educationYear: optionalText(20),
+});
+export type EmployeeProfileFormInput = z.infer<
+  typeof employeeProfileFormSchema
+>;
+
+function cleanNullable(
+  value: string | null | undefined,
+): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function optionalValue(value: string | undefined): string | null {
+  return cleanNullable(value) ?? null;
+}
+
+export function createEmployeeFormDefaults(): CreateEmployeeFormInput {
+  return {
+    legalName: "",
+    preferredName: "",
+    personalEmail: "",
+    phone: "",
+    dateOfBirth: "",
+    gender: "",
+    nik: "",
+    npwp: "",
+    bankName: "",
+    bankAccountNumber: "",
+    bankAccountHolder: "",
+    employmentTypeId: "",
+    orgUnitId: "",
+    positionId: "",
+    startDate: "",
+    probationEndDate: "",
+  };
+}
+
+export function employeeProfileFormDefaults(
+  person: Record<string, unknown>,
+): EmployeeProfileFormInput {
+  const address = readAddressForm(person.address);
+  const emergency = readEmergencyContactForm(person.emergencyContact);
+  const education = readEducationForm(person.education);
+  const rawGender = textValue(person.gender);
+  const gender = (GENDER_VALUES as readonly string[]).includes(rawGender)
+    ? (rawGender as GenderValue)
+    : "";
+  return {
+    legalName: textValue(person.legalName),
+    preferredName: textValue(person.preferredName),
+    personalEmail: textValue(person.personalEmail),
+    phone: textValue(person.phone),
+    dateOfBirth: dateInputValue(person.dateOfBirth),
+    gender,
+    maritalStatus: textValue(person.maritalStatus),
+    nik: textValue(person.nik),
+    npwp: textValue(person.npwp),
+    bpjsKesehatanNo: textValue(person.bpjsKesehatanNo),
+    bpjsTkNo: textValue(person.bpjsTkNo),
+    bankName: textValue(person.bankName),
+    bankAccountNumber: textValue(person.bankAccountNumber),
+    bankAccountHolder: textValue(person.bankAccountHolder),
+    addressLine: address.line,
+    addressCity: address.city,
+    addressProvince: address.province,
+    addressPostalCode: address.postalCode,
+    emergencyName: emergency.name,
+    emergencyPhone: emergency.phone,
+    educationSchool: education.school,
+    educationLevel: education.level,
+    educationYear: education.year,
+  };
+}
+
+function optionalGenderValue(value: string | undefined): GenderValue | null {
+  return value && isGenderValue(value) ? value : null;
+}
+
+export function buildCreateEmployeeInput(
+  values: CreateEmployeeFormInput,
+): CreateEmployeeInput {
+  return {
+    legalName: values.legalName.trim(),
+    preferredName: optionalValue(values.preferredName),
+    personalEmail: optionalValue(values.personalEmail),
+    phone: optionalValue(values.phone),
+    dateOfBirth: optionalValue(values.dateOfBirth),
+    gender: optionalGenderValue(values.gender),
+    nik: optionalValue(values.nik),
+    npwp: optionalValue(values.npwp),
+    bankName: optionalValue(values.bankName),
+    bankAccountNumber: optionalValue(values.bankAccountNumber),
+    bankAccountHolder: optionalValue(values.bankAccountHolder),
+    employmentTypeId: values.employmentTypeId.trim(),
+    orgUnitId: values.orgUnitId.trim(),
+    positionId: values.positionId.trim(),
+    startDate: values.startDate.trim(),
+    probationEndDate: optionalValue(values.probationEndDate),
+  };
+}
+
+export function buildEmployeeProfilePatch(
+  values: EmployeeProfileFormInput,
+  fieldNames: readonly string[],
+): Record<string, unknown> {
+  const patch: Record<string, unknown> = {};
+  for (const field of fieldNames) {
+    switch (field) {
+      case "legalName":
+        patch.legalName = values.legalName.trim();
+        break;
+      case "preferredName":
+        patch.preferredName = optionalValue(values.preferredName);
+        break;
+      case "personalEmail":
+        patch.personalEmail = optionalValue(values.personalEmail);
+        break;
+      case "phone":
+        patch.phone = optionalValue(values.phone);
+        break;
+      case "dateOfBirth":
+        patch.dateOfBirth = optionalValue(values.dateOfBirth);
+        break;
+      case "gender":
+        patch.gender = optionalValue(values.gender);
+        break;
+      case "maritalStatus":
+        patch.maritalStatus = optionalValue(values.maritalStatus);
+        break;
+      case "nik":
+        patch.nik = optionalValue(values.nik);
+        break;
+      case "npwp":
+        patch.npwp = optionalValue(values.npwp);
+        break;
+      case "bpjsKesehatanNo":
+        patch.bpjsKesehatanNo = optionalValue(values.bpjsKesehatanNo);
+        break;
+      case "bpjsTkNo":
+        patch.bpjsTkNo = optionalValue(values.bpjsTkNo);
+        break;
+      case "bankName":
+        patch.bankName = optionalValue(values.bankName);
+        break;
+      case "bankAccountNumber":
+        patch.bankAccountNumber = optionalValue(values.bankAccountNumber);
+        break;
+      case "bankAccountHolder":
+        patch.bankAccountHolder = optionalValue(values.bankAccountHolder);
+        break;
+      case "address":
+        patch.address = buildAddressJson({
+          line: textValue(values.addressLine),
+          city: textValue(values.addressCity),
+          province: textValue(values.addressProvince),
+          postalCode: textValue(values.addressPostalCode),
+        });
+        break;
+      case "emergencyContact":
+        patch.emergencyContact = buildEmergencyContactJson({
+          name: textValue(values.emergencyName),
+          phone: textValue(values.emergencyPhone),
+        });
+        break;
+      case "education":
+        patch.education = buildEducationJson({
+          school: textValue(values.educationSchool),
+          level: textValue(values.educationLevel),
+          year: textValue(values.educationYear),
+        });
+        break;
+      default:
+        break;
+    }
+  }
+  return patch;
+}
+
+const KNOWN_ERROR_CODES = new Set([
+  "EMPLOYEE_DUPLICATE",
+  "IDENTITY_ALREADY_REGISTERED",
+  "EMPLOYEE_CODE_CONFLICT",
+  "FIELD_RESTRICTED",
+  "CONFLICT_STATE",
+  "VALIDATION_FAILED",
+  "NOT_FOUND",
+  "IDEMPOTENCY_CONFLICT",
+]);
+
+export function serverErrorMessageKey(code: string | undefined): string {
+  if (!code) return "errors.unexpected";
+  if (code.startsWith("errors.")) return code;
+  if (code === "FORBIDDEN_SCOPE" || code === "TENANT_SCOPE_VIOLATION") {
+    return "errors.forbidden";
+  }
+  if (KNOWN_ERROR_CODES.has(code)) return `errors.${code}`;
+  return "errors.unexpected";
+}
+
+const FIELD_VALUE_MESSAGE_KEYS: Record<string, string> = {
+  identity_already_registered: "errors.IDENTITY_ALREADY_REGISTERED",
+  employee_duplicate: "errors.EMPLOYEE_DUPLICATE",
+  field_restricted: "errors.FIELD_RESTRICTED",
+  employment_controlled: "errors.CONFLICT_STATE",
+  conflict: "errors.EMPLOYEE_CODE_CONFLICT",
+  invalid_or_inactive: "validation.invalid",
+  must_not_be_empty: "validation.required",
+  must_be_an_object: "validation.invalid",
+  not_found: "errors.notFound",
+  invalid_cursor: "errors.INVALID_CURSOR",
+};
+
+export function serverFieldMessageKey(
+  value: string | undefined,
+  code: string | undefined,
+): string {
+  if (!value) return serverErrorMessageKey(code);
+  if (value.startsWith("validation.")) return value;
+  const mapped = FIELD_VALUE_MESSAGE_KEYS[value];
+  if (mapped) return mapped;
+  return serverErrorMessageKey(code);
+}

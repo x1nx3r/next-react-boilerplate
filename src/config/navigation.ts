@@ -7,13 +7,17 @@ import {
   Lock01Icon as Lock,
   PaletteIcon as Palette,
   ShieldTickIcon as ShieldCheck,
+  UserCircleIcon as UserCircle,
   Users01Icon as Users,
+  Users02Icon as Directory,
 } from "@x1nx3r/altics-react-icons";
 import { can, hasAny } from "@/lib/identity/authorize";
 import type { AppIcon } from "@/types/icon";
 
 export type NavTitleKey =
   | "dashboard"
+  | "directory"
+  | "myProfile"
   | "users"
   | "roles"
   | "administration"
@@ -75,10 +79,23 @@ export const mainNavItems: NavItem[] = [
 
 export const peopleNavItems: NavItem[] = [
   {
+    titleKey: "directory",
+    href: "/people",
+    icon: Directory,
+    permissions: ["hris.employee.read"],
+  },
+  {
     titleKey: "organization",
     href: "/organization",
     icon: Building,
     permissions: ["hris.org.read"],
+  },
+];
+export const meNavItems: NavItem[] = [
+  {
+    titleKey: "myProfile",
+    href: "/me/profile",
+    icon: UserCircle,
   },
 ];
 export const workNavItems: NavItem[] = [
@@ -147,7 +164,7 @@ export const navGroups: NavGroup[] = [
   {
     key: "me",
     titleKey: "me",
-    items: [],
+    items: meNavItems,
   },
   {
     key: "work",

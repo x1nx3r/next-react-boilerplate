@@ -7,6 +7,7 @@ import {
   filterNavGroups,
   filterNavItems,
   mainNavItems,
+  meNavItems,
   navGroups,
   peopleNavItems,
   settingsNavItems,
@@ -68,6 +69,8 @@ describe("navigation configuration", () => {
   it("only links to routes that exist and has no dead links", () => {
     const allowed = new Set([
       "/dashboard",
+      "/people",
+      "/me/profile",
       "/organization",
       "/notifications",
       "/admin/users",
@@ -91,6 +94,7 @@ describe("navigation configuration", () => {
     expect(admin.map((group) => group.key)).toEqual([
       "home",
       "people",
+      "me",
       "work",
       "admin",
     ]);
@@ -108,6 +112,7 @@ describe("navigation configuration", () => {
   it("hides the admin group and all items without permissions", () => {
     expect(filterNavGroups(noPermissions).map((group) => group.key)).toEqual([
       "home",
+      "me",
       "work",
     ]);
     expect(filterNavItems(adminNavItems, noPermissions)).toEqual([]);
@@ -177,8 +182,13 @@ describe("navigation configuration", () => {
     }
   });
   it("shows the organization item in the people group only with hris.org.read", () => {
-    expect(peopleNavItems.map((item) => item.href)).toEqual(["/organization"]);
-    const organizationItem = peopleNavItems[0];
+    expect(peopleNavItems.map((item) => item.href)).toEqual([
+      "/people",
+      "/organization",
+    ]);
+    const organizationItem = peopleNavItems.find(
+      (item) => item.href === "/organization",
+    );
     expect(organizationItem?.titleKey).toBe("organization");
     expect(organizationItem?.permissions).toEqual(["hris.org.read"]);
     const orgReader: NavUser = {
@@ -211,7 +221,13 @@ describe("navigation configuration", () => {
       ],
     };
     const groups = filterNavGroups(hrdLike);
-    expect(groups.map((group) => group.key)).toEqual(["home", "work", "admin"]);
+    expect(groups.map((group) => group.key)).toEqual([
+      "home",
+      "people",
+      "me",
+      "work",
+      "admin",
+    ]);
     const adminItems =
       groups.find((group) => group.key === "admin")?.items ?? [];
     expect(adminItems.map((item) => item.href)).toEqual([
@@ -219,5 +235,35 @@ describe("navigation configuration", () => {
       "/admin/audit",
     ]);
     expect(adminItems.some((item) => item.href === "/admin/roles")).toBe(false);
+  });
+  it("shows the People group only with hris.employee.read", () => {
+    const selfOnly: NavUser = { permissions: ["hris.self.read"] };
+    const selfGroups = filterNavGroups(selfOnly);
+    expect(selfGroups.some((group) => group.key === "people")).toBe(false);
+    expect(filterNavItems(peopleNavItems, selfOnly)).toEqual([]);
+    const reader: NavUser = { permissions: ["hris.employee.read"] };
+    const readerGroups = filterNavGroups(reader);
+    expect(readerGroups.map((group) => group.key)).toEqual([
+      "home",
+      "people",
+      "me",
+      "work",
+    ]);
+    const people = readerGroups.find((group) => group.key === "people");
+    expect(people?.items.map((item) => item.href)).toEqual(["/people"]);
+    expect(people?.items.map((item) => item.titleKey)).toEqual(["directory"]);
+  });
+  it("shows My profile to every active user without a token", () => {
+    for (const user of [noPermissions, platformAdmin]) {
+      const me = filterNavGroups(user).find((group) => group.key === "me");
+      expect(me?.items.map((item) => item.href)).toEqual(["/me/profile"]);
+      expect(me?.items.map((item) => item.titleKey)).toEqual(["myProfile"]);
+      const myProfile = me?.items[0];
+      expect(myProfile).toBeDefined();
+      if (!myProfile) return;
+      expect(myProfile.permissions).toBeUndefined();
+      expect(canSeeNavItem(myProfile, user)).toBe(true);
+    }
+    expect(meNavItems.map((item) => item.titleKey)).toEqual(["myProfile"]);
   });
 });

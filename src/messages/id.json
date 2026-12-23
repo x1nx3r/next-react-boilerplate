@@ -78,7 +78,6 @@
     "security": "Keamanan",
     "home": "Beranda",
     "people": "Orang",
-    "organization": "Organisasi",
     "me": "Saya",
     "work": "Pekerjaan",
     "payroll": "Penggajian",
@@ -86,7 +85,10 @@
     "performance": "Kinerja",
     "reports": "Laporan",
     "access": "Cakupan akses",
-    "audit": "Log audit"
+    "audit": "Log audit",
+    "organization": "Organisasi",
+    "directory": "Direktori",
+    "myProfile": "Profil saya"
   },
   "auth": {
     "brand": {
@@ -192,7 +194,12 @@
     "reasonLength": "Alasan harus 5 sampai 500 karakter.",
     "durationRange": "Durasi harus antara 1 dan 60 menit.",
     "invalidImpersonationMode": "Pilih mode penyamaran yang valid.",
-    "maxLength": "Nilai ini terlalu panjang."
+    "maxLength": "Nilai ini terlalu panjang.",
+    "nik": "NIK harus 16 digit.",
+    "npwp": "NPWP harus 15–16 digit atau berformat 00.000.000.0-000.000.",
+    "bankAccountNumber": "Nomor rekening hanya boleh berisi angka.",
+    "date": "Masukkan tanggal yang valid.",
+    "invalid": "Pilih nilai yang valid."
   },
   "errors": {
     "unexpected": "Terjadi kesalahan. Coba lagi.",
@@ -235,7 +242,13 @@
     "INVALID_SCOPE_ORG_UNIT": "Unit organisasi terpilih tidak valid untuk tenant pengguna ini.",
     "conflictState": "Notifikasi ini sudah tidak berstatus belum dibaca.",
     "validationFailed": "Beberapa isian tidak valid.",
-    "INVALID_CURSOR": "Kursor halaman tidak valid."
+    "INVALID_CURSOR": "Kursor halaman tidak valid.",
+    "EMPLOYEE_DUPLICATE": "Karyawan dengan kontak ini sudah ada.",
+    "IDENTITY_ALREADY_REGISTERED": "Identitas ini sudah terdaftar.",
+    "EMPLOYEE_CODE_CONFLICT": "Tidak dapat menentukan kode karyawan unik. Coba lagi.",
+    "FIELD_RESTRICTED": "Satu atau lebih kolom di luar cakupan yang diizinkan.",
+    "CONFLICT_STATE": "Perubahan ini bertentangan dengan status kepegawaian saat ini.",
+    "VALIDATION_FAILED": "Beberapa isian tidak valid. Periksa kolom yang ditandai."
   },
   "dashboard": {
     "title": "Dasbor",
@@ -1019,6 +1032,168 @@
       "masterSaved": "Nilai master disimpan.",
       "masterUpdated": "Nilai master diperbarui.",
       "masterArchived": "Nilai master diarsipkan."
+    }
+  },
+  "people": {
+    "maskedHint": "Beberapa nilai disamarkan untuk peran Anda.",
+    "fields": {
+      "legalName": "Nama legal",
+      "preferredName": "Nama panggilan",
+      "personalEmail": "Email pribadi",
+      "phone": "Telepon",
+      "dateOfBirth": "Tanggal lahir",
+      "gender": "Jenis kelamin",
+      "genderPlaceholder": "Pilih jenis kelamin",
+      "maritalStatus": "Status pernikahan",
+      "nik": "NIK",
+      "npwp": "NPWP",
+      "bpjsKesehatanNo": "Nomor BPJS Kesehatan",
+      "bpjsTkNo": "Nomor BPJS Ketenagakerjaan",
+      "bankName": "Nama bank",
+      "bankAccountNumber": "Nomor rekening",
+      "bankAccountHolder": "Nama pemilik rekening",
+      "address": "Alamat",
+      "addressLine": "Baris alamat",
+      "addressCity": "Kota",
+      "addressProvince": "Provinsi",
+      "addressPostalCode": "Kode pos",
+      "emergencyContact": "Kontak darurat",
+      "emergencyName": "Nama kontak darurat",
+      "emergencyPhone": "Telepon kontak darurat",
+      "education": "Pendidikan",
+      "educationSchool": "Sekolah atau universitas",
+      "educationLevel": "Jenjang",
+      "educationYear": "Tahun",
+      "employmentType": "Jenis kepegawaian",
+      "employmentTypePlaceholder": "Pilih jenis kepegawaian",
+      "orgUnit": "Unit organisasi",
+      "orgUnitPlaceholder": "Pilih unit organisasi",
+      "position": "Jabatan",
+      "positionPlaceholder": "Pilih jabatan",
+      "startDate": "Tanggal mulai",
+      "probationEndDate": "Tanggal akhir probation",
+      "endDate": "Tanggal berakhir",
+      "contractEndDate": "Tanggal akhir kontrak",
+      "employeeCode": "Kode karyawan",
+      "status": "Status",
+      "photoDocumentId": "Dokumen foto",
+      "dependents": "Tanggungan"
+    },
+    "statuses": {
+      "PREBOARDING": "Pra-bergabung",
+      "PROBATION": "Probation",
+      "ACTIVE": "Aktif",
+      "NOTICE_PERIOD": "Masa pemberitahuan",
+      "TERMINATED": "Berakhir",
+      "ARCHIVED": "Diarsipkan"
+    },
+    "genders": {
+      "MALE": "Laki-laki",
+      "FEMALE": "Perempuan",
+      "OTHER": "Lainnya",
+      "UNSPECIFIED": "Tidak ditentukan"
+    },
+    "directory": {
+      "title": "Direktori karyawan",
+      "description": "Cari dan telusuri karyawan sesuai cakupan akses Anda.",
+      "newEmployee": "Karyawan baru",
+      "searchLabel": "Cari",
+      "searchPlaceholder": "Kode, nama, atau email",
+      "orgUnit": "Unit organisasi",
+      "allOrgUnits": "Semua unit organisasi",
+      "status": "Status",
+      "allStatuses": "Semua status",
+      "apply": "Terapkan",
+      "clear": "Bersihkan",
+      "columns": {
+        "code": "Kode karyawan",
+        "name": "Nama legal",
+        "orgUnit": "Unit organisasi",
+        "position": "Jabatan",
+        "status": "Status"
+      },
+      "maskedHint": "Beberapa kolom disamarkan untuk peran Anda.",
+      "invalidCursor": "Kursor halaman tidak valid. Menampilkan halaman pertama.",
+      "empty": "Belum ada karyawan",
+      "emptyHelper": "Karyawan yang cocok dengan filter akan muncul di sini.",
+      "showingRows": "Menampilkan {count} baris"
+    },
+    "create": {
+      "title": "Karyawan baru",
+      "description": "Buat data orang, karyawan, dan kepegawaian pra-bergabung dalam satu langkah.",
+      "back": "Kembali ke direktori",
+      "formTitle": "Data karyawan",
+      "formDescription": "Isian identitas dan kontak diikuti kolom HR opsional dan kepegawaian pertama.",
+      "sections": {
+        "identity": "Identitas",
+        "statutory": "Statutori dan bank (opsional)",
+        "statutoryHint": "Kolom khusus HR yang opsional. Kosongkan jika belum tersedia.",
+        "employment": "Kepegawaian"
+      },
+      "success": "Karyawan berhasil dibuat.",
+      "submit": "Buat karyawan",
+      "submitPending": "Membuat..."
+    },
+    "edit": {
+      "trigger": "Ubah",
+      "title": "Ubah profil karyawan",
+      "description": "Perbarui profil orang. Kolom yang dikendalikan kepegawaian dikelola lewat peristiwa kepegawaian.",
+      "success": "Profil diperbarui.",
+      "submit": "Simpan perubahan",
+      "submitPending": "Menyimpan..."
+    },
+    "detail": {
+      "headerMeta": "{code} · {status}",
+      "back": "Kembali ke direktori",
+      "maskedHint": "Beberapa kolom disamarkan untuk peran Anda: {fields}.",
+      "tabs": {
+        "profile": "Profil",
+        "timeline": "Linimasa",
+        "documents": "Dokumen",
+        "onboarding": "Onboarding"
+      },
+      "sections": {
+        "identity": "Identitas",
+        "contact": "Kontak dan keluarga",
+        "statutory": "Statutori",
+        "bank": "Bank",
+        "employment": "Kepegawaian",
+        "reporting": "Garis pelaporan"
+      },
+      "noReportingLines": "Belum ada garis pelaporan.",
+      "reporting": {
+        "manager": "Atasan",
+        "type": "Tipe",
+        "from": "Dari",
+        "to": "Sampai",
+        "note": "Catatan"
+      },
+      "placeholders": {
+        "timelineTitle": "Linimasa",
+        "timelineDescription": "Linimasa kepegawaian akan ditambahkan pada irisan berikutnya.",
+        "documentsTitle": "Dokumen",
+        "documentsDescription": "Dokumen karyawan akan ditambahkan pada irisan berikutnya.",
+        "onboardingTitle": "Onboarding",
+        "onboardingDescription": "Daftar periksa onboarding akan ditambahkan pada irisan berikutnya."
+      }
+    }
+  },
+  "me": {
+    "profile": {
+      "title": "Profil saya",
+      "description": "Lihat ringkasan identitas Anda dan perbarui kolom yang diizinkan organisasi.",
+      "summaryTitle": "Identitas dan kepegawaian",
+      "summaryDescription": "Ringkasan hanya-baca dari data karyawan Anda.",
+      "noEmployeeTitle": "Belum ada data karyawan tertaut",
+      "noEmployeeHelper": "Akun Anda belum tertaut ke data karyawan dengan email ini. Hubungi HR untuk menautkannya.",
+      "editTitle": "Data yang dapat diubah",
+      "editDescription": "Hanya kolom yang diaktifkan konfigurasi layanan mandiri organisasi Anda yang ditampilkan.",
+      "saved": "Profil diperbarui.",
+      "save": "Simpan perubahan",
+      "saving": "Menyimpan...",
+      "noEditableFields": "Belum ada kolom layanan mandiri yang dapat diubah untuk akun Anda saat ini.",
+      "photoReadOnly": "Foto dikelola oleh HR dan hanya-baca di sini.",
+      "maskedHint": "Beberapa kolom disamarkan untuk peran Anda: {fields}."
     }
   }
 }
