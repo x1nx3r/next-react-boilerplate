@@ -522,9 +522,15 @@ export async function createEmployee(
 async function rehireEmployeeInTx(
   tx: Prisma.TransactionClient,
   actor: ActorContext,
-  personId: string,
+  employeeId: string,
   input: RehireEmployeeParsed,
 ): Promise<EmployeeMutationResult> {
+  const sourceEmployee = await tx.employee.findFirst({
+    where: { id: employeeId, tenantId: actor.tenantId },
+    select: { personId: true },
+  });
+  if (!sourceEmployee) throw domainError("NOT_FOUND");
+  const personId = sourceEmployee.personId;
   const person = await tx.person.findFirst({
     where: { id: personId, tenantId: actor.tenantId },
     select: { id: true },
@@ -660,15 +666,16 @@ async function rehireEmployeeInTx(
 }
 
 /**
- * Rehires a former employee under the same Person. Requires every existing
- * employment for the person to be TERMINATED/ARCHIVED, creates a new Employee
- * with a new immutable code and a new PREBOARDING Employment, leaves prior
- * rows untouched, audits EMPLOYEE_REHIRED and enqueues employee.created with
- * rehire: true.
+ * Rehires a former employee under the same Person. Accepts the terminating
+ * employee's id, resolves it to the Person in the actor's tenant, requires
+ * every existing employment for that person to be TERMINATED/ARCHIVED,
+ * creates a new Employee with a new immutable code and a new PREBOARDING
+ * Employment, leaves prior rows untouched, audits EMPLOYEE_REHIRED and
+ * enqueues employee.created with rehire: true.
  */
 export async function rehireEmployee(
   actor: ActorContext,
-  personId: string,
+  employeeId: string,
   input: RehireEmployeeInput,
   txOrOptions?: Prisma.TransactionClient | CreateEmployeeOptions,
 ): Promise<EmployeeMutationResult> {
@@ -676,8 +683,8 @@ export async function rehireEmployee(
     tenantId: actor?.tenantId ?? undefined,
   });
   assertWritable(actor);
-  if (typeof personId !== "string" || personId.trim().length === 0) {
-    throw domainError("VALIDATION_FAILED", { personId: "must_not_be_empty" });
+  if (typeof employeeId !== "string" || employeeId.trim().length === 0) {
+    throw domainError("VALIDATION_FAILED", { employeeId: "must_not_be_empty" });
   }
   const parsed = parseRehireInput(input);
   return runMutation(
@@ -685,7 +692,7 @@ export async function rehireEmployee(
     "POST /api/v1/employees/rehire",
     input,
     txOrOptions,
-    (tx) => rehireEmployeeInTx(tx, actor, personId, parsed),
+    (tx) => rehireEmployeeInTx(tx, actor, employeeId, parsed),
   );
 }
 

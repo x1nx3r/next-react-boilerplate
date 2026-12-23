@@ -342,8 +342,9 @@ export type EmployeeDetail = {
  * Returns the employee detail with Person fields masked by the W0.2 field
  * groups (isSelf/isHr/isManager flags resolved from the actor), plus the
  * employment summary, org unit, position, active reporting lines and the
- * parallel maskedFields array. Tenant mismatches return NOT_FOUND and
- * employees outside the actor's data scope return FORBIDDEN_SCOPE.
+ * parallel maskedFields array. Existing employees in another tenant return
+ * TENANT_SCOPE_VIOLATION; unknown ids return NOT_FOUND; employees outside the
+ * actor's data scope return FORBIDDEN_SCOPE.
  */
 export async function getEmployee(
   actor: ActorContext,
@@ -358,6 +359,14 @@ export async function getEmployee(
   }
   const db = tx ?? getPlatformPrisma();
   const scopeDb = db as unknown as ScopeDb;
+  const tenantProbe = await db.employee.findUnique({
+    where: { id: employeeId },
+    select: { tenantId: true },
+  });
+  if (!tenantProbe) throw domainError("NOT_FOUND");
+  if (tenantProbe.tenantId !== actor.tenantId) {
+    throw domainError("TENANT_SCOPE_VIOLATION");
+  }
   const now = new Date();
   const employee = await db.employee.findFirst({
     where: { id: employeeId, tenantId: actor.tenantId },

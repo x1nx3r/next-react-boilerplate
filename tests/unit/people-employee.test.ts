@@ -1,7 +1,16 @@
 import "dotenv/config";
 import { ulid } from "ulid";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type { Prisma } from "@/generated/prisma/client";
+import * as rehireRoute from "@/app/api/v1/employees/[employeeId]/rehire/route";
 import type {
   ActorContext,
   ActorScope,
@@ -18,6 +27,54 @@ import {
 } from "@/lib/people/employees";
 import { getEmployee, listEmployees } from "@/lib/people/employee-queries";
 import type { CreateEmployeeInput } from "@/lib/people/employee-schemas";
+
+const routeState = vi.hoisted(() => ({
+  actor: null as unknown,
+  tx: null as unknown,
+  idempotencyCalls: [] as Array<Record<string, unknown>>,
+}));
+
+vi.mock("@/lib/identity/actor", () => ({
+  getActor: async () => routeState.actor,
+}));
+
+vi.mock("@/lib/platform/idempotency", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/platform/idempotency")>();
+  return {
+    ...actual,
+    withIdempotency: async (
+      _client: unknown,
+      params: Record<string, unknown>,
+      handler: (tx: Prisma.TransactionClient) => Promise<unknown>,
+    ) => {
+      routeState.idempotencyCalls.push(params);
+      if (!routeState.tx) throw new Error("route test tx is not set");
+      const result = await handler(routeState.tx as Prisma.TransactionClient);
+      if (
+        result &&
+        typeof result === "object" &&
+        "body" in (result as Record<string, unknown>)
+      ) {
+        const wrapped = result as { status?: number; body: unknown };
+        return {
+          replayed: false,
+          status: wrapped.status ?? 200,
+          body: wrapped.body,
+        };
+      }
+      return { replayed: false, status: 200, body: result };
+    },
+  };
+});
+
+vi.mock("@/lib/platform/outbox", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/outbox")>();
+  return {
+    ...actual,
+    dispatchEvents: async () => ({ processed: 0, delivered: 0, failed: 0 }),
+  };
+});
 
 process.env.DATABASE_URL ??=
   "postgresql://postgres:postgres@127.0.0.1:5432/next_boilerplate?schema=public";
@@ -305,6 +362,11 @@ beforeAll(async () => {
   templateId = template.id;
 });
 
+afterEach(() => {
+  routeState.actor = null;
+  routeState.tx = null;
+});
+
 afterAll(async () => {
   const strayAuditRows = await prisma.auditEvent.count({ where: { tenantId } });
   if (strayAuditRows !== 0) {
@@ -537,7 +599,7 @@ describe("rehireEmployee", () => {
           positionId: positionAId,
         };
         const activeError = await captureDomainError(
-          rehireEmployee(actor, created.personId, rehireInput, tx),
+          rehireEmployee(actor, created.employeeId, rehireInput, tx),
         );
         expect(activeError.code).toBe("ACTIVE_EMPLOYMENT_EXISTS");
         expect(activeError.httpStatus).toBe(409);
@@ -552,7 +614,7 @@ describe("rehireEmployee", () => {
         });
         const rehired = await rehireEmployee(
           actor,
-          created.personId,
+          created.employeeId,
           rehireInput,
           tx,
         );
@@ -612,6 +674,64 @@ describe("rehireEmployee", () => {
           timeline.find((event) => event.employeeId === rehired.employeeId)
             ?.eventType,
         ).toBe("REHIRE");
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "routes POST /employees/{employeeId}/rehire with an employee id through the service",
+    async () => {
+      await withRollback(async (tx) => {
+        const actor = hrActor();
+        const created = await createEmployee(actor, validCreate(), tx);
+        await tx.employee.update({
+          where: { id: created.employeeId },
+          data: { status: "TERMINATED" },
+        });
+        await tx.employment.update({
+          where: { id: created.employmentId },
+          data: { status: "TERMINATED" },
+        });
+        routeState.actor = actor;
+        routeState.tx = tx;
+        const request = new Request(
+          `http://localhost/api/v1/employees/${created.employeeId}/rehire`,
+          {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "Idempotency-Key": "route-rehire-key",
+            },
+            body: JSON.stringify({
+              employmentTypeId: fullTimeId,
+              startDate: "2026-07-01",
+              orgUnitId: orgUnitAId,
+              positionId: positionAId,
+            }),
+          },
+        );
+        const response = await rehireRoute.POST(request, {
+          params: Promise.resolve({ employeeId: created.employeeId }),
+        });
+        expect(response.status).toBe(201);
+        const json = (await response.json()) as {
+          data: Record<string, unknown>;
+        };
+        expect(json.data.personId).toBe(created.personId);
+        expect(json.data.employeeId).not.toBe(created.employeeId);
+        expect(json.data.status).toBe("PREBOARDING");
+        expect(json.data.employeeCode).toBe("TST-00002");
+        expect(routeState.idempotencyCalls.at(-1)).toMatchObject({
+          tenantId,
+          key: "route-rehire-key",
+          scopeKey: `POST /api/v1/employees/${created.employeeId}/rehire`,
+        });
+        const rehiredEmployee = await tx.employee.findUniqueOrThrow({
+          where: { id: String(json.data.employeeId) },
+        });
+        expect(rehiredEmployee.personId).toBe(created.personId);
+        expect(rehiredEmployee.status).toBe("PREBOARDING");
       });
     },
     DB_TEST_TIMEOUT,
@@ -1013,7 +1133,7 @@ describe("listEmployees and getEmployee", () => {
   );
 
   it(
-    "returns NOT_FOUND across tenants and masks non-HR read-only rows",
+    "returns TENANT_SCOPE_VIOLATION across tenants and masks non-HR read-only rows",
     async () => {
       await withRollback(async (tx) => {
         const employee = await seedEmployee(tx, {
@@ -1028,11 +1148,16 @@ describe("listEmployees and getEmployee", () => {
         });
         const otherList = await listEmployees(otherTenantActor, {}, tx);
         expect(otherList.data).toEqual([]);
-        const notFound = await captureDomainError(
+        const crossTenant = await captureDomainError(
           getEmployee(otherTenantActor, employee.employee.id, tx),
         );
-        expect(notFound.code).toBe("NOT_FOUND");
-        expect(notFound.httpStatus).toBe(404);
+        expect(crossTenant.code).toBe("TENANT_SCOPE_VIOLATION");
+        expect(crossTenant.httpStatus).toBe(403);
+        const missing = await captureDomainError(
+          getEmployee(otherTenantActor, `missing-${runMarker}`, tx),
+        );
+        expect(missing.code).toBe("NOT_FOUND");
+        expect(missing.httpStatus).toBe(404);
 
         const readOnlyActor = makeActor({
           permissions: new Set(["hris.employee.read"]),
