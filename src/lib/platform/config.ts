@@ -287,9 +287,14 @@ export async function getConfig<T = unknown>(
   }
   const normalizedCompanyId = companyId ?? null;
   const cache = cacheKey(tenantId, normalizedCompanyId, area, key);
-  const cached = configCache.get(cache);
-  if (cached && cached.expiresAt > Date.now()) {
-    return cached.value as T;
+  // A caller-supplied transaction may hold uncommitted rows that could roll
+  // back; never read or write the shared cache from that transaction.
+  const useCache = tx === undefined;
+  if (useCache) {
+    const cached = configCache.get(cache);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.value as T;
+    }
   }
   const db = tx ?? getPlatformPrisma();
   const resolved = await readConfigValue(
@@ -308,10 +313,12 @@ export async function getConfig<T = unknown>(
     if (fallback === undefined) return null;
     value = fallback;
   }
-  configCache.set(cache, {
-    value,
-    expiresAt: Date.now() + CONFIG_CACHE_TTL_MS,
-  });
+  if (useCache) {
+    configCache.set(cache, {
+      value,
+      expiresAt: Date.now() + CONFIG_CACHE_TTL_MS,
+    });
+  }
   return value as T;
 }
 

@@ -49,13 +49,13 @@ async function emailEnabledFor(
   tenantId: string,
   tx?: Prisma.TransactionClient,
 ): Promise<boolean> {
-  const value = await getConfigValue<boolean>(
+  const value = (await getConfigValue(
     tenantId,
     null,
     "NOTIFICATION",
     "email_enabled",
     tx,
-  );
+  )) as boolean | null;
   return value === true;
 }
 

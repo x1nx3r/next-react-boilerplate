@@ -122,13 +122,13 @@ async function validateUploadSize(
   sizeBytes: number,
   db: Prisma.TransactionClient,
 ): Promise<void> {
-  const configured = await requireConfig<number>(
+  const configured = (await requireConfig(
     actor.tenantId,
     companyId,
     "DOCUMENTS",
     "max_upload_mb",
     db,
-  );
+  )) as number;
   const limitMb =
     typeof configured === "number" &&
     Number.isFinite(configured) &&
@@ -568,6 +568,9 @@ export async function listDocuments(
     }
   } else if (requestedType) {
     and.push({ entityType: requestedType });
+    and.push({
+      OR: [{ companyId: null }, { companyId: { in: actor.companyIds ?? [] } }],
+    });
     if (filter.entityId) and.push({ entityId: filter.entityId });
   } else {
     const scopeWhere = await employeeScopeWhere(

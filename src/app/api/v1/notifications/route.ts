@@ -1,11 +1,14 @@
 import { getActor } from "@/lib/identity/actor";
+import { requirePermission } from "@/lib/identity/authorize";
+import { notify } from "@/lib/notifications/notify";
 import { listNotifications } from "@/lib/notifications/queries";
 import {
   errorResponse,
   jsonResponse,
+  readJsonBody,
   requireRouteActor,
 } from "@/lib/documents/http";
-import { getRequestId } from "@/lib/platform/errors";
+import { domainError, getRequestId } from "@/lib/platform/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +35,86 @@ export async function GET(request: Request) {
       { data: result.data, nextCursor: result.nextCursor },
       requestId,
     );
+  } catch (error) {
+    return errorResponse(error, requestId);
+  }
+}
+
+export async function POST(request: Request) {
+  const requestId = getRequestId(request);
+  try {
+    const actor = {
+      ...requireRouteActor(await getActor()),
+      requestId,
+    };
+    if (actor.impersonation?.mode === "READ_ONLY") {
+      throw domainError(
+        "FORBIDDEN_SCOPE",
+        undefined,
+        "Read-only impersonation cannot send notifications.",
+      );
+    }
+    requirePermission(actor, "hris.notification.template.manage", {
+      tenantId: actor.tenantId,
+    });
+    const body = await readJsonBody(request);
+    const templateCode =
+      typeof body.templateCode === "string" ? body.templateCode.trim() : "";
+    if (!templateCode) {
+      throw domainError("VALIDATION_FAILED", {
+        templateCode: "must_not_be_empty",
+      });
+    }
+    if (
+      !Array.isArray(body.userIds) ||
+      body.userIds.length === 0 ||
+      body.userIds.some((id) => typeof id !== "string" || id.length === 0)
+    ) {
+      throw domainError("VALIDATION_FAILED", {
+        userIds: "must_not_be_empty",
+      });
+    }
+    if (
+      body.variables !== undefined &&
+      (body.variables === null ||
+        typeof body.variables !== "object" ||
+        Array.isArray(body.variables))
+    ) {
+      throw domainError("VALIDATION_FAILED", {
+        variables: "must_be_an_object",
+      });
+    }
+    const rawChannels = body.channels;
+    if (rawChannels !== undefined && !Array.isArray(rawChannels)) {
+      throw domainError("VALIDATION_FAILED", {
+        channels: "must_be_an_array",
+      });
+    }
+    const channels = Array.isArray(rawChannels)
+      ? rawChannels.filter(
+          (channel): channel is "IN_APP" | "EMAIL" =>
+            channel === "IN_APP" || channel === "EMAIL",
+        )
+      : undefined;
+    if (
+      Array.isArray(rawChannels) &&
+      channels &&
+      channels.length !== rawChannels.length
+    ) {
+      throw domainError("VALIDATION_FAILED", { channels: "not_allowed" });
+    }
+    const summary = await notify({
+      tenantId: actor.tenantId,
+      userIds: body.userIds as string[],
+      templateCode,
+      variables:
+        body.variables && typeof body.variables === "object"
+          ? (body.variables as Record<string, unknown>)
+          : {},
+      channels,
+      locale: typeof body.locale === "string" ? body.locale : undefined,
+    });
+    return jsonResponse({ data: summary }, requestId);
   } catch (error) {
     return errorResponse(error, requestId);
   }

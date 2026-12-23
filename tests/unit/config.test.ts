@@ -322,7 +322,49 @@ describe("config resolution", () => {
         );
         expect(after).toBe(12);
       });
-      invalidateConfigCache(tenantId);
+      const afterRollback = await getConfig<number>(
+        tenantId,
+        null,
+        "ORGANIZATION",
+        "max_org_depth",
+      );
+      expect(afterRollback).toBe(5);
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "never caches values read through a caller-provided transaction",
+    async () => {
+      const before = await getConfig<number>(
+        tenantId,
+        null,
+        "ORGANIZATION",
+        "max_org_depth",
+      );
+      expect(before).toBe(5);
+      let inTx: number | null = null;
+      await withRollback(async (tx) => {
+        await tx.configEntry.create({
+          data: {
+            tenantId,
+            area: "ORGANIZATION",
+            key: "max_org_depth",
+            value: 77,
+            effectiveFrom: new Date("2000-01-01T00:00:00.000Z"),
+            createdBy: "user-config-test",
+          },
+        });
+        inTx = await getConfig<number>(
+          tenantId,
+          null,
+          "ORGANIZATION",
+          "max_org_depth",
+          tx,
+        );
+        expect(inTx).toBe(77);
+      });
+      expect(inTx).toBe(77);
       const afterRollback = await getConfig<number>(
         tenantId,
         null,
@@ -334,7 +376,6 @@ describe("config resolution", () => {
     DB_TEST_TIMEOUT,
   );
 });
-
 describe("setConfig", () => {
   it(
     "validates known key types, unknown keys and requires reason for new keys",

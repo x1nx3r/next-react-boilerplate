@@ -566,6 +566,20 @@ describe("documents", () => {
         expect(companyBList.data.map((row) => row.id)).not.toContain(
           employeeDoc.id,
         );
+        const companyBLeaveList = await listDocuments(
+          companyBActor,
+          { entityType: "LEAVE_REQUEST" },
+          tx,
+        );
+        expect(companyBLeaveList.data).toHaveLength(0);
+        const companyALeaveList = await listDocuments(
+          adminActor,
+          { entityType: "LEAVE_REQUEST" },
+          tx,
+        );
+        expect(companyALeaveList.data.map((row) => row.id)).toContain(
+          companyDoc.id,
+        );
 
         const otherTenantActor = makeActor({ tenantId: "other-tenant-id" });
         const tenantError = await captureError(
