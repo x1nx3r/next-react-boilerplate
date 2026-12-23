@@ -1,9 +1,8 @@
-import type {
-  Prisma,
-  WorkflowInstance,
-  WorkflowType,
-} from "@/generated/prisma/client";
+import { WorkflowType } from "@/generated/prisma/client";
+import type { Prisma, WorkflowInstance } from "@/generated/prisma/client";
+import { writeAudit } from "@/lib/audit/write";
 import type { ActorContext } from "@/lib/identity/actor-core";
+import { getPlatformPrisma } from "@/lib/platform/db";
 export type CompletionHandlerContext = {
   instance: WorkflowInstance;
   actor: ActorContext;
@@ -31,4 +30,151 @@ export function getCompletionHandler(
   type: WorkflowType,
 ): CompletionHandler | undefined {
   return handlers.get(type);
+}
+function errorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.slice(0, 500);
+}
+/**
+ * Default handler registered for every workflow type at module load. It
+ * records a completion audit row so the completion phase has an observable
+ * domain step before downstream modules register their real handlers.
+ */
+async function defaultCompletionHandler(
+  tx: Prisma.TransactionClient,
+  context: CompletionHandlerContext,
+): Promise<void> {
+  await writeAudit(tx, {
+    ctx: context.actor,
+    tenantId: context.tenantId,
+    companyId: context.companyId,
+    action: "WORKFLOW_COMPLETED",
+    entityType: "WorkflowInstance",
+    entityId: context.instance.id,
+    after: {
+      type: context.instance.type,
+      entityType: context.instance.entityType,
+      entityId: context.instance.entityId,
+      status: "APPROVED",
+      handler: "default",
+    },
+  });
+}
+for (const type of Object.values(WorkflowType)) {
+  registerCompletionHandler(type, defaultCompletionHandler);
+}
+async function invokeCompletionHandler(
+  tx: Prisma.TransactionClient,
+  instance: WorkflowInstance,
+  actor: ActorContext,
+  completedAt: Date,
+): Promise<boolean> {
+  const handler = getCompletionHandler(instance.type);
+  if (!handler) return false;
+  const context: CompletionHandlerContext = {
+    instance,
+    actor,
+    tenantId: instance.tenantId,
+    companyId: instance.companyId,
+    payload: instance.payload ?? null,
+    completedAt,
+  };
+  await handler(tx, context);
+  return true;
+}
+async function recordCompletionFailure(
+  db: Prisma.TransactionClient,
+  actor: ActorContext,
+  instance: WorkflowInstance,
+  error: unknown,
+): Promise<void> {
+  await writeAudit(db, {
+    ctx: actor,
+    tenantId: instance.tenantId,
+    companyId: instance.companyId,
+    action: "WORKFLOW_COMPLETION_FAILED",
+    entityType: "WorkflowInstance",
+    entityId: instance.id,
+    after: {
+      type: instance.type,
+      status: "APPROVED",
+      error: errorMessage(error),
+      retryable: true,
+    },
+    reason: "completion_handler_failed",
+  });
+}
+async function runCompletionAndComplete(
+  db: Prisma.TransactionClient,
+  actor: ActorContext,
+  instance: WorkflowInstance,
+  completedAt: Date,
+): Promise<WorkflowInstance> {
+  await invokeCompletionHandler(db, instance, actor, completedAt);
+  const completed = await db.workflowInstance.update({
+    where: { id: instance.id },
+    data: { status: "COMPLETED", completedAt },
+  });
+  await writeAudit(db, {
+    ctx: actor,
+    tenantId: completed.tenantId,
+    companyId: completed.companyId,
+    action: "WORKFLOW_TRANSITIONED",
+    entityType: "WorkflowInstance",
+    entityId: completed.id,
+    before: { status: "APPROVED" },
+    after: {
+      status: "COMPLETED",
+      action: "COMPLETE",
+      type: completed.type,
+    },
+  });
+  return completed;
+}
+/**
+ * Runs the completion handler and moves an APPROVED instance to COMPLETED
+ * inside the caller's transaction. A handler failure rolls back to a
+ * savepoint so only the failure audit remains and the instance stays APPROVED.
+ */
+export async function finalizeApprovedInstanceInTransaction(
+  db: Prisma.TransactionClient,
+  input: { instance: WorkflowInstance; actor: ActorContext; completedAt: Date },
+): Promise<WorkflowInstance> {
+  await db.$executeRawUnsafe("SAVEPOINT workflow_completion");
+  try {
+    const completed = await runCompletionAndComplete(
+      db,
+      input.actor,
+      input.instance,
+      input.completedAt,
+    );
+    await db.$executeRawUnsafe("RELEASE SAVEPOINT workflow_completion");
+    return completed;
+  } catch (error) {
+    await db.$executeRawUnsafe("ROLLBACK TO SAVEPOINT workflow_completion");
+    await recordCompletionFailure(db, input.actor, input.instance, error);
+    return input.instance;
+  }
+}
+/**
+ * Runs the completion handler in its own transaction after the APPROVED
+ * state committed. On failure the handler transaction is rolled back, the
+ * instance stays APPROVED, and a retryable failure marker is audited.
+ */
+export async function finalizeApprovedInstanceInNewTransaction(
+  actor: ActorContext,
+  instance: WorkflowInstance,
+  completedAt: Date = new Date(),
+): Promise<WorkflowInstance> {
+  const prisma = getPlatformPrisma();
+  try {
+    return await prisma.$transaction(async (tx) =>
+      runCompletionAndComplete(tx, actor, instance, completedAt),
+    );
+  } catch (error) {
+    await prisma.$transaction(async (tx) => {
+      await recordCompletionFailure(tx, actor, instance, error);
+    });
+    return instance;
+  }
 }

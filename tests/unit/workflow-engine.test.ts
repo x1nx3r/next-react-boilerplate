@@ -26,6 +26,7 @@ import {
   listMyApprovals,
   listWorkflowDefinitions,
 } from "@/lib/workflow/queries";
+import { runWorkflowCompletionRetryJob } from "@/lib/workflow/completionRetryJob";
 import { runWorkflowSlaJob } from "@/lib/workflow/slaJob";
 process.env.DATABASE_URL ??=
   "postgresql://postgres:postgres@127.0.0.1:5432/next_boilerplate?schema=public";
@@ -615,93 +616,97 @@ describe("workflow engine", () => {
         expect(actions.find((a) => a.comment === "approved")?.actorUserId).toBe(
           hrUser.id,
         );
-        expect(await auditCount()).toBe(3);
+        expect(await auditCount()).toBe(4);
       });
     },
     DB_TEST_TIMEOUT,
   );
   it(
-    "rolls back the whole act when a completion handler throws",
+    "leaves an APPROVED instance on handler failure and retries it to COMPLETED",
     async () => {
-      const approvalType = "ONBOARDING_WAIVER";
-      const definition = await prisma.workflowDefinition.create({
-        data: {
-          tenantId,
-          type: approvalType,
-          version: 1,
-          active: true,
-          config: {
-            steps: [
-              {
-                key: "s1",
-                mode: "SEQUENTIAL",
-                approverSource: "USER",
-                userId: "test-approver",
-              },
-            ],
-            allowSelfApproval: false,
+      await withRollback(async (tx) => {
+        const role = await createRole(tx);
+        const approverUser = await createUser(tx);
+        const requesterUser = await createUser(tx);
+        await assignRole(tx, approverUser.id, role.id);
+        await defineWorkflow(tx, "ONBOARDING_WAIVER", [
+          {
+            key: "s1",
+            mode: "SEQUENTIAL",
+            approverSource: "ROLE",
+            roleCode: role.code,
           },
-        },
-      });
-      const instance = await prisma.workflowInstance.create({
-        data: {
-          tenantId,
-          companyId,
-          definitionId: definition.id,
-          type: approvalType,
-          entityType: "OnboardingWaiver",
-          entityId: `waiver-${ulid()}`,
-          status: "IN_REVIEW",
-          requestedBy: "test-requester",
-          currentStep: "s1",
-        },
-      });
-      const task = await prisma.workflowTask.create({
-        data: {
-          tenantId,
-          instanceId: instance.id,
-          stepKey: "s1",
-          stepIndex: 0,
-          status: "PENDING",
-          assigneeUserId: "test-approver",
-        },
-      });
-      registerCompletionHandler(approvalType, async () => {
-        throw new Error("handler failed");
-      });
-      try {
-        await expect(
-          act(plainActor("test-approver"), task.id, "APPROVE"),
-        ).rejects.toThrow("handler failed");
-        const reloadedTask = await prisma.workflowTask.findUniqueOrThrow({
+        ]);
+        let attempts = 0;
+        registerCompletionHandler("ONBOARDING_WAIVER", async () => {
+          attempts += 1;
+          if (attempts === 1) throw new Error("handler failed");
+        });
+        const started = await startWorkflow(
+          plainActor(requesterUser.id),
+          {
+            type: "ONBOARDING_WAIVER",
+            entityType: "OnboardingWaiver",
+            entityId: `waiver-${ulid()}`,
+            companyId,
+          },
+          { tx },
+        );
+        const task = await tx.workflowTask.findFirstOrThrow({
+          where: { instanceId: started.id, status: "PENDING" },
+        });
+        const result = await act(
+          plainActor(approverUser.id),
+          task.id,
+          "APPROVE",
+          undefined,
+          { tx },
+        );
+        expect(result.status).toBe("APPROVED");
+        expect(result.completedAt).toBeNull();
+        const reloadedInstance = await tx.workflowInstance.findUniqueOrThrow({
+          where: { id: started.id },
+        });
+        expect(reloadedInstance.status).toBe("APPROVED");
+        expect(reloadedInstance.completedAt).toBeNull();
+        const reloadedTask = await tx.workflowTask.findUniqueOrThrow({
           where: { id: task.id },
         });
-        expect(reloadedTask.status).toBe("PENDING");
-        const reloadedInstance =
-          await prisma.workflowInstance.findUniqueOrThrow({
-            where: { id: instance.id },
-          });
-        expect(reloadedInstance.status).toBe("IN_REVIEW");
-        const actions = await prisma.approvalAction.count({
-          where: { instanceId: instance.id },
+        expect(reloadedTask.status).toBe("COMPLETED");
+        expect(reloadedTask.action).toBe("APPROVE");
+        const failureAudits = await tx.auditEvent.count({
+          where: {
+            tenantId,
+            entityType: "WorkflowInstance",
+            entityId: started.id,
+            action: "WORKFLOW_COMPLETION_FAILED",
+          },
         });
-        expect(actions).toBe(0);
-        const audits = await prisma.auditEvent.count({
-          where: { tenantId, entityId: instance.id },
+        expect(failureAudits).toBe(1);
+        const completeAction = await tx.approvalAction.count({
+          where: { instanceId: started.id, action: "COMPLETE" },
         });
-        expect(audits).toBe(0);
-      } finally {
-        await prisma.workflowTask.deleteMany({
-          where: { instanceId: instance.id },
+        expect(completeAction).toBe(1);
+        expect(getRegisteredJobNames()).toContain("workflow.retryCompletions");
+        const retry = await runWorkflowCompletionRetryJob(new Date(), {
+          tx,
+          tenantId,
         });
-        await prisma.approvalAction.deleteMany({
-          where: { instanceId: instance.id },
+        expect(retry.checked).toBe(1);
+        expect(retry.completed).toBe(1);
+        expect(retry.failed).toBe(0);
+        expect(attempts).toBe(2);
+        const completed = await tx.workflowInstance.findUniqueOrThrow({
+          where: { id: started.id },
         });
-        await prisma.workflowInstance.delete({ where: { id: instance.id } });
-        await prisma.workflowDefinition.delete({
-          where: { id: definition.id },
+        expect(completed.status).toBe("COMPLETED");
+        expect(completed.completedAt).toBeTruthy();
+        const secondRetry = await runWorkflowCompletionRetryJob(new Date(), {
+          tx,
+          tenantId,
         });
-      }
+        expect(secondRetry.checked).toBe(0);
+      });
     },
     DB_TEST_TIMEOUT,
   );
@@ -1466,10 +1471,21 @@ describe("workflow engine", () => {
 });
 describe("workflow SLA job", () => {
   it(
-    "audits breaches once and escalates idempotently",
+    "reminds at 50%, audits breaches, notifies and escalates idempotently",
     async () => {
       await withRollback(async (tx) => {
         expect(getRegisteredJobNames()).toContain("workflow.sla");
+        await tx.notificationTemplate.create({
+          data: {
+            tenantId,
+            code: "workflow.sla_breach",
+            channel: "IN_APP",
+            locale: "en",
+            subject: "Workflow approval overdue",
+            body: "Approval for {{workflow_type}} is overdue.",
+            active: true,
+          },
+        });
         const initialRole = await createRole(tx);
         const escalationRole = await createRole(tx);
         const initialUser = await createUser(tx);
@@ -1505,6 +1521,15 @@ describe("workflow SLA job", () => {
             escalationRoleCode: escalationRole.code,
           },
         ]);
+        await defineWorkflow(tx, "DEVELOPMENT_PLAN", [
+          {
+            key: "hrd",
+            mode: "SEQUENTIAL",
+            approverSource: "ROLE",
+            roleCode: initialRole.code,
+            slaHours: 10,
+          },
+        ]);
         const pastStart = new Date(Date.now() - 3 * HOUR_MS);
         const first = await startWorkflow(
           plainActor(requesterUser.id),
@@ -1526,16 +1551,31 @@ describe("workflow SLA job", () => {
           },
           { tx, now: pastStart },
         );
+        const halfStart = new Date(Date.now() - 6 * HOUR_MS);
+        const third = await startWorkflow(
+          plainActor(requesterUser.id),
+          {
+            type: "DEVELOPMENT_PLAN",
+            entityType: "DevelopmentPlan",
+            entityId: `sla-${ulid()}`,
+            companyId: null,
+          },
+          { tx, now: halfStart },
+        );
         const firstTask = await tx.workflowTask.findFirstOrThrow({
           where: { instanceId: first.id, status: "PENDING" },
         });
         const secondTask = await tx.workflowTask.findFirstOrThrow({
           where: { instanceId: second.id, status: "PENDING" },
         });
+        const thirdTask = await tx.workflowTask.findFirstOrThrow({
+          where: { instanceId: third.id, status: "PENDING" },
+        });
         expect(firstTask.assigneeUserId).toBe(initialUser.id);
         const runAt = new Date();
         const runOne = await runWorkflowSlaJob(runAt, { tx, tenantId });
-        expect(runOne.tasksChecked).toBe(2);
+        expect(runOne.tasksChecked).toBe(3);
+        expect(runOne.reminders).toBe(1);
         expect(runOne.slaBreaches).toBe(2);
         expect(runOne.escalations).toBe(1);
         const reloadedFirst = await tx.workflowTask.findUniqueOrThrow({
@@ -1547,6 +1587,10 @@ describe("workflow SLA job", () => {
           where: { id: secondTask.id },
         });
         expect(reloadedSecond.assigneeUserId).toBe(initialUser.id);
+        const reloadedThird = await tx.workflowTask.findUniqueOrThrow({
+          where: { id: thirdTask.id },
+        });
+        expect(reloadedThird.assigneeUserId).toBe(initialUser.id);
         const countAudit = (action: string, entityId: string) =>
           tx.auditEvent.count({
             where: {
@@ -1556,21 +1600,46 @@ describe("workflow SLA job", () => {
               entityId,
             },
           });
+        expect(await countAudit("WORKFLOW_SLA_REMINDER", thirdTask.id)).toBe(1);
         expect(await countAudit("WORKFLOW_SLA_BREACHED", firstTask.id)).toBe(1);
-        expect(await countAudit("WORKFLOW_ESCALATED", firstTask.id)).toBe(1);
         expect(await countAudit("WORKFLOW_SLA_BREACHED", secondTask.id)).toBe(
           1,
         );
+        expect(await countAudit("WORKFLOW_SLA_BREACHED", thirdTask.id)).toBe(0);
+        expect(await countAudit("WORKFLOW_ESCALATED", firstTask.id)).toBe(1);
         expect(await countAudit("WORKFLOW_ESCALATED", secondTask.id)).toBe(0);
+        const messages = await tx.notificationMessage.findMany({
+          where: { tenantId, templateCode: "workflow.sla_breach" },
+        });
+        const stages = messages.map(
+          (message) => (message.payload as { stage?: string } | null)?.stage,
+        );
+        expect(messages.length).toBeGreaterThanOrEqual(3);
+        expect(messages.every((message) => message.channel === "IN_APP")).toBe(
+          true,
+        );
+        expect(messages.every((message) => message.status === "SENT")).toBe(
+          true,
+        );
+        expect(stages).toContain("half_sla");
+        expect(stages).toContain("breach");
+        expect(stages).toContain("escalated");
+        const messageCountBefore = messages.length;
         const runTwo = await runWorkflowSlaJob(
           new Date(runAt.getTime() + 60_000),
           { tx, tenantId },
         );
-        expect(runTwo.tasksChecked).toBe(2);
+        expect(runTwo.tasksChecked).toBe(3);
+        expect(runTwo.reminders).toBe(0);
         expect(runTwo.slaBreaches).toBe(0);
         expect(runTwo.escalations).toBe(0);
+        expect(await countAudit("WORKFLOW_SLA_REMINDER", thirdTask.id)).toBe(1);
         expect(await countAudit("WORKFLOW_SLA_BREACHED", firstTask.id)).toBe(1);
         expect(await countAudit("WORKFLOW_ESCALATED", firstTask.id)).toBe(1);
+        const messagesAfter = await tx.notificationMessage.count({
+          where: { tenantId, templateCode: "workflow.sla_breach" },
+        });
+        expect(messagesAfter).toBe(messageCountBefore);
         const finalFirst = await tx.workflowTask.findUniqueOrThrow({
           where: { id: firstTask.id },
         });
