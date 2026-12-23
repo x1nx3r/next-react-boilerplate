@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { ulid } from "ulid";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { POST as runJobsRoute } from "@/app/api/internal/jobs/run/route";
+import * as jobsRoute from "@/app/api/internal/jobs/run/route";
 import { listAuditEvents, writeAudit } from "@/lib/audit";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { DomainError } from "@/lib/platform/errors";
@@ -15,7 +15,12 @@ import {
   hashRequest,
   withIdempotency,
 } from "@/lib/platform/idempotency";
-import { registerJob, resetJobs, runDueJobs } from "@/lib/platform/jobs";
+import {
+  getRegisteredJobNames,
+  registerJob,
+  resetJobs,
+  runDueJobs,
+} from "@/lib/platform/jobs";
 import {
   dispatchEvents,
   enqueueEvent,
@@ -316,6 +321,49 @@ describe("idempotency", () => {
   );
 
   it(
+    "returns IDEMPOTENCY_CONFLICT when a concurrent caller uses a different hash",
+    async () => {
+      const key = `idem-race-conflict-${ulid()}`;
+      const scopeKey = "test.race.conflict";
+      const hashA = hashRequest({ variant: "a" });
+      const hashB = hashRequest({ variant: "b" });
+      const slowHandler = async () => {
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        return { status: 201, body: { variant: "a" } };
+      };
+
+      const outcomes = await Promise.allSettled([
+        withIdempotency(
+          prisma,
+          { tenantId, scopeKey, key, requestHash: hashA },
+          slowHandler,
+        ),
+        withIdempotency(
+          prisma,
+          { tenantId, scopeKey, key, requestHash: hashB },
+          slowHandler,
+        ),
+      ]);
+      const rejected = outcomes.find(
+        (outcome) => outcome.status === "rejected",
+      );
+      expect(rejected).toBeDefined();
+      if (rejected && rejected.status === "rejected") {
+        expect(rejected.reason).toBeInstanceOf(DomainError);
+        expect(rejected.reason.code).toBe("IDEMPOTENCY_CONFLICT");
+      }
+      const fulfilled = outcomes.find(
+        (outcome) => outcome.status === "fulfilled",
+      );
+      expect(fulfilled).toBeDefined();
+      const rows = await prisma.idempotencyKey.findMany({
+        where: { tenantId, scopeKey, key },
+      });
+      expect(rows).toHaveLength(1);
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
     "treats an expired key as fresh and cleanup deletes expired keys",
     async () => {
       const key = `idem-expired-${ulid()}`;
@@ -412,12 +460,11 @@ describe("audit", () => {
   it(
     "writeAudit accepts the documented ctx-based input",
     async () => {
-      const stc = { id: tenantId };
       const entityId = `audit-ctx-${ulid()}`;
       const row = await prisma.$transaction((tx) =>
         writeAudit(tx, {
           ctx: {
-            tenantId: stc.id,
+            tenantId: tenantId,
             userId: "ctx-actor",
             companyIds: [],
             permissions: new Set(["hris.audit.read"]),
@@ -445,7 +492,7 @@ describe("audit", () => {
       const stored = await prisma.auditEvent.findUniqueOrThrow({
         where: { id: row.id },
       });
-      expect(stored.tenantId).toBe(stc.id);
+      expect(stored.tenantId).toBe(tenantId);
       expect(stored.actorUserId).toBe("ctx-actor");
       expect(stored.requestId).toBe("req_ctx_audit");
       expect(Array.isArray(stored.actorScope)).toBe(true);
@@ -458,11 +505,10 @@ describe("audit", () => {
   it(
     "writeAudit redacts sensitive fields in before/after snapshots",
     async () => {
-      const stc = { id: tenantId };
       const entityId = `audit-${ulid()}`;
       const row = await prisma.$transaction((tx) =>
         writeAudit(tx, {
-          tenantId: stc.id,
+          tenantId: tenantId,
           actorUserId: "actor-1",
           actorScope: { scopeType: "TENANT" },
           action: "EMPLOYEE_UPDATED",
@@ -552,6 +598,12 @@ describe("audit", () => {
         fullName: "[REDACTED]",
         bank_account_number: "[REDACTED]",
       });
+
+      const filtered = await listAuditEvents(
+        { tenantId, permissions: new Set(["hris.audit.read"]) },
+        { actorUserId: "actor-1", action: "EMPLOYEE_UPDATED", entityId },
+      );
+      expect(filtered.data.map((event) => event.id)).toEqual([row.id]);
     },
     DB_TEST_TIMEOUT,
   );
@@ -559,11 +611,10 @@ describe("audit", () => {
   it(
     "writeAudit rejects actions that are not SCREAMING_SNAKE_CASE",
     async () => {
-      const stc = { id: tenantId };
       const error = await captureDomainError(
         prisma.$transaction((tx) =>
           writeAudit(tx, {
-            tenantId: stc.id,
+            tenantId: tenantId,
             action: "employee_updated",
             entityType: "employee",
             entityId: `audit-bad-action-${ulid()}`,
@@ -581,11 +632,10 @@ describe("audit", () => {
   it(
     "audit_events trigger rejects UPDATE and DELETE",
     async () => {
-      const stc = { id: tenantId };
       const entityId = `audit-trigger-${ulid()}`;
       const row = await prisma.$transaction((tx) =>
         writeAudit(tx, {
-          tenantId: stc.id,
+          tenantId: tenantId,
           action: "CONFIG_UPDATED",
           entityType: "config",
           entityId,
@@ -622,15 +672,13 @@ describe("audit", () => {
   it(
     "listAuditEvents requires permission, is tenant scoped and paginates by cursor",
     async () => {
-      const stc = { id: tenantId };
-      const tcn = { id: otherTenantId };
       const entityId = `audit-list-${ulid()}`;
       const base = new Date("2026-01-01T00:00:00.000Z").getTime();
 
       for (let index = 0; index < 5; index += 1) {
         await prisma.auditEvent.create({
           data: {
-            tenantId: stc.id,
+            tenantId: tenantId,
             action: "CONFIG_UPDATED",
             entityType: "test_entity",
             entityId,
@@ -641,7 +689,7 @@ describe("audit", () => {
       }
       const otherTenantRow = await prisma.auditEvent.create({
         data: {
-          tenantId: tcn.id,
+          tenantId: otherTenantId,
           action: "CONFIG_UPDATED",
           entityType: "test_entity",
           entityId,
@@ -652,7 +700,7 @@ describe("audit", () => {
 
       const forbidden = await captureDomainError(
         listAuditEvents(
-          { tenantId: stc.id, permissions: new Set<string>() },
+          { tenantId: tenantId, permissions: new Set<string>() },
           { entityId },
         ),
       );
@@ -660,7 +708,7 @@ describe("audit", () => {
       expect(forbidden.httpStatus).toBe(403);
 
       const actor = {
-        tenantId: stc.id,
+        tenantId: tenantId,
         permissions: new Set(["hris.audit.read"]),
       };
       const page1 = await listAuditEvents(actor, {
@@ -1077,9 +1125,77 @@ describe("outbox and dispatcher", () => {
     },
     DB_TEST_TIMEOUT,
   );
-});
+  it(
+    "drains at most 50 due events per dispatch in occurredAt order",
+    async () => {
+      const order: string[] = [];
+      registerConsumer("identity.access.changed", "batch-order", (event) => {
+        order.push(event.aggregateId);
+      });
+      const base = new Date("2026-06-20T00:00:00.000Z").getTime();
+      for (let index = 0; index < 52; index += 1) {
+        await enqueueEvent(prisma, {
+          tenantId,
+          eventType: "identity.access.changed",
+          aggregateType: "user",
+          aggregateId: `batch-${index}`,
+          payload: { index },
+          occurredAt: new Date(base + index * 1_000),
+        });
+      }
+      const now = new Date(base + 1_000_000);
+      const firstBatch = await dispatchEvents(now);
+      expect(firstBatch).toEqual({ processed: 50, delivered: 50, failed: 0 });
+      expect(order).toHaveLength(50);
+      expect(order[0]).toBe("batch-0");
+      expect(order[49]).toBe("batch-49");
+      expect(
+        await prisma.domainEvent.count({
+          where: { tenantId, status: "PENDING" },
+        }),
+      ).toBe(2);
 
+      const secondBatch = await dispatchEvents(now);
+      expect(secondBatch).toEqual({ processed: 2, delivered: 2, failed: 0 });
+      expect(order).toHaveLength(52);
+      expect(order[50]).toBe("batch-50");
+      expect(order[51]).toBe("batch-51");
+      expect(
+        await prisma.domainEvent.count({
+          where: { tenantId, status: "DONE" },
+        }),
+      ).toBe(52);
+    },
+    DB_TEST_TIMEOUT,
+  );
+});
 describe("jobs and internal route", () => {
+  it(
+    "resetJobs restores the built-in job registry",
+    async () => {
+      const custom = `test.job.reset.${ulid()}`;
+      registerJob(custom, () => ({ ok: true }));
+      expect(getRegisteredJobNames()).toEqual(
+        expect.arrayContaining([
+          "outbox.dispatch",
+          "idempotency.cleanup",
+          custom,
+        ]),
+      );
+      resetJobs();
+      const names = getRegisteredJobNames();
+      expect(names).toEqual(
+        expect.arrayContaining(["outbox.dispatch", "idempotency.cleanup"]),
+      );
+      expect(names).not.toContain(custom);
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it("job runner route only exports POST and is force-dynamic", () => {
+    expect(typeof jobsRoute.POST).toBe("function");
+    expect((jobsRoute as Record<string, unknown>).GET).toBeUndefined();
+    expect(jobsRoute.dynamic).toBe("force-dynamic");
+  });
   it(
     "runDueJobs executes registered jobs and records JobRun rows",
     async () => {
@@ -1198,7 +1314,7 @@ describe("jobs and internal route", () => {
       const previous = process.env.INTERNAL_JOB_TOKEN;
       try {
         delete process.env.INTERNAL_JOB_TOKEN;
-        const disabled = await runJobsRoute(
+        const disabled = await jobsRoute.POST(
           new Request("http://localhost/api/internal/jobs/run", {
             method: "POST",
           }),
@@ -1213,7 +1329,7 @@ describe("jobs and internal route", () => {
         );
 
         process.env.INTERNAL_JOB_TOKEN = `token-${ulid()}`;
-        const unauthorized = await runJobsRoute(
+        const unauthorized = await jobsRoute.POST(
           new Request("http://localhost/api/internal/jobs/run", {
             method: "POST",
             headers: {
@@ -1256,7 +1372,7 @@ describe("jobs and internal route", () => {
       const token = `token-${ulid()}`;
       process.env.INTERNAL_JOB_TOKEN = token;
       try {
-        const response = await runJobsRoute(
+        const response = await jobsRoute.POST(
           new Request("http://localhost/api/internal/jobs/run", {
             method: "POST",
             headers: {
