@@ -6,7 +6,15 @@ import { cn } from "cn";
 import { PageHeader } from "@/components/common/page-header";
 import { MarkAllReadButton } from "@/components/notifications/mark-all-read-button";
 import { MarkReadButton } from "@/components/notifications/mark-read-button";
-import { parseUnreadOnlyParam } from "@/components/notifications/helpers";
+import {
+  NOTIFICATIONS_PAGE_SIZE,
+  buildNotificationsHref,
+  firstSearchParam,
+  parseCursorHistory,
+  parseUnreadOnlyParam,
+  popCursorHistory,
+  pushCursorHistory,
+} from "@/components/notifications/helpers";
 import { getUnreadNotificationCount } from "@/components/notifications/queries";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,8 +31,6 @@ import { listNotifications } from "@/lib/notifications/queries";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-const LIST_LIMIT = 50;
-
 export default async function NotificationsPage({
   searchParams,
 }: {
@@ -32,17 +38,50 @@ export default async function NotificationsPage({
 }) {
   const [actor, params] = await Promise.all([requireActor(), searchParams]);
   const unreadOnly = parseUnreadOnlyParam(params.unreadOnly);
-  const [t, locale, unreadCount, result] = await Promise.all([
+  const rawCursor = firstSearchParam(params.cursor).slice(0, 200) || null;
+  const history = parseCursorHistory(firstSearchParam(params.history));
+  const [t, tCommon, locale, unreadCount, result] = await Promise.all([
     getTranslations("notifications"),
+    getTranslations("common"),
     getLocale(),
     getUnreadNotificationCount(actor),
-    listNotifications(actor, { unreadOnly, limit: LIST_LIMIT }),
+    listNotifications(actor, {
+      unreadOnly,
+      limit: NOTIFICATIONS_PAGE_SIZE,
+      cursor: rawCursor ?? undefined,
+    }),
   ]);
   const dateFormatter = new Intl.DateTimeFormat(
     locale === "id" ? "id-ID" : "en-US",
     { dateStyle: "medium", timeStyle: "short" },
   );
   const notifications = result.data;
+  const nextHref = result.nextCursor
+    ? buildNotificationsHref({
+        unreadOnly,
+        cursor: result.nextCursor,
+        history: pushCursorHistory(history, rawCursor),
+      })
+    : null;
+  const previous = popCursorHistory(history);
+  const previousHref =
+    history.length > 0
+      ? buildNotificationsHref({
+          unreadOnly,
+          cursor: previous.cursor,
+          history: previous.history,
+        })
+      : null;
+  const allHref = buildNotificationsHref({
+    unreadOnly: false,
+    cursor: null,
+    history: [],
+  });
+  const unreadHref = buildNotificationsHref({
+    unreadOnly: true,
+    cursor: null,
+    history: [],
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -62,7 +101,7 @@ export default async function NotificationsPage({
                 asChild
               >
                 <Link
-                  href={"/notifications" as Route}
+                  href={allHref as Route}
                   aria-current={unreadOnly ? undefined : "page"}
                 >
                   {t("filter.all")}
@@ -74,7 +113,7 @@ export default async function NotificationsPage({
                 asChild
               >
                 <Link
-                  href={"/notifications?unreadOnly=1" as Route}
+                  href={unreadHref as Route}
                   aria-current={unreadOnly ? "page" : undefined}
                 >
                   {t("filter.unreadOnly")}
@@ -102,65 +141,92 @@ export default async function NotificationsPage({
           </EmptyHeader>
           <EmptyContent>
             <Button variant="outline" size="sm" asChild>
-              <Link
-                href={(unreadOnly ? "/notifications" : "/dashboard") as Route}
-              >
+              <Link href={(unreadOnly ? allHref : "/dashboard") as Route}>
                 {unreadOnly ? t("filter.showAll") : t("empty.action")}
               </Link>
             </Button>
           </EmptyContent>
         </Empty>
       ) : (
-        <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border">
-          {notifications.map((notification) => {
-            const isUnread = notification.status === "SENT";
-            const isRead = notification.status === "READ";
-            const title = notification.subject?.trim() || t("untitled");
-            const body = notification.body?.trim() || t("noBody");
-            return (
-              <li
-                key={notification.id}
-                className={cn(
-                  "flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between",
-                  isUnread && "border-l-2 border-l-primary bg-muted/40",
-                )}
-              >
-                <div className="flex min-w-0 flex-col gap-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2
-                      className={cn(
-                        "text-sm",
-                        isUnread
-                          ? "font-semibold text-foreground"
-                          : "font-medium text-muted-foreground",
-                      )}
+        <>
+          <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border">
+            {notifications.map((notification) => {
+              const isUnread = notification.status === "SENT";
+              const isRead = notification.status === "READ";
+              const title = notification.subject?.trim() || t("untitled");
+              const body = notification.body?.trim() || t("noBody");
+              return (
+                <li
+                  key={notification.id}
+                  className={cn(
+                    "flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between",
+                    isUnread && "border-l-2 border-l-primary bg-muted/40",
+                  )}
+                >
+                  <div className="flex min-w-0 flex-col gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2
+                        className={cn(
+                          "text-sm",
+                          isUnread
+                            ? "font-semibold text-foreground"
+                            : "font-medium text-muted-foreground",
+                        )}
+                      >
+                        {title}
+                      </h2>
+                      {isUnread ? <Badge>{t("unread")}</Badge> : null}
+                      {isRead ? (
+                        <Badge variant="secondary">{t("read")}</Badge>
+                      ) : null}
+                    </div>
+                    <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
+                      {body}
+                    </p>
+                    <time
+                      dateTime={notification.createdAt.toISOString()}
+                      className="text-xs text-muted-foreground tabular-nums"
                     >
-                      {title}
-                    </h2>
-                    {isUnread ? <Badge>{t("unread")}</Badge> : null}
-                    {isRead ? (
-                      <Badge variant="secondary">{t("read")}</Badge>
-                    ) : null}
+                      {dateFormatter.format(notification.createdAt)}
+                    </time>
                   </div>
-                  <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
-                    {body}
-                  </p>
-                  <time
-                    dateTime={notification.createdAt.toISOString()}
-                    className="text-xs text-muted-foreground tabular-nums"
-                  >
-                    {dateFormatter.format(notification.createdAt)}
-                  </time>
-                </div>
-                {isUnread ? (
-                  <div className="shrink-0">
-                    <MarkReadButton notificationId={notification.id} />
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
+                  {isUnread ? (
+                    <div className="shrink-0">
+                      <MarkReadButton notificationId={notification.id} />
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-muted-foreground">
+              {t("showing", { count: notifications.length })}
+            </p>
+            <div className="flex items-center gap-2">
+              {previousHref ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link href={previousHref as Route}>
+                    {tCommon("previous")}
+                  </Link>
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" disabled>
+                  {tCommon("previous")}
+                </Button>
+              )}
+              {nextHref ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link href={nextHref as Route}>{tCommon("next")}</Link>
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" disabled>
+                  {tCommon("next")}
+                </Button>
+              )}
+            </div>
+          </div>
+        </>
       )}
     </div>
   );

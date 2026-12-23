@@ -849,6 +849,7 @@
     "markingAllRead": "Menandai semua...",
     "markedRead": "Notifikasi ditandai sudah dibaca.",
     "markedAllRead": "Semua notifikasi ditandai sudah dibaca.",
+    "showing": "{count} notifikasi",
     "bell": {
       "label": "Notifikasi",
       "unreadLabel": "Notifikasi, {count} belum dibaca"

@@ -1,4 +1,8 @@
 const UNREAD_BADGE_CAP = 99;
+const CURSOR_HISTORY_ROOT = "_";
+const MAX_CURSOR_HISTORY = 50;
+
+export const NOTIFICATIONS_PAGE_SIZE = 50;
 
 export function formatUnreadBadge(count: number): string | null {
   if (!Number.isFinite(count)) return null;
@@ -9,11 +13,67 @@ export function formatUnreadBadge(count: number): string | null {
     : String(normalized);
 }
 
+export function firstSearchParam(value: string | string[] | undefined): string {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return (raw ?? "").trim();
+}
+
 export function parseUnreadOnlyParam(
   value: string | string[] | undefined,
 ): boolean {
-  const raw = Array.isArray(value) ? value[0] : value;
-  if (!raw) return false;
-  const normalized = raw.trim().toLowerCase();
+  const normalized = firstSearchParam(value).toLowerCase();
   return normalized === "1" || normalized === "true";
+}
+
+export function parseCursorHistory(value?: string | null): string[] {
+  if (!value) return [];
+  return value
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0)
+    .map((entry) => (entry === CURSOR_HISTORY_ROOT ? "" : entry))
+    .slice(-MAX_CURSOR_HISTORY);
+}
+
+function encodeCursorHistory(history: readonly string[]): string {
+  return history
+    .map((entry) => (entry === "" ? CURSOR_HISTORY_ROOT : entry))
+    .join(",");
+}
+
+export function pushCursorHistory(
+  history: readonly string[],
+  currentCursor: string | null,
+): string[] {
+  return [...history, currentCursor ?? ""];
+}
+
+export function popCursorHistory(history: readonly string[]): {
+  history: string[];
+  cursor: string | null;
+} {
+  if (history.length === 0) return { history: [], cursor: null };
+  const last = history[history.length - 1];
+  return {
+    history: history.slice(0, -1),
+    cursor: last === "" ? null : last,
+  };
+}
+
+export function buildNotificationsHref({
+  unreadOnly,
+  cursor,
+  history,
+}: {
+  unreadOnly: boolean;
+  cursor: string | null;
+  history: readonly string[];
+}): string {
+  const search = new URLSearchParams();
+  if (unreadOnly) search.set("unreadOnly", "1");
+  if (cursor) search.set("cursor", cursor);
+  const encodedHistory = encodeCursorHistory(history);
+  if (encodedHistory) search.set("history", encodedHistory);
+  const query = search.toString();
+  return query ? `/notifications?${query}` : "/notifications";
 }

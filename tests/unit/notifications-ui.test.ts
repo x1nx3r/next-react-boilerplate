@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildNotificationsHref,
+  firstSearchParam,
   formatUnreadBadge,
+  parseCursorHistory,
   parseUnreadOnlyParam,
+  popCursorHistory,
+  pushCursorHistory,
 } from "@/components/notifications/helpers";
 
 describe("formatUnreadBadge", () => {
@@ -39,5 +44,57 @@ describe("parseUnreadOnlyParam", () => {
     expect(parseUnreadOnlyParam("0")).toBe(false);
     expect(parseUnreadOnlyParam("false")).toBe(false);
     expect(parseUnreadOnlyParam([])).toBe(false);
+  });
+});
+
+describe("notifications pagination helpers", () => {
+  it("normalizes array search params and builds filter links", () => {
+    expect(firstSearchParam(["1", "0"])).toBe("1");
+    expect(firstSearchParam(undefined)).toBe("");
+    expect(
+      buildNotificationsHref({ unreadOnly: false, cursor: null, history: [] }),
+    ).toBe("/notifications");
+    expect(
+      buildNotificationsHref({ unreadOnly: true, cursor: null, history: [] }),
+    ).toBe("/notifications?unreadOnly=1");
+  });
+
+  it("parses cursor history while preserving the root marker", () => {
+    expect(parseCursorHistory(undefined)).toEqual([]);
+    expect(parseCursorHistory("_")).toEqual([""]);
+    expect(parseCursorHistory("2026-01-01T00:00:00.000Z|abc,_")).toEqual([
+      "2026-01-01T00:00:00.000Z|abc",
+      "",
+    ]);
+    expect(parseCursorHistory(" ")).toEqual([]);
+  });
+
+  it("pushes and pops cursor history like a stack", () => {
+    const pushed = pushCursorHistory([], null);
+    expect(pushed).toEqual([""]);
+    const second = pushCursorHistory(pushed, "cursor-1");
+    expect(second).toEqual(["", "cursor-1"]);
+    const popped = popCursorHistory(second);
+    expect(popped).toEqual({ history: [""], cursor: "cursor-1" });
+    expect(popCursorHistory(popped.history)).toEqual({
+      history: [],
+      cursor: null,
+    });
+    expect(popCursorHistory([])).toEqual({ history: [], cursor: null });
+  });
+
+  it("builds next-page links that keep the filter and history", () => {
+    const href = buildNotificationsHref({
+      unreadOnly: true,
+      cursor: "2026-01-01T00:00:00.000Z|row-50",
+      history: ["", "cursor-prev"],
+    });
+    const url = new URL(href, "http://localhost");
+    expect(url.pathname).toBe("/notifications");
+    expect(url.searchParams.get("unreadOnly")).toBe("1");
+    expect(url.searchParams.get("cursor")).toBe(
+      "2026-01-01T00:00:00.000Z|row-50",
+    );
+    expect(url.searchParams.get("history")).toBe("_,cursor-prev");
   });
 });

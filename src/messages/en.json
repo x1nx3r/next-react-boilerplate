@@ -849,6 +849,7 @@
     "markingAllRead": "Marking all...",
     "markedRead": "Notification marked as read.",
     "markedAllRead": "All notifications marked as read.",
+    "showing": "{count} notifications",
     "bell": {
       "label": "Notifications",
       "unreadLabel": "Notifications, {count} unread"
