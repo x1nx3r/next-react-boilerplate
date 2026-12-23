@@ -51,9 +51,11 @@ export async function parseUploadRequest(
     }
     const blob = entry as Blob & { name?: string };
     const bytes = new Uint8Array(await blob.arrayBuffer());
+    const explicitMimeType = optionalString(form.get("mimeType"));
+    const blobMimeType = typeof blob.type === "string" ? blob.type : "";
     return {
       fileName: typeof blob.name === "string" ? blob.name : "",
-      mimeType: blob.type ?? optionalString(form.get("mimeType")) ?? "",
+      mimeType: explicitMimeType ?? blobMimeType,
       bytes,
       documentTypeCode: optionalString(form.get("documentTypeCode")),
       entityType: optionalString(form.get("entityType")),

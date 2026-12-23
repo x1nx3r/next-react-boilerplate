@@ -521,6 +521,46 @@ describe("notification queries", () => {
     },
     DB_TEST_TIMEOUT,
   );
+
+  it(
+    "refuses to mark FAILED, SKIPPED or QUEUED messages as READ",
+    async () => {
+      const actor = makeActor();
+      await withRollback(async (tx) => {
+        const failed = await tx.notificationMessage.create({
+          data: {
+            tenantId,
+            userId,
+            channel: "EMAIL",
+            status: "FAILED",
+            error: "smtp_not_configured",
+          },
+        });
+        const queued = await tx.notificationMessage.create({
+          data: {
+            tenantId,
+            userId,
+            channel: "IN_APP",
+            status: "QUEUED",
+          },
+        });
+        for (const message of [failed, queued]) {
+          const error = await captureError(
+            markNotificationRead(actor, message.id, tx),
+          );
+          expect(error).toBeInstanceOf(DomainError);
+          expect((error as DomainError).code).toBe("CONFLICT_STATE");
+          expect((error as DomainError).httpStatus).toBe(409);
+          const after = await tx.notificationMessage.findUniqueOrThrow({
+            where: { id: message.id },
+          });
+          expect(after.status).toBe(message.status);
+          expect(after.readAt).toBeNull();
+        }
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
 });
 
 describe("retryFailedEmailNotifications", () => {

@@ -101,6 +101,11 @@ export async function markNotificationRead(
   });
   if (!existing) throw domainError("NOT_FOUND");
   if (existing.status === "READ") return existing;
+  if (existing.status !== "SENT") {
+    throw domainError("CONFLICT_STATE", {
+      status: "must_be_sent_before_read",
+    });
+  }
   return db.notificationMessage.update({
     where: { id: existing.id },
     data: { status: "READ", readAt: new Date() },
