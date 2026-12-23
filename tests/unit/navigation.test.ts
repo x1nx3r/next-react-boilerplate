@@ -1,0 +1,177 @@
+import { describe, expect, it } from "vitest";
+import {
+  ADMIN_GROUP_PERMISSIONS,
+  adminGroup,
+  adminNavItems,
+  canSeeNavItem,
+  filterNavGroups,
+  filterNavItems,
+  mainNavItems,
+  navGroups,
+  settingsNavItems,
+  shouldShowAdminGroup,
+  type NavGroup,
+  type NavItem,
+  type NavUser,
+} from "@/config/navigation";
+import { ALL_PERMISSION_KEYS } from "@/lib/identity/permission-registry";
+
+function allItems(groups: readonly NavGroup[]): NavItem[] {
+  function flatten(items: NavItem[]): NavItem[] {
+    return items.flatMap((item) => [
+      item,
+      ...(item.children ? flatten(item.children) : []),
+    ]);
+  }
+  return groups.flatMap((group) => flatten(group.items));
+}
+
+const platformAdmin: NavUser = { permissions: [...ALL_PERMISSION_KEYS] };
+const noPermissions: NavUser = { permissions: [] };
+
+describe("navigation configuration", () => {
+  it("defines the nine top-level groups from the spec in order", () => {
+    expect(navGroups.map((group) => group.key)).toEqual([
+      "home",
+      "people",
+      "me",
+      "work",
+      "payroll",
+      "hiring",
+      "performance",
+      "reports",
+      "admin",
+    ]);
+  });
+
+  it("uses only canonical permission tokens", () => {
+    const known = new Set(ALL_PERMISSION_KEYS);
+    for (const permission of ADMIN_GROUP_PERMISSIONS) {
+      expect(known.has(permission)).toBe(true);
+    }
+    for (const permission of adminGroup.permissions) {
+      expect(known.has(permission)).toBe(true);
+    }
+    for (const group of navGroups) {
+      for (const permission of group.permissions ?? []) {
+        expect(known.has(permission)).toBe(true);
+      }
+    }
+    for (const item of allItems(navGroups)) {
+      for (const permission of item.permissions ?? []) {
+        expect(known.has(permission)).toBe(true);
+      }
+    }
+  });
+
+  it("only links to routes that exist and has no dead links", () => {
+    const allowed = new Set([
+      "/dashboard",
+      "/admin/users",
+      "/admin/roles",
+      "/admin/access",
+      "/admin/audit",
+    ]);
+    const hrefs = allItems(navGroups).map((item) => item.href);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+    for (const href of hrefs) {
+      expect(allowed.has(href)).toBe(true);
+    }
+    for (const item of settingsNavItems) {
+      expect(item.href.startsWith("/settings/")).toBe(true);
+    }
+    expect(mainNavItems.map((item) => item.href)).toEqual(["/dashboard"]);
+  });
+
+  it("renders the admin group only for users holding an admin token", () => {
+    const admin = filterNavGroups(platformAdmin);
+    expect(admin.map((group) => group.key)).toEqual(["home", "admin"]);
+    const adminItems =
+      admin.find((group) => group.key === "admin")?.items ?? [];
+    expect(adminItems.map((item) => item.href)).toEqual([
+      "/admin/users",
+      "/admin/roles",
+      "/admin/access",
+      "/admin/audit",
+    ]);
+    expect(shouldShowAdminGroup(platformAdmin)).toBe(true);
+  });
+
+  it("hides the admin group and all items without permissions", () => {
+    expect(filterNavGroups(noPermissions).map((group) => group.key)).toEqual([
+      "home",
+    ]);
+    expect(filterNavItems(adminNavItems, noPermissions)).toEqual([]);
+    expect(shouldShowAdminGroup(noPermissions)).toBe(false);
+  });
+
+  it("denies unknown tokens and items requiring a token the user lacks", () => {
+    const unknownUser: NavUser = { permissions: ["hris.unknown.token"] };
+    const usersItem = adminNavItems.find(
+      (item) => item.href === "/admin/users",
+    );
+    expect(usersItem).toBeDefined();
+    if (!usersItem) return;
+    expect(canSeeNavItem(usersItem, unknownUser)).toBe(false);
+    expect(canSeeNavItem(usersItem, noPermissions)).toBe(false);
+    expect(canSeeNavItem(usersItem, platformAdmin)).toBe(true);
+    expect(shouldShowAdminGroup(unknownUser)).toBe(false);
+    const customItem: NavItem = {
+      titleKey: "users",
+      href: "/admin/users",
+      icon: usersItem.icon,
+      permissions: ["hris.unknown.token"],
+    };
+    expect(canSeeNavItem(customItem, unknownUser)).toBe(false);
+    expect(filterNavItems([customItem], unknownUser)).toEqual([]);
+  });
+
+  it("shows each admin item only when its matching token is held", () => {
+    const usersOnly: NavUser = {
+      permissions: ["hris.identity.user.read"],
+    };
+    expect(
+      filterNavItems(adminNavItems, usersOnly).map((item) => item.href),
+    ).toEqual(["/admin/users"]);
+    expect(shouldShowAdminGroup(usersOnly)).toBe(true);
+
+    const auditOnly: NavUser = { permissions: ["hris.audit.read"] };
+    expect(
+      filterNavItems(adminNavItems, auditOnly).map((item) => item.href),
+    ).toEqual(["/admin/audit"]);
+    expect(shouldShowAdminGroup(auditOnly)).toBe(true);
+
+    const accessOnly: NavUser = {
+      permissions: ["hris.identity.access.manage"],
+    };
+    expect(
+      filterNavItems(adminNavItems, accessOnly).map((item) => item.href),
+    ).toEqual(["/admin/access"]);
+
+    const rolesOnly: NavUser = {
+      permissions: ["hris.identity.role.read"],
+    };
+    expect(
+      filterNavItems(adminNavItems, rolesOnly).map((item) => item.href),
+    ).toEqual(["/admin/roles"]);
+  });
+
+  it("keeps HRD-style audit visibility without exposing role administration", () => {
+    const hrdLike: NavUser = {
+      permissions: [
+        "hris.employee.read",
+        "hris.audit.read",
+        "hris.identity.user.read",
+      ],
+    };
+    const groups = filterNavGroups(hrdLike);
+    expect(groups.map((group) => group.key)).toEqual(["home", "admin"]);
+    const adminItems =
+      groups.find((group) => group.key === "admin")?.items ?? [];
+    expect(adminItems.map((item) => item.href)).toEqual([
+      "/admin/users",
+      "/admin/audit",
+    ]);
+    expect(adminItems.some((item) => item.href === "/admin/roles")).toBe(false);
+  });
+});

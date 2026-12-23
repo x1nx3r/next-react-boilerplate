@@ -74,7 +74,17 @@
     "profile": "Profil",
     "password": "Kata sandi",
     "appearance": "Tampilan",
-    "security": "Keamanan"
+    "security": "Keamanan",
+    "home": "Beranda",
+    "people": "Orang",
+    "me": "Saya",
+    "work": "Pekerjaan",
+    "payroll": "Penggajian",
+    "hiring": "Rekrutmen",
+    "performance": "Kinerja",
+    "reports": "Laporan",
+    "access": "Cakupan akses",
+    "audit": "Log audit"
   },
   "auth": {
     "brand": {
@@ -170,7 +180,17 @@
     "invalidPermission": "Pilih izin yang valid.",
     "nameLength": "Nama harus antara 2 dan 120 karakter.",
     "roleName": "Gunakan huruf kecil, angka, dan garis bawah saja.",
-    "url": "Masukkan URL yang valid."
+    "url": "Masukkan URL yang valid.",
+    "invalidAccountType": "Pilih tipe akun yang valid.",
+    "invalidScopeType": "Pilih tipe cakupan yang valid.",
+    "scopeTarget": "Tipe cakupan ini tidak menerima perusahaan atau unit organisasi terpilih.",
+    "effectiveWindow": "Tanggal berakhir harus setelah tanggal mulai.",
+    "roleCode": "Gunakan kode yang diawali CUSTOM_ (huruf besar, angka, dan garis bawah).",
+    "permissionsRequired": "Pilih minimal satu izin.",
+    "reasonLength": "Alasan harus 5 sampai 500 karakter.",
+    "durationRange": "Durasi harus antara 1 dan 60 menit.",
+    "invalidImpersonationMode": "Pilih mode penyamaran yang valid.",
+    "maxLength": "Nilai ini terlalu panjang."
   },
   "errors": {
     "unexpected": "Terjadi kesalahan. Coba lagi.",
@@ -196,7 +216,22 @@
     "invalidCode": "Kode itu tidak valid.",
     "twoFactorNotEnabled": "Autentikasi dua faktor belum aktif.",
     "userNotFound": "Pengguna tidak ditemukan.",
-    "roleNotFound": "Peran tidak ditemukan."
+    "roleNotFound": "Peran tidak ditemukan.",
+    "SELF_ESCALATION_FORBIDDEN": "Anda tidak dapat menetapkan peran untuk diri sendiri.",
+    "SEPARATION_OF_DUTIES_VIOLATION": "Pengguna yang sama tidak dapat melakukan langkah yang dipisahkan ini.",
+    "EMPLOYEE_EMAIL_MISMATCH": "Email harus cocok dengan email pribadi karyawan yang dipilih.",
+    "INVALID_COMPANY": "Pilih perusahaan yang valid.",
+    "INVALID_PERMISSION": "Satu atau lebih izin tidak valid.",
+    "ROLE_CODE_IN_USE": "Kode peran itu sudah dipakai di tenant ini.",
+    "ROLE_ALREADY_ASSIGNED": "Peran ini sudah ditetapkan ke pengguna.",
+    "ROLE_ALREADY_REVOKED": "Penetapan peran ini sudah dicabut.",
+    "CANNOT_MODIFY_SELF": "Anda tidak dapat melakukan aksi ini pada akun sendiri.",
+    "CANNOT_IMPERSONATE_SELF": "Anda tidak dapat menyamar sebagai akun sendiri.",
+    "IMPERSONATION_ACTIVE": "Sesi penyamaran aktif sudah ada untuk pengguna ini.",
+    "IMPERSONATION_INACTIVE_TARGET": "Hanya akun aktif yang dapat disamarkan.",
+    "INVALID_SCOPE_COMPANY": "Perusahaan terpilih tidak valid untuk tenant pengguna ini.",
+    "INVALID_SCOPE_ORG_UNIT": "Unit organisasi terpilih tidak valid untuk tenant pengguna ini.",
+    "INVALID_CURSOR": "Kursor halaman tidak valid."
   },
   "dashboard": {
     "title": "Dasbor",
@@ -221,7 +256,7 @@
   },
   "users": {
     "title": "Pengguna",
-    "description": "Kelola akun, peran, dan persetujuan pendaftaran.",
+    "description": "Kelola akun, peran, akses, dan penyamaran.",
     "create": "Buat pengguna",
     "edit": "Ubah pengguna",
     "searchPlaceholder": "Cari nama atau email...",
@@ -234,7 +269,10 @@
       "role": "Peran",
       "status": "Status",
       "createdAt": "Dibuat",
-      "actions": "Aksi"
+      "actions": "Aksi",
+      "accountType": "Tipe akun",
+      "roles": "Peran",
+      "employeeCode": "Karyawan"
     },
     "form": {
       "title": "Detail pengguna",
@@ -275,12 +313,109 @@
       "updated": "Pengguna diperbarui.",
       "deleted": "Pengguna dihapus.",
       "verified": "Pengguna diverifikasi.",
-      "approvalUpdated": "Persetujuan pendaftaran diperbarui."
+      "approvalUpdated": "Persetujuan pendaftaran diperbarui.",
+      "roleAssigned": "Peran ditetapkan.",
+      "roleRevoked": "Peran dicabut.",
+      "statusUpdated": "Status akun diperbarui.",
+      "impersonationStarted": "Sesi penyamaran dimulai.",
+      "impersonationStopped": "Sesi penyamaran dihentikan."
+    },
+    "filters": {
+      "searchLabel": "Cari pengguna",
+      "search": "Cari",
+      "status": "Status",
+      "allStatuses": "Semua status",
+      "accountType": "Tipe akun",
+      "allAccountTypes": "Semua tipe akun",
+      "apply": "Terapkan filter",
+      "clear": "Hapus"
+    },
+    "masked": "Disembunyikan oleh aturan akses field.",
+    "emptyHelper": "Buat pengguna pertama untuk memulai.",
+    "roles": {
+      "assign": "Tetapkan peran",
+      "assignTitle": "Tetapkan peran",
+      "assignDescription": "Tambahkan penetapan peran berlaku tanggal untuk {name}.",
+      "role": "Peran",
+      "rolePlaceholder": "Pilih peran",
+      "company": "Perusahaan",
+      "companyPlaceholder": "Semua perusahaan tenant",
+      "effectiveFrom": "Berlaku mulai",
+      "effectiveTo": "Berlaku sampai",
+      "effectiveToHint": "Kosongkan jika tanpa tanggal berakhir.",
+      "revoke": "Cabut peran",
+      "revokeTitle": "Cabut peran",
+      "revokeDescription": "Akhiri penetapan peran yang dipilih untuk {name}.",
+      "assignment": "Penetapan",
+      "assignmentPlaceholder": "Pilih penetapan",
+      "none": "Belum ada peran.",
+      "endsOn": "Berakhir {date}",
+      "startsOn": "Mulai {date}",
+      "inactive": "Tidak aktif"
+    },
+    "statusActions": {
+      "activate": "Aktifkan",
+      "suspend": "Tangguhkan",
+      "revoke": "Cabut",
+      "suspendTitle": "Tangguhkan {name}?",
+      "suspendDescription": "Akun tidak dapat masuk lagi dan semua sesinya dihapus.",
+      "revokeTitle": "Cabut {name}?",
+      "revokeDescription": "Akun dicabut permanen dan semua sesinya dihapus.",
+      "confirmSuspend": "Tangguhkan akun",
+      "confirmRevoke": "Cabut akun"
+    },
+    "editDialog": {
+      "title": "Ubah pengguna",
+      "description": "Perbarui detail kontak akun dan tipe akun.",
+      "name": "Nama",
+      "email": "Email",
+      "accountType": "Tipe akun",
+      "jobTitle": "Jabatan",
+      "submit": "Simpan perubahan"
+    },
+    "createDialog": {
+      "title": "Buat pengguna",
+      "description": "Siapkan akun dan tetapkan peran serta akses awal.",
+      "employee": "Karyawan",
+      "employeePlaceholder": "Tautkan ke karyawan (opsional)",
+      "employeeNone": "Tanpa tautan karyawan",
+      "name": "Nama",
+      "email": "Email",
+      "accountType": "Tipe akun",
+      "companyIds": "Perusahaan",
+      "companyIdsHint": "Pilih perusahaan yang dapat diakses akun ini.",
+      "roleIds": "Peran",
+      "roleIdsHint": "Kosongkan untuk menetapkan peran Karyawan default.",
+      "initialPassword": "Kata sandi awal",
+      "initialPasswordHint": "Opsional. Minimal 8 karakter; akun tetap menunggu hingga diaktifkan.",
+      "submit": "Buat pengguna",
+      "submitPending": "Membuat..."
+    },
+    "impersonation": {
+      "action": "Samar",
+      "title": "Mulai penyamaran",
+      "description": "Buat sesi penyamaran berbatas waktu untuk {name}. Alasan wajib dan durasi maksimal 60 menit.",
+      "reason": "Alasan",
+      "reasonPlaceholder": "Mengapa penyamaran diperlukan?",
+      "duration": "Durasi (menit)",
+      "durationHint": "1 sampai 60 menit. Default 30.",
+      "mode": "Mode",
+      "start": "Mulai penyamaran",
+      "startPending": "Memulai...",
+      "activeTitle": "Sesi penyamaran aktif",
+      "activeDescription": "Default hanya baca dan selalu berbatas waktu. Hentikan sesi untuk mengakhirinya sekarang.",
+      "none": "Tidak ada sesi penyamaran aktif.",
+      "stop": "Hentikan",
+      "actor": "Pelaku",
+      "target": "Target",
+      "startedAt": "Dimulai",
+      "expiresAt": "Berakhir",
+      "modeLabel": "Mode"
     }
   },
   "roles": {
     "title": "Peran",
-    "description": "Tentukan apa yang bisa dilakukan setiap peran.",
+    "description": "Peran sistem dan tenant beserta pemetaan izinnya.",
     "create": "Buat peran",
     "edit": "Ubah peran",
     "empty": "Belum ada peran.",
@@ -289,7 +424,9 @@
       "description": "Deskripsi",
       "permissions": "Izin",
       "users": "Pengguna",
-      "actions": "Aksi"
+      "actions": "Aksi",
+      "code": "Kode",
+      "kind": "Jenis"
     },
     "form": {
       "name": "Nama",
@@ -297,7 +434,13 @@
       "description": "Deskripsi",
       "permissions": "Izin",
       "nameHint": "Huruf kecil, angka, dan garis bawah.",
-      "protected": "Peran sistem. Tidak bisa diubah atau dihapus."
+      "protected": "Peran sistem. Tidak bisa diubah atau dihapus.",
+      "code": "Kode",
+      "codeHint": "Harus diawali CUSTOM_ dan hanya huruf besar, angka, atau garis bawah.",
+      "codeReadOnly": "Kode peran tidak dapat diubah setelah dibuat.",
+      "permissionsHint": "Pilih minimal satu izin.",
+      "searchPermissions": "Cari izin...",
+      "selectedCount": "{count} dipilih"
     },
     "actions": {
       "create": "Buat peran",
@@ -313,7 +456,35 @@
       "created": "Peran dibuat.",
       "updated": "Peran diperbarui.",
       "deleted": "Peran dihapus."
-    }
+    },
+    "kind": {
+      "SYSTEM": "Sistem",
+      "TENANT": "Tenant"
+    },
+    "detail": {
+      "back": "Kembali ke peran",
+      "code": "Kode",
+      "kind": "Jenis",
+      "permissions": "Izin",
+      "permissionsCount": "{count} izin",
+      "usersAssigned": "{count} pengguna",
+      "groupedByModule": "Izin per modul",
+      "systemReadOnly": "Peran sistem dibagikan ke semua tenant dan tidak dapat diubah atau dihapus.",
+      "emptyPermissions": "Peran ini tidak memiliki izin.",
+      "edit": "Ubah peran",
+      "delete": "Hapus peran",
+      "assignments": "Penetapan",
+      "view": "Lihat peran"
+    },
+    "formDialog": {
+      "createTitle": "Buat peran tenant",
+      "createDescription": "Buat peran lokal tenant dengan kode CUSTOM_ dan pilih izinnya.",
+      "editTitle": "Ubah peran tenant",
+      "editDescription": "Perbarui nama, deskripsi, dan izin peran.",
+      "create": "Buat peran",
+      "save": "Simpan perubahan"
+    },
+    "deleteInUse": "Peran ini masih ditetapkan ke pengguna dan tidak dapat dihapus."
   },
   "settings": {
     "title": "Pengaturan",
@@ -537,5 +708,142 @@
     "dark": "Gelap",
     "system": "Sistem",
     "updated": "Preferensi diperbarui."
+  },
+  "enums": {
+    "accountTypes": {
+      "PLATFORM_ADMIN": "Admin Platform",
+      "TENANT_ADMIN": "Admin Tenant",
+      "HRD": "HRD / Admin SDM",
+      "PAYROLL": "Penggajian",
+      "RECRUITER": "Perekrut",
+      "HIRING_MANAGER": "Manajer Perekrutan",
+      "MANAGER": "Manajer",
+      "EMPLOYEE": "Karyawan",
+      "FINANCE": "Keuangan",
+      "ATTENDANCE_ADMIN": "Admin Kehadiran",
+      "AUDITOR": "Auditor",
+      "CANDIDATE": "Kandidat"
+    },
+    "userStatuses": {
+      "PENDING_ACTIVATION": "Menunggu aktivasi",
+      "ACTIVE": "Aktif",
+      "SUSPENDED": "Ditangguhkan",
+      "REVOKED": "Dicabut"
+    },
+    "scopeTypes": {
+      "OWN": "Sendiri",
+      "DIRECT_REPORTS": "Bawahan langsung",
+      "DEPARTMENT": "Departemen",
+      "COMPANY": "Perusahaan",
+      "TENANT": "Tenant",
+      "GROUP": "Grup"
+    },
+    "impersonationModes": {
+      "READ_ONLY": "Hanya baca",
+      "READ_WRITE": "Baca/tulis"
+    }
+  },
+  "access": {
+    "title": "Cakupan akses",
+    "description": "Berikan dan perbarui cakupan data berlaku tanggal per pengguna.",
+    "create": "Hibah akses baru",
+    "createTitle": "Berikan cakupan akses",
+    "createDescription": "Tambahkan cakupan berlaku tanggal untuk pengguna terpilih.",
+    "editTitle": "Perbarui cakupan akses",
+    "editDescription": "Sesuaikan target cakupan atau tanggal berlakunya.",
+    "edit": "Ubah",
+    "columns": {
+      "user": "Pengguna",
+      "scopeType": "Cakupan",
+      "target": "Target",
+      "effectiveFrom": "Berlaku mulai",
+      "effectiveTo": "Berlaku sampai",
+      "status": "Status",
+      "actions": "Aksi"
+    },
+    "form": {
+      "user": "Pengguna",
+      "userPlaceholder": "Pilih pengguna",
+      "scopeType": "Tipe cakupan",
+      "company": "Perusahaan",
+      "companyNone": "Semua perusahaan tenant",
+      "companyHint": "Opsional untuk cakupan perusahaan, sendiri, dan departemen.",
+      "orgUnit": "Unit organisasi",
+      "orgUnitPlaceholder": "Pilih unit organisasi",
+      "orgUnitHint": "Wajib untuk cakupan departemen.",
+      "effectiveFrom": "Berlaku mulai",
+      "effectiveTo": "Berlaku sampai",
+      "effectiveToHint": "Kosongkan jika tanpa tanggal berakhir.",
+      "create": "Berikan cakupan",
+      "save": "Simpan perubahan"
+    },
+    "status": {
+      "active": "Efektif",
+      "upcoming": "Terjadwal",
+      "expired": "Kedaluwarsa"
+    },
+    "targetNone": "Seluruh batas",
+    "empty": "Belum ada cakupan akses.",
+    "emptyHelper": "Buat hibah akses pertama.",
+    "messages": {
+      "created": "Cakupan akses diberikan.",
+      "updated": "Cakupan akses diperbarui."
+    }
+  },
+  "audit": {
+    "title": "Log audit",
+    "description": "Jejak audit aktivitas tenant yang hanya bisa dibaca.",
+    "filters": {
+      "actor": "Pelaku",
+      "allActors": "Semua pelaku",
+      "action": "Aksi",
+      "actionPlaceholder": "mis. IDENTITY_USER_CREATED",
+      "entityType": "Tipe entitas",
+      "entityTypePlaceholder": "mis. User",
+      "entityId": "ID entitas",
+      "entityIdPlaceholder": "ID rekaman",
+      "from": "Dari",
+      "to": "Sampai",
+      "apply": "Terapkan filter",
+      "clear": "Hapus"
+    },
+    "columns": {
+      "occurredAt": "Waktu",
+      "actor": "Pelaku",
+      "action": "Aksi",
+      "entity": "Entitas",
+      "details": "Detail"
+    },
+    "detail": {
+      "before": "Sebelum",
+      "after": "Sesudah",
+      "reason": "Alasan",
+      "requestId": "ID permintaan",
+      "ip": "Alamat IP",
+      "sensitive": "Sensitif",
+      "sensitiveYes": "Ya",
+      "sensitiveNo": "Tidak",
+      "empty": "Tidak ada snapshot",
+      "expand": "Tampilkan detail",
+      "collapse": "Sembunyikan detail"
+    },
+    "empty": "Tidak ada peristiwa audit yang cocok dengan filter.",
+    "emptyHelper": "Sesuaikan atau hapus filter.",
+    "invalidCursor": "Kursor halaman kedaluwarsa; menampilkan halaman pertama.",
+    "showing": "{count} peristiwa",
+    "readOnly": "Rekaman audit bersifat append-only dan tidak dapat diubah atau dihapus."
+  },
+  "impersonation": {
+    "banner": "{actor} sedang menyamar sebagai {target}.",
+    "bannerDetail": "Pelaku: {actorEmail} · Target: {targetEmail}",
+    "mode": "Mode: {mode}",
+    "expires": "Berakhir {time}",
+    "end": "Akhiri penyamaran",
+    "ending": "Mengakhiri...",
+    "ended": "Penyamaran diakhiri.",
+    "modes": {
+      "READ_ONLY": "Hanya baca",
+      "READ_WRITE": "Baca/tulis"
+    }
   }
 }

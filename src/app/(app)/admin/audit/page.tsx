@@ -1,0 +1,219 @@
+import Link from "next/link";
+import type { Route } from "next";
+import { redirect } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/common/page-header";
+import {
+  AuditEventRow,
+  type AuditEventView,
+} from "@/components/identity/audit-event-row";
+import {
+  AuditFilters,
+  type AuditFilterValues,
+} from "@/components/identity/audit-filters";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
+  Table,
+  TableBody,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { listAuditEvents } from "@/lib/audit/queries";
+import { requireActor } from "@/lib/identity/actor";
+import { can } from "@/lib/identity/authorize";
+import { listIdentityUserOptions } from "@/lib/identity/queries";
+import {
+  encodeCursorHistory,
+  parseAuditSearchParams,
+  popCursorHistory,
+  pushCursorHistory,
+} from "@/lib/identity/schemas";
+
+type SearchParams = Record<string, string | string[] | undefined>;
+
+function firstParam(value: string | string[] | undefined): string {
+  if (Array.isArray(value)) return (value[0] ?? "").trim();
+  return (value ?? "").trim();
+}
+
+export default async function AuditPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const [actor, params] = await Promise.all([requireActor(), searchParams]);
+  if (!can(actor, "hris.audit.read")) {
+    redirect("/403");
+  }
+  const query = parseAuditSearchParams(params);
+  const eventFilters = {
+    ...(query.actorUserId ? { actorUserId: query.actorUserId } : {}),
+    ...(query.action ? { action: query.action } : {}),
+    ...(query.entityType ? { entityType: query.entityType } : {}),
+    ...(query.entityId ? { entityId: query.entityId } : {}),
+    ...(query.from ? { from: query.from } : {}),
+    ...(query.to ? { to: query.to } : {}),
+    ...(query.cursor ? { cursor: query.cursor } : {}),
+    limit: 50,
+  };
+  const canReadUsers = can(actor, "hris.identity.user.read");
+  const [users, t, tCommon, locale] = await Promise.all([
+    canReadUsers ? listIdentityUserOptions(actor) : Promise.resolve([]),
+    getTranslations("audit"),
+    getTranslations("common"),
+    getLocale(),
+  ]);
+  let result: Awaited<ReturnType<typeof listAuditEvents>>;
+  let invalidCursor = false;
+  try {
+    result = await listAuditEvents(actor, eventFilters);
+  } catch (error) {
+    if (!query.cursor) throw error;
+    invalidCursor = true;
+    result = await listAuditEvents(actor, {
+      ...eventFilters,
+      cursor: undefined,
+    });
+  }
+  const userLabels = new Map(
+    users.map((user) => [user.id, `${user.name} · ${user.email}`]),
+  );
+  const dateFormatter = new Intl.DateTimeFormat(
+    locale === "id" ? "id-ID" : "en-US",
+    { dateStyle: "medium", timeStyle: "medium" },
+  );
+  const rawFrom = firstParam(params.from);
+  const rawTo = firstParam(params.to);
+  function hrefFor(cursor: string | null, history: string[]) {
+    const search = new URLSearchParams();
+    if (query.actorUserId) search.set("actorUserId", query.actorUserId);
+    if (query.action) search.set("action", query.action);
+    if (query.entityType) search.set("entityType", query.entityType);
+    if (query.entityId) search.set("entityId", query.entityId);
+    if (rawFrom) search.set("from", rawFrom);
+    if (rawTo) search.set("to", rawTo);
+    if (cursor) search.set("cursor", cursor);
+    const encoded = encodeCursorHistory(history);
+    if (encoded) search.set("history", encoded);
+    const qs = search.toString();
+    return qs ? `/admin/audit?${qs}` : "/admin/audit";
+  }
+  const nextHref = result.nextCursor
+    ? hrefFor(result.nextCursor, pushCursorHistory(query.history, query.cursor))
+    : null;
+  const previous = popCursorHistory(query.history);
+  const previousHref =
+    query.history.length > 0
+      ? hrefFor(previous.cursor, previous.history)
+      : null;
+  const events: AuditEventView[] = result.data.map((event) => ({
+    id: event.id,
+    occurredAt: event.occurredAt.toISOString(),
+    occurredAtLabel: dateFormatter.format(event.occurredAt),
+    actorLabel: event.actorUserId
+      ? (userLabels.get(event.actorUserId) ?? event.actorUserId)
+      : "—",
+    action: event.action,
+    entityType: event.entityType,
+    entityId: event.entityId,
+    reason: event.reason,
+    requestId: event.requestId,
+    ip: event.ip,
+    sensitive: event.sensitive,
+    before: event.before,
+    after: event.after,
+  }));
+  const initialFilters: AuditFilterValues = {
+    actorUserId: query.actorUserId,
+    action: query.action,
+    entityType: query.entityType,
+    entityId: query.entityId,
+    from: rawFrom,
+    to: rawTo,
+  };
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title={t("title")} description={t("description")} />
+      <p className="text-sm text-muted-foreground">{t("readOnly")}</p>
+      <AuditFilters
+        initial={initialFilters}
+        users={users.map((user) => ({
+          id: user.id,
+          name: user.name,
+          email: user.email,
+        }))}
+      />
+      {invalidCursor ? (
+        <Alert>
+          <AlertDescription>{t("invalidCursor")}</AlertDescription>
+        </Alert>
+      ) : null}
+      {events.length === 0 ? (
+        <Empty className="border border-dashed">
+          <EmptyHeader>
+            <EmptyTitle>{t("empty")}</EmptyTitle>
+            <EmptyDescription>{t("emptyHelper")}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <>
+          <div className="overflow-x-auto rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("columns.occurredAt")}</TableHead>
+                  <TableHead>{t("columns.actor")}</TableHead>
+                  <TableHead>{t("columns.action")}</TableHead>
+                  <TableHead>{t("columns.entity")}</TableHead>
+                  <TableHead className="text-right">
+                    {t("columns.details")}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {events.map((event) => (
+                  <AuditEventRow key={event.id} event={event} />
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-muted-foreground">
+              {t("showing", { count: events.length })}
+            </p>
+            <div className="flex items-center gap-2">
+              {previousHref ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link href={previousHref as Route}>
+                    {tCommon("previous")}
+                  </Link>
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" disabled>
+                  {tCommon("previous")}
+                </Button>
+              )}
+              {nextHref ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link href={nextHref as Route}>{tCommon("next")}</Link>
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" disabled>
+                  {tCommon("next")}
+                </Button>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

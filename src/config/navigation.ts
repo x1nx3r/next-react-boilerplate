@@ -1,6 +1,8 @@
 import {
+  ClipboardCheckIcon as ClipboardCheck,
   Key01Icon as KeyRound,
   LayoutGrid01Icon as LayoutGrid,
+  Lock01Icon as Lock,
   PaletteIcon as Palette,
   ShieldTickIcon as ShieldCheck,
   Users01Icon as Users,
@@ -16,7 +18,17 @@ export type NavTitleKey =
   | "profile"
   | "password"
   | "appearance"
-  | "security";
+  | "security"
+  | "home"
+  | "people"
+  | "me"
+  | "work"
+  | "payroll"
+  | "hiring"
+  | "performance"
+  | "reports"
+  | "access"
+  | "audit";
 
 export type NavItem = {
   titleKey: NavTitleKey;
@@ -28,6 +40,25 @@ export type NavItem = {
 
 export type NavUser = {
   permissions: string[];
+};
+
+export type NavGroupKey =
+  | "home"
+  | "people"
+  | "me"
+  | "work"
+  | "payroll"
+  | "hiring"
+  | "performance"
+  | "reports"
+  | "admin";
+
+export type NavGroup = {
+  key: NavGroupKey;
+  titleKey: NavTitleKey;
+  icon?: AppIcon;
+  permissions?: string[];
+  items: NavItem[];
 };
 
 export const mainNavItems: NavItem[] = [
@@ -51,13 +82,87 @@ export const adminNavItems: NavItem[] = [
     icon: KeyRound,
     permissions: ["hris.identity.role.read"],
   },
+  {
+    titleKey: "access",
+    href: "/admin/access",
+    icon: Lock,
+    permissions: ["hris.identity.access.manage"],
+  },
+  {
+    titleKey: "audit",
+    href: "/admin/audit",
+    icon: ClipboardCheck,
+    permissions: ["hris.audit.read"],
+  },
+];
+
+export const ADMIN_GROUP_PERMISSIONS: string[] = [
+  "hris.identity.user.read",
+  "hris.identity.role.read",
+  "hris.identity.access.manage",
+  "hris.audit.read",
 ];
 
 export const adminGroup = {
   labelKey: "administration" as const,
   icon: ShieldCheck,
-  permissions: ["hris.identity.user.read", "hris.identity.role.read"],
+  permissions: ADMIN_GROUP_PERMISSIONS,
 };
+
+/**
+ * Top-level sidebar groups from docs/hris/20-ui-and-navigation.md §1. Groups
+ * whose routes are not built yet stay empty and are filtered out by
+ * filterNavGroups, so the sidebar never renders dead links.
+ */
+export const navGroups: NavGroup[] = [
+  {
+    key: "home",
+    titleKey: "home",
+    items: mainNavItems,
+  },
+  {
+    key: "people",
+    titleKey: "people",
+    items: [],
+  },
+  {
+    key: "me",
+    titleKey: "me",
+    items: [],
+  },
+  {
+    key: "work",
+    titleKey: "work",
+    items: [],
+  },
+  {
+    key: "payroll",
+    titleKey: "payroll",
+    items: [],
+  },
+  {
+    key: "hiring",
+    titleKey: "hiring",
+    items: [],
+  },
+  {
+    key: "performance",
+    titleKey: "performance",
+    items: [],
+  },
+  {
+    key: "reports",
+    titleKey: "reports",
+    items: [],
+  },
+  {
+    key: "admin",
+    titleKey: "administration",
+    icon: ShieldCheck,
+    permissions: ADMIN_GROUP_PERMISSIONS,
+    items: adminNavItems,
+  },
+];
 
 export function canSeeNavItem(item: NavItem, user: NavUser): boolean {
   if (item.permissions?.length) {
@@ -74,6 +179,26 @@ export function filterNavItems(items: NavItem[], user: NavUser): NavItem[] {
       children: item.children ? filterNavItems(item.children, user) : undefined,
     }))
     .filter((item) => !item.children || item.children.length > 0);
+}
+
+export function canSeeNavGroup(group: NavGroup, user: NavUser): boolean {
+  if (group.permissions?.length) {
+    return hasAny(user, group.permissions);
+  }
+  return true;
+}
+
+export function filterNavGroups(
+  user: NavUser,
+  groups: readonly NavGroup[] = navGroups,
+): NavGroup[] {
+  return groups
+    .filter((group) => canSeeNavGroup(group, user))
+    .map((group) => ({
+      ...group,
+      items: filterNavItems(group.items, user),
+    }))
+    .filter((group) => group.items.length > 0);
 }
 
 export function shouldShowAdminGroup(user: NavUser): boolean {

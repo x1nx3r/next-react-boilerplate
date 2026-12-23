@@ -4,6 +4,7 @@ import type { ActorContext } from "@/lib/identity/actor-core";
 import {
   PermissionError,
   can,
+  hasAny,
   requirePermission,
 } from "@/lib/identity/authorize";
 import { maskPersonFields } from "@/lib/identity/mask";
@@ -15,15 +16,25 @@ import {
   resolveActorEmployeeId,
   scopeMatches,
 } from "@/lib/identity/scope";
+import {
+  normalizeUserListFilters,
+  type UserListFilters,
+} from "@/lib/identity/schemas";
 
 /**
  * Lists user accounts inside the actor's tenant boundary (group tenants for a
  * GROUP-scoped actor) and attaches the linked employee's masked administrative
  * code. Employee lookups run through employeeScopeWhere; person fields go
  * through maskPersonFields before anything reaches the page.
+ *
+ * Optional search/status/accountType filters are applied server-side.
  */
-export async function listIdentityUsers(actor: ActorContext) {
+export async function listIdentityUsers(
+  actor: ActorContext,
+  rawFilters: Partial<UserListFilters> = {},
+) {
   requirePermission(actor, "hris.identity.user.read");
+  const filters = normalizeUserListFilters(rawFilters);
   const tenantIds = await getAllowedTenantIds(actor);
   if (tenantIds.length === 0) return [];
   const [scopeWhere, resolvedActorEmployeeId, directReportIds] =
@@ -41,11 +52,31 @@ export async function listIdentityUsers(actor: ActorContext) {
       else throw error;
     }
   }
+  const userWhere = {
+    tenantId: { in: tenantIds },
+    ...(filters.status ? { status: filters.status } : {}),
+    ...(filters.accountType ? { accountType: filters.accountType } : {}),
+    ...(filters.search
+      ? {
+          OR: [
+            {
+              email: { contains: filters.search, mode: "insensitive" as const },
+            },
+            {
+              name: { contains: filters.search, mode: "insensitive" as const },
+            },
+          ],
+        }
+      : {}),
+  };
   const [users, employees] = await Promise.all([
     prisma.user.findMany({
-      where: { tenantId: { in: tenantIds } },
+      where: userWhere,
       include: {
-        userRoles: { include: { role: true } },
+        userRoles: {
+          include: { role: true },
+          orderBy: { effectiveFrom: "desc" },
+        },
       },
       orderBy: { createdAt: "desc" },
       take: 100,
@@ -120,5 +151,251 @@ export async function listIdentityRoles(actor: ActorContext) {
       _count: { select: { userRoles: true } },
     },
     orderBy: { code: "asc" },
+  });
+}
+
+/** Reads one role within the actor's tenant boundary. */
+export async function getIdentityRole(actor: ActorContext, roleId: string) {
+  requirePermission(actor, "hris.identity.role.read");
+  if (!roleId) return null;
+  const tenantIds = await getAllowedTenantIds(actor);
+  if (tenantIds.length === 0) return null;
+  return prisma.role.findFirst({
+    where: {
+      id: roleId,
+      OR: [{ tenantId: null }, { tenantId: { in: tenantIds } }],
+    },
+    include: {
+      permissions: { include: { permission: true } },
+      _count: { select: { userRoles: true } },
+    },
+  });
+}
+
+/** Full permission catalog for role editors. */
+export async function listPermissionCatalog(actor: ActorContext) {
+  requirePermission(actor, "hris.identity.permission.read");
+  return prisma.permission.findMany({
+    select: { key: true, module: true, label: true },
+    orderBy: [{ module: "asc" }, { key: "asc" }],
+  });
+}
+
+/** Lightweight user lookup for filters and selects. */
+export async function listIdentityUserOptions(actor: ActorContext) {
+  requirePermission(actor, "hris.identity.user.read");
+  const tenantIds = await getAllowedTenantIds(actor);
+  if (tenantIds.length === 0) return [];
+  return prisma.user.findMany({
+    where: { tenantId: { in: tenantIds } },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      tenantId: true,
+      accountType: true,
+      status: true,
+    },
+    orderBy: { name: "asc" },
+    take: 500,
+  });
+}
+
+/**
+ * Employees the actor can link when provisioning an account. Names and codes
+ * pass through the same masking rules as the directory.
+ */
+export async function listProvisionableEmployees(actor: ActorContext) {
+  requirePermission(actor, "hris.identity.user.manage");
+  const homeTenantId = actor.tenantId;
+  const tenantIds = await getAllowedTenantIds(actor);
+  if (!homeTenantId || !tenantIds.includes(homeTenantId)) return [];
+  const [scopeWhere, actorEmployeeId, directReportIds] = await Promise.all([
+    employeeScopeWhere(actor),
+    resolveActorEmployeeId(actor),
+    getDirectReportEmployeeIds(actor),
+  ]);
+  const employees = await prisma.employee.findMany({
+    where: { AND: [{ tenantId: homeTenantId }, scopeWhere] },
+    select: {
+      id: true,
+      employeeCode: true,
+      companyId: true,
+      tenantId: true,
+      person: {
+        select: {
+          legalName: true,
+          preferredName: true,
+          personalEmail: true,
+        },
+      },
+    },
+    orderBy: { employeeCode: "asc" },
+    take: 250,
+  });
+  const isHr = can(actor, "hris.employee.update");
+  return employees.map((employee) => {
+    const masked = maskPersonFields(
+      {
+        legalName: employee.person.legalName,
+        preferredName: employee.person.preferredName,
+        personalEmail: employee.person.personalEmail,
+        employeeCode: employee.employeeCode,
+      },
+      actor,
+      {
+        isHr,
+        isSelf: employee.id === actorEmployeeId,
+        isManager: directReportIds.includes(employee.id),
+      },
+    );
+    const nameMasked = masked.maskedFields.includes("legalName");
+    const codeMasked = masked.maskedFields.includes("employeeCode");
+    const emailMasked = masked.maskedFields.includes("personalEmail");
+    return {
+      id: employee.id,
+      name: nameMasked
+        ? "\u2022\u2022\u2022\u2022"
+        : (masked.data.legalName ?? masked.data.preferredName ?? "\u2014"),
+      employeeCode: codeMasked
+        ? "\u2022\u2022\u2022\u2022"
+        : (masked.data.employeeCode ?? "\u2014"),
+      email: emailMasked ? null : (masked.data.personalEmail ?? null),
+      companyId: employee.companyId,
+      tenantId: employee.tenantId,
+      maskedFields: masked.maskedFields,
+    };
+  });
+}
+
+/** Companies inside both the actor's tenant boundary and company scope. */
+export async function listIdentityCompanies(actor: ActorContext) {
+  if (
+    !hasAny(actor, [
+      "hris.identity.user.read",
+      "hris.identity.role.read",
+      "hris.identity.access.manage",
+    ])
+  ) {
+    throw new PermissionError("FORBIDDEN_SCOPE", "Missing permission");
+  }
+  const tenantIds = await getAllowedTenantIds(actor);
+  const companyIds = actor.companyIds ?? [];
+  if (tenantIds.length === 0 || companyIds.length === 0) return [];
+  return prisma.company.findMany({
+    where: { tenantId: { in: tenantIds }, id: { in: companyIds } },
+    select: { id: true, code: true, name: true, tenantId: true },
+    orderBy: { code: "asc" },
+  });
+}
+
+/** Access scopes grouped with their users plus the reference data for forms. */
+export async function listIdentityAccessScopes(actor: ActorContext) {
+  requirePermission(actor, "hris.identity.access.manage");
+  const tenantIds = await getAllowedTenantIds(actor);
+  if (tenantIds.length === 0) {
+    return { users: [], companies: [], orgUnits: [] };
+  }
+  const companyIds = actor.companyIds ?? [];
+  const [users, companies, orgUnits] = await Promise.all([
+    prisma.user.findMany({
+      where: { tenantId: { in: tenantIds } },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        accountType: true,
+        status: true,
+        tenantId: true,
+        accessScopes: {
+          orderBy: { effectiveFrom: "desc" },
+          include: {
+            company: { select: { id: true, code: true, name: true } },
+            orgUnit: {
+              select: { id: true, code: true, name: true, companyId: true },
+            },
+          },
+        },
+      },
+      orderBy: { name: "asc" },
+    }),
+    companyIds.length === 0
+      ? Promise.resolve([])
+      : prisma.company.findMany({
+          where: { tenantId: { in: tenantIds }, id: { in: companyIds } },
+          select: { id: true, code: true, name: true, tenantId: true },
+          orderBy: { code: "asc" },
+        }),
+    companyIds.length === 0
+      ? Promise.resolve([])
+      : prisma.organizationUnit.findMany({
+          where: {
+            tenantId: { in: tenantIds },
+            companyId: { in: companyIds },
+          },
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            companyId: true,
+            tenantId: true,
+          },
+          orderBy: { name: "asc" },
+        }),
+  ]);
+  return { users, companies, orgUnits };
+}
+
+/**
+ * Active impersonation sessions visible to an administrator. Requires the
+ * impersonate token; targets are constrained to the actor's tenant boundary.
+ */
+export async function listActiveImpersonations(actor: ActorContext) {
+  requirePermission(actor, "hris.identity.impersonate");
+  const tenantIds = await getAllowedTenantIds(actor);
+  if (tenantIds.length === 0) return [];
+  const now = new Date();
+  const rows = await prisma.impersonationSession.findMany({
+    where: {
+      endedAt: null,
+      expiresAt: { gt: now },
+      OR: [
+        { actorUserId: actor.userId },
+        { target: { tenantId: { in: tenantIds } } },
+      ],
+    },
+    include: {
+      actor: { select: { id: true, name: true, email: true } },
+      target: {
+        select: { id: true, name: true, email: true, tenantId: true },
+      },
+    },
+    orderBy: { startedAt: "desc" },
+    take: 50,
+  });
+  return rows.filter(
+    (row) =>
+      row.target.tenantId != null && tenantIds.includes(row.target.tenantId),
+  );
+}
+
+/**
+ * Resolves the active impersonation that applies to the current session user,
+ * using the same predicate as src/lib/identity/actor.ts. Used by the banner.
+ */
+export async function getActiveImpersonation(actor: ActorContext) {
+  if (!actor.impersonation) return null;
+  const now = new Date();
+  return prisma.impersonationSession.findFirst({
+    where: {
+      targetUserId: actor.userId,
+      endedAt: null,
+      expiresAt: { gt: now },
+    },
+    orderBy: { startedAt: "desc" },
+    include: {
+      actor: { select: { id: true, name: true, email: true } },
+      target: { select: { id: true, name: true, email: true } },
+    },
   });
 }

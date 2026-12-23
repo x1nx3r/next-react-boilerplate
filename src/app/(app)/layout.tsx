@@ -1,10 +1,11 @@
 import { AppHeader } from "@/components/app-shell/app-header";
 import { AppSidebar } from "@/components/app-shell/app-sidebar";
+import { ImpersonationBanner } from "@/components/identity/impersonation-banner";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { requireActor } from "@/lib/identity/actor";
+import { getActiveImpersonation } from "@/lib/identity/queries";
 import { requireSession } from "@/lib/identity/session";
 import type { SessionUser } from "@/types/auth";
-
 export default async function AppLayout({
   children,
 }: {
@@ -14,6 +15,9 @@ export default async function AppLayout({
     requireSession(),
     requireActor(),
   ]);
+  const activeImpersonation = actor.impersonation
+    ? await getActiveImpersonation(actor)
+    : null;
   const user: SessionUser = {
     id: session.user.id,
     name: session.user.name,
@@ -26,6 +30,19 @@ export default async function AppLayout({
       <AppSidebar user={user} />
       <SidebarInset>
         <AppHeader />
+        {activeImpersonation ? (
+          <ImpersonationBanner
+            impersonation={{
+              sessionId: activeImpersonation.id,
+              actorName: activeImpersonation.actor.name,
+              actorEmail: activeImpersonation.actor.email,
+              targetName: activeImpersonation.target.name,
+              targetEmail: activeImpersonation.target.email,
+              mode: activeImpersonation.mode,
+              expiresAt: activeImpersonation.expiresAt.toISOString(),
+            }}
+          />
+        ) : null}
         <div className="flex flex-1 flex-col gap-6 app-canvas p-4 md:p-6 lg:p-8">
           {children}
         </div>

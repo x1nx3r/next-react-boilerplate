@@ -74,7 +74,17 @@
     "profile": "Profile",
     "password": "Password",
     "appearance": "Appearance",
-    "security": "Security"
+    "security": "Security",
+    "home": "Home",
+    "people": "People",
+    "me": "Me",
+    "work": "Work",
+    "payroll": "Payroll",
+    "hiring": "Hiring",
+    "performance": "Performance",
+    "reports": "Reports",
+    "access": "Access scopes",
+    "audit": "Audit log"
   },
   "auth": {
     "brand": {
@@ -170,7 +180,17 @@
     "invalidPermission": "Choose a valid permission.",
     "nameLength": "Name must be between 2 and 120 characters.",
     "roleName": "Use lowercase letters, numbers and underscores only.",
-    "url": "Enter a valid URL."
+    "url": "Enter a valid URL.",
+    "invalidAccountType": "Choose a valid account type.",
+    "invalidScopeType": "Choose a valid scope type.",
+    "scopeTarget": "This scope type does not accept the selected company or organization unit.",
+    "effectiveWindow": "The end date must be after the start date.",
+    "roleCode": "Use a code starting with CUSTOM_ (uppercase letters, numbers and underscores).",
+    "permissionsRequired": "Select at least one permission.",
+    "reasonLength": "Reason must be 5 to 500 characters.",
+    "durationRange": "Duration must be between 1 and 60 minutes.",
+    "invalidImpersonationMode": "Choose a valid impersonation mode.",
+    "maxLength": "This value is too long."
   },
   "errors": {
     "unexpected": "Something went wrong. Try again.",
@@ -196,7 +216,22 @@
     "invalidCode": "That code is invalid.",
     "twoFactorNotEnabled": "Two-factor authentication is not enabled.",
     "userNotFound": "User not found.",
-    "roleNotFound": "Role not found."
+    "roleNotFound": "Role not found.",
+    "SELF_ESCALATION_FORBIDDEN": "You cannot assign a role to yourself.",
+    "SEPARATION_OF_DUTIES_VIOLATION": "The same user cannot perform these separated steps.",
+    "EMPLOYEE_EMAIL_MISMATCH": "The email must match the selected employee's personal email.",
+    "INVALID_COMPANY": "Choose a valid company.",
+    "INVALID_PERMISSION": "One or more permissions are invalid.",
+    "ROLE_CODE_IN_USE": "That role code is already used in this tenant.",
+    "ROLE_ALREADY_ASSIGNED": "This role is already assigned to the user.",
+    "ROLE_ALREADY_REVOKED": "This role assignment has already been revoked.",
+    "CANNOT_MODIFY_SELF": "You cannot perform this action on your own account.",
+    "CANNOT_IMPERSONATE_SELF": "You cannot impersonate your own account.",
+    "IMPERSONATION_ACTIVE": "An active impersonation session already exists for this user.",
+    "IMPERSONATION_INACTIVE_TARGET": "Only active accounts can be impersonated.",
+    "INVALID_SCOPE_COMPANY": "The selected company is not valid for this user's tenant.",
+    "INVALID_SCOPE_ORG_UNIT": "The selected organization unit is not valid for this user's tenant.",
+    "INVALID_CURSOR": "The pagination cursor is invalid."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -221,7 +256,7 @@
   },
   "users": {
     "title": "Users",
-    "description": "Manage accounts, roles and registration approvals.",
+    "description": "Manage accounts, roles, access and impersonation.",
     "create": "Create user",
     "edit": "Edit user",
     "searchPlaceholder": "Search name or email...",
@@ -234,7 +269,10 @@
       "role": "Role",
       "status": "Status",
       "createdAt": "Created",
-      "actions": "Actions"
+      "actions": "Actions",
+      "accountType": "Account type",
+      "roles": "Roles",
+      "employeeCode": "Employee"
     },
     "form": {
       "title": "User details",
@@ -275,12 +313,109 @@
       "updated": "User updated.",
       "deleted": "User deleted.",
       "verified": "User verified.",
-      "approvalUpdated": "Registration approval updated."
+      "approvalUpdated": "Registration approval updated.",
+      "roleAssigned": "Role assigned.",
+      "roleRevoked": "Role revoked.",
+      "statusUpdated": "Account status updated.",
+      "impersonationStarted": "Impersonation session started.",
+      "impersonationStopped": "Impersonation session stopped."
+    },
+    "filters": {
+      "searchLabel": "Search users",
+      "search": "Search",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "accountType": "Account type",
+      "allAccountTypes": "All account types",
+      "apply": "Apply filters",
+      "clear": "Clear"
+    },
+    "masked": "Hidden by field access rules.",
+    "emptyHelper": "Create the first user to get started.",
+    "roles": {
+      "assign": "Assign role",
+      "assignTitle": "Assign role",
+      "assignDescription": "Add an effective-dated role assignment for {name}.",
+      "role": "Role",
+      "rolePlaceholder": "Select a role",
+      "company": "Company",
+      "companyPlaceholder": "All tenant companies",
+      "effectiveFrom": "Effective from",
+      "effectiveTo": "Effective to",
+      "effectiveToHint": "Leave blank for no end date.",
+      "revoke": "Revoke role",
+      "revokeTitle": "Revoke role",
+      "revokeDescription": "End the selected role assignment for {name}.",
+      "assignment": "Assignment",
+      "assignmentPlaceholder": "Select an assignment",
+      "none": "No roles assigned.",
+      "endsOn": "Ends {date}",
+      "startsOn": "Starts {date}",
+      "inactive": "Inactive"
+    },
+    "statusActions": {
+      "activate": "Activate",
+      "suspend": "Suspend",
+      "revoke": "Revoke",
+      "suspendTitle": "Suspend {name}?",
+      "suspendDescription": "The account can no longer sign in and its sessions are removed.",
+      "revokeTitle": "Revoke {name}?",
+      "revokeDescription": "The account is permanently revoked and its sessions are removed.",
+      "confirmSuspend": "Suspend account",
+      "confirmRevoke": "Revoke account"
+    },
+    "editDialog": {
+      "title": "Edit user",
+      "description": "Update the account contact details and account type.",
+      "name": "Name",
+      "email": "Email",
+      "accountType": "Account type",
+      "jobTitle": "Job title",
+      "submit": "Save changes"
+    },
+    "createDialog": {
+      "title": "Create user",
+      "description": "Provision an account and assign initial roles and access.",
+      "employee": "Employee",
+      "employeePlaceholder": "Link to an employee (optional)",
+      "employeeNone": "No employee link",
+      "name": "Name",
+      "email": "Email",
+      "accountType": "Account type",
+      "companyIds": "Companies",
+      "companyIdsHint": "Select the companies this account can access.",
+      "roleIds": "Roles",
+      "roleIdsHint": "Leave empty to assign the default Employee role.",
+      "initialPassword": "Initial password",
+      "initialPasswordHint": "Optional. At least 8 characters; the account stays pending until activated.",
+      "submit": "Create user",
+      "submitPending": "Creating..."
+    },
+    "impersonation": {
+      "action": "Impersonate",
+      "title": "Start impersonation",
+      "description": "Create a time-boxed impersonation session for {name}. A reason is required and duration cannot exceed 60 minutes.",
+      "reason": "Reason",
+      "reasonPlaceholder": "Why is impersonation needed?",
+      "duration": "Duration (minutes)",
+      "durationHint": "1 to 60 minutes. Defaults to 30.",
+      "mode": "Mode",
+      "start": "Start impersonation",
+      "startPending": "Starting...",
+      "activeTitle": "Active impersonation sessions",
+      "activeDescription": "Read-only by default and always time-boxed. Stop a session to end it now.",
+      "none": "No active impersonation sessions.",
+      "stop": "Stop",
+      "actor": "Actor",
+      "target": "Target",
+      "startedAt": "Started",
+      "expiresAt": "Expires",
+      "modeLabel": "Mode"
     }
   },
   "roles": {
     "title": "Roles",
-    "description": "Define what each role can do.",
+    "description": "System and tenant roles with their permission mappings.",
     "create": "Create role",
     "edit": "Edit role",
     "empty": "No roles yet.",
@@ -289,7 +424,9 @@
       "description": "Description",
       "permissions": "Permissions",
       "users": "Users",
-      "actions": "Actions"
+      "actions": "Actions",
+      "code": "Code",
+      "kind": "Kind"
     },
     "form": {
       "name": "Name",
@@ -297,7 +434,13 @@
       "description": "Description",
       "permissions": "Permissions",
       "nameHint": "Lowercase letters, numbers and underscores.",
-      "protected": "System role. It cannot be changed or deleted."
+      "protected": "System role. It cannot be changed or deleted.",
+      "code": "Code",
+      "codeHint": "Must start with CUSTOM_ and use uppercase letters, numbers or underscores.",
+      "codeReadOnly": "Role codes cannot be changed after creation.",
+      "permissionsHint": "Select at least one permission.",
+      "searchPermissions": "Search permissions...",
+      "selectedCount": "{count} selected"
     },
     "actions": {
       "create": "Create role",
@@ -313,7 +456,35 @@
       "created": "Role created.",
       "updated": "Role updated.",
       "deleted": "Role deleted."
-    }
+    },
+    "kind": {
+      "SYSTEM": "System",
+      "TENANT": "Tenant"
+    },
+    "detail": {
+      "back": "Back to roles",
+      "code": "Code",
+      "kind": "Kind",
+      "permissions": "Permissions",
+      "permissionsCount": "{count} permissions",
+      "usersAssigned": "{count} users",
+      "groupedByModule": "Permissions by module",
+      "systemReadOnly": "System roles are shared across every tenant and cannot be edited or deleted.",
+      "emptyPermissions": "This role has no permissions.",
+      "edit": "Edit role",
+      "delete": "Delete role",
+      "assignments": "Assignments",
+      "view": "View role"
+    },
+    "formDialog": {
+      "createTitle": "Create tenant role",
+      "createDescription": "Create a tenant-local role with a CUSTOM_ code and select its permissions.",
+      "editTitle": "Edit tenant role",
+      "editDescription": "Update the role label, description and permissions.",
+      "create": "Create role",
+      "save": "Save changes"
+    },
+    "deleteInUse": "This role is assigned to users and cannot be deleted."
   },
   "settings": {
     "title": "Settings",
@@ -537,5 +708,142 @@
     "dark": "Dark",
     "system": "System",
     "updated": "Preferences updated."
+  },
+  "enums": {
+    "accountTypes": {
+      "PLATFORM_ADMIN": "Platform Admin",
+      "TENANT_ADMIN": "Tenant Admin",
+      "HRD": "HRD / HR Admin",
+      "PAYROLL": "Payroll",
+      "RECRUITER": "Recruiter",
+      "HIRING_MANAGER": "Hiring Manager",
+      "MANAGER": "Manager",
+      "EMPLOYEE": "Employee",
+      "FINANCE": "Finance",
+      "ATTENDANCE_ADMIN": "Attendance Admin",
+      "AUDITOR": "Auditor",
+      "CANDIDATE": "Candidate"
+    },
+    "userStatuses": {
+      "PENDING_ACTIVATION": "Pending activation",
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended",
+      "REVOKED": "Revoked"
+    },
+    "scopeTypes": {
+      "OWN": "Own",
+      "DIRECT_REPORTS": "Direct reports",
+      "DEPARTMENT": "Department",
+      "COMPANY": "Company",
+      "TENANT": "Tenant",
+      "GROUP": "Group"
+    },
+    "impersonationModes": {
+      "READ_ONLY": "Read only",
+      "READ_WRITE": "Read/write"
+    }
+  },
+  "access": {
+    "title": "Access scopes",
+    "description": "Grant and update effective-dated data scopes per user.",
+    "create": "New access grant",
+    "createTitle": "Grant access scope",
+    "createDescription": "Add an effective-dated scope for the selected user.",
+    "editTitle": "Update access scope",
+    "editDescription": "Adjust the scope target or effective dates.",
+    "edit": "Edit",
+    "columns": {
+      "user": "User",
+      "scopeType": "Scope",
+      "target": "Target",
+      "effectiveFrom": "Effective from",
+      "effectiveTo": "Effective to",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "form": {
+      "user": "User",
+      "userPlaceholder": "Select a user",
+      "scopeType": "Scope type",
+      "company": "Company",
+      "companyNone": "All tenant companies",
+      "companyHint": "Optional for company, own and department scopes.",
+      "orgUnit": "Organization unit",
+      "orgUnitPlaceholder": "Select an organization unit",
+      "orgUnitHint": "Required for department scopes.",
+      "effectiveFrom": "Effective from",
+      "effectiveTo": "Effective to",
+      "effectiveToHint": "Leave blank for no end date.",
+      "create": "Grant scope",
+      "save": "Save changes"
+    },
+    "status": {
+      "active": "Effective",
+      "upcoming": "Scheduled",
+      "expired": "Expired"
+    },
+    "targetNone": "Whole boundary",
+    "empty": "No access scopes yet.",
+    "emptyHelper": "Create the first access grant.",
+    "messages": {
+      "created": "Access scope granted.",
+      "updated": "Access scope updated."
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "description": "Read-only audit trail of tenant activity.",
+    "filters": {
+      "actor": "Actor",
+      "allActors": "All actors",
+      "action": "Action",
+      "actionPlaceholder": "e.g. IDENTITY_USER_CREATED",
+      "entityType": "Entity type",
+      "entityTypePlaceholder": "e.g. User",
+      "entityId": "Entity ID",
+      "entityIdPlaceholder": "Record ID",
+      "from": "From",
+      "to": "To",
+      "apply": "Apply filters",
+      "clear": "Clear"
+    },
+    "columns": {
+      "occurredAt": "Occurred",
+      "actor": "Actor",
+      "action": "Action",
+      "entity": "Entity",
+      "details": "Details"
+    },
+    "detail": {
+      "before": "Before",
+      "after": "After",
+      "reason": "Reason",
+      "requestId": "Request ID",
+      "ip": "IP address",
+      "sensitive": "Sensitive",
+      "sensitiveYes": "Yes",
+      "sensitiveNo": "No",
+      "empty": "No snapshot",
+      "expand": "Show details",
+      "collapse": "Hide details"
+    },
+    "empty": "No audit events match these filters.",
+    "emptyHelper": "Adjust or clear the filters.",
+    "invalidCursor": "The pagination cursor expired; showing the first page.",
+    "showing": "{count} events",
+    "readOnly": "Audit records are append-only and cannot be edited or deleted."
+  },
+  "impersonation": {
+    "banner": "{actor} is impersonating {target}.",
+    "bannerDetail": "Actor: {actorEmail} · Target: {targetEmail}",
+    "mode": "Mode: {mode}",
+    "expires": "Expires {time}",
+    "end": "End impersonation",
+    "ending": "Ending...",
+    "ended": "Impersonation ended.",
+    "modes": {
+      "READ_ONLY": "Read only",
+      "READ_WRITE": "Read/write"
+    }
   }
 }

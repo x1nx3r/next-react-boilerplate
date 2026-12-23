@@ -15,27 +15,19 @@ import {
 } from "@/components/ui/sidebar";
 import { APP_NAME } from "@/config/app";
 import {
-  adminGroup,
-  adminNavItems,
-  filterNavItems,
-  mainNavItems,
-  shouldShowAdminGroup,
+  filterNavGroups,
   type NavUser as NavUserConfig,
 } from "@/config/navigation";
 import type { SessionUser } from "@/types/auth";
 import { AppLogoMark } from "./app-logo";
 import { NavMain } from "./nav-main";
 import { NavUser } from "./nav-user";
-
 export function AppSidebar({ user }: { user: SessionUser }) {
   const t = useTranslations("nav");
   const navUser: NavUserConfig = {
     permissions: user.permissions,
   };
-  const mainItems = filterNavItems(mainNavItems, navUser);
-  const adminItems = shouldShowAdminGroup(navUser)
-    ? filterNavItems(adminNavItems, navUser)
-    : [];
+  const groups = filterNavGroups(navUser);
 
   return (
     <Sidebar collapsible="icon" variant="sidebar">
@@ -57,8 +49,13 @@ export function AppSidebar({ user }: { user: SessionUser }) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={mainItems} />
-        <NavMain items={adminItems} labelKey={adminGroup.labelKey} />
+        {groups.map((group) => (
+          <NavMain
+            key={group.key}
+            items={group.items}
+            labelKey={group.titleKey}
+          />
+        ))}
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={user} />
