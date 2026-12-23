@@ -1,0 +1,636 @@
+import { createHash } from "node:crypto";
+import { ulid } from "ulid";
+import type { Prisma } from "@/generated/prisma/client";
+import { writeAudit } from "@/lib/audit/write";
+import { moduleError } from "@/lib/documents/http";
+import { getStorage } from "@/lib/documents/storage";
+import type { ActorContext } from "@/lib/identity/actor-core";
+import { PermissionError, requirePermission } from "@/lib/identity/authorize";
+import {
+  assertEmployeeInScope,
+  employeeScopeWhere,
+  type ScopeDb,
+} from "@/lib/identity/scope";
+import { requireConfig } from "@/lib/platform/config";
+import { getPlatformPrisma } from "@/lib/platform/db";
+import { domainError } from "@/lib/platform/errors";
+
+const ALLOWED_MIME_TYPES = new Set<string>([
+  "application/pdf",
+  "image/png",
+  "image/jpeg",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+]);
+
+const DEFAULT_MAX_UPLOAD_MB = 10;
+
+export type DocumentFileInput = {
+  fileName: string;
+  mimeType: string;
+  bytes: Uint8Array | Buffer;
+};
+
+export type CreateDocumentInput = DocumentFileInput & {
+  documentTypeCode: string;
+  entityType: string;
+  entityId: string;
+  title?: string | null;
+  companyId?: string | null;
+};
+
+export type ListDocumentsFilter = {
+  entityType?: string;
+  entityId?: string;
+  companyId?: string | null;
+  documentTypeCode?: string;
+  includeArchived?: boolean;
+  limit?: number;
+  cursor?: string;
+};
+
+export function sanitizeFileName(fileName: string): string {
+  const base = String(fileName ?? "")
+    .replace(/\\/g, "/")
+    .split("/")
+    .pop();
+  const cleaned = (base ?? "")
+    .normalize("NFKC")
+    .replace(/[^A-Za-z0-9._-]+/g, "_")
+    .replace(/^\.+/, "")
+    .slice(0, 180);
+  return cleaned.length > 0 ? cleaned : "file";
+}
+
+function assertWritable(actor: ActorContext): void {
+  if (actor.impersonation?.mode === "READ_ONLY") {
+    throw domainError(
+      "FORBIDDEN_SCOPE",
+      undefined,
+      "Read-only impersonation cannot modify documents.",
+    );
+  }
+}
+
+function requireActorIdentity(actor: ActorContext): void {
+  if (!actor || typeof actor.userId !== "string" || !actor.tenantId) {
+    throw domainError("UNAUTHORIZED");
+  }
+}
+
+function normalizeMime(mimeType: string): string {
+  return typeof mimeType === "string" ? mimeType.trim().toLowerCase() : "";
+}
+
+function validateFileBasics(file: DocumentFileInput): {
+  fileName: string;
+  mimeType: string;
+  bytes: Uint8Array;
+  sizeBytes: number;
+  checksumSha256: string;
+} {
+  const fileName = sanitizeFileName(file.fileName ?? "");
+  if (!file.fileName || typeof file.fileName !== "string") {
+    throw domainError("VALIDATION_FAILED", { fileName: "must_not_be_empty" });
+  }
+  const mimeType = normalizeMime(file.mimeType);
+  if (!ALLOWED_MIME_TYPES.has(mimeType)) {
+    throw domainError("VALIDATION_FAILED", { mimeType: "not_allowed" });
+  }
+  if (!(file.bytes instanceof Uint8Array) && !Buffer.isBuffer(file.bytes)) {
+    throw domainError("VALIDATION_FAILED", { file: "file_required" });
+  }
+  const bytes = Buffer.isBuffer(file.bytes)
+    ? new Uint8Array(file.bytes)
+    : file.bytes;
+  if (bytes.byteLength === 0) {
+    throw domainError("VALIDATION_FAILED", { file: "file_required" });
+  }
+  const checksumSha256 = createHash("sha256").update(bytes).digest("hex");
+  return {
+    fileName,
+    mimeType,
+    bytes,
+    sizeBytes: bytes.byteLength,
+    checksumSha256,
+  };
+}
+
+async function validateUploadSize(
+  actor: ActorContext,
+  companyId: string | null,
+  sizeBytes: number,
+  db: Prisma.TransactionClient,
+): Promise<void> {
+  const configured = await requireConfig<number>(
+    actor.tenantId,
+    companyId,
+    "DOCUMENTS",
+    "max_upload_mb",
+    db,
+  );
+  const limitMb =
+    typeof configured === "number" &&
+    Number.isFinite(configured) &&
+    configured > 0
+      ? configured
+      : DEFAULT_MAX_UPLOAD_MB;
+  const limitBytes = Math.floor(limitMb * 1024 * 1024);
+  if (sizeBytes > limitBytes) {
+    throw domainError("VALIDATION_FAILED", { file: "file_too_large" });
+  }
+}
+
+async function assertEmployeeDocumentScope(
+  actor: ActorContext,
+  employeeId: string,
+  db: Prisma.TransactionClient,
+): Promise<string> {
+  await assertEmployeeInScope(actor, employeeId, db as unknown as ScopeDb);
+  const employee = await db.employee.findFirst({
+    where: { id: employeeId, tenantId: actor.tenantId },
+    select: { companyId: true },
+  });
+  if (!employee) {
+    throw new PermissionError("FORBIDDEN_SCOPE", "Employee is outside scope");
+  }
+  return employee.companyId;
+}
+
+async function assertCompanyInTenant(
+  tenantId: string,
+  companyId: string,
+  db: Prisma.TransactionClient,
+): Promise<void> {
+  const company = await db.company.findFirst({
+    where: { id: companyId, tenantId },
+    select: { id: true },
+  });
+  if (!company) {
+    throw domainError("TENANT_SCOPE_VIOLATION", {
+      companyId: "not_in_tenant",
+    });
+  }
+}
+
+async function assertDocumentAccess(
+  actor: ActorContext,
+  document: {
+    tenantId: string;
+    companyId: string | null;
+    entityType: string;
+    entityId: string;
+  },
+  permission: string,
+  db: Prisma.TransactionClient,
+): Promise<void> {
+  requirePermission(actor, permission, { tenantId: document.tenantId });
+  if (document.entityType === "EMPLOYEE") {
+    await assertEmployeeInScope(
+      actor,
+      document.entityId,
+      db as unknown as ScopeDb,
+    );
+    return;
+  }
+  requirePermission(actor, permission, {
+    tenantId: document.tenantId,
+    companyId: document.companyId,
+  });
+}
+
+export async function createDocument(
+  actor: ActorContext,
+  input: CreateDocumentInput,
+  tx?: Prisma.TransactionClient,
+) {
+  requireActorIdentity(actor);
+  assertWritable(actor);
+  requirePermission(actor, "hris.document.upload", {
+    tenantId: actor.tenantId,
+  });
+  if (!input || typeof input !== "object") {
+    throw domainError("VALIDATION_FAILED", { body: "invalid_input" });
+  }
+  const documentTypeCode =
+    typeof input.documentTypeCode === "string"
+      ? input.documentTypeCode.trim()
+      : "";
+  const entityType =
+    typeof input.entityType === "string" ? input.entityType.trim() : "";
+  const entityId =
+    typeof input.entityId === "string" ? input.entityId.trim() : "";
+  if (!documentTypeCode) {
+    throw domainError("VALIDATION_FAILED", {
+      documentTypeCode: "must_not_be_empty",
+    });
+  }
+  if (!entityType) {
+    throw domainError("VALIDATION_FAILED", { entityType: "must_not_be_empty" });
+  }
+  if (!entityId) {
+    throw domainError("VALIDATION_FAILED", { entityId: "must_not_be_empty" });
+  }
+  const file = validateFileBasics(input);
+
+  const run = async (db: Prisma.TransactionClient) => {
+    const documentType = await db.documentType.findFirst({
+      where: { tenantId: actor.tenantId, code: documentTypeCode, active: true },
+    });
+    if (!documentType) {
+      throw moduleError(
+        "DOCUMENT_TYPE_NOT_ALLOWED",
+        422,
+        { documentTypeCode: "document_type_not_allowed" },
+        "Document type is not allowed.",
+      );
+    }
+    let companyId = input.companyId ?? null;
+    if (entityType === "EMPLOYEE") {
+      const employeeCompanyId = await assertEmployeeDocumentScope(
+        actor,
+        entityId,
+        db,
+      );
+      if (companyId && companyId !== employeeCompanyId) {
+        throw domainError("VALIDATION_FAILED", {
+          companyId: "does_not_match_entity",
+        });
+      }
+      companyId = companyId ?? employeeCompanyId;
+    } else if (companyId) {
+      await assertCompanyInTenant(actor.tenantId, companyId, db);
+      requirePermission(actor, "hris.document.upload", {
+        tenantId: actor.tenantId,
+        companyId,
+      });
+    }
+    await validateUploadSize(actor, companyId, file.sizeBytes, db);
+
+    const documentId = ulid();
+    const versionId = ulid();
+    const storageKey = `tenants/${actor.tenantId}/documents/${documentId}/v1-${file.fileName}`;
+    await getStorage().put(storageKey, file.bytes);
+    try {
+      await db.document.create({
+        data: {
+          id: documentId,
+          tenantId: actor.tenantId,
+          companyId,
+          documentTypeId: documentType.id,
+          entityType,
+          entityId,
+          title: input.title ?? null,
+          retentionDays: documentType.retentionDays ?? null,
+          createdBy: actor.userId,
+        },
+      });
+      await db.documentVersion.create({
+        data: {
+          id: versionId,
+          tenantId: actor.tenantId,
+          documentId,
+          versionNumber: 1,
+          storageKey,
+          fileName: file.fileName,
+          mimeType: file.mimeType,
+          sizeBytes: file.sizeBytes,
+          checksumSha256: file.checksumSha256,
+          status: "CURRENT",
+          uploadedBy: actor.userId,
+        },
+      });
+      const document = await db.document.update({
+        where: { id: documentId },
+        data: { currentVersionId: versionId },
+        include: {
+          documentType: true,
+          currentVersion: true,
+          versions: true,
+        },
+      });
+      await writeAudit(db, {
+        ctx: actor,
+        tenantId: actor.tenantId,
+        companyId,
+        action: "DOCUMENT_UPLOADED",
+        entityType: "Document",
+        entityId: documentId,
+        after: {
+          documentTypeCode: documentType.code,
+          entityType,
+          entityId,
+          title: input.title ?? null,
+          versionNumber: 1,
+          fileName: file.fileName,
+          mimeType: file.mimeType,
+          sizeBytes: file.sizeBytes,
+          checksumSha256: file.checksumSha256,
+        },
+      });
+      return document;
+    } catch (error) {
+      await getStorage()
+        .delete(storageKey)
+        .catch(() => undefined);
+      throw error;
+    }
+  };
+
+  return tx ? run(tx) : getPlatformPrisma().$transaction(run);
+}
+
+export async function addDocumentVersion(
+  actor: ActorContext,
+  documentId: string,
+  fileInput: DocumentFileInput,
+  tx?: Prisma.TransactionClient,
+) {
+  requireActorIdentity(actor);
+  assertWritable(actor);
+  requirePermission(actor, "hris.document.upload", {
+    tenantId: actor.tenantId,
+  });
+  if (typeof documentId !== "string" || documentId.length === 0) {
+    throw domainError("VALIDATION_FAILED", { id: "must_not_be_empty" });
+  }
+  const file = validateFileBasics(fileInput);
+
+  const run = async (db: Prisma.TransactionClient) => {
+    const document = await db.document.findFirst({
+      where: { id: documentId, tenantId: actor.tenantId },
+      include: { documentType: true, currentVersion: true },
+    });
+    if (!document) throw domainError("NOT_FOUND");
+    if (document.archivedAt) {
+      throw domainError("CONFLICT_STATE", {
+        archivedAt: "document_archived",
+      });
+    }
+    await assertDocumentAccess(actor, document, "hris.document.upload", db);
+    await validateUploadSize(actor, document.companyId, file.sizeBytes, db);
+
+    const latest = await db.documentVersion.findFirst({
+      where: { documentId: document.id, tenantId: actor.tenantId },
+      orderBy: { versionNumber: "desc" },
+      select: { versionNumber: true },
+    });
+    const versionNumber = (latest?.versionNumber ?? 0) + 1;
+    const versionId = ulid();
+    const storageKey = `tenants/${actor.tenantId}/documents/${document.id}/v${versionNumber}-${file.fileName}`;
+    await getStorage().put(storageKey, file.bytes);
+    try {
+      const now = new Date();
+      await db.documentVersion.updateMany({
+        where: {
+          documentId: document.id,
+          tenantId: actor.tenantId,
+          status: "CURRENT",
+        },
+        data: { status: "SUPERSEDED", supersededAt: now },
+      });
+      const version = await db.documentVersion.create({
+        data: {
+          id: versionId,
+          tenantId: actor.tenantId,
+          documentId: document.id,
+          versionNumber,
+          storageKey,
+          fileName: file.fileName,
+          mimeType: file.mimeType,
+          sizeBytes: file.sizeBytes,
+          checksumSha256: file.checksumSha256,
+          status: "CURRENT",
+          uploadedBy: actor.userId,
+        },
+      });
+      await db.document.update({
+        where: { id: document.id },
+        data: { currentVersionId: version.id },
+      });
+      await writeAudit(db, {
+        ctx: actor,
+        tenantId: actor.tenantId,
+        companyId: document.companyId,
+        action: "DOCUMENT_VERSION_ADDED",
+        entityType: "Document",
+        entityId: document.id,
+        after: {
+          versionNumber,
+          fileName: file.fileName,
+          mimeType: file.mimeType,
+          sizeBytes: file.sizeBytes,
+          checksumSha256: file.checksumSha256,
+          previousVersionId: document.currentVersionId,
+        },
+      });
+      return version;
+    } catch (error) {
+      await getStorage()
+        .delete(storageKey)
+        .catch(() => undefined);
+      throw error;
+    }
+  };
+
+  return tx ? run(tx) : getPlatformPrisma().$transaction(run);
+}
+
+export async function archiveDocument(
+  actor: ActorContext,
+  documentId: string,
+  tx?: Prisma.TransactionClient,
+) {
+  requireActorIdentity(actor);
+  assertWritable(actor);
+  requirePermission(actor, "hris.document.manage", {
+    tenantId: actor.tenantId,
+  });
+  if (typeof documentId !== "string" || documentId.length === 0) {
+    throw domainError("VALIDATION_FAILED", { id: "must_not_be_empty" });
+  }
+
+  const run = async (db: Prisma.TransactionClient) => {
+    const document = await db.document.findFirst({
+      where: { id: documentId, tenantId: actor.tenantId },
+      include: { documentType: true },
+    });
+    if (!document) throw domainError("NOT_FOUND");
+    await assertDocumentAccess(actor, document, "hris.document.manage", db);
+    if (document.archivedAt) {
+      throw domainError("CONFLICT_STATE", { archivedAt: "already_archived" });
+    }
+    if (document.legalHold) {
+      throw domainError("CONFLICT_STATE", { legalHold: "legal_hold_active" });
+    }
+    const retentionDays =
+      document.retentionDays ?? document.documentType.retentionDays;
+    if (retentionDays !== null && retentionDays > 0) {
+      const retentionUntil = new Date(
+        document.createdAt.getTime() + retentionDays * 24 * 60 * 60 * 1000,
+      );
+      if (Date.now() < retentionUntil.getTime()) {
+        throw domainError("CONFLICT_STATE", {
+          retention: "retention_period_active",
+        });
+      }
+    }
+    const updated = await db.document.update({
+      where: { id: document.id },
+      data: { archivedAt: new Date() },
+      include: { documentType: true, currentVersion: true },
+    });
+    await writeAudit(db, {
+      ctx: actor,
+      tenantId: actor.tenantId,
+      companyId: document.companyId,
+      action: "DOCUMENT_ARCHIVED",
+      entityType: "Document",
+      entityId: document.id,
+      before: { archivedAt: null },
+      after: {
+        archivedAt: updated.archivedAt?.toISOString() ?? null,
+        documentTypeCode: document.documentType.code,
+      },
+    });
+    return updated;
+  };
+
+  return tx ? run(tx) : getPlatformPrisma().$transaction(run);
+}
+
+export async function getDocument(
+  actor: ActorContext,
+  documentId: string,
+  tx?: Prisma.TransactionClient,
+) {
+  requireActorIdentity(actor);
+  requirePermission(actor, "hris.document.read", {
+    tenantId: actor.tenantId,
+  });
+  if (typeof documentId !== "string" || documentId.length === 0) {
+    throw domainError("VALIDATION_FAILED", { id: "must_not_be_empty" });
+  }
+  const db = tx ?? getPlatformPrisma();
+  const document = await db.document.findFirst({
+    where: { id: documentId, tenantId: actor.tenantId },
+    include: {
+      documentType: true,
+      currentVersion: true,
+      versions: { orderBy: { versionNumber: "desc" } },
+    },
+  });
+  if (!document) throw domainError("NOT_FOUND");
+  await assertDocumentAccess(actor, document, "hris.document.read", db);
+  return document;
+}
+
+export async function listDocuments(
+  actor: ActorContext,
+  filter: ListDocumentsFilter = {},
+  tx?: Prisma.TransactionClient,
+) {
+  requireActorIdentity(actor);
+  requirePermission(actor, "hris.document.read", {
+    tenantId: actor.tenantId,
+  });
+  const db = tx ?? getPlatformPrisma();
+  const limit = Math.min(Math.max(filter.limit ?? 50, 1), 100);
+  const and: Prisma.DocumentWhereInput[] = [];
+
+  const requestedType =
+    typeof filter.entityType === "string" && filter.entityType.length > 0
+      ? filter.entityType
+      : undefined;
+
+  if (requestedType === "EMPLOYEE") {
+    if (filter.entityId) {
+      await assertEmployeeInScope(
+        actor,
+        filter.entityId,
+        db as unknown as ScopeDb,
+      );
+      and.push({ entityType: "EMPLOYEE", entityId: filter.entityId });
+    } else {
+      const scopeWhere = await employeeScopeWhere(
+        actor,
+        db as unknown as ScopeDb,
+      );
+      const employees = await db.employee.findMany({
+        where: scopeWhere,
+        select: { id: true },
+      });
+      const employeeIds = employees.map((employee) => employee.id);
+      if (employeeIds.length === 0) {
+        return { data: [], nextCursor: null };
+      }
+      and.push({ entityType: "EMPLOYEE", entityId: { in: employeeIds } });
+    }
+  } else if (requestedType) {
+    and.push({ entityType: requestedType });
+    if (filter.entityId) and.push({ entityId: filter.entityId });
+  } else {
+    const scopeWhere = await employeeScopeWhere(
+      actor,
+      db as unknown as ScopeDb,
+    );
+    const employees = await db.employee.findMany({
+      where: scopeWhere,
+      select: { id: true },
+    });
+    const employeeIds = employees.map((employee) => employee.id);
+    const branches: Prisma.DocumentWhereInput[] = [
+      {
+        NOT: { entityType: "EMPLOYEE" },
+        OR: [
+          { companyId: null },
+          { companyId: { in: actor.companyIds ?? [] } },
+        ],
+      },
+    ];
+    if (employeeIds.length > 0) {
+      branches.push({
+        entityType: "EMPLOYEE",
+        entityId: { in: employeeIds },
+      });
+    }
+    and.push({ OR: branches });
+  }
+
+  if (filter.companyId !== undefined) {
+    if (filter.companyId !== null) {
+      requirePermission(actor, "hris.document.read", {
+        tenantId: actor.tenantId,
+        companyId: filter.companyId,
+      });
+    }
+    and.push({ companyId: filter.companyId });
+  }
+  if (filter.documentTypeCode) {
+    and.push({ documentType: { code: filter.documentTypeCode } });
+  }
+  if (filter.includeArchived === false) {
+    and.push({ archivedAt: null });
+  }
+
+  const where: Prisma.DocumentWhereInput = {
+    tenantId: actor.tenantId,
+    ...(and.length > 0 ? { AND: and } : {}),
+  };
+  const rows = await db.document.findMany({
+    where,
+    include: {
+      documentType: true,
+      currentVersion: true,
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit + 1,
+    ...(filter.cursor ? { cursor: { id: filter.cursor }, skip: 1 } : {}),
+  });
+  const hasMore = rows.length > limit;
+  const data = hasMore ? rows.slice(0, limit) : rows;
+  return {
+    data,
+    nextCursor: hasMore ? (data[data.length - 1]?.id ?? null) : null,
+  };
+}

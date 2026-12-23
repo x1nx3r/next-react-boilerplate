@@ -8,4 +8,9 @@ export function registerBuiltInJobs(): void {
     const deleted = await cleanupExpiredIdempotencyKeys(now);
     return { deleted };
   });
+  registerJob("notification.retry", async (now) =>
+    (await import("@/lib/notifications/notify")).retryFailedEmailNotifications(
+      now,
+    ),
+  );
 }

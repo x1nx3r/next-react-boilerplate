@@ -38,6 +38,9 @@ yarn-error.log*
 # local postgres / manus state
 /.manus/
 
+# uploaded documents
+/var/uploads/
+
 # playwright
 /playwright-report/
 /test-results/
