@@ -1,3 +1,4 @@
+import { can } from "@/lib/identity/authorize";
 export type ScopeTypeValue =
   "OWN" | "DIRECT_REPORTS" | "DEPARTMENT" | "COMPANY" | "TENANT" | "GROUP";
 
@@ -108,9 +109,13 @@ export function sessionDenialReason(
   return "ACCOUNT_INACTIVE";
 }
 
+/**
+ * Legacy boolean helper kept for existing callers/tests; delegates to the
+ * shared authorization engine so unknown tokens stay denied.
+ */
 export function hasPermission(
   actor: Pick<ActorContext, "permissions">,
   permission: string,
 ): boolean {
-  return actor.permissions.has(permission);
+  return can(actor, permission);
 }

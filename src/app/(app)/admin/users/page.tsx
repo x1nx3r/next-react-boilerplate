@@ -10,9 +10,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { prisma } from "@/lib/db/prisma";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
+import { listIdentityUsers } from "@/lib/identity/queries";
+import { RefreshUsersButton } from "./refresh-button";
 
 export default async function UsersPage() {
   const actor = await requireActor();
@@ -23,20 +24,15 @@ export default async function UsersPage() {
     getTranslations("users"),
     getTranslations("common"),
   ]);
-  const users = await prisma.user.findMany({
-    where: { tenantId: actor.tenantId || undefined },
-    include: {
-      userRoles: {
-        include: { role: true },
-      },
-    },
-    orderBy: { createdAt: "desc" },
-    take: 100,
-  });
+  const users = await listIdentityUsers(actor);
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={<RefreshUsersButton />}
+      />
       <div className="overflow-x-auto rounded-lg border">
         <Table>
           <TableHeader>
@@ -50,7 +46,16 @@ export default async function UsersPage() {
           <TableBody>
             {users.map((user) => (
               <TableRow key={user.id}>
-                <TableCell className="font-medium">{user.name}</TableCell>
+                <TableCell className="font-medium">
+                  <div className="flex flex-col gap-0.5">
+                    <span>{user.name}</span>
+                    {user.employee?.employeeCode ? (
+                      <span className="text-xs font-normal text-muted-foreground">
+                        {user.employee.employeeCode}
+                      </span>
+                    ) : null}
+                  </div>
+                </TableCell>
                 <TableCell>{user.email}</TableCell>
                 <TableCell>
                   <div className="flex flex-wrap gap-1">

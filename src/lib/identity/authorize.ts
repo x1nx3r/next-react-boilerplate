@@ -152,15 +152,6 @@ export function requirePermission(
   }
 }
 
-export function hasAll(
-  actor: AuthorizeActor | null | undefined,
-  tokens: readonly string[],
-  resource?: AuthorizeResource | null,
-): boolean {
-  if (!tokens || tokens.length === 0) return false;
-  return tokens.every((token) => can(actor, token, resource));
-}
-
 export function hasAny(
   actor: AuthorizeActor | null | undefined,
   tokens: readonly string[],

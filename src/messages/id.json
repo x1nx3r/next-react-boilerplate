@@ -255,7 +255,8 @@
       "delete": "Hapus",
       "edit": "Ubah",
       "create": "Buat pengguna",
-      "save": "Simpan perubahan"
+      "save": "Simpan perubahan",
+      "refresh": "Muat ulang"
     },
     "delete": {
       "title": "Hapus pengguna",

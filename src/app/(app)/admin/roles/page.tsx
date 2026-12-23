@@ -9,9 +9,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { prisma } from "@/lib/db/prisma";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
+import { listIdentityRoles } from "@/lib/identity/queries";
 
 export default async function RolesPage() {
   const actor = await requireActor();
@@ -19,16 +19,7 @@ export default async function RolesPage() {
     redirect("/403");
   }
   const t = await getTranslations("roles");
-  const roles = await prisma.role.findMany({
-    where: {
-      OR: [{ tenantId: null }, { tenantId: actor.tenantId || undefined }],
-    },
-    include: {
-      permissions: { include: { permission: true } },
-      _count: { select: { userRoles: true } },
-    },
-    orderBy: { code: "asc" },
-  });
+  const roles = await listIdentityRoles(actor);
 
   return (
     <div className="flex flex-col gap-6">

@@ -3,7 +3,6 @@ import {
   PermissionError,
   assertTenant,
   can,
-  hasAll,
   hasAny,
   requirePermission,
   type AuthorizeActor,
@@ -218,43 +217,29 @@ describe("assertTenant", () => {
   });
 });
 
-describe("hasAll / hasAny", () => {
+describe("hasAny", () => {
   const subject = actor([
     "hris.employee.read",
     "hris.self.read",
     "hris.identity.user.read",
   ]);
-
-  it("checks all tokens for hasAll and any token for hasAny", () => {
-    expect(hasAll(subject, ["hris.employee.read", "hris.self.read"])).toBe(
-      true,
-    );
-    expect(hasAll(subject, ["hris.employee.read", "hris.salary.view"])).toBe(
-      false,
-    );
+  it("checks any token and fails closed for empty lists or missing actors", () => {
     expect(hasAny(subject, ["hris.salary.view", "hris.self.read"])).toBe(true);
     expect(hasAny(subject, ["hris.salary.view", "hris.statutory.view"])).toBe(
       false,
     );
-  });
-
-  it("fails closed for empty token lists and missing actors", () => {
-    expect(hasAll(subject, [])).toBe(false);
     expect(hasAny(subject, [])).toBe(false);
-    expect(hasAll(null, ["hris.employee.read"])).toBe(false);
     expect(hasAny(null, ["hris.employee.read"])).toBe(false);
   });
-
   it("applies the optional resource scope", () => {
     expect(
-      hasAll(subject, ["hris.employee.read"], { tenantId: "tenant-stc" }),
+      hasAny(subject, ["hris.employee.read"], { tenantId: "tenant-stc" }),
     ).toBe(true);
     expect(
       hasAny(subject, ["hris.employee.read"], { tenantId: "tenant-tcn" }),
     ).toBe(false);
   });
 });
-
 describe("role presets", () => {
   const roleActor = (code: string) => actor(permissionKeysForRole(code));
 

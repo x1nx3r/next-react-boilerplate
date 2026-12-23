@@ -9,7 +9,7 @@ export type ScopeActor = Pick<
 
 export type ScopeDb = Pick<
   PrismaClient,
-  "user" | "employee" | "reportingAssignment" | "organizationUnit"
+  "user" | "employee" | "reportingAssignment" | "organizationUnit" | "company"
 >;
 
 export type OrgUnitEdge = { id: string; parentId: string | null };
@@ -18,6 +18,40 @@ async function getDb(tx?: ScopeDb): Promise<ScopeDb> {
   if (tx) return tx;
   const { prisma } = await import("@/lib/db/prisma");
   return prisma;
+}
+
+/**
+ * Tenant ids the actor may read. Fail-closed: no actor, tenant or effective
+ * scope returns an empty list. Non-GROUP scopes are bound to the home tenant;
+ * a GROUP scope also covers every tenant that owns one of the actor's
+ * resolved group companies (cross-tenant access requires this scope and is
+ * audited by callers).
+ */
+export async function getAllowedTenantIds(
+  actor:
+    Pick<ScopeActor, "tenantId" | "companyIds" | "scopes"> | null | undefined,
+  tx?: ScopeDb,
+): Promise<string[]> {
+  if (!actor?.tenantId) return [];
+  const now = new Date();
+  const scopes = (actor.scopes ?? []).filter((scope) =>
+    isEffective(scope, now),
+  );
+  if (scopes.length === 0) return [];
+  const tenantIds = new Set<string>([actor.tenantId]);
+  const hasGroupScope = scopes.some((scope) => scope.scopeType === "GROUP");
+  if (hasGroupScope) {
+    const companyIds = (actor.companyIds ?? []).filter(Boolean);
+    if (companyIds.length > 0) {
+      const db = await getDb(tx);
+      const companies = await db.company.findMany({
+        where: { id: { in: companyIds } },
+        select: { tenantId: true },
+      });
+      for (const company of companies) tenantIds.add(company.tenantId);
+    }
+  }
+  return [...tenantIds];
 }
 
 /**
@@ -152,7 +186,12 @@ export type EmployeeScopeBranch =
       orgUnitIds: readonly string[];
       companyId?: string | null;
     }
-  | { kind: "companies"; companyIds: readonly string[] };
+  | {
+      kind: "companies";
+      companyIds: readonly string[];
+      /** Home-tenant scopes stay tenant-bound; GROUP leaves this unset. */
+      tenantId?: string | null;
+    };
 
 /**
  * Pure Prisma where-builder for employee list/detail queries. Branches are
@@ -161,10 +200,21 @@ export type EmployeeScopeBranch =
  */
 export function buildEmployeeScopeWhere(input: {
   tenantId: string | null | undefined;
+  allowedTenantIds?: readonly string[];
   branches: readonly EmployeeScopeBranch[];
 }): Prisma.EmployeeWhereInput {
   const tenantId = input.tenantId?.trim();
   if (!tenantId) return { id: { in: [] } };
+  const tenantIds = [
+    ...new Set([
+      tenantId,
+      ...(input.allowedTenantIds ?? []).filter(
+        (id): id is string => typeof id === "string" && id.length > 0,
+      ),
+    ]),
+  ];
+  const tenantFilter: Prisma.EmployeeWhereInput =
+    tenantIds.length > 1 ? { tenantId: { in: tenantIds } } : { tenantId };
   const branches: Prisma.EmployeeWhereInput[] = [];
   for (const branch of input.branches) {
     switch (branch.kind) {
@@ -193,13 +243,16 @@ export function buildEmployeeScopeWhere(input: {
         break;
       case "companies":
         if (branch.companyIds.length > 0) {
-          branches.push({ companyId: { in: [...branch.companyIds] } });
+          branches.push({
+            companyId: { in: [...branch.companyIds] },
+            ...(branch.tenantId ? { tenantId: branch.tenantId } : {}),
+          });
         }
         break;
     }
   }
-  if (branches.length === 0) return { tenantId, id: { in: [] } };
-  return { AND: [{ tenantId }, { OR: branches }] };
+  if (branches.length === 0) return { ...tenantFilter, id: { in: [] } };
+  return { AND: [tenantFilter, { OR: branches }] };
 }
 
 /**
@@ -207,8 +260,9 @@ export function buildEmployeeScopeWhere(input: {
  * effective AccessScope row:
  * OWN -> actor employee, DIRECT_REPORTS -> active PRIMARY reports,
  * DEPARTMENT -> current Employment in the org-unit subtree (and company),
- * COMPANY/TENANT/GROUP -> the actor's resolved companyIds.
- * No actor, no tenant or no effective scope denies everything.
+ * COMPANY/TENANT/GROUP -> the actor's resolved companyIds. GROUP may span the
+ * tenant's group (see getAllowedTenantIds); every other scope stays inside the
+ * home tenant. No actor, no tenant or no effective scope denies everything.
  */
 export async function employeeScopeWhere(
   actor: ScopeActor | null | undefined,
@@ -280,13 +334,24 @@ export async function employeeScopeWhere(
             ? [scope.companyId]
             : (actor.companyIds ?? []);
         if (companyIds.length > 0) {
-          branches.push({ kind: "companies", companyIds });
+          branches.push({
+            kind: "companies",
+            companyIds,
+            tenantId: scope.scopeType === "GROUP" ? null : actor.tenantId,
+          });
         }
         break;
       }
     }
   }
-  return buildEmployeeScopeWhere({ tenantId: actor.tenantId, branches });
+  const allowedTenantIds = scopes.some((scope) => scope.scopeType === "GROUP")
+    ? await getAllowedTenantIds(actor, await getLazyDb())
+    : undefined;
+  return buildEmployeeScopeWhere({
+    tenantId: actor.tenantId,
+    allowedTenantIds,
+    branches,
+  });
 }
 
 /** Throws FORBIDDEN_SCOPE when the employee is outside the actor's scope. */
@@ -315,6 +380,14 @@ export type ScopeMatchTarget = {
   orgUnitId?: string | null;
 };
 
+export type ScopeMatchActor = Pick<
+  ScopeActor,
+  "tenantId" | "companyIds" | "scopes"
+> & {
+  /** Resolved group tenant ids, e.g. from getAllowedTenantIds. */
+  allowedTenantIds?: readonly string[];
+};
+
 /**
  * Pure scope match for non-employee resources. Tenant must match when
  * supplied. COMPANY/TENANT/GROUP scopes match when the target company is in
@@ -324,21 +397,24 @@ export type ScopeMatchTarget = {
  * DIRECT_REPORTS do not cover non-employee resources.
  */
 export function scopeMatches(
-  actor:
-    Pick<ScopeActor, "tenantId" | "companyIds" | "scopes"> | null | undefined,
+  actor: ScopeMatchActor | null | undefined,
   target: ScopeMatchTarget,
   now: Date = new Date(),
 ): boolean {
   if (!actor?.tenantId) return false;
-  if (target.tenantId != null && target.tenantId !== actor.tenantId) {
-    return false;
-  }
   const scopes = (actor.scopes ?? []).filter((scope) =>
     isEffective(scope, now),
   );
   if (scopes.length === 0) return false;
   const companyIds = actor.companyIds ?? [];
   return scopes.some((scope) => {
+    if (
+      target.tenantId != null &&
+      target.tenantId !== actor.tenantId &&
+      scope.scopeType !== "GROUP"
+    ) {
+      return false;
+    }
     if (
       scope.companyId &&
       target.companyId != null &&
@@ -347,9 +423,19 @@ export function scopeMatches(
       return false;
     }
     switch (scope.scopeType) {
+      case "GROUP":
+        if (target.companyId != null) {
+          return companyIds.includes(target.companyId);
+        }
+        // Without a companyId, a cross-tenant target is matched only when the
+        // caller supplied the resolved group tenant ids.
+        return (
+          target.tenantId == null ||
+          target.tenantId === actor.tenantId ||
+          (actor.allowedTenantIds ?? []).includes(target.tenantId)
+        );
       case "COMPANY":
       case "TENANT":
-      case "GROUP":
         return target.companyId == null
           ? true
           : companyIds.includes(target.companyId);

@@ -255,7 +255,8 @@
       "delete": "Delete",
       "edit": "Edit",
       "create": "Create user",
-      "save": "Save changes"
+      "save": "Save changes",
+      "refresh": "Refresh"
     },
     "delete": {
       "title": "Delete user",

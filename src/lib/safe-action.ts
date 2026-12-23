@@ -2,6 +2,7 @@ import "server-only";
 import { createSafeActionClient } from "next-safe-action";
 import { getActor } from "@/lib/identity/actor";
 import { PermissionError, requirePermission } from "@/lib/identity/authorize";
+import { redactForAudit } from "@/lib/identity/mask";
 
 export class ActionError extends Error {
   constructor(public code: string) {
@@ -15,7 +16,12 @@ export const actionClient = createSafeActionClient({
     if (error instanceof ActionError) {
       return error.code;
     }
-    console.error(error);
+    console.error(
+      redactForAudit({
+        name: error instanceof Error ? error.name : "UnknownError",
+        message: error instanceof Error ? error.message : String(error),
+      }),
+    );
     return "errors.unexpected";
   },
 });

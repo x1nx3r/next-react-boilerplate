@@ -5,6 +5,7 @@ import {
   buildEmployeeScopeWhere,
   collectOrgSubtreeIds,
   employeeScopeWhere,
+  getAllowedTenantIds,
   getDirectReportEmployeeIds,
   getOrgSubtreeIds,
   resolveActorEmployeeId,
@@ -47,6 +48,7 @@ function fakeDb(overrides: Record<string, unknown> = {}): ScopeDb {
     employee: { findFirst: vi.fn() },
     reportingAssignment: { findMany: vi.fn() },
     organizationUnit: { findUnique: vi.fn(), findMany: vi.fn() },
+    company: { findMany: vi.fn() },
     ...overrides,
   } as unknown as ScopeDb;
 }
@@ -81,6 +83,50 @@ describe("collectOrgSubtreeIds", () => {
   });
 });
 
+describe("getAllowedTenantIds", () => {
+  it("fails closed without actor, tenant or effective scopes", async () => {
+    expect(await getAllowedTenantIds(null)).toEqual([]);
+    expect(
+      await getAllowedTenantIds(makeActor({ tenantId: "", scopes: [] })),
+    ).toEqual([]);
+    expect(await getAllowedTenantIds(makeActor({ scopes: [] }))).toEqual([]);
+    expect(
+      await getAllowedTenantIds(
+        makeActor({ scopes: [makeScope("TENANT", { effectiveTo: PAST })] }),
+      ),
+    ).toEqual([]);
+  });
+  it("binds non-group scopes to the home tenant", async () => {
+    const companyFindMany = vi.fn();
+    const db = fakeDb({ company: { findMany: companyFindMany } });
+    expect(
+      await getAllowedTenantIds(
+        makeActor({ scopes: [makeScope("TENANT", { companyId: null })] }),
+        db,
+      ),
+    ).toEqual(["tenant-1"]);
+    expect(companyFindMany).not.toHaveBeenCalled();
+  });
+  it("includes every tenant that owns a group company for GROUP scope", async () => {
+    const companyFindMany = vi
+      .fn()
+      .mockResolvedValue([
+        { tenantId: "tenant-1" },
+        { tenantId: "tenant-2" },
+        { tenantId: "tenant-2" },
+      ]);
+    const db = fakeDb({ company: { findMany: companyFindMany } });
+    expect(
+      await getAllowedTenantIds(
+        makeActor({
+          companyIds: ["company-1", "company-2"],
+          scopes: [makeScope("GROUP", { companyId: null })],
+        }),
+        db,
+      ),
+    ).toEqual(["tenant-1", "tenant-2"]);
+  });
+});
 describe("buildEmployeeScopeWhere", () => {
   it("always includes tenantId and fails closed for missing tenant", () => {
     expect(buildEmployeeScopeWhere({ tenantId: null, branches: [] })).toEqual({
@@ -452,7 +498,9 @@ describe("employeeScopeWhere", () => {
     expect(companyScope).toEqual({
       AND: [
         { tenantId: "tenant-1" },
-        { OR: [{ companyId: { in: ["company-1"] } }] },
+        {
+          OR: [{ companyId: { in: ["company-1"] }, tenantId: "tenant-1" }],
+        },
       ],
     });
 
@@ -465,21 +513,41 @@ describe("employeeScopeWhere", () => {
     expect(tenantScope).toEqual({
       AND: [
         { tenantId: "tenant-1" },
-        { OR: [{ companyId: { in: ["company-1", "company-2"] } }] },
+        {
+          OR: [
+            {
+              companyId: { in: ["company-1", "company-2"] },
+              tenantId: "tenant-1",
+            },
+          ],
+        },
       ],
     });
 
+    const companyFindMany = vi
+      .fn()
+      .mockResolvedValue([
+        { tenantId: "tenant-1" },
+        { tenantId: "tenant-2" },
+        { tenantId: "tenant-3" },
+      ]);
+    const groupDb = fakeDb({ company: { findMany: companyFindMany } });
     const groupScope = await employeeScopeWhere(
       makeActor({
         companyIds: ["company-1", "company-9"],
         scopes: [makeScope("GROUP", { companyId: null })],
       }),
+      groupDb,
     );
     expect(groupScope).toEqual({
       AND: [
-        { tenantId: "tenant-1" },
+        { tenantId: { in: ["tenant-1", "tenant-2", "tenant-3"] } },
         { OR: [{ companyId: { in: ["company-1", "company-9"] } }] },
       ],
+    });
+    expect(companyFindMany).toHaveBeenCalledWith({
+      where: { id: { in: ["company-1", "company-9"] } },
+      select: { tenantId: true },
     });
   });
 
@@ -506,7 +574,12 @@ describe("employeeScopeWhere", () => {
     expect(where).toEqual({
       AND: [
         { tenantId: "tenant-1" },
-        { OR: [{ id: "emp-self" }, { companyId: { in: ["company-1"] } }] },
+        {
+          OR: [
+            { id: "emp-self" },
+            { companyId: { in: ["company-1"] }, tenantId: "tenant-1" },
+          ],
+        },
       ],
     });
   });
@@ -595,6 +668,32 @@ describe("scopeMatches", () => {
     });
     expect(scopeMatches(tenantActor, {})).toBe(true);
     expect(scopeMatches(tenantActor, { companyId: "company-2" })).toBe(true);
+    expect(scopeMatches(tenantActor, { tenantId: "tenant-2" })).toBe(false);
+
+    const groupActor = makeActor({
+      companyIds: ["company-1", "company-2"],
+      scopes: [makeScope("GROUP", { companyId: null })],
+    });
+    expect(
+      scopeMatches(groupActor, {
+        tenantId: "tenant-2",
+        companyId: "company-2",
+      }),
+    ).toBe(true);
+    expect(
+      scopeMatches(groupActor, {
+        tenantId: "tenant-2",
+        companyId: "company-9",
+      }),
+    ).toBe(false);
+    expect(scopeMatches(groupActor, { tenantId: "tenant-2" })).toBe(false);
+    expect(scopeMatches(groupActor, { tenantId: "tenant-1" })).toBe(true);
+    expect(
+      scopeMatches(
+        { ...groupActor, allowedTenantIds: ["tenant-1", "tenant-2"] },
+        { tenantId: "tenant-2" },
+      ),
+    ).toBe(true);
   });
 
   it("matches DEPARTMENT org units by exact node only", () => {
