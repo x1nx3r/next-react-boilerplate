@@ -93,6 +93,7 @@ export default async function UsersPage({
     tAccountTypes,
     tImpersonation,
     tModes,
+    tRoles,
     locale,
   ] = await Promise.all([
     listIdentityUsers(actor, filters),
@@ -108,6 +109,7 @@ export default async function UsersPage({
     getTranslations("enums.accountTypes"),
     getTranslations("users.impersonation"),
     getTranslations("enums.impersonationModes"),
+    getTranslations("users.roles"),
     getLocale(),
   ]);
 
@@ -318,15 +320,31 @@ export default async function UsersPage({
                             —
                           </span>
                         ) : (
-                          roles.map((role) => (
-                            <Badge
-                              key={role.id}
-                              variant="secondary"
-                              title={role.roleName}
-                            >
-                              {role.roleCode}
-                            </Badge>
-                          ))
+                          roles.map((role) => {
+                            const startsOn = tRoles("startsOn", {
+                              date: dateFormatter.format(
+                                new Date(role.effectiveFrom),
+                              ),
+                            });
+                            const endsOn = role.effectiveTo
+                              ? tRoles("endsOn", {
+                                  date: dateFormatter.format(
+                                    new Date(role.effectiveTo),
+                                  ),
+                                })
+                              : null;
+                            return (
+                              <Badge
+                                key={role.id}
+                                variant="secondary"
+                                title={[role.roleName, startsOn, endsOn]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              >
+                                {role.roleCode}
+                              </Badge>
+                            );
+                          })
                         )}
                       </div>
                     </TableCell>
