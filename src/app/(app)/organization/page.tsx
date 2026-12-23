@@ -312,6 +312,7 @@ export default async function OrganizationPage({
             <MasterTypeFilter value={masterType} />
             {canManageMasters ? (
               <MasterDialog
+                key={masterType}
                 mode="create"
                 type={masterType}
                 values={masterRows}
@@ -376,6 +377,7 @@ export default async function OrganizationPage({
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-2">
                             <MasterDialog
+                              key={`${masterType}-${master.id}`}
                               mode="edit"
                               type={masterType}
                               master={master}

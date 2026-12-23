@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Edit01Icon, PlusIcon } from "@x1nx3r/altics-react-icons";
@@ -97,6 +97,22 @@ export function MasterDialog({
           }
         : EMPTY_DEFAULTS(type),
   });
+  const masterId = master?.id ?? null;
+  useEffect(() => {
+    if (mode === "create") {
+      form.reset(EMPTY_DEFAULTS(type));
+    } else if (master) {
+      form.reset({
+        type: master.type,
+        code: master.code,
+        name: master.name,
+        rank: master.rank,
+        description: master.description ?? "",
+        parentId: master.parentId,
+        active: master.active,
+      });
+    }
+  }, [mode, type, masterId, master, form]);
   const parentId = useWatch({ control: form.control, name: "parentId" });
   const active = useWatch({ control: form.control, name: "active" });
   const parentOptions = useMemo(
@@ -153,7 +169,7 @@ export function MasterDialog({
       });
       return;
     }
-    createHook.execute(values);
+    createHook.execute({ ...values, type });
   }
 
   const title = mode === "create" ? t("createTitle") : t("editTitle");
@@ -165,7 +181,7 @@ export function MasterDialog({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (!next) setFormError(null);
+        setFormError(null);
       }}
     >
       <DialogTrigger asChild>

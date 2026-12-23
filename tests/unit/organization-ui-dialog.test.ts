@@ -1,13 +1,20 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }));
+const executeMock = vi.hoisted(() => vi.fn());
 vi.mock("next-safe-action/hooks", () => ({
-  useAction: () => ({ execute: vi.fn(), isPending: false }),
+  useAction: () => ({ execute: executeMock, isPending: false }),
 }));
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
@@ -52,6 +59,7 @@ if (!("ResizeObserver" in globalThis)) {
 
 afterEach(() => {
   cleanup();
+  executeMock.mockClear();
 });
 
 describe("master dialog render", () => {
@@ -84,5 +92,39 @@ describe("master dialog render", () => {
     expect(rank).toBeInTheDocument();
     expect(rank.value).toBe("2");
     expect(screen.getByText("editTitle")).toBeInTheDocument();
+  });
+
+  it("submits the new master type after the type prop changes", async () => {
+    const { rerender } = render(
+      createElement(MasterDialog, {
+        mode: "create",
+        type: "JOB_FAMILY",
+        values: [],
+      }),
+    );
+    rerender(
+      createElement(MasterDialog, {
+        mode: "create",
+        type: "LEVEL",
+        values: [],
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "create" }));
+    fireEvent.change(screen.getByLabelText("code"), {
+      target: { value: "LVL-9" },
+    });
+    fireEvent.change(screen.getByLabelText("name"), {
+      target: { value: "Level 9" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "submitCreate" }));
+    await waitFor(() => expect(executeMock).toHaveBeenCalledTimes(1));
+    expect(executeMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "LEVEL",
+        code: "LVL-9",
+        name: "Level 9",
+        rank: null,
+      }),
+    );
   });
 });
