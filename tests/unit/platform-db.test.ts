@@ -29,10 +29,10 @@ process.env.DATABASE_URL ??=
 const prisma = getPlatformPrisma();
 
 const runMarker = ulid();
-let groupId: string;
 let tenantId: string;
-
+let otherTenantId: string;
 const createdJobRunIds = new Set<string>();
+const seededAuditBaseline: { STC: number; TCN: number } = { STC: 0, TCN: 0 };
 
 async function captureDomainError(
   promise: Promise<unknown>,
@@ -46,37 +46,49 @@ async function captureDomainError(
   throw new Error("Expected a DomainError to be thrown.");
 }
 
-async function seededTenant(code: "STC" | "TCN") {
-  return prisma.tenant.findUniqueOrThrow({ where: { code } });
+async function seededAuditCount(code: "STC" | "TCN"): Promise<number> {
+  return prisma.auditEvent.count({ where: { tenant: { code } } });
 }
-
 function trackJobRuns(summary: { jobs: Array<{ jobRunId: string }> }): void {
   for (const job of summary.jobs) createdJobRunIds.add(job.jobRunId);
 }
 
 beforeAll(async () => {
+  seededAuditBaseline.STC = await seededAuditCount("STC");
+  seededAuditBaseline.TCN = await seededAuditCount("TCN");
   const group = await prisma.group.create({
     data: { code: `TEST-GROUP-${runMarker}`, name: "W0.3 test group" },
   });
-  groupId = group.id;
   const tenant = await prisma.tenant.create({
     data: {
-      groupId,
+      groupId: group.id,
       code: `TEST-TENANT-${runMarker}`,
       name: "W0.3 test tenant",
     },
   });
   tenantId = tenant.id;
+  const otherTenant = await prisma.tenant.create({
+    data: {
+      groupId: group.id,
+      code: `TEST-TENANT-OTHER-${runMarker}`,
+      name: "W0.3 test tenant (other)",
+    },
+  });
+  otherTenantId = otherTenant.id;
 });
 
 afterEach(async () => {
   resetConsumers();
   resetJobs();
   await prisma.eventDelivery.deleteMany({
-    where: { event: { tenantId } },
+    where: { event: { tenantId: { in: [tenantId, otherTenantId] } } },
   });
-  await prisma.domainEvent.deleteMany({ where: { tenantId } });
-  await prisma.idempotencyKey.deleteMany({ where: { tenantId } });
+  await prisma.domainEvent.deleteMany({
+    where: { tenantId: { in: [tenantId, otherTenantId] } },
+  });
+  await prisma.idempotencyKey.deleteMany({
+    where: { tenantId: { in: [tenantId, otherTenantId] } },
+  });
   if (createdJobRunIds.size > 0) {
     await prisma.jobRun.deleteMany({
       where: { id: { in: [...createdJobRunIds] } },
@@ -88,16 +100,32 @@ afterEach(async () => {
 afterAll(async () => {
   resetConsumers();
   resetJobs();
-  await prisma.eventDelivery.deleteMany({ where: { event: { tenantId } } });
-  await prisma.domainEvent.deleteMany({ where: { tenantId } });
-  await prisma.idempotencyKey.deleteMany({ where: { tenantId } });
+  await prisma.eventDelivery.deleteMany({
+    where: { event: { tenantId: { in: [tenantId, otherTenantId] } } },
+  });
+  await prisma.domainEvent.deleteMany({
+    where: { tenantId: { in: [tenantId, otherTenantId] } },
+  });
+  await prisma.idempotencyKey.deleteMany({
+    where: { tenantId: { in: [tenantId, otherTenantId] } },
+  });
   if (createdJobRunIds.size > 0) {
     await prisma.jobRun.deleteMany({
       where: { id: { in: [...createdJobRunIds] } },
     });
   }
-  await prisma.tenant.delete({ where: { id: tenantId } });
-  await prisma.group.delete({ where: { id: groupId } });
+  // Audit rows are append-only and stay attached to the throwaway tenant.
+  // Seeded tenants must never accumulate test audit events.
+  const stcAfter = await seededAuditCount("STC");
+  const tcnAfter = await seededAuditCount("TCN");
+  if (
+    stcAfter !== seededAuditBaseline.STC ||
+    tcnAfter !== seededAuditBaseline.TCN
+  ) {
+    throw new Error(
+      `Seeded audit counts changed: STC ${seededAuditBaseline.STC}->${stcAfter}, TCN ${seededAuditBaseline.TCN}->${tcnAfter}`,
+    );
+  }
   await prisma.$disconnect();
 });
 
@@ -384,7 +412,7 @@ describe("audit", () => {
   it(
     "writeAudit accepts the documented ctx-based input",
     async () => {
-      const stc = await seededTenant("STC");
+      const stc = { id: tenantId };
       const entityId = `audit-ctx-${ulid()}`;
       const row = await prisma.$transaction((tx) =>
         writeAudit(tx, {
@@ -430,7 +458,7 @@ describe("audit", () => {
   it(
     "writeAudit redacts sensitive fields in before/after snapshots",
     async () => {
-      const stc = await seededTenant("STC");
+      const stc = { id: tenantId };
       const entityId = `audit-${ulid()}`;
       const row = await prisma.$transaction((tx) =>
         writeAudit(tx, {
@@ -447,6 +475,11 @@ describe("audit", () => {
             personalEmail: "before@example.com",
             totalGross: 45000000,
             totalNet: 40000000,
+            overallRating: "4.5",
+            calibratedRating: "5",
+            weightedScore: "4.4",
+            comments: "reviewer comment",
+            offeredSalary: 25000000,
             nik: "3171000000000001",
             npwp: "123",
             nested: {
@@ -492,6 +525,11 @@ describe("audit", () => {
         personalEmail: "[REDACTED]",
         totalGross: "[REDACTED]",
         totalNet: "[REDACTED]",
+        overallRating: "[REDACTED]",
+        calibratedRating: "[REDACTED]",
+        weightedScore: "[REDACTED]",
+        comments: "[REDACTED]",
+        offeredSalary: "[REDACTED]",
         nik: "[REDACTED]",
         npwp: "[REDACTED]",
         nested: {
@@ -521,7 +559,7 @@ describe("audit", () => {
   it(
     "writeAudit rejects actions that are not SCREAMING_SNAKE_CASE",
     async () => {
-      const stc = await seededTenant("STC");
+      const stc = { id: tenantId };
       const error = await captureDomainError(
         prisma.$transaction((tx) =>
           writeAudit(tx, {
@@ -543,7 +581,7 @@ describe("audit", () => {
   it(
     "audit_events trigger rejects UPDATE and DELETE",
     async () => {
-      const stc = await seededTenant("STC");
+      const stc = { id: tenantId };
       const entityId = `audit-trigger-${ulid()}`;
       const row = await prisma.$transaction((tx) =>
         writeAudit(tx, {
@@ -584,8 +622,8 @@ describe("audit", () => {
   it(
     "listAuditEvents requires permission, is tenant scoped and paginates by cursor",
     async () => {
-      const stc = await seededTenant("STC");
-      const tcn = await seededTenant("TCN");
+      const stc = { id: tenantId };
+      const tcn = { id: otherTenantId };
       const entityId = `audit-list-${ulid()}`;
       const base = new Date("2026-01-01T00:00:00.000Z").getTime();
 
@@ -680,6 +718,29 @@ describe("audit", () => {
 
 describe("outbox and dispatcher", () => {
   it(
+    "enqueueEvent always uses the catalogue producer and rejects overrides",
+    async () => {
+      const eventId = await enqueueEvent(prisma, {
+        tenantId,
+        eventType: "leave.approved",
+        aggregateType: "leave_request",
+        aggregateId: "leave-producer-check",
+        payload: { producer: "spoofed-producer", leaveRequestId: "leave-1" },
+      });
+      const row = await prisma.domainEvent.findUniqueOrThrow({
+        where: { id: eventId },
+      });
+      expect(row.payload).toMatchObject({
+        producer: "attendance/leave",
+        tenantId,
+        entityId: "leave-producer-check",
+        leaveRequestId: "leave-1",
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
     "enqueueEvent stores a PENDING event with the base payload envelope",
     async () => {
       const occurredAt = new Date("2026-02-01T10:00:00.000Z");
@@ -688,7 +749,11 @@ describe("outbox and dispatcher", () => {
         eventType: "employee.created",
         aggregateType: "employee",
         aggregateId: "emp-1",
-        payload: { employeeId: "emp-1", safe: "ok" },
+        payload: {
+          employeeId: "emp-1",
+          safe: "ok",
+          producer: "spoofed-producer",
+        },
         correlationId: "corr-1",
         occurredAt,
       });

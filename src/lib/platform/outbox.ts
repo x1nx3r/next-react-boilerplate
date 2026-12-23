@@ -38,7 +38,6 @@ export type EnqueueEventInput = {
   schemaVersion?: number;
   correlationId?: string | null;
   occurredAt?: Date;
-  producer?: string;
 };
 
 export type DispatchStats = {
@@ -102,12 +101,7 @@ export async function enqueueEvent(
     });
   }
   const correlationId = input.correlationId ?? null;
-  const payloadProducer =
-    typeof input.payload.producer === "string"
-      ? input.payload.producer
-      : undefined;
-  const producer =
-    input.producer ?? payloadProducer ?? EVENT_PRODUCERS[input.eventType];
+  const producer = EVENT_PRODUCERS[input.eventType];
 
   const eventId = ulid();
   const envelope: EventPayload = {

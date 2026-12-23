@@ -56,6 +56,16 @@ export const SENSITIVE_AUDIT_KEYS = [
   "dependents",
   "emergencyContact",
   "education",
+  // Assessment
+  "overallRating",
+  "calibratedRating",
+  "weightedScore",
+  "scores",
+  "rating",
+  "comments",
+  "calibrationNotes",
+  // Offer
+  "offeredSalary",
 ] as const;
 
 const SENSITIVE_KEY_SET = new Set<string>(
