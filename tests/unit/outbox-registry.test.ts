@@ -35,6 +35,8 @@ describe("event catalogue", () => {
       expect(EVENT_PRODUCERS[type]).toBeTruthy();
       expect(isEventType(type)).toBe(true);
     }
+    expect(EVENT_PRODUCERS["leave.approved"]).toBe("attendance/leave");
+    expect(EVENT_PRODUCERS["leave.cancelled"]).toBe("attendance/leave");
     expect(isEventType("unknown.event")).toBe(false);
   });
 });

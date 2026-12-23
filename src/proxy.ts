@@ -12,6 +12,10 @@ const PUBLIC_ROUTES = [
   "/403",
 ];
 
+// Exact-path exemption for the token-protected internal job runner. The route
+// enforces x-internal-job-token itself; every other /api/internal path keeps
+// the cookie-based redirect.
+const INTERNAL_JOB_RUN_PATH = "/api/internal/jobs/run";
 function matches(pathname: string, routes: string[]) {
   return routes.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`),
@@ -20,9 +24,7 @@ function matches(pathname: string, routes: string[]) {
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  // Token-gated internal routes authenticate themselves (e.g. the job runner
-  // checks x-internal-job-token) and must not be redirected to the login page.
-  if (matches(pathname, ["/api/internal"])) {
+  if (pathname === INTERNAL_JOB_RUN_PATH) {
     return NextResponse.next();
   }
   const sessionCookie = getSessionCookie(request, {
@@ -40,6 +42,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api/auth|api/health|api/internal|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!api/auth|api/health|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };
