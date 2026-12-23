@@ -248,7 +248,9 @@
     "EMPLOYEE_CODE_CONFLICT": "Could not allocate a unique employee code. Try again.",
     "FIELD_RESTRICTED": "One or more fields are outside your allowed scope.",
     "CONFLICT_STATE": "This change conflicts with the current employment state.",
-    "VALIDATION_FAILED": "Some fields are invalid. Check the highlighted inputs."
+    "VALIDATION_FAILED": "Some fields are invalid. Check the highlighted inputs.",
+    "NOT_FOUND": "The requested record was not found.",
+    "IDEMPOTENCY_CONFLICT": "This request was retried with different data. Reload and try again."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1077,7 +1079,8 @@
       "employeeCode": "Employee code",
       "status": "Status",
       "photoDocumentId": "Photo document",
-      "dependents": "Dependents"
+      "dependents": "Dependents",
+      "companyId": "Company"
     },
     "statuses": {
       "PREBOARDING": "Preboarding",
@@ -1166,7 +1169,11 @@
         "type": "Type",
         "from": "From",
         "to": "To",
-        "note": "Note"
+        "note": "Note",
+        "types": {
+          "PRIMARY": "Primary",
+          "SECONDARY": "Secondary"
+        }
       },
       "placeholders": {
         "timelineTitle": "Timeline",
@@ -1193,7 +1200,8 @@
       "saving": "Saving...",
       "noEditableFields": "No self-service fields are editable for your account right now.",
       "photoReadOnly": "Photos are managed by HR and are read-only here.",
-      "maskedHint": "Some fields are masked for your role: {fields}."
+      "maskedHint": "Some fields are masked for your role: {fields}.",
+      "readOnlyNotice": "You can view your profile, but your role does not allow self-service edits."
     }
   }
 }

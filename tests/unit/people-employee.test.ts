@@ -1228,6 +1228,20 @@ describe("listEmployees and getEmployee", () => {
         );
         expect(badStatus.code).toBe("VALIDATION_FAILED");
         expect(badStatus.fields?.status).toBe("invalid_status");
+        const badCursor = await captureDomainError(
+          listEmployees(actor, { cursor: "garbage" }, tx),
+        );
+        expect(badCursor.code).toBe("VALIDATION_FAILED");
+        expect(badCursor.fields?.cursor).toBe("invalid_cursor");
+        const unknownCursorValue = Buffer.from(
+          JSON.stringify({ id: "unknown-employee-id" }),
+          "utf8",
+        ).toString("base64url");
+        const unknownCursor = await captureDomainError(
+          listEmployees(actor, { cursor: unknownCursorValue }, tx),
+        );
+        expect(unknownCursor.code).toBe("VALIDATION_FAILED");
+        expect(unknownCursor.fields?.cursor).toBe("invalid_cursor");
       });
     },
     DB_TEST_TIMEOUT,

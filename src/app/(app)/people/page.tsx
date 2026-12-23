@@ -77,14 +77,19 @@ export default async function PeoplePage({
     getTranslations("common"),
   ]);
   let result: Awaited<ReturnType<typeof listEmployees>>;
-  let invalidCursor = false;
+  let invalidCursor = query.invalidCursor;
   try {
     result = await listEmployees(actor, filters);
+    if (!invalidCursor && query.cursor && result.data.length === 0) {
+      invalidCursor = true;
+      result = await listEmployees(actor, { ...filters, cursor: undefined });
+    }
   } catch (error) {
     if (
       error instanceof DomainError &&
       error.code === "VALIDATION_FAILED" &&
-      query.cursor
+      query.cursor &&
+      error.fields?.cursor === "invalid_cursor"
     ) {
       invalidCursor = true;
       result = await listEmployees(actor, { ...filters, cursor: undefined });

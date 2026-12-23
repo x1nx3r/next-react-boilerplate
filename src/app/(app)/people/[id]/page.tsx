@@ -40,6 +40,7 @@ import {
   GENDER_VALUES,
   isMaskedField,
   MASKED_PLACEHOLDER,
+  maskedFieldLabelKey,
 } from "@/lib/people/ui-helpers";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -110,11 +111,23 @@ export default async function EmployeeDetailPage({
     ]);
   const statusText = tStatuses as unknown as (key: string) => string;
   const genderText = tGenders as unknown as (key: string) => string;
+  const fieldsText = tFields as unknown as (key: string) => string;
+  const detailText = tDetail as unknown as (key: string) => string;
+  const reportingTypeLabel = (value: unknown) =>
+    value === "PRIMARY" || value === "SECONDARY"
+      ? detailText(`reporting.types.${value}`)
+      : formatDetailValue(value);
   const person = detail.person;
   const employment = detail.employment ?? {};
   const orgUnit = detail.orgUnit ?? {};
   const position = detail.position ?? {};
   const maskedFields = detail.maskedFields;
+  const maskedFieldLabels = maskedFields
+    .map((field) => {
+      const key = maskedFieldLabelKey(field);
+      return key ? fieldsText(key) : field;
+    })
+    .join(", ");
   const rawTab = firstParam(search.tab);
   const initialTab = TAB_VALUES.has(rawTab) ? rawTab : "profile";
   const legalName = displayFieldValue(
@@ -186,7 +199,7 @@ export default async function EmployeeDetailPage({
       {maskedFields.length > 0 ? (
         <Alert>
           <AlertDescription>
-            {tDetail("maskedHint", { fields: maskedFields.join(", ") })}
+            {tDetail("maskedHint", { fields: maskedFieldLabels })}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -442,7 +455,7 @@ export default async function EmployeeDetailPage({
                           <TableCell>
                             {formatDetailValue(line.managerName)}
                           </TableCell>
-                          <TableCell>{formatDetailValue(line.type)}</TableCell>
+                          <TableCell>{reportingTypeLabel(line.type)}</TableCell>
                           <TableCell>
                             {formatDateLabel(line.effectiveFrom, locale)}
                           </TableCell>

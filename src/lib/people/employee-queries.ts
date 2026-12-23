@@ -73,9 +73,8 @@ function decodeCursor(cursor: string): string {
       return parsed.id.trim();
     }
   } catch {
-    // Allow a raw employee id when a caller passes one directly.
+    // Fall through to invalid_cursor for undecodable values.
   }
-  if (/^[A-Za-z0-9_-]{1,64}$/.test(trimmed)) return trimmed;
   throw domainError("VALIDATION_FAILED", { cursor: "invalid_cursor" });
 }
 
@@ -262,6 +261,15 @@ export async function listEmployees(
   }
 
   const cursorId = filters.cursor ? decodeCursor(filters.cursor) : null;
+  if (cursorId) {
+    const cursorEmployee = await db.employee.findFirst({
+      where: { AND: [scopeWhere, { id: cursorId }] },
+      select: { id: true },
+    });
+    if (!cursorEmployee) {
+      throw domainError("VALIDATION_FAILED", { cursor: "invalid_cursor" });
+    }
+  }
   const [actorEmployeeId, directReportIds] = await Promise.all([
     resolveActorEmployeeId(actor, scopeDb),
     getDirectReportEmployeeIds(actor, scopeDb),

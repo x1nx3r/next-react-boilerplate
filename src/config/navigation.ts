@@ -96,6 +96,7 @@ export const meNavItems: NavItem[] = [
     titleKey: "myProfile",
     href: "/me/profile",
     icon: UserCircle,
+    permissions: ["hris.self.read"],
   },
 ];
 export const workNavItems: NavItem[] = [

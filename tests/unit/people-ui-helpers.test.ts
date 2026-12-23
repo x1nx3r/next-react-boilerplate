@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   buildCreateEmployeeInput,
@@ -11,27 +12,51 @@ import {
   formatDetailValue,
   isMaskedField,
   MASKED_PLACEHOLDER,
+  maskedFieldLabelKey,
   parsePeopleSearchParams,
   serverErrorMessageKey,
   serverFieldMessageKey,
 } from "@/lib/people/ui-helpers";
 
+function encodeCursor(id: string): string {
+  return Buffer.from(JSON.stringify({ id }), "utf8").toString("base64url");
+}
+function messageAt(messages: unknown, key: string): unknown {
+  return key.split(".").reduce<unknown>((current, part) => {
+    if (!current || typeof current !== "object") return undefined;
+    return (current as Record<string, unknown>)[part];
+  }, messages);
+}
 describe("people directory helpers", () => {
   it("whitelists search params and drops unknown values", () => {
+    const cursor = encodeCursor("emp-1");
     const parsed = parsePeopleSearchParams({
       q: "  Ayu  ",
       orgUnitId: "unit_01-abc",
       status: "ACTIVE",
-      cursor: "abc123",
+      cursor,
       history: "_,abc123",
     });
     expect(parsed).toEqual({
       q: "Ayu",
       orgUnitId: "unit_01-abc",
       status: "ACTIVE",
-      cursor: "abc123",
+      cursor,
       history: ["", "abc123"],
+      invalidCursor: false,
     });
+  });
+  it("flags malformed or undecodable cursors instead of forwarding them", () => {
+    const notCursor = encodeCursor("");
+    const withoutId = Buffer.from(JSON.stringify({ page: 1 }), "utf8").toString(
+      "base64url",
+    );
+    for (const cursor of ["garbage", "a/b+c", notCursor, withoutId]) {
+      const parsed = parsePeopleSearchParams({ cursor, q: "Ayu" });
+      expect(parsed.cursor).toBeNull();
+      expect(parsed.invalidCursor).toBe(true);
+      expect(parsed.q).toBe("Ayu");
+    }
   });
   it("drops invalid org ids, statuses and trims long queries", () => {
     const parsed = parsePeopleSearchParams({
@@ -45,6 +70,7 @@ describe("people directory helpers", () => {
     expect(parsed.orgUnitId).toBe("");
     expect(parsed.status).toBe("");
     expect(parsed.cursor).toBeNull();
+    expect(parsed.invalidCursor).toBe(false);
     expect(parsed.history).toEqual([]);
   });
   it("builds directory hrefs and encodes the cursor history root", () => {
@@ -72,6 +98,9 @@ describe("masking display helpers", () => {
       MASKED_PLACEHOLDER,
     );
     expect(displayFieldValue("Ayu", ["nik"], "legalName")).toBe("Ayu");
+    expect(maskedFieldLabelKey("nik")).toBe("nik");
+    expect(maskedFieldLabelKey("orgUnitId")).toBe("orgUnit");
+    expect(maskedFieldLabelKey("unknownField")).toBeNull();
   });
   it("formats empty and nested values for display", () => {
     expect(displayFieldValue(null, undefined, "phone")).toBe("—");
@@ -264,5 +293,55 @@ describe("org tree and error mapping helpers", () => {
     expect(
       serverFieldMessageKey("employment_controlled", "CONFLICT_STATE"),
     ).toBe("errors.CONFLICT_STATE");
+    expect(serverErrorMessageKey("NOT_FOUND")).toBe("errors.NOT_FOUND");
+    expect(serverErrorMessageKey("IDEMPOTENCY_CONFLICT")).toBe(
+      "errors.IDEMPOTENCY_CONFLICT",
+    );
+  });
+  it("has en and id message keys for every mapped error", () => {
+    const catalogues = {
+      en: JSON.parse(readFileSync("src/messages/en.json", "utf8")),
+      id: JSON.parse(readFileSync("src/messages/id.json", "utf8")),
+    };
+    const errorCodes = [
+      "EMPLOYEE_DUPLICATE",
+      "IDENTITY_ALREADY_REGISTERED",
+      "EMPLOYEE_CODE_CONFLICT",
+      "FIELD_RESTRICTED",
+      "CONFLICT_STATE",
+      "VALIDATION_FAILED",
+      "NOT_FOUND",
+      "IDEMPOTENCY_CONFLICT",
+      "FORBIDDEN_SCOPE",
+      "SOMETHING_NEW",
+    ];
+    const fieldValues = [
+      "identity_already_registered",
+      "employee_duplicate",
+      "field_restricted",
+      "employment_controlled",
+      "conflict",
+      "invalid_or_inactive",
+      "must_not_be_empty",
+      "must_be_an_object",
+      "not_found",
+      "invalid_cursor",
+    ];
+    for (const [locale, messages] of Object.entries(catalogues)) {
+      for (const code of errorCodes) {
+        const key = serverErrorMessageKey(code);
+        expect(
+          typeof messageAt(messages, key),
+          `${locale} missing ${key}`,
+        ).toBe("string");
+      }
+      for (const value of fieldValues) {
+        const key = serverFieldMessageKey(value, "VALIDATION_FAILED");
+        expect(
+          typeof messageAt(messages, key),
+          `${locale} missing ${key}`,
+        ).toBe("string");
+      }
+    }
   });
 });

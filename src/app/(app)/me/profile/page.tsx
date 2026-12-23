@@ -29,6 +29,7 @@ import {
   employeeProfileFormDefaults,
   formatDetailValue,
   GENDER_VALUES,
+  maskedFieldLabelKey,
 } from "@/lib/people/ui-helpers";
 
 function formatDateLabel(value: unknown, locale: string): string {
@@ -77,14 +78,24 @@ export default async function SelfProfilePage() {
       </div>
     );
   }
-  const configured = await getConfig<unknown>(
-    actor.tenantId,
-    summary.companyId,
-    "EMPLOYMENT",
-    "self_service_fields",
-  );
-  const allowedFields = resolveSelfServiceFields(configured);
+  const canEdit = can(actor, "hris.self.update");
+  const configured = canEdit
+    ? await getConfig<unknown>(
+        actor.tenantId,
+        summary.companyId,
+        "EMPLOYMENT",
+        "self_service_fields",
+      )
+    : null;
+  const allowedFields = canEdit ? resolveSelfServiceFields(configured) : [];
   const maskedFields = summary.maskedFields;
+  const fieldsText = tFields as unknown as (key: string) => string;
+  const maskedFieldLabels = maskedFields
+    .map((field) => {
+      const key = maskedFieldLabelKey(field);
+      return key ? fieldsText(key) : field;
+    })
+    .join(", ");
   const statusText = tStatuses as unknown as (key: string) => string;
   const genderText = tGenders as unknown as (key: string) => string;
   const rawStatus = summary.status ?? "";
@@ -109,7 +120,7 @@ export default async function SelfProfilePage() {
       {maskedFields.length > 0 ? (
         <Alert>
           <AlertDescription>
-            {t("maskedHint", { fields: maskedFields.join(", ") })}
+            {t("maskedHint", { fields: maskedFieldLabels })}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -177,11 +188,17 @@ export default async function SelfProfilePage() {
           </dl>
         </CardContent>
       </Card>
-      <SelfProfileForm
-        initialValues={employeeProfileFormDefaults(summary.person)}
-        allowedFields={allowedFields}
-        photoDocumentId={photoDocumentId}
-      />
+      {canEdit ? (
+        <SelfProfileForm
+          initialValues={employeeProfileFormDefaults(summary.person)}
+          allowedFields={allowedFields}
+          photoDocumentId={photoDocumentId}
+        />
+      ) : (
+        <Alert>
+          <AlertDescription>{t("readOnlyNotice")}</AlertDescription>
+        </Alert>
+      )}
     </div>
   );
 }

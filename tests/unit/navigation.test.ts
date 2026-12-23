@@ -109,10 +109,9 @@ describe("navigation configuration", () => {
     expect(shouldShowAdminGroup(platformAdmin)).toBe(true);
   });
 
-  it("hides the admin group and all items without permissions", () => {
+  it("hides the admin, people and me groups without permissions", () => {
     expect(filterNavGroups(noPermissions).map((group) => group.key)).toEqual([
       "home",
-      "me",
       "work",
     ]);
     expect(filterNavItems(adminNavItems, noPermissions)).toEqual([]);
@@ -224,7 +223,6 @@ describe("navigation configuration", () => {
     expect(groups.map((group) => group.key)).toEqual([
       "home",
       "people",
-      "me",
       "work",
       "admin",
     ]);
@@ -246,24 +244,32 @@ describe("navigation configuration", () => {
     expect(readerGroups.map((group) => group.key)).toEqual([
       "home",
       "people",
-      "me",
       "work",
     ]);
     const people = readerGroups.find((group) => group.key === "people");
     expect(people?.items.map((item) => item.href)).toEqual(["/people"]);
     expect(people?.items.map((item) => item.titleKey)).toEqual(["directory"]);
   });
-  it("shows My profile to every active user without a token", () => {
-    for (const user of [noPermissions, platformAdmin]) {
+  it("shows My profile only to users holding hris.self.read", () => {
+    expect(filterNavGroups(noPermissions).some((g) => g.key === "me")).toBe(
+      false,
+    );
+    expect(filterNavItems(meNavItems, noPermissions)).toEqual([]);
+    for (const user of [
+      platformAdmin,
+      { permissions: ["hris.self.read"] },
+    ] as NavUser[]) {
       const me = filterNavGroups(user).find((group) => group.key === "me");
       expect(me?.items.map((item) => item.href)).toEqual(["/me/profile"]);
       expect(me?.items.map((item) => item.titleKey)).toEqual(["myProfile"]);
       const myProfile = me?.items[0];
       expect(myProfile).toBeDefined();
       if (!myProfile) return;
-      expect(myProfile.permissions).toBeUndefined();
+      expect(myProfile.permissions).toEqual(["hris.self.read"]);
       expect(canSeeNavItem(myProfile, user)).toBe(true);
     }
+    const meOnly: NavUser = { permissions: ["hris.self.update"] };
+    expect(filterNavGroups(meOnly).some((g) => g.key === "me")).toBe(false);
     expect(meNavItems.map((item) => item.titleKey)).toEqual(["myProfile"]);
   });
 });

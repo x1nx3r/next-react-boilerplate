@@ -57,6 +57,7 @@ export type PeopleSearchFilters = {
   status: string;
   cursor: string | null;
   history: string[];
+  invalidCursor: boolean;
 };
 
 type RawSearchParams = Record<string, string | string[] | undefined>;
@@ -73,6 +74,24 @@ function firstParam(value: string | string[] | undefined): string {
  * an id, status must be a known employment status and cursor/history reuse
  * the audit cursor stack encoding. Unknown values are dropped, not forwarded.
  */
+function decodeDirectoryCursor(cursor: string): string | null {
+  if (!/^[A-Za-z0-9_-]+$/.test(cursor)) return null;
+  try {
+    const standard = cursor.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = standard.padEnd(
+      standard.length + ((4 - (standard.length % 4)) % 4),
+      "=",
+    );
+    const parsed = JSON.parse(atob(padded)) as { id?: unknown };
+    if (typeof parsed.id === "string" && parsed.id.trim().length > 0) {
+      return parsed.id.trim();
+    }
+  } catch {
+    // Fall through to invalid.
+  }
+  return null;
+}
+
 export function parsePeopleSearchParams(
   params: RawSearchParams,
 ): PeopleSearchFilters {
@@ -85,9 +104,13 @@ export function parsePeopleSearchParams(
   )
     ? rawStatus
     : "";
-  const cursor = firstParam(params.cursor).slice(0, CURSOR_MAX_LENGTH) || null;
+  const rawCursor =
+    firstParam(params.cursor).slice(0, CURSOR_MAX_LENGTH) || null;
+  const invalidCursor =
+    rawCursor !== null && decodeDirectoryCursor(rawCursor) === null;
+  const cursor = rawCursor !== null && !invalidCursor ? rawCursor : null;
   const history = parseCursorHistory(firstParam(params.history));
-  return { q, orgUnitId, status, cursor, history };
+  return { q, orgUnitId, status, cursor, history, invalidCursor };
 }
 
 export function buildPeopleHref(input: {
@@ -109,6 +132,37 @@ export function buildPeopleHref(input: {
   if (encodedHistory) search.set("history", encodedHistory);
   const query = search.toString();
   return query ? `/people?${query}` : "/people";
+}
+
+const MASKED_FIELD_LABEL_KEYS: Record<string, string> = {
+  legalName: "legalName",
+  preferredName: "preferredName",
+  dateOfBirth: "dateOfBirth",
+  gender: "gender",
+  personalEmail: "personalEmail",
+  phone: "phone",
+  address: "address",
+  maritalStatus: "maritalStatus",
+  dependents: "dependents",
+  emergencyContact: "emergencyContact",
+  education: "education",
+  photoDocumentId: "photoDocumentId",
+  nik: "nik",
+  npwp: "npwp",
+  bpjsKesehatanNo: "bpjsKesehatanNo",
+  bpjsTkNo: "bpjsTkNo",
+  bankName: "bankName",
+  bankAccountNumber: "bankAccountNumber",
+  bankAccountHolder: "bankAccountHolder",
+  employeeCode: "employeeCode",
+  companyId: "companyId",
+  orgUnitId: "orgUnit",
+  positionId: "position",
+  status: "status",
+};
+
+export function maskedFieldLabelKey(field: string): string | null {
+  return MASKED_FIELD_LABEL_KEYS[field] ?? null;
 }
 
 export function isMaskedField(

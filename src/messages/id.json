@@ -248,7 +248,9 @@
     "EMPLOYEE_CODE_CONFLICT": "Tidak dapat menentukan kode karyawan unik. Coba lagi.",
     "FIELD_RESTRICTED": "Satu atau lebih kolom di luar cakupan yang diizinkan.",
     "CONFLICT_STATE": "Perubahan ini bertentangan dengan status kepegawaian saat ini.",
-    "VALIDATION_FAILED": "Beberapa isian tidak valid. Periksa kolom yang ditandai."
+    "VALIDATION_FAILED": "Beberapa isian tidak valid. Periksa kolom yang ditandai.",
+    "NOT_FOUND": "Data yang diminta tidak ditemukan.",
+    "IDEMPOTENCY_CONFLICT": "Permintaan ini diulang dengan data berbeda. Muat ulang lalu coba lagi."
   },
   "dashboard": {
     "title": "Dasbor",
@@ -1077,7 +1079,8 @@
       "employeeCode": "Kode karyawan",
       "status": "Status",
       "photoDocumentId": "Dokumen foto",
-      "dependents": "Tanggungan"
+      "dependents": "Tanggungan",
+      "companyId": "Perusahaan"
     },
     "statuses": {
       "PREBOARDING": "Pra-bergabung",
@@ -1166,7 +1169,11 @@
         "type": "Tipe",
         "from": "Dari",
         "to": "Sampai",
-        "note": "Catatan"
+        "note": "Catatan",
+        "types": {
+          "PRIMARY": "Utama",
+          "SECONDARY": "Sekunder"
+        }
       },
       "placeholders": {
         "timelineTitle": "Linimasa",
@@ -1193,7 +1200,8 @@
       "saving": "Menyimpan...",
       "noEditableFields": "Belum ada kolom layanan mandiri yang dapat diubah untuk akun Anda saat ini.",
       "photoReadOnly": "Foto dikelola oleh HR dan hanya-baca di sini.",
-      "maskedHint": "Beberapa kolom disamarkan untuk peran Anda: {fields}."
+      "maskedHint": "Beberapa kolom disamarkan untuk peran Anda: {fields}.",
+      "readOnlyNotice": "Anda dapat melihat profil, tetapi peran Anda tidak mengizinkan perubahan layanan mandiri."
     }
   }
 }
