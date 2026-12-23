@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { ulid } from "ulid";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import type { Prisma } from "@/generated/prisma/client";
 import * as jobsRoute from "@/app/api/internal/jobs/run/route";
 import { listAuditEvents, writeAudit } from "@/lib/audit";
 import { getPlatformPrisma } from "@/lib/platform/db";
@@ -34,10 +35,37 @@ process.env.DATABASE_URL ??=
 const prisma = getPlatformPrisma();
 
 const runMarker = ulid();
+let groupId: string;
 let tenantId: string;
 let otherTenantId: string;
 const createdJobRunIds = new Set<string>();
 const seededAuditBaseline: { STC: number; TCN: number } = { STC: 0, TCN: 0 };
+
+class RollbackSignal extends Error {}
+
+async function withRollback<T>(
+  fn: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  let result: T | undefined;
+  try {
+    await prisma.$transaction(async (tx) => {
+      result = await fn(tx);
+      throw new RollbackSignal();
+    });
+  } catch (error) {
+    if (!(error instanceof RollbackSignal)) throw error;
+  }
+  return result as T;
+}
+
+async function captureError(promise: Promise<unknown>): Promise<unknown> {
+  try {
+    await promise;
+  } catch (error) {
+    return error;
+  }
+  throw new Error("Expected an error to be thrown.");
+}
 
 async function captureDomainError(
   promise: Promise<unknown>,
@@ -64,6 +92,7 @@ beforeAll(async () => {
   const group = await prisma.group.create({
     data: { code: `TEST-GROUP-${runMarker}`, name: "W0.3 test group" },
   });
+  groupId = group.id;
   const tenant = await prisma.tenant.create({
     data: {
       groupId: group.id,
@@ -119,7 +148,20 @@ afterAll(async () => {
       where: { id: { in: [...createdJobRunIds] } },
     });
   }
-  // Audit rows are append-only and stay attached to the throwaway tenant.
+  // Audit rows are append-only, so audit fixtures run in rolled-back
+  // transactions; nothing should remain attached to the throwaway tenants.
+  const strayAuditRows = await prisma.auditEvent.count({
+    where: { tenantId: { in: [tenantId, otherTenantId] } },
+  });
+  if (strayAuditRows !== 0) {
+    throw new Error(
+      `Expected rollback-only audit fixtures, found ${strayAuditRows} persisted audit rows.`,
+    );
+  }
+  await prisma.tenant.delete({ where: { id: otherTenantId } });
+  await prisma.tenant.delete({ where: { id: tenantId } });
+  await prisma.group.delete({ where: { id: groupId } });
+
   // Seeded tenants must never accumulate test audit events.
   const stcAfter = await seededAuditCount("STC");
   const tcnAfter = await seededAuditCount("TCN");
@@ -461,10 +503,10 @@ describe("audit", () => {
     "writeAudit accepts the documented ctx-based input",
     async () => {
       const entityId = `audit-ctx-${ulid()}`;
-      const row = await prisma.$transaction((tx) =>
-        writeAudit(tx, {
+      await withRollback(async (tx) => {
+        const row = await writeAudit(tx, {
           ctx: {
-            tenantId: tenantId,
+            tenantId,
             userId: "ctx-actor",
             companyIds: [],
             permissions: new Set(["hris.audit.read"]),
@@ -487,17 +529,17 @@ describe("audit", () => {
           after: { key: "new", value: 2 },
           reason: "ctx shape",
           sensitive: true,
-        }),
-      );
-      const stored = await prisma.auditEvent.findUniqueOrThrow({
-        where: { id: row.id },
+        });
+        const stored = await tx.auditEvent.findUniqueOrThrow({
+          where: { id: row.id },
+        });
+        expect(stored.tenantId).toBe(tenantId);
+        expect(stored.actorUserId).toBe("ctx-actor");
+        expect(stored.requestId).toBe("req_ctx_audit");
+        expect(Array.isArray(stored.actorScope)).toBe(true);
+        expect(stored.action).toBe("CONFIG_UPDATED");
+        expect(stored.sensitive).toBe(true);
       });
-      expect(stored.tenantId).toBe(tenantId);
-      expect(stored.actorUserId).toBe("ctx-actor");
-      expect(stored.requestId).toBe("req_ctx_audit");
-      expect(Array.isArray(stored.actorScope)).toBe(true);
-      expect(stored.action).toBe("CONFIG_UPDATED");
-      expect(stored.sensitive).toBe(true);
     },
     DB_TEST_TIMEOUT,
   );
@@ -506,9 +548,9 @@ describe("audit", () => {
     "writeAudit redacts sensitive fields in before/after snapshots",
     async () => {
       const entityId = `audit-${ulid()}`;
-      const row = await prisma.$transaction((tx) =>
-        writeAudit(tx, {
-          tenantId: tenantId,
+      await withRollback(async (tx) => {
+        const row = await writeAudit(tx, {
+          tenantId,
           actorUserId: "actor-1",
           actorScope: { scopeType: "TENANT" },
           action: "EMPLOYEE_UPDATED",
@@ -555,55 +597,56 @@ describe("audit", () => {
           ip: "127.0.0.1",
           userAgent: "vitest",
           sensitive: true,
-        }),
-      );
+        });
 
-      const stored = await prisma.auditEvent.findUniqueOrThrow({
-        where: { id: row.id },
-      });
-      expect(stored.action).toBe("EMPLOYEE_UPDATED");
-      expect(stored.sensitive).toBe(true);
-      expect(stored.requestId).toBe("req_audit_1");
-      expect(stored.before).toMatchObject({
-        fullName: "[REDACTED]",
-        legalName: "[REDACTED]",
-        phone: "[REDACTED]",
-        personalEmail: "[REDACTED]",
-        totalGross: "[REDACTED]",
-        totalNet: "[REDACTED]",
-        overallRating: "[REDACTED]",
-        calibratedRating: "[REDACTED]",
-        weightedScore: "[REDACTED]",
-        comments: "[REDACTED]",
-        offeredSalary: "[REDACTED]",
-        nik: "[REDACTED]",
-        npwp: "[REDACTED]",
-        nested: {
-          bpjsKesehatanNo: "[REDACTED]",
-          bpjsTkNo: "[REDACTED]",
-          bankAccountNumber: "[REDACTED]",
-          bankAccountHolder: "[REDACTED]",
-          bankName: "[REDACTED]",
-          baseSalary: "[REDACTED]",
-          salary: "[REDACTED]",
-          gross: "[REDACTED]",
-          net: "[REDACTED]",
-          allowances: "[REDACTED]",
-          deductions: "[REDACTED]",
-          safe: "keep",
-        },
-        list: [{ bpjsKesehatanNo: "[REDACTED]", note: "ok" }],
-      });
-      expect(stored.after).toMatchObject({
-        fullName: "[REDACTED]",
-        bank_account_number: "[REDACTED]",
-      });
+        const stored = await tx.auditEvent.findUniqueOrThrow({
+          where: { id: row.id },
+        });
+        expect(stored.action).toBe("EMPLOYEE_UPDATED");
+        expect(stored.sensitive).toBe(true);
+        expect(stored.requestId).toBe("req_audit_1");
+        expect(stored.before).toMatchObject({
+          fullName: "[REDACTED]",
+          legalName: "[REDACTED]",
+          phone: "[REDACTED]",
+          personalEmail: "[REDACTED]",
+          totalGross: "[REDACTED]",
+          totalNet: "[REDACTED]",
+          overallRating: "[REDACTED]",
+          calibratedRating: "[REDACTED]",
+          weightedScore: "[REDACTED]",
+          comments: "[REDACTED]",
+          offeredSalary: "[REDACTED]",
+          nik: "[REDACTED]",
+          npwp: "[REDACTED]",
+          nested: {
+            bpjsKesehatanNo: "[REDACTED]",
+            bpjsTkNo: "[REDACTED]",
+            bankAccountNumber: "[REDACTED]",
+            bankAccountHolder: "[REDACTED]",
+            bankName: "[REDACTED]",
+            baseSalary: "[REDACTED]",
+            salary: "[REDACTED]",
+            gross: "[REDACTED]",
+            net: "[REDACTED]",
+            allowances: "[REDACTED]",
+            deductions: "[REDACTED]",
+            safe: "keep",
+          },
+          list: [{ bpjsKesehatanNo: "[REDACTED]", note: "ok" }],
+        });
+        expect(stored.after).toMatchObject({
+          fullName: "[REDACTED]",
+          bank_account_number: "[REDACTED]",
+        });
 
-      const filtered = await listAuditEvents(
-        { tenantId, permissions: new Set(["hris.audit.read"]) },
-        { actorUserId: "actor-1", action: "EMPLOYEE_UPDATED", entityId },
-      );
-      expect(filtered.data.map((event) => event.id)).toEqual([row.id]);
+        const filtered = await listAuditEvents(
+          { tenantId, permissions: new Set(["hris.audit.read"]) },
+          { actorUserId: "actor-1", action: "EMPLOYEE_UPDATED", entityId },
+          tx,
+        );
+        expect(filtered.data.map((event) => event.id)).toEqual([row.id]);
+      });
     },
     DB_TEST_TIMEOUT,
   );
@@ -612,9 +655,9 @@ describe("audit", () => {
     "writeAudit rejects actions that are not SCREAMING_SNAKE_CASE",
     async () => {
       const error = await captureDomainError(
-        prisma.$transaction((tx) =>
+        withRollback((tx) =>
           writeAudit(tx, {
-            tenantId: tenantId,
+            tenantId,
             action: "employee_updated",
             entityType: "employee",
             entityId: `audit-bad-action-${ulid()}`,
@@ -632,17 +675,6 @@ describe("audit", () => {
   it(
     "audit_events trigger rejects UPDATE and DELETE",
     async () => {
-      const entityId = `audit-trigger-${ulid()}`;
-      const row = await prisma.$transaction((tx) =>
-        writeAudit(tx, {
-          tenantId: tenantId,
-          action: "CONFIG_UPDATED",
-          entityType: "config",
-          entityId,
-          after: { safe: 1 },
-        }),
-      );
-
       const triggers = await prisma.$queryRaw<
         Array<{ trigger_name: string }>
       >`SELECT DISTINCT trigger_name
@@ -651,20 +683,43 @@ describe("audit", () => {
           AND trigger_name = 'audit_events_no_update_delete'`;
       expect(triggers).toHaveLength(1);
 
-      await expect(
-        prisma.auditEvent.update({
-          where: { id: row.id },
-          data: { reason: "tamper" },
+      const updateEntityId = `audit-trigger-update-${ulid()}`;
+      const updateError = await captureError(
+        prisma.$transaction(async (tx) => {
+          const row = await writeAudit(tx, {
+            tenantId,
+            action: "CONFIG_UPDATED",
+            entityType: "config",
+            entityId: updateEntityId,
+            after: { safe: 1 },
+          });
+          await tx.auditEvent.update({
+            where: { id: row.id },
+            data: { reason: "tamper" },
+          });
         }),
-      ).rejects.toThrow(/append-only/i);
-      await expect(
-        prisma.auditEvent.delete({ where: { id: row.id } }),
-      ).rejects.toThrow(/append-only/i);
+      );
+      expect(String(updateError)).toMatch(/append-only/i);
 
-      const stillThere = await prisma.auditEvent.findUnique({
-        where: { id: row.id },
+      const deleteEntityId = `audit-trigger-delete-${ulid()}`;
+      const deleteError = await captureError(
+        prisma.$transaction(async (tx) => {
+          const row = await writeAudit(tx, {
+            tenantId,
+            action: "CONFIG_UPDATED",
+            entityType: "config",
+            entityId: deleteEntityId,
+            after: { safe: 1 },
+          });
+          await tx.auditEvent.delete({ where: { id: row.id } });
+        }),
+      );
+      expect(String(deleteError)).toMatch(/append-only/i);
+
+      const persisted = await prisma.auditEvent.count({
+        where: { entityId: { in: [updateEntityId, deleteEntityId] } },
       });
-      expect(stillThere).not.toBeNull();
+      expect(persisted).toBe(0);
     },
     DB_TEST_TIMEOUT,
   );
@@ -674,96 +729,109 @@ describe("audit", () => {
     async () => {
       const entityId = `audit-list-${ulid()}`;
       const base = new Date("2026-01-01T00:00:00.000Z").getTime();
-
-      for (let index = 0; index < 5; index += 1) {
-        await prisma.auditEvent.create({
+      await withRollback(async (tx) => {
+        for (let index = 0; index < 5; index += 1) {
+          await tx.auditEvent.create({
+            data: {
+              tenantId,
+              action: "CONFIG_UPDATED",
+              entityType: "test_entity",
+              entityId,
+              occurredAt: new Date(base + index * 60_000),
+              reason: `row-${index}`,
+            },
+          });
+        }
+        const otherTenantRow = await tx.auditEvent.create({
           data: {
-            tenantId: tenantId,
+            tenantId: otherTenantId,
             action: "CONFIG_UPDATED",
             entityType: "test_entity",
             entityId,
-            occurredAt: new Date(base + index * 60_000),
-            reason: `row-${index}`,
+            occurredAt: new Date(base + 999_999),
+            reason: "other-tenant",
           },
         });
-      }
-      const otherTenantRow = await prisma.auditEvent.create({
-        data: {
-          tenantId: otherTenantId,
-          action: "CONFIG_UPDATED",
-          entityType: "test_entity",
-          entityId,
-          occurredAt: new Date(base + 999_999),
-          reason: "other-tenant",
-        },
+
+        const forbidden = await captureDomainError(
+          listAuditEvents(
+            { tenantId, permissions: new Set<string>() },
+            { entityId },
+            tx,
+          ),
+        );
+        expect(forbidden.code).toBe("FORBIDDEN_SCOPE");
+        expect(forbidden.httpStatus).toBe(403);
+
+        const actor = {
+          tenantId,
+          permissions: new Set(["hris.audit.read"]),
+        };
+        const page1 = await listAuditEvents(
+          actor,
+          { entityType: "test_entity", entityId, limit: 2 },
+          tx,
+        );
+        expect(page1.data.map((event) => event.reason)).toEqual([
+          "row-4",
+          "row-3",
+        ]);
+        expect(page1.nextCursor).toBe(page1.data[1].id);
+
+        const page2 = await listAuditEvents(
+          actor,
+          {
+            entityType: "test_entity",
+            entityId,
+            limit: 2,
+            cursor: page1.nextCursor ?? undefined,
+          },
+          tx,
+        );
+        expect(page2.data.map((event) => event.reason)).toEqual([
+          "row-2",
+          "row-1",
+        ]);
+        expect(page2.nextCursor).toBe(page2.data[1].id);
+
+        const page3 = await listAuditEvents(
+          actor,
+          {
+            entityType: "test_entity",
+            entityId,
+            limit: 2,
+            cursor: page2.nextCursor ?? undefined,
+          },
+          tx,
+        );
+        expect(page3.data.map((event) => event.reason)).toEqual(["row-0"]);
+        expect(page3.nextCursor).toBeNull();
+
+        const filtered = await listAuditEvents(
+          actor,
+          {
+            entityId,
+            from: new Date(base + 60_000),
+            to: new Date(base + 180_000),
+          },
+          tx,
+        );
+        expect(filtered.data.map((event) => event.reason)).toEqual([
+          "row-3",
+          "row-2",
+          "row-1",
+        ]);
+
+        const crossTenantCursor = await captureDomainError(
+          listAuditEvents(actor, { cursor: otherTenantRow.id }, tx),
+        );
+        expect(crossTenantCursor.code).toBe("VALIDATION_FAILED");
+        expect(crossTenantCursor.fields).toEqual({ cursor: "invalid_cursor" });
       });
-
-      const forbidden = await captureDomainError(
-        listAuditEvents(
-          { tenantId: tenantId, permissions: new Set<string>() },
-          { entityId },
-        ),
-      );
-      expect(forbidden.code).toBe("FORBIDDEN_SCOPE");
-      expect(forbidden.httpStatus).toBe(403);
-
-      const actor = {
-        tenantId: tenantId,
-        permissions: new Set(["hris.audit.read"]),
-      };
-      const page1 = await listAuditEvents(actor, {
-        entityType: "test_entity",
-        entityId,
-        limit: 2,
-      });
-      expect(page1.data.map((event) => event.reason)).toEqual([
-        "row-4",
-        "row-3",
-      ]);
-      expect(page1.nextCursor).toBe(page1.data[1].id);
-
-      const page2 = await listAuditEvents(actor, {
-        entityType: "test_entity",
-        entityId,
-        limit: 2,
-        cursor: page1.nextCursor ?? undefined,
-      });
-      expect(page2.data.map((event) => event.reason)).toEqual([
-        "row-2",
-        "row-1",
-      ]);
-      expect(page2.nextCursor).toBe(page2.data[1].id);
-
-      const page3 = await listAuditEvents(actor, {
-        entityType: "test_entity",
-        entityId,
-        limit: 2,
-        cursor: page2.nextCursor ?? undefined,
-      });
-      expect(page3.data.map((event) => event.reason)).toEqual(["row-0"]);
-      expect(page3.nextCursor).toBeNull();
-
-      const filtered = await listAuditEvents(actor, {
-        entityId,
-        from: new Date(base + 60_000),
-        to: new Date(base + 180_000),
-      });
-      expect(filtered.data.map((event) => event.reason)).toEqual([
-        "row-3",
-        "row-2",
-        "row-1",
-      ]);
-
-      const crossTenantCursor = await captureDomainError(
-        listAuditEvents(actor, { cursor: otherTenantRow.id }),
-      );
-      expect(crossTenantCursor.code).toBe("VALIDATION_FAILED");
-      expect(crossTenantCursor.fields).toEqual({ cursor: "invalid_cursor" });
     },
     DB_TEST_TIMEOUT,
   );
 });
-
 describe("outbox and dispatcher", () => {
   it(
     "enqueueEvent always uses the catalogue producer and rejects overrides",

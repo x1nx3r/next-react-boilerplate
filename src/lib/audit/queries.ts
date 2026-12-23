@@ -52,8 +52,9 @@ function resolveLimit(limit?: number): number {
 export async function listAuditEvents(
   actor: AuditQueryActor,
   filters: ListAuditEventsFilters = {},
+  client?: Prisma.TransactionClient,
 ): Promise<{ data: AuditEvent[]; nextCursor: string | null }> {
-  const prisma = getPlatformPrisma();
+  const prisma: Prisma.TransactionClient = client ?? getPlatformPrisma();
   if (!actor.permissions.has("hris.audit.read")) {
     throw domainError(
       "FORBIDDEN_SCOPE",
