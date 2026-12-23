@@ -12,6 +12,7 @@ import {
   updatePositionInputSchema,
   positionFormSchema,
 } from "@/components/organization/schemas";
+import { prisma } from "@/lib/db/prisma";
 import { PermissionError } from "@/lib/identity/authorize";
 import { DomainError } from "@/lib/platform/errors";
 import { ActionError, permissionActionClient } from "@/lib/safe-action";
@@ -88,8 +89,16 @@ export const createPositionAction = permissionActionClient(
 )
   .inputSchema(positionFormSchema)
   .action(async ({ parsedInput, ctx }) => {
+    let companyId: string | null = null;
+    if (parsedInput.orgUnitId) {
+      const unit = await prisma.organizationUnit.findFirst({
+        where: { id: parsedInput.orgUnitId, tenantId: ctx.actor.tenantId },
+        select: { companyId: true },
+      });
+      companyId = unit?.companyId ?? null;
+    }
     try {
-      await createPosition(ctx.actor, { companyId: null, ...parsedInput });
+      await createPosition(ctx.actor, { companyId, ...parsedInput });
     } catch (error) {
       rethrowActionError(error);
     }

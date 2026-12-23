@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { DialogErrorBoundary } from "./dialog-error-boundary";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -181,143 +182,149 @@ export function MasterDialog({
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
-          <FieldGroup className="gap-4">
-            <FormAlert message={formError} />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field data-invalid={!!form.formState.errors.code}>
-                <FieldLabel htmlFor={`master-${mode}-code`}>
-                  {t("code")}
+        <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>{description}</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
+            <FieldGroup className="gap-4">
+              <FormAlert message={formError} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field data-invalid={!!form.formState.errors.code}>
+                  <FieldLabel htmlFor={`master-${mode}-code`}>
+                    {t("code")}
+                  </FieldLabel>
+                  <Input
+                    id={`master-${mode}-code`}
+                    aria-invalid={!!form.formState.errors.code}
+                    disabled={mode === "edit"}
+                    {...form.register("code")}
+                  />
+                  <FieldError>
+                    {fieldError(form.formState.errors.code?.message)}
+                  </FieldError>
+                </Field>
+                <Field data-invalid={!!form.formState.errors.rank}>
+                  <FieldLabel htmlFor={`master-${mode}-rank`}>
+                    {t("rank")}
+                  </FieldLabel>
+                  <Input
+                    id={`master-${mode}-rank`}
+                    type="number"
+                    step={1}
+                    aria-invalid={!!form.formState.errors.rank}
+                    {...form.register("rank", {
+                      setValueAs: (value: unknown) => {
+                        if (value === null || value === undefined) return null;
+                        const trimmed = String(value).trim();
+                        if (trimmed === "") return null;
+                        return Number(trimmed);
+                      },
+                    })}
+                  />
+                  <FieldError>
+                    {fieldError(form.formState.errors.rank?.message)}
+                  </FieldError>
+                </Field>
+              </div>
+              <Field data-invalid={!!form.formState.errors.name}>
+                <FieldLabel htmlFor={`master-${mode}-name`}>
+                  {t("name")}
                 </FieldLabel>
                 <Input
-                  id={`master-${mode}-code`}
-                  aria-invalid={!!form.formState.errors.code}
-                  disabled={mode === "edit"}
-                  {...form.register("code")}
+                  id={`master-${mode}-name`}
+                  aria-invalid={!!form.formState.errors.name}
+                  {...form.register("name")}
                 />
                 <FieldError>
-                  {fieldError(form.formState.errors.code?.message)}
+                  {fieldError(form.formState.errors.name?.message)}
                 </FieldError>
               </Field>
-              <Field data-invalid={!!form.formState.errors.rank}>
-                <FieldLabel htmlFor={`master-${mode}-rank`}>
-                  {t("rank")}
+              <Field data-invalid={!!form.formState.errors.description}>
+                <FieldLabel htmlFor={`master-${mode}-description`}>
+                  {t("description")}
                 </FieldLabel>
-                <Input
-                  id={`master-${mode}-rank`}
-                  type="number"
-                  step={1}
-                  aria-invalid={!!form.formState.errors.rank}
-                  {...form.register("rank", {
-                    setValueAs: (value: string) => {
-                      const trimmed = value.trim();
-                      if (trimmed === "") return null;
-                      return Number(trimmed);
-                    },
-                  })}
+                <Textarea
+                  id={`master-${mode}-description`}
+                  aria-invalid={!!form.formState.errors.description}
+                  {...form.register("description")}
                 />
                 <FieldError>
-                  {fieldError(form.formState.errors.rank?.message)}
+                  {fieldError(form.formState.errors.description?.message)}
                 </FieldError>
               </Field>
-            </div>
-            <Field data-invalid={!!form.formState.errors.name}>
-              <FieldLabel htmlFor={`master-${mode}-name`}>
-                {t("name")}
-              </FieldLabel>
-              <Input
-                id={`master-${mode}-name`}
-                aria-invalid={!!form.formState.errors.name}
-                {...form.register("name")}
-              />
-              <FieldError>
-                {fieldError(form.formState.errors.name?.message)}
-              </FieldError>
-            </Field>
-            <Field data-invalid={!!form.formState.errors.description}>
-              <FieldLabel htmlFor={`master-${mode}-description`}>
-                {t("description")}
-              </FieldLabel>
-              <Textarea
-                id={`master-${mode}-description`}
-                aria-invalid={!!form.formState.errors.description}
-                {...form.register("description")}
-              />
-              <FieldError>
-                {fieldError(form.formState.errors.description?.message)}
-              </FieldError>
-            </Field>
-            <Field data-invalid={!!form.formState.errors.parentId}>
-              <FieldLabel htmlFor={`master-${mode}-parent`}>
-                {t("parent")}
-              </FieldLabel>
-              <Select
-                value={parentId ?? "none"}
-                onValueChange={(value) =>
-                  form.setValue("parentId", value === "none" ? null : value, {
-                    shouldValidate: true,
-                  })
-                }
-              >
-                <SelectTrigger id={`master-${mode}-parent`} className="w-full">
-                  <SelectValue placeholder={t("parentNone")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">{t("parentNone")}</SelectItem>
-                  {parentOptions.map((option) => (
-                    <SelectItem key={option.id} value={option.id}>
-                      {option.depth > 0
-                        ? `${"— ".repeat(option.depth)}${option.label}`
-                        : option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldError>
-                {fieldError(form.formState.errors.parentId?.message)}
-              </FieldError>
-            </Field>
-            {mode === "edit" ? (
-              <Field
-                orientation="horizontal"
-                data-invalid={!!form.formState.errors.active}
-              >
-                <FieldLabel htmlFor={`master-${mode}-active`}>
-                  {t("active")}
+              <Field data-invalid={!!form.formState.errors.parentId}>
+                <FieldLabel htmlFor={`master-${mode}-parent`}>
+                  {t("parent")}
                 </FieldLabel>
-                <Switch
-                  id={`master-${mode}-active`}
-                  checked={active}
-                  onCheckedChange={(checked) =>
-                    form.setValue("active", checked, { shouldValidate: true })
+                <Select
+                  value={parentId ?? "none"}
+                  onValueChange={(value) =>
+                    form.setValue("parentId", value === "none" ? null : value, {
+                      shouldValidate: true,
+                    })
                   }
-                />
+                >
+                  <SelectTrigger
+                    id={`master-${mode}-parent`}
+                    className="w-full"
+                  >
+                    <SelectValue placeholder={t("parentNone")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">{t("parentNone")}</SelectItem>
+                    {parentOptions.map((option) => (
+                      <SelectItem key={option.id} value={option.id}>
+                        {option.depth > 0
+                          ? `${"— ".repeat(option.depth)}${option.label}`
+                          : option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FieldError>
+                  {fieldError(form.formState.errors.parentId?.message)}
+                </FieldError>
               </Field>
-            ) : null}
-          </FieldGroup>
-        </form>
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => setOpen(false)}
-            disabled={isPending}
-          >
-            {tAll("common.cancel")}
-          </Button>
-          <Button
-            type="button"
-            onClick={form.handleSubmit(onSubmit)}
-            disabled={isPending}
-          >
-            {isPending ? <Spinner /> : null}
-            {mode === "create" ? t("submitCreate") : t("submitSave")}
-          </Button>
-        </DialogFooter>
+              {mode === "edit" ? (
+                <Field
+                  orientation="horizontal"
+                  data-invalid={!!form.formState.errors.active}
+                >
+                  <FieldLabel htmlFor={`master-${mode}-active`}>
+                    {t("active")}
+                  </FieldLabel>
+                  <Switch
+                    id={`master-${mode}-active`}
+                    checked={active}
+                    onCheckedChange={(checked) =>
+                      form.setValue("active", checked, { shouldValidate: true })
+                    }
+                  />
+                </Field>
+              ) : null}
+            </FieldGroup>
+          </form>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setOpen(false)}
+              disabled={isPending}
+            >
+              {tAll("common.cancel")}
+            </Button>
+            <Button
+              type="button"
+              onClick={form.handleSubmit(onSubmit)}
+              disabled={isPending}
+            >
+              {isPending ? <Spinner /> : null}
+              {mode === "create" ? t("submitCreate") : t("submitSave")}
+            </Button>
+          </DialogFooter>
+        </DialogErrorBoundary>
       </DialogContent>
     </Dialog>
   );

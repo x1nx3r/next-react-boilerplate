@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { DialogErrorBoundary } from "./dialog-error-boundary";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -233,131 +234,139 @@ export function PositionDialog({
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            {mode === "create" ? t("createTitle") : t("editTitle")}
-          </DialogTitle>
-          <DialogDescription>
-            {mode === "create" ? t("createDescription") : t("editDescription")}
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
-          <FieldGroup className="gap-4">
-            <FormAlert message={formError} />
-            <Field data-invalid={!!form.formState.errors.title}>
-              <FieldLabel htmlFor={`position-${mode}-title`}>
-                {t("title")}
-              </FieldLabel>
-              <Input
-                id={`position-${mode}-title`}
-                aria-invalid={!!form.formState.errors.title}
-                {...form.register("title")}
-              />
-              <FieldError>
-                {fieldError(form.formState.errors.title?.message)}
-              </FieldError>
-            </Field>
-            <Field data-invalid={!!form.formState.errors.orgUnitId}>
-              <FieldLabel htmlFor={`position-${mode}-orgUnitId`}>
-                {t("orgUnit")}
-              </FieldLabel>
-              <Select
-                value={selectedOrgUnitId ?? "none"}
-                onValueChange={(value) =>
-                  form.setValue("orgUnitId", value === "none" ? null : value, {
-                    shouldValidate: true,
-                  })
-                }
-              >
-                <SelectTrigger
-                  id={`position-${mode}-orgUnitId`}
-                  className="w-full"
+        <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
+          <DialogHeader>
+            <DialogTitle>
+              {mode === "create" ? t("createTitle") : t("editTitle")}
+            </DialogTitle>
+            <DialogDescription>
+              {mode === "create"
+                ? t("createDescription")
+                : t("editDescription")}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
+            <FieldGroup className="gap-4">
+              <FormAlert message={formError} />
+              <Field data-invalid={!!form.formState.errors.title}>
+                <FieldLabel htmlFor={`position-${mode}-title`}>
+                  {t("title")}
+                </FieldLabel>
+                <Input
+                  id={`position-${mode}-title`}
+                  aria-invalid={!!form.formState.errors.title}
+                  {...form.register("title")}
+                />
+                <FieldError>
+                  {fieldError(form.formState.errors.title?.message)}
+                </FieldError>
+              </Field>
+              <Field data-invalid={!!form.formState.errors.orgUnitId}>
+                <FieldLabel htmlFor={`position-${mode}-orgUnitId`}>
+                  {t("orgUnit")}
+                </FieldLabel>
+                <Select
+                  value={selectedOrgUnitId ?? "none"}
+                  onValueChange={(value) =>
+                    form.setValue(
+                      "orgUnitId",
+                      value === "none" ? null : value,
+                      {
+                        shouldValidate: true,
+                      },
+                    )
+                  }
                 >
-                  <SelectValue placeholder={t("noneOption")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">{t("noneOption")}</SelectItem>
-                  {orgUnits.map((option) => (
-                    <SelectItem key={option.id} value={option.id}>
-                      {option.depth > 0
-                        ? `${"— ".repeat(option.depth)}${option.label}`
-                        : option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldError>
-                {fieldError(form.formState.errors.orgUnitId?.message)}
-              </FieldError>
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-3">
-              {TEXT_FIELDS.map(([field, labelKey]) => (
-                <Field
-                  key={field}
-                  data-invalid={!!form.formState.errors[field]}
+                  <SelectTrigger
+                    id={`position-${mode}-orgUnitId`}
+                    className="w-full"
+                  >
+                    <SelectValue placeholder={t("noneOption")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">{t("noneOption")}</SelectItem>
+                    {orgUnits.map((option) => (
+                      <SelectItem key={option.id} value={option.id}>
+                        {option.depth > 0
+                          ? `${"— ".repeat(option.depth)}${option.label}`
+                          : option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FieldError>
+                  {fieldError(form.formState.errors.orgUnitId?.message)}
+                </FieldError>
+              </Field>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {TEXT_FIELDS.map(([field, labelKey]) => (
+                  <Field
+                    key={field}
+                    data-invalid={!!form.formState.errors[field]}
+                  >
+                    <FieldLabel htmlFor={`position-${mode}-${field}`}>
+                      {t(labelKey)}
+                    </FieldLabel>
+                    {renderMasterSelect(field)}
+                    <FieldError>
+                      {fieldError(form.formState.errors[field]?.message)}
+                    </FieldError>
+                  </Field>
+                ))}
+              </div>
+              <Field data-invalid={!!form.formState.errors.status}>
+                <FieldLabel htmlFor={`position-${mode}-status`}>
+                  {t("status")}
+                </FieldLabel>
+                <Select
+                  value={status}
+                  onValueChange={(value) =>
+                    form.setValue(
+                      "status",
+                      value as PositionFormValues["status"],
+                      { shouldValidate: true },
+                    )
+                  }
                 >
-                  <FieldLabel htmlFor={`position-${mode}-${field}`}>
-                    {t(labelKey)}
-                  </FieldLabel>
-                  {renderMasterSelect(field)}
-                  <FieldError>
-                    {fieldError(form.formState.errors[field]?.message)}
-                  </FieldError>
-                </Field>
-              ))}
-            </div>
-            <Field data-invalid={!!form.formState.errors.status}>
-              <FieldLabel htmlFor={`position-${mode}-status`}>
-                {t("status")}
-              </FieldLabel>
-              <Select
-                value={status}
-                onValueChange={(value) =>
-                  form.setValue(
-                    "status",
-                    value as PositionFormValues["status"],
-                    { shouldValidate: true },
-                  )
-                }
-              >
-                <SelectTrigger
-                  id={`position-${mode}-status`}
-                  className="w-full sm:w-56"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {POSITION_STATUS_VALUES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {tEnums(`statuses.${value}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldError>
-                {fieldError(form.formState.errors.status?.message)}
-              </FieldError>
-            </Field>
-          </FieldGroup>
-        </form>
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => setOpen(false)}
-            disabled={isPending}
-          >
-            {tAll("common.cancel")}
-          </Button>
-          <Button
-            type="button"
-            onClick={form.handleSubmit(onSubmit)}
-            disabled={isPending}
-          >
-            {isPending ? <Spinner /> : null}
-            {mode === "create" ? t("submitCreate") : t("submitSave")}
-          </Button>
-        </DialogFooter>
+                  <SelectTrigger
+                    id={`position-${mode}-status`}
+                    className="w-full sm:w-56"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {POSITION_STATUS_VALUES.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {tEnums(`statuses.${value}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FieldError>
+                  {fieldError(form.formState.errors.status?.message)}
+                </FieldError>
+              </Field>
+            </FieldGroup>
+          </form>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setOpen(false)}
+              disabled={isPending}
+            >
+              {tAll("common.cancel")}
+            </Button>
+            <Button
+              type="button"
+              onClick={form.handleSubmit(onSubmit)}
+              disabled={isPending}
+            >
+              {isPending ? <Spinner /> : null}
+              {mode === "create" ? t("submitCreate") : t("submitSave")}
+            </Button>
+          </DialogFooter>
+        </DialogErrorBoundary>
       </DialogContent>
     </Dialog>
   );
