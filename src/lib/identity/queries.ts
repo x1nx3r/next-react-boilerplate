@@ -388,7 +388,7 @@ export async function getActiveImpersonation(actor: ActorContext) {
   const now = new Date();
   return prisma.impersonationSession.findFirst({
     where: {
-      targetUserId: actor.userId,
+      actorUserId: actor.userId,
       endedAt: null,
       expiresAt: { gt: now },
     },

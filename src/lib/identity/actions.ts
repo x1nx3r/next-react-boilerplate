@@ -21,6 +21,7 @@ import {
   normalizeEffectiveDates,
   parseDateValue,
   revokeUserRoleSchema,
+  selfRoleEscalation,
   setUserStatusSchema,
   startImpersonationSchema,
   stopImpersonationSchema,
@@ -752,6 +753,19 @@ export const updateTenantRoleAction = permissionActionClient(
     const beforeKeys = role.permissions
       .map((entry) => entry.permission.key)
       .sort();
+    const actorHoldsRole = await prisma.userRole.findFirst({
+      where: { userId: actor.userId, roleId: role.id },
+      select: { id: true },
+    });
+    const escalated = selfRoleEscalation({
+      actorHoldsRole: !!actorHoldsRole,
+      actorPermissions: [...actor.permissions],
+      currentPermissionKeys: beforeKeys,
+      requestedPermissionKeys: permissions.map((permission) => permission.key),
+    });
+    if (escalated.length > 0) {
+      throw new ActionError(`errors.${SELF_ESCALATION_FORBIDDEN}`);
+    }
     await prisma.$transaction(async (tx) => {
       await tx.rolePermission.deleteMany({ where: { roleId: role.id } });
       await tx.rolePermission.createMany({
@@ -1003,9 +1017,9 @@ export const startImpersonationAction = permissionActionClient(
     const now = new Date();
     const existing = await prisma.impersonationSession.findFirst({
       where: {
-        targetUserId: target.id,
         endedAt: null,
         expiresAt: { gt: now },
+        OR: [{ actorUserId: actor.userId }, { targetUserId: target.id }],
       },
       select: { id: true },
     });
@@ -1113,7 +1127,7 @@ export const endMyImpersonationAction = authActionClient
     const session = await prisma.impersonationSession.findFirst({
       where: {
         id: parsedInput.sessionId,
-        targetUserId: actor.userId,
+        actorUserId: actor.userId,
         endedAt: null,
       },
       select: {

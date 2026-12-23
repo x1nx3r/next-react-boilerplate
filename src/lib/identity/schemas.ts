@@ -62,6 +62,29 @@ export function isSelfRoleAssignment(
   return actorUserId === targetUserId;
 }
 
+/**
+ * Returns the permissions a role edit would add that the actor does not
+ * already hold, when the actor holds the role being edited. An empty list
+ * means the edit does not escalate the actor's own effective permissions.
+ */
+export function selfRoleEscalation(input: {
+  actorHoldsRole: boolean;
+  actorPermissions: readonly string[];
+  currentPermissionKeys: readonly string[];
+  requestedPermissionKeys: readonly string[];
+}): string[] {
+  if (!input.actorHoldsRole) return [];
+  const actorPermissions = new Set(input.actorPermissions);
+  const current = new Set(input.currentPermissionKeys);
+  return [
+    ...new Set(
+      input.requestedPermissionKeys.filter(
+        (key) => !current.has(key) && !actorPermissions.has(key),
+      ),
+    ),
+  ];
+}
+
 const requiredId = z.string().trim().min(1, "validation.required");
 const optionalText = (max: number) =>
   z
@@ -363,6 +386,8 @@ export function parseAuditSearchParams(
   };
 }
 
+export const CURSOR_HISTORY_ROOT = "_";
+
 /** Cursor stack encoding; an empty string marks the first page (no cursor). */
 export function parseCursorHistory(value?: string | null): string[] {
   if (!value) return [];
@@ -370,11 +395,14 @@ export function parseCursorHistory(value?: string | null): string[] {
     .split(",")
     .map((entry) => entry.trim())
     .filter((entry) => entry.length > 0)
+    .map((entry) => (entry === CURSOR_HISTORY_ROOT ? "" : entry))
     .slice(-50);
 }
 
 export function encodeCursorHistory(history: readonly string[]): string {
-  return history.join(",");
+  return history
+    .map((entry) => (entry === "" ? CURSOR_HISTORY_ROOT : entry))
+    .join(",");
 }
 
 export function pushCursorHistory(

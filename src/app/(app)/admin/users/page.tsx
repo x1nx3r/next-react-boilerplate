@@ -92,6 +92,7 @@ export default async function UsersPage({
     tStatuses,
     tAccountTypes,
     tImpersonation,
+    tModes,
     locale,
   ] = await Promise.all([
     listIdentityUsers(actor, filters),
@@ -106,6 +107,7 @@ export default async function UsersPage({
     getTranslations("enums.userStatuses"),
     getTranslations("enums.accountTypes"),
     getTranslations("users.impersonation"),
+    getTranslations("enums.impersonationModes"),
     getLocale(),
   ]);
 
@@ -239,8 +241,10 @@ export default async function UsersPage({
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {tImpersonation("modeLabel")}:{" "}
-                    {row.mode === "READ_WRITE" ? "READ_WRITE" : "READ_ONLY"} ·{" "}
-                    {tImpersonation("expiresAt")}:{" "}
+                    {tModes(
+                      row.mode === "READ_WRITE" ? "READ_WRITE" : "READ_ONLY",
+                    )}{" "}
+                    · {tImpersonation("expiresAt")}:{" "}
                     {dateFormatter.format(new Date(row.expiresAt))}
                   </span>
                 </div>

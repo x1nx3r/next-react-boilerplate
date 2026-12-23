@@ -217,7 +217,7 @@
     "twoFactorNotEnabled": "Autentikasi dua faktor belum aktif.",
     "userNotFound": "Pengguna tidak ditemukan.",
     "roleNotFound": "Peran tidak ditemukan.",
-    "SELF_ESCALATION_FORBIDDEN": "Anda tidak dapat menetapkan peran untuk diri sendiri.",
+    "SELF_ESCALATION_FORBIDDEN": "Anda tidak dapat memberikan peran atau izin tambahan untuk diri sendiri.",
     "SEPARATION_OF_DUTIES_VIOLATION": "Pengguna yang sama tidak dapat melakukan langkah yang dipisahkan ini.",
     "EMPLOYEE_EMAIL_MISMATCH": "Email harus cocok dengan email pribadi karyawan yang dipilih.",
     "INVALID_COMPANY": "Pilih perusahaan yang valid.",

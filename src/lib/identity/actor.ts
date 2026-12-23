@@ -50,7 +50,7 @@ export const getActor = cache(async (): Promise<ActorContext | null> => {
       }),
       prisma.impersonationSession.findFirst({
         where: {
-          targetUserId: userId,
+          actorUserId: userId,
           endedAt: null,
           expiresAt: { gt: now },
         },

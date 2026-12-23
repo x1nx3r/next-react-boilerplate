@@ -21,6 +21,7 @@ import {
   pushCursorHistory,
   roleCodeSchema,
   roleFormSchema,
+  selfRoleEscalation,
   setUserStatusSchema,
   startImpersonationSchema,
   updateAccessScopeSchema,
@@ -356,18 +357,67 @@ describe("audit cursor and filter helpers", () => {
     expect(query.history).toEqual(["evt-1", "evt-2"]);
   });
 
-  it("pushes and pops a cursor stack with an empty sentinel for page one", () => {
+  it("pushes and pops a cursor stack with a non-empty root sentinel", () => {
     let history: string[] = [];
     expect(pushCursorHistory(history, null)).toEqual([""]);
+    expect(encodeCursorHistory([""])).toBe("_");
+    expect(parseCursorHistory("_")).toEqual([""]);
     history = pushCursorHistory([""], "evt-2");
     expect(history).toEqual(["", "evt-2"]);
-    expect(encodeCursorHistory(history)).toBe(",evt-2");
+    expect(encodeCursorHistory(history)).toBe("_,evt-2");
+    expect(parseCursorHistory("_,evt-2")).toEqual(["", "evt-2"]);
     expect(parseCursorHistory(",evt-2")).toEqual(["evt-2"]);
     const popped = popCursorHistory(history);
     expect(popped).toEqual({ history: [""], cursor: "evt-2" });
     const backToStart = popCursorHistory(popped.history);
     expect(backToStart).toEqual({ history: [], cursor: null });
     expect(popCursorHistory([])).toEqual({ history: [], cursor: null });
+  });
+});
+
+describe("selfRoleEscalation", () => {
+  it("returns nothing when the actor does not hold the edited role", () => {
+    expect(
+      selfRoleEscalation({
+        actorHoldsRole: false,
+        actorPermissions: ["hris.identity.role.manage"],
+        currentPermissionKeys: ["hris.leave.approve"],
+        requestedPermissionKeys: ["hris.identity.impersonate"],
+      }),
+    ).toEqual([]);
+  });
+
+  it("returns newly added permissions the actor does not hold", () => {
+    expect(
+      selfRoleEscalation({
+        actorHoldsRole: true,
+        actorPermissions: ["hris.identity.role.manage", "hris.leave.approve"],
+        currentPermissionKeys: ["hris.leave.approve"],
+        requestedPermissionKeys: [
+          "hris.leave.approve",
+          "hris.identity.impersonate",
+          "hris.export",
+        ],
+      }),
+    ).toEqual(["hris.identity.impersonate", "hris.export"]);
+  });
+
+  it("allows adding permissions the actor already holds or keeping existing", () => {
+    expect(
+      selfRoleEscalation({
+        actorHoldsRole: true,
+        actorPermissions: [
+          "hris.identity.role.manage",
+          "hris.leave.approve",
+          "hris.identity.user.read",
+        ],
+        currentPermissionKeys: ["hris.leave.approve"],
+        requestedPermissionKeys: [
+          "hris.leave.approve",
+          "hris.identity.user.read",
+        ],
+      }),
+    ).toEqual([]);
   });
 });
 

@@ -217,7 +217,7 @@
     "twoFactorNotEnabled": "Two-factor authentication is not enabled.",
     "userNotFound": "User not found.",
     "roleNotFound": "Role not found.",
-    "SELF_ESCALATION_FORBIDDEN": "You cannot assign a role to yourself.",
+    "SELF_ESCALATION_FORBIDDEN": "You cannot grant yourself roles or additional permissions.",
     "SEPARATION_OF_DUTIES_VIOLATION": "The same user cannot perform these separated steps.",
     "EMPLOYEE_EMAIL_MISMATCH": "The email must match the selected employee's personal email.",
     "INVALID_COMPANY": "Choose a valid company.",
