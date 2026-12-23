@@ -1183,7 +1183,9 @@
         "onboardingTitle": "Onboarding",
         "onboardingDescription": "Daftar periksa onboarding akan ditambahkan pada irisan berikutnya."
       }
-    }
+    },
+    "photoAvailable": "Foto tersedia",
+    "photoMissing": "Foto belum ada"
   },
   "me": {
     "profile": {

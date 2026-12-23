@@ -165,6 +165,12 @@ export function maskedFieldLabelKey(field: string): string | null {
   return MASKED_FIELD_LABEL_KEYS[field] ?? null;
 }
 
+export function photoStatusMessageKey(value: unknown): string {
+  return typeof value === "string" && value.trim().length > 0
+    ? "people.photoAvailable"
+    : "people.photoMissing";
+}
+
 export function isMaskedField(
   maskedFields: readonly string[] | undefined,
   field: string,

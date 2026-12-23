@@ -41,11 +41,11 @@ import {
 export function SelfProfileForm({
   initialValues,
   allowedFields,
-  photoDocumentId,
+  hasPhoto,
 }: {
   initialValues: EmployeeProfileFormInput;
   allowedFields: string[];
-  photoDocumentId: string | null;
+  hasPhoto: boolean;
 }) {
   const t = useTranslations("me.profile");
   const tFields = useTranslations("people.fields");
@@ -130,7 +130,9 @@ export function SelfProfileForm({
                 </FieldLabel>
                 <Input
                   id="self-photo-document"
-                  value={photoDocumentId ?? ""}
+                  value={translate(
+                    hasPhoto ? "people.photoAvailable" : "people.photoMissing",
+                  )}
                   readOnly
                   aria-readonly="true"
                   className="bg-muted"

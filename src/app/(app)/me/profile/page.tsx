@@ -30,6 +30,7 @@ import {
   formatDetailValue,
   GENDER_VALUES,
   maskedFieldLabelKey,
+  photoStatusMessageKey,
 } from "@/lib/people/ui-helpers";
 
 function formatDateLabel(value: unknown, locale: string): string {
@@ -110,10 +111,9 @@ export default async function SelfProfilePage() {
     rawGender && (GENDER_VALUES as readonly string[]).includes(rawGender)
       ? genderText(rawGender)
       : rawGender;
-  const photoDocumentId =
-    typeof summary.person.photoDocumentId === "string"
-      ? summary.person.photoDocumentId
-      : null;
+  const hasPhoto =
+    photoStatusMessageKey(summary.person.photoDocumentId) ===
+    "people.photoAvailable";
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("title")} description={t("description")} />
@@ -192,7 +192,7 @@ export default async function SelfProfilePage() {
         <SelfProfileForm
           initialValues={employeeProfileFormDefaults(summary.person)}
           allowedFields={allowedFields}
-          photoDocumentId={photoDocumentId}
+          hasPhoto={hasPhoto}
         />
       ) : (
         <Alert>

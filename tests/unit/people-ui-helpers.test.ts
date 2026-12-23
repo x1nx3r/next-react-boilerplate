@@ -14,6 +14,7 @@ import {
   MASKED_PLACEHOLDER,
   maskedFieldLabelKey,
   parsePeopleSearchParams,
+  photoStatusMessageKey,
   serverErrorMessageKey,
   serverFieldMessageKey,
 } from "@/lib/people/ui-helpers";
@@ -101,6 +102,11 @@ describe("masking display helpers", () => {
     expect(maskedFieldLabelKey("nik")).toBe("nik");
     expect(maskedFieldLabelKey("orgUnitId")).toBe("orgUnit");
     expect(maskedFieldLabelKey("unknownField")).toBeNull();
+    expect(photoStatusMessageKey("01MAGN2SD23X0XVVJXEWHPR8V5")).toBe(
+      "people.photoAvailable",
+    );
+    expect(photoStatusMessageKey(null)).toBe("people.photoMissing");
+    expect(photoStatusMessageKey("   ")).toBe("people.photoMissing");
   });
   it("formats empty and nested values for display", () => {
     expect(displayFieldValue(null, undefined, "phone")).toBe("—");

@@ -41,6 +41,7 @@ import {
   isMaskedField,
   MASKED_PLACEHOLDER,
   maskedFieldLabelKey,
+  photoStatusMessageKey,
 } from "@/lib/people/ui-helpers";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -98,8 +99,9 @@ export default async function EmployeeDetailPage({
     throw error;
   }
   const canUpdate = can(actor, "hris.employee.update");
-  const [tDetail, tFields, tStatuses, tGenders, locale, masters] =
+  const [tAll, tDetail, tFields, tStatuses, tGenders, locale, masters] =
     await Promise.all([
+      getTranslations(),
       getTranslations("people.detail"),
       getTranslations("people.fields"),
       getTranslations("people.statuses"),
@@ -113,6 +115,7 @@ export default async function EmployeeDetailPage({
   const genderText = tGenders as unknown as (key: string) => string;
   const fieldsText = tFields as unknown as (key: string) => string;
   const detailText = tDetail as unknown as (key: string) => string;
+  const allText = tAll as unknown as (key: string) => string;
   const reportingTypeLabel = (value: unknown) =>
     value === "PRIMARY" || value === "SECONDARY"
       ? detailText(`reporting.types.${value}`)
@@ -248,7 +251,7 @@ export default async function EmployeeDetailPage({
                 <ProfileField
                   label={tFields("photoDocumentId")}
                   field="photoDocumentId"
-                  value={person.photoDocumentId}
+                  value={allText(photoStatusMessageKey(person.photoDocumentId))}
                   maskedFields={maskedFields}
                 />
               </dl>

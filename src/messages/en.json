@@ -1183,7 +1183,9 @@
         "onboardingTitle": "Onboarding",
         "onboardingDescription": "Onboarding checklist will be added in a later slice."
       }
-    }
+    },
+    "photoAvailable": "Photo on file",
+    "photoMissing": "No photo on file"
   },
   "me": {
     "profile": {
