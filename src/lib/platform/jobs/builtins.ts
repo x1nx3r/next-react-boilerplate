@@ -1,7 +1,6 @@
 import { cleanupExpiredIdempotencyKeys } from "@/lib/platform/idempotency";
 import { dispatchEvents } from "@/lib/platform/outbox";
 import { registerJob } from "@/lib/platform/jobs/registry";
-
 export function registerBuiltInJobs(): void {
   registerJob("outbox.dispatch", async (now) => dispatchEvents(now));
   registerJob("idempotency.cleanup", async (now) => {
@@ -21,5 +20,8 @@ export function registerBuiltInJobs(): void {
   );
   registerJob("export.expire", async (now) =>
     (await import("@/lib/people/export")).runExportExpireJob(now),
+  );
+  registerJob("workflow.sla", async (now) =>
+    (await import("@/lib/workflow/slaJob")).runWorkflowSlaJob(now),
   );
 }

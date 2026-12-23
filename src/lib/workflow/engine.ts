@@ -1,0 +1,884 @@
+import type {
+  Prisma,
+  WorkflowInstance,
+  WorkflowStatus,
+  WorkflowType,
+} from "@/generated/prisma/client";
+import { writeAudit } from "@/lib/audit/write";
+import type { ActorContext } from "@/lib/identity/actor-core";
+import { can } from "@/lib/identity/authorize";
+import { getPlatformPrisma } from "@/lib/platform/db";
+import { domainError } from "@/lib/platform/errors";
+import { hashRequest, withIdempotency } from "@/lib/platform/idempotency";
+import { toJsonValue } from "@/lib/platform/json";
+import { resolveStepApprovers } from "@/lib/workflow/approvers";
+import {
+  getCompletionHandler,
+  type CompletionHandlerContext,
+} from "@/lib/workflow/completion";
+import {
+  getActiveDefinition,
+  isWorkflowType,
+  parseWorkflowDefinitionConfig,
+  type WorkflowDefinitionConfig,
+  type WorkflowStepConfig,
+} from "@/lib/workflow/definitions";
+import { findActiveDelegation } from "@/lib/workflow/delegation";
+import {
+  assertWorkflowWritable,
+  requireWorkflowActor,
+  workflowError,
+} from "@/lib/workflow/errors";
+const HOUR_MS = 60 * 60 * 1000;
+const IDEMPOTENCY_TTL_MS = 24 * HOUR_MS;
+export type WorkflowAction = "APPROVE" | "REJECT" | "RETURN";
+export type StartWorkflowInput = {
+  type: string;
+  entityType: string;
+  entityId: string;
+  payload?: unknown;
+  companyId?: string | null;
+};
+export type StartWorkflowOptions = {
+  idempotencyKey?: string;
+  scopeKey?: string;
+  tx?: Prisma.TransactionClient;
+  now?: Date;
+};
+export type WorkflowCommandOptions = {
+  tx?: Prisma.TransactionClient;
+  now?: Date;
+};
+export type ActOptions = WorkflowCommandOptions & { instanceId?: string };
+export type SerializedWorkflowInstance = {
+  id: string;
+  tenantId: string;
+  companyId: string | null;
+  definitionId: string | null;
+  type: WorkflowType;
+  entityType: string;
+  entityId: string;
+  status: WorkflowStatus;
+  payload: unknown;
+  currentStep: string | null;
+  iteration: number;
+  requestedBy: string;
+  startedAt: string;
+  completedAt: string | null;
+  cancelledAt: string | null;
+};
+function serializeInstance(row: WorkflowInstance): SerializedWorkflowInstance {
+  return {
+    id: row.id,
+    tenantId: row.tenantId,
+    companyId: row.companyId,
+    definitionId: row.definitionId,
+    type: row.type,
+    entityType: row.entityType,
+    entityId: row.entityId,
+    status: row.status,
+    payload: row.payload ?? null,
+    currentStep: row.currentStep,
+    iteration: row.iteration,
+    requestedBy: row.requestedBy,
+    startedAt: row.startedAt.toISOString(),
+    completedAt: row.completedAt ? row.completedAt.toISOString() : null,
+    cancelledAt: row.cancelledAt ? row.cancelledAt.toISOString() : null,
+  };
+}
+async function runInTransaction<T>(
+  tx: Prisma.TransactionClient | undefined,
+  run: (db: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  if (tx) return run(tx);
+  return getPlatformPrisma().$transaction(run);
+}
+async function auditTransition(
+  db: Prisma.TransactionClient,
+  actor: ActorContext,
+  instance: WorkflowInstance,
+  before: Record<string, unknown> | null,
+  after: Record<string, unknown>,
+  reason?: string | null,
+): Promise<void> {
+  await writeAudit(db, {
+    ctx: actor,
+    tenantId: instance.tenantId,
+    companyId: instance.companyId,
+    action: "WORKFLOW_TRANSITIONED",
+    entityType: "WorkflowInstance",
+    entityId: instance.id,
+    before,
+    after,
+    reason: reason ?? null,
+  });
+}
+async function createStepTasks(
+  db: Prisma.TransactionClient,
+  input: {
+    tenantId: string;
+    instanceId: string;
+    step: WorkflowStepConfig;
+    stepIndex: number;
+    approvers: readonly string[];
+    now: Date;
+  },
+): Promise<void> {
+  const dueAt = input.step.slaHours
+    ? new Date(input.now.getTime() + input.step.slaHours * HOUR_MS)
+    : null;
+  const assigneeRoleCode =
+    input.step.approverSource === "ROLE" ? (input.step.roleCode ?? null) : null;
+  for (const assigneeUserId of input.approvers) {
+    await db.workflowTask.create({
+      data: {
+        tenantId: input.tenantId,
+        instanceId: input.instanceId,
+        stepKey: input.step.key,
+        stepIndex: input.stepIndex,
+        status: "PENDING",
+        assigneeUserId,
+        assigneeRoleCode,
+        dueAt,
+      },
+    });
+  }
+}
+async function runCompletionHandler(
+  db: Prisma.TransactionClient,
+  instance: WorkflowInstance,
+  actor: ActorContext,
+  completedAt: Date,
+): Promise<void> {
+  const handler = getCompletionHandler(instance.type);
+  if (!handler) return;
+  const context: CompletionHandlerContext = {
+    instance,
+    actor,
+    tenantId: instance.tenantId,
+    companyId: instance.companyId,
+    payload: instance.payload ?? null,
+    completedAt,
+  };
+  await handler(db, context);
+}
+async function closeRemainingTasks(
+  db: Prisma.TransactionClient,
+  instanceId: string,
+  options: { stepKey: string; stepMode: WorkflowStepConfig["mode"] },
+): Promise<void> {
+  const pending = await db.workflowTask.findMany({
+    where: { instanceId, status: "PENDING" },
+    select: { id: true, stepKey: true },
+  });
+  const sameStepIds = pending
+    .filter((task) => task.stepKey === options.stepKey)
+    .map((task) => task.id);
+  const otherIds = pending
+    .filter((task) => task.stepKey !== options.stepKey)
+    .map((task) => task.id);
+  if (sameStepIds.length > 0) {
+    await db.workflowTask.updateMany({
+      where: { id: { in: sameStepIds }, status: "PENDING" },
+      data: {
+        status: options.stepMode === "SEQUENTIAL" ? "SKIPPED" : "CANCELLED",
+      },
+    });
+  }
+  if (otherIds.length > 0) {
+    await db.workflowTask.updateMany({
+      where: { id: { in: otherIds }, status: "PENDING" },
+      data: { status: "CANCELLED" },
+    });
+  }
+}
+export async function startWorkflow(
+  actor: ActorContext,
+  input: StartWorkflowInput,
+  options: StartWorkflowOptions = {},
+): Promise<SerializedWorkflowInstance> {
+  requireWorkflowActor(actor);
+  assertWorkflowWritable(actor);
+  if (!isWorkflowType(input?.type)) {
+    throw workflowError("WORKFLOW_TYPE_UNDEFINED", 422, { type: "undefined" });
+  }
+  const type = input.type;
+  const entityType =
+    typeof input.entityType === "string" ? input.entityType.trim() : "";
+  const entityId =
+    typeof input.entityId === "string" ? input.entityId.trim() : "";
+  const fields: Record<string, string> = {};
+  if (!entityType) fields.entityType = "must_not_be_empty";
+  if (!entityId) fields.entityId = "must_not_be_empty";
+  if (Object.keys(fields).length > 0) {
+    throw domainError("VALIDATION_FAILED", fields);
+  }
+  const now = options.now ?? new Date();
+  const companyId = input.companyId ?? null;
+  const execute = async (
+    db: Prisma.TransactionClient,
+  ): Promise<SerializedWorkflowInstance> => {
+    const definition = await getActiveDefinition(type, actor.tenantId, db);
+    if (!definition) {
+      throw workflowError("WORKFLOW_TYPE_UNDEFINED", 422, {
+        type: "undefined",
+      });
+    }
+    if (companyId) {
+      const company = await db.company.findFirst({
+        where: { id: companyId, tenantId: actor.tenantId },
+        select: { id: true },
+      });
+      if (!company) {
+        throw domainError("VALIDATION_FAILED", {
+          companyId: "not_found",
+        });
+      }
+    }
+    const config = parseWorkflowDefinitionConfig(definition.config);
+    const created = await db.workflowInstance.create({
+      data: {
+        tenantId: actor.tenantId,
+        companyId,
+        definitionId: definition.id,
+        type,
+        entityType,
+        entityId,
+        status: "SUBMITTED",
+        payload: toJsonValue(input.payload ?? null),
+        currentStep: null,
+        iteration: 0,
+        requestedBy: actor.userId,
+        startedAt: now,
+      },
+    });
+    await db.approvalAction.create({
+      data: {
+        tenantId: actor.tenantId,
+        instanceId: created.id,
+        taskId: null,
+        actorUserId: actor.userId,
+        action: "SUBMIT",
+        metadata: toJsonValue({
+          entityType,
+          entityId,
+          definitionId: definition.id,
+          definitionVersion: definition.version,
+        }),
+      },
+    });
+    let current = created;
+    if (config.steps.length === 0) {
+      const approved = await db.workflowInstance.update({
+        where: { id: created.id },
+        data: { status: "APPROVED" },
+      });
+      await runCompletionHandler(db, approved, actor, now);
+      current = await db.workflowInstance.update({
+        where: { id: created.id },
+        data: { status: "COMPLETED", completedAt: now },
+      });
+      await db.approvalAction.create({
+        data: {
+          tenantId: actor.tenantId,
+          instanceId: created.id,
+          taskId: null,
+          actorUserId: actor.userId,
+          action: "COMPLETE",
+          metadata: toJsonValue({
+            from: "APPROVED",
+            to: "COMPLETED",
+            auto: true,
+          }),
+        },
+      });
+    } else {
+      const firstStep = config.steps[0];
+      const approvers = await resolveStepApprovers(db, {
+        tenantId: actor.tenantId,
+        requesterUserId: actor.userId,
+        companyId,
+        step: firstStep,
+        allowSelfApproval: config.allowSelfApproval,
+        now,
+      });
+      if (approvers.length === 0) {
+        throw workflowError("VALIDATION_FAILED", 422, { approver: "none" });
+      }
+      await createStepTasks(db, {
+        tenantId: actor.tenantId,
+        instanceId: created.id,
+        step: firstStep,
+        stepIndex: 0,
+        approvers,
+        now,
+      });
+      current = await db.workflowInstance.update({
+        where: { id: created.id },
+        data: { status: "IN_REVIEW", currentStep: firstStep.key },
+      });
+    }
+    await auditTransition(
+      db,
+      actor,
+      current,
+      { status: "SUBMITTED" },
+      {
+        status: current.status,
+        currentStep: current.currentStep,
+        type,
+        entityType,
+        entityId,
+      },
+    );
+    return serializeInstance(current);
+  };
+  const idempotencyKey = options.idempotencyKey?.trim();
+  if (!idempotencyKey) {
+    return runInTransaction(options.tx, execute);
+  }
+  const scopeKey = options.scopeKey ?? "workflow.start";
+  const requestHash = hashRequest({ actorUserId: actor.userId, input });
+  if (options.tx) {
+    const where = {
+      tenantId_scopeKey_key: {
+        tenantId: actor.tenantId,
+        scopeKey,
+        key: idempotencyKey,
+      },
+    };
+    const tx = options.tx;
+    const existing = await tx.idempotencyKey.findUnique({ where });
+    if (existing && existing.expiresAt.getTime() > now.getTime()) {
+      if (existing.requestHash !== requestHash) {
+        throw domainError("IDEMPOTENCY_CONFLICT");
+      }
+      return existing.responseBody as SerializedWorkflowInstance;
+    }
+    if (existing) {
+      await tx.idempotencyKey.delete({ where: { id: existing.id } });
+    }
+    const started = await execute(tx);
+    await tx.idempotencyKey.create({
+      data: {
+        tenantId: actor.tenantId,
+        scopeKey,
+        key: idempotencyKey,
+        requestHash,
+        responseStatus: 201,
+        responseBody: toJsonValue(started),
+        expiresAt: new Date(now.getTime() + IDEMPOTENCY_TTL_MS),
+      },
+    });
+    return started;
+  }
+  const result = await withIdempotency(
+    getPlatformPrisma(),
+    {
+      tenantId: actor.tenantId,
+      scopeKey,
+      key: idempotencyKey,
+      requestHash,
+    },
+    async (tx) => ({ status: 201, body: await execute(tx) }),
+  );
+  return result.body;
+}
+export async function act(
+  actor: ActorContext,
+  taskId: string,
+  action: WorkflowAction,
+  comment?: string,
+  options: ActOptions = {},
+): Promise<SerializedWorkflowInstance> {
+  requireWorkflowActor(actor);
+  assertWorkflowWritable(actor);
+  if (action !== "APPROVE" && action !== "REJECT" && action !== "RETURN") {
+    throw domainError("VALIDATION_FAILED", { action: "invalid_action" });
+  }
+  const commentText =
+    typeof comment === "string" && comment.trim().length > 0
+      ? comment.trim()
+      : null;
+  if ((action === "REJECT" || action === "RETURN") && !commentText) {
+    throw workflowError("COMMENT_REQUIRED", 422, {
+      comment: "comment_required",
+    });
+  }
+  const now = options.now ?? new Date();
+  const execute = async (
+    db: Prisma.TransactionClient,
+  ): Promise<SerializedWorkflowInstance> => {
+    const task = await db.workflowTask.findFirst({
+      where: { id: taskId, tenantId: actor.tenantId },
+      include: { instance: true },
+    });
+    if (!task) {
+      throw domainError("NOT_FOUND");
+    }
+    if (options.instanceId && task.instanceId !== options.instanceId) {
+      throw domainError("NOT_FOUND");
+    }
+    const instance = task.instance;
+    if (task.status !== "PENDING" || instance.status !== "IN_REVIEW") {
+      throw domainError("CONFLICT_STATE");
+    }
+    const definition = instance.definitionId
+      ? await db.workflowDefinition.findUnique({
+          where: { id: instance.definitionId },
+        })
+      : null;
+    const config: WorkflowDefinitionConfig = definition
+      ? parseWorkflowDefinitionConfig(definition.config)
+      : { steps: [], allowSelfApproval: false };
+    const stepConfig: WorkflowStepConfig = config.steps.find(
+      (step) => step.key === task.stepKey,
+    ) ?? {
+      key: task.stepKey,
+      mode: "SEQUENTIAL",
+      approverSource: "MANAGER",
+      assigneeStrategy: "ANY",
+    };
+    if (!task.assigneeUserId) {
+      throw workflowError(
+        "FORBIDDEN_SCOPE",
+        403,
+        undefined,
+        "Task has no assignee.",
+      );
+    }
+    let delegatedFromUserId: string | null = null;
+    if (task.assigneeUserId !== actor.userId) {
+      const delegationId = await findActiveDelegation(db, {
+        tenantId: actor.tenantId,
+        delegatorUserId: task.assigneeUserId,
+        delegateUserId: actor.userId,
+        now,
+      });
+      if (!delegationId) {
+        throw workflowError(
+          "FORBIDDEN_SCOPE",
+          403,
+          undefined,
+          "Task is not assigned to the actor.",
+        );
+      }
+      delegatedFromUserId = task.assigneeUserId;
+    }
+    if (actor.userId === instance.requestedBy && !config.allowSelfApproval) {
+      throw workflowError("SELF_APPROVAL_FORBIDDEN", 403);
+    }
+    await db.workflowTask.update({
+      where: { id: task.id },
+      data: {
+        status: "COMPLETED",
+        completedAt: now,
+        completedByUserId: actor.userId,
+        action,
+        comment: commentText,
+        delegatedFromUserId,
+      },
+    });
+    await db.approvalAction.create({
+      data: {
+        tenantId: actor.tenantId,
+        instanceId: instance.id,
+        taskId: task.id,
+        actorUserId: actor.userId,
+        action,
+        comment: commentText,
+        delegatedFromUserId,
+        metadata: toJsonValue({
+          stepKey: task.stepKey,
+          stepIndex: task.stepIndex,
+        }),
+      },
+    });
+    if (action === "REJECT") {
+      await closeRemainingTasks(db, instance.id, {
+        stepKey: task.stepKey,
+        stepMode: stepConfig.mode,
+      });
+      const rejected = await db.workflowInstance.update({
+        where: { id: instance.id },
+        data: { status: "REJECTED" },
+      });
+      await auditTransition(
+        db,
+        actor,
+        rejected,
+        { status: instance.status, currentStep: instance.currentStep },
+        {
+          status: "REJECTED",
+          action: "REJECT",
+          taskId: task.id,
+          stepKey: task.stepKey,
+          delegatedFromUserId,
+        },
+      );
+      return serializeInstance(rejected);
+    }
+    if (action === "RETURN") {
+      await closeRemainingTasks(db, instance.id, {
+        stepKey: task.stepKey,
+        stepMode: stepConfig.mode,
+      });
+      const returned = await db.workflowInstance.update({
+        where: { id: instance.id },
+        data: { status: "RETURNED" },
+      });
+      await auditTransition(
+        db,
+        actor,
+        returned,
+        { status: instance.status, currentStep: instance.currentStep },
+        {
+          status: "RETURNED",
+          action: "RETURN",
+          taskId: task.id,
+          stepKey: task.stepKey,
+          delegatedFromUserId,
+        },
+      );
+      return serializeInstance(returned);
+    }
+    if (stepConfig.mode === "SEQUENTIAL") {
+      await db.workflowTask.updateMany({
+        where: {
+          instanceId: instance.id,
+          stepKey: task.stepKey,
+          status: "PENDING",
+        },
+        data: { status: "SKIPPED" },
+      });
+    } else {
+      const remaining = await db.workflowTask.count({
+        where: {
+          instanceId: instance.id,
+          stepKey: task.stepKey,
+          status: "PENDING",
+        },
+      });
+      if (remaining > 0) {
+        await auditTransition(
+          db,
+          actor,
+          instance,
+          { status: instance.status, currentStep: instance.currentStep },
+          {
+            status: instance.status,
+            currentStep: instance.currentStep,
+            action: "APPROVE",
+            taskId: task.id,
+            stepKey: task.stepKey,
+            remaining,
+            delegatedFromUserId,
+          },
+        );
+        return serializeInstance(instance);
+      }
+    }
+    const stepIndexInConfig = config.steps.findIndex(
+      (step) => step.key === task.stepKey,
+    );
+    const resolvedIndex =
+      stepIndexInConfig >= 0 ? stepIndexInConfig : task.stepIndex;
+    const nextStep = config.steps[resolvedIndex + 1];
+    if (nextStep) {
+      const approvers = await resolveStepApprovers(db, {
+        tenantId: actor.tenantId,
+        requesterUserId: instance.requestedBy,
+        companyId: instance.companyId,
+        step: nextStep,
+        allowSelfApproval: config.allowSelfApproval,
+        now,
+      });
+      if (approvers.length === 0) {
+        throw workflowError("VALIDATION_FAILED", 422, { approver: "none" });
+      }
+      await createStepTasks(db, {
+        tenantId: actor.tenantId,
+        instanceId: instance.id,
+        step: nextStep,
+        stepIndex: resolvedIndex + 1,
+        approvers,
+        now,
+      });
+      const advanced = await db.workflowInstance.update({
+        where: { id: instance.id },
+        data: { status: "IN_REVIEW", currentStep: nextStep.key },
+      });
+      await auditTransition(
+        db,
+        actor,
+        advanced,
+        { status: instance.status, currentStep: instance.currentStep },
+        {
+          status: "IN_REVIEW",
+          currentStep: nextStep.key,
+          action: "APPROVE",
+          taskId: task.id,
+          stepKey: task.stepKey,
+          nextStepKey: nextStep.key,
+          delegatedFromUserId,
+        },
+      );
+      return serializeInstance(advanced);
+    }
+    const approved = await db.workflowInstance.update({
+      where: { id: instance.id },
+      data: { status: "APPROVED" },
+    });
+    await runCompletionHandler(db, approved, actor, now);
+    const completed = await db.workflowInstance.update({
+      where: { id: instance.id },
+      data: { status: "COMPLETED", completedAt: now },
+    });
+    await db.approvalAction.create({
+      data: {
+        tenantId: actor.tenantId,
+        instanceId: instance.id,
+        taskId: null,
+        actorUserId: actor.userId,
+        action: "COMPLETE",
+        delegatedFromUserId,
+        metadata: toJsonValue({
+          from: "APPROVED",
+          to: "COMPLETED",
+          stepKey: task.stepKey,
+        }),
+      },
+    });
+    await auditTransition(
+      db,
+      actor,
+      completed,
+      { status: instance.status, currentStep: instance.currentStep },
+      {
+        status: "COMPLETED",
+        currentStep: task.stepKey,
+        action: "APPROVE",
+        taskId: task.id,
+        stepKey: task.stepKey,
+        delegatedFromUserId,
+      },
+    );
+    return serializeInstance(completed);
+  };
+  return runInTransaction(options.tx, execute);
+}
+export async function resubmit(
+  actor: ActorContext,
+  instanceId: string,
+  payloadRevision?: unknown,
+  options: WorkflowCommandOptions = {},
+): Promise<SerializedWorkflowInstance> {
+  requireWorkflowActor(actor);
+  assertWorkflowWritable(actor);
+  const now = options.now ?? new Date();
+  const execute = async (
+    db: Prisma.TransactionClient,
+  ): Promise<SerializedWorkflowInstance> => {
+    const instance = await db.workflowInstance.findFirst({
+      where: { id: instanceId, tenantId: actor.tenantId },
+    });
+    if (!instance) throw domainError("NOT_FOUND");
+    if (instance.requestedBy !== actor.userId) {
+      throw workflowError(
+        "FORBIDDEN_SCOPE",
+        403,
+        undefined,
+        "Only the requester can resubmit a returned workflow.",
+      );
+    }
+    if (instance.status !== "RETURNED") {
+      throw domainError("CONFLICT_STATE");
+    }
+    const definition = instance.definitionId
+      ? await db.workflowDefinition.findUnique({
+          where: { id: instance.definitionId },
+        })
+      : null;
+    const activeDefinition =
+      definition ??
+      (await getActiveDefinition(instance.type, actor.tenantId, db));
+    if (!activeDefinition) {
+      throw workflowError("WORKFLOW_TYPE_UNDEFINED", 422, {
+        type: "undefined",
+      });
+    }
+    const config = parseWorkflowDefinitionConfig(activeDefinition.config);
+    await db.workflowTask.updateMany({
+      where: { instanceId: instance.id, status: "PENDING" },
+      data: { status: "CANCELLED" },
+    });
+    const firstStep = config.steps[0];
+    const updated = await db.workflowInstance.update({
+      where: { id: instance.id },
+      data: {
+        iteration: { increment: 1 },
+        ...(payloadRevision !== undefined
+          ? { payload: toJsonValue(payloadRevision) }
+          : {}),
+        status: firstStep ? "IN_REVIEW" : "APPROVED",
+        currentStep: firstStep ? firstStep.key : null,
+        completedAt: null,
+        cancelledAt: null,
+      },
+    });
+    await db.approvalAction.create({
+      data: {
+        tenantId: actor.tenantId,
+        instanceId: instance.id,
+        taskId: null,
+        actorUserId: actor.userId,
+        action: "RESUBMIT",
+        metadata: toJsonValue({
+          iteration: updated.iteration,
+          stepKey: firstStep?.key ?? null,
+        }),
+      },
+    });
+    let current = updated;
+    if (firstStep) {
+      const approvers = await resolveStepApprovers(db, {
+        tenantId: actor.tenantId,
+        requesterUserId: instance.requestedBy,
+        companyId: instance.companyId,
+        step: firstStep,
+        allowSelfApproval: config.allowSelfApproval,
+        now,
+      });
+      if (approvers.length === 0) {
+        throw workflowError("VALIDATION_FAILED", 422, { approver: "none" });
+      }
+      await createStepTasks(db, {
+        tenantId: actor.tenantId,
+        instanceId: instance.id,
+        step: firstStep,
+        stepIndex: 0,
+        approvers,
+        now,
+      });
+    } else {
+      await runCompletionHandler(db, updated, actor, now);
+      current = await db.workflowInstance.update({
+        where: { id: instance.id },
+        data: { status: "COMPLETED", completedAt: now },
+      });
+      await db.approvalAction.create({
+        data: {
+          tenantId: actor.tenantId,
+          instanceId: instance.id,
+          taskId: null,
+          actorUserId: actor.userId,
+          action: "COMPLETE",
+          metadata: toJsonValue({
+            from: "APPROVED",
+            to: "COMPLETED",
+            auto: true,
+          }),
+        },
+      });
+    }
+    await auditTransition(
+      db,
+      actor,
+      current,
+      { status: instance.status, iteration: instance.iteration },
+      {
+        status: current.status,
+        iteration: current.iteration,
+        stepKey: firstStep?.key ?? null,
+        action: "RESUBMIT",
+      },
+    );
+    return serializeInstance(current);
+  };
+  return runInTransaction(options.tx, execute);
+}
+export async function cancelWorkflow(
+  actor: ActorContext,
+  instanceId: string,
+  reason: string,
+  options: WorkflowCommandOptions = {},
+): Promise<SerializedWorkflowInstance> {
+  requireWorkflowActor(actor);
+  assertWorkflowWritable(actor);
+  const reasonText = typeof reason === "string" ? reason.trim() : "";
+  if (!reasonText) {
+    throw domainError("VALIDATION_FAILED", { reason: "must_not_be_empty" });
+  }
+  const now = options.now ?? new Date();
+  const execute = async (
+    db: Prisma.TransactionClient,
+  ): Promise<SerializedWorkflowInstance> => {
+    const instance = await db.workflowInstance.findFirst({
+      where: { id: instanceId, tenantId: actor.tenantId },
+    });
+    if (!instance) throw domainError("NOT_FOUND");
+    if (instance.status === "CANCELLED") {
+      throw domainError("CONFLICT_STATE");
+    }
+    const isRequester = instance.requestedBy === actor.userId;
+    const hasCancelPermission = can(actor, "hris.workflow.cancel", {
+      tenantId: actor.tenantId,
+      companyId: instance.companyId,
+    });
+    const postApproved =
+      instance.status === "COMPLETED" || instance.status === "APPROVED";
+    if (postApproved) {
+      if (!hasCancelPermission) {
+        throw workflowError(
+          "FORBIDDEN_SCOPE",
+          403,
+          undefined,
+          "Cancel after approval requires hris.workflow.cancel.",
+        );
+      }
+    } else if (!isRequester && !hasCancelPermission) {
+      throw workflowError(
+        "FORBIDDEN_SCOPE",
+        403,
+        undefined,
+        "Not allowed to cancel this workflow.",
+      );
+    }
+    await db.workflowTask.updateMany({
+      where: { instanceId: instance.id, status: "PENDING" },
+      data: { status: "CANCELLED" },
+    });
+    const cancelled = await db.workflowInstance.update({
+      where: { id: instance.id },
+      data: { status: "CANCELLED", cancelledAt: now },
+    });
+    await db.approvalAction.create({
+      data: {
+        tenantId: actor.tenantId,
+        instanceId: instance.id,
+        taskId: null,
+        actorUserId: actor.userId,
+        action: "CANCEL",
+        comment: reasonText,
+        metadata: toJsonValue({
+          compensating: postApproved,
+          previousStatus: instance.status,
+        }),
+      },
+    });
+    await auditTransition(
+      db,
+      actor,
+      cancelled,
+      { status: instance.status },
+      {
+        status: "CANCELLED",
+        compensating: postApproved,
+        action: "CANCEL",
+      },
+      reasonText,
+    );
+    return serializeInstance(cancelled);
+  };
+  return runInTransaction(options.tx, execute);
+}
