@@ -660,6 +660,57 @@ describe("reporting assignments", () => {
     });
   });
 
+  it("refuses to end a PRIMARY into another PRIMARY's effective range", async () => {
+    await withRollback(async (tx) => {
+      const actor = makeActor();
+      const subject = await createEmployeeFixture(tx);
+      const managerOne = await createEmployeeFixture(tx);
+      const managerTwo = await createEmployeeFixture(tx);
+      const p1 = await createReportingAssignment(
+        actor,
+        {
+          employeeId: subject.employee.id,
+          managerEmployeeId: managerOne.employee.id,
+          type: "PRIMARY",
+          effectiveFrom: "2025-01-01",
+          effectiveTo: "2025-12-31",
+        },
+        tx,
+      );
+      await createReportingAssignment(
+        actor,
+        {
+          employeeId: subject.employee.id,
+          managerEmployeeId: managerTwo.employee.id,
+          type: "PRIMARY",
+          effectiveFrom: "2026-01-01",
+          effectiveTo: null,
+        },
+        tx,
+      );
+      const error = await captureDomainError(
+        endReportingAssignment(actor, p1.id, { effectiveTo: "2026-06-30" }, tx),
+      );
+      expect(error.code).toBe("ASSIGNMENT_CONFLICT");
+      expect(error.httpStatus).toBe(409);
+      const unchanged = await tx.reportingAssignment.findUnique({
+        where: { id: p1.id },
+      });
+      expect(unchanged?.effectiveTo?.toISOString().slice(0, 10)).toBe(
+        "2025-12-31",
+      );
+      const allowed = await endReportingAssignment(
+        actor,
+        p1.id,
+        { effectiveTo: "2025-12-31" },
+        tx,
+      );
+      expect(allowed.effectiveTo?.toISOString().slice(0, 10)).toBe(
+        "2025-12-31",
+      );
+    });
+  });
+
   it("lists assignments only within employee data scope", async () => {
     await withRollback(async (tx) => {
       const actor = makeActor();

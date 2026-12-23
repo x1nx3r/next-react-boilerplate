@@ -442,6 +442,28 @@ export async function endReportingAssignment(
         effectiveTo: "must_be_on_or_after_effective_from",
       });
     }
+    if (existing.type === "PRIMARY") {
+      const others = await db.reportingAssignment.findMany({
+        where: {
+          tenantId: existing.tenantId,
+          employeeId: existing.employeeId,
+          type: "PRIMARY",
+          id: { not: existing.id },
+        },
+        select: { id: true, effectiveFrom: true, effectiveTo: true },
+      });
+      const conflict = others.some((row) =>
+        effectiveRangesOverlap(
+          { start: existing.effectiveFrom, end: effectiveTo },
+          { start: row.effectiveFrom, end: row.effectiveTo },
+        ),
+      );
+      if (conflict) {
+        throw peopleError("ASSIGNMENT_CONFLICT", 409, {
+          employeeId: "primary_overlap",
+        });
+      }
+    }
     const updated = await db.reportingAssignment.update({
       where: { id: existing.id },
       data: { effectiveTo },
