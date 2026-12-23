@@ -78,6 +78,7 @@
     "security": "Keamanan",
     "home": "Beranda",
     "people": "Orang",
+    "organization": "Organisasi",
     "me": "Saya",
     "work": "Pekerjaan",
     "payroll": "Penggajian",
@@ -884,6 +885,140 @@
     "modes": {
       "READ_ONLY": "Hanya baca",
       "READ_WRITE": "Baca/tulis"
+    }
+  },
+  "organization": {
+    "title": "Organisasi",
+    "description": "Kelola struktur organisasi, jabatan, dan data master.",
+    "tabs": {
+      "tree": "Struktur organisasi",
+      "positions": "Jabatan",
+      "masters": "Data master"
+    },
+    "actions": {
+      "archive": "Arsipkan"
+    },
+    "confirm": {
+      "title": "Arsipkan data ini?",
+      "description": "Arsipkan {name}? Data yang diarsipkan tetap tersimpan dalam riwayat tetapi tidak lagi muncul untuk pilihan aktif."
+    },
+    "tree": {
+      "create": "Unit baru",
+      "empty": "Belum ada unit organisasi",
+      "emptyHelper": "Buat unit pertama untuk mulai menyusun struktur organisasi.",
+      "occupancy": "{count} karyawan"
+    },
+    "unitDialog": {
+      "createTitle": "Unit organisasi baru",
+      "createDescription": "Tambahkan divisi, departemen, atau tim ke struktur organisasi.",
+      "editTitle": "Ubah unit organisasi",
+      "editDescription": "Perbarui detail unit atau pindahkan ke induk lain.",
+      "company": "Perusahaan",
+      "companyPlaceholder": "Pilih perusahaan",
+      "type": "Tipe",
+      "code": "Kode",
+      "name": "Nama",
+      "parent": "Unit induk",
+      "parentNone": "Tanpa induk (akar)",
+      "submitCreate": "Buat unit",
+      "submitSave": "Simpan perubahan"
+    },
+    "positions": {
+      "create": "Jabatan baru",
+      "empty": "Belum ada jabatan",
+      "emptyHelper": "Buat jabatan untuk mulai menempatkan karyawan.",
+      "occupancyValue": "{count} karyawan",
+      "columns": {
+        "title": "Nama jabatan",
+        "orgUnit": "Unit organisasi",
+        "jobFamily": "Keluarga jabatan",
+        "level": "Level",
+        "grade": "Grade",
+        "status": "Status",
+        "occupancy": "Keterisian"
+      },
+      "createTitle": "Jabatan baru",
+      "createDescription": "Tentukan jabatan dan hubungkan ke unit organisasi.",
+      "editTitle": "Ubah jabatan",
+      "editDescription": "Perbarui nama, klasifikasi, atau status jabatan.",
+      "title": "Nama jabatan",
+      "orgUnit": "Unit organisasi",
+      "jobFamily": "Keluarga jabatan",
+      "level": "Level",
+      "grade": "Grade",
+      "status": "Status",
+      "noneOption": "Tidak ada",
+      "submitCreate": "Buat jabatan",
+      "submitSave": "Simpan perubahan"
+    },
+    "masters": {
+      "create": "Nilai baru",
+      "empty": "Belum ada nilai master untuk tipe ini",
+      "emptyHelper": "Buat nilai agar dapat dipakai di jabatan dan layar HRIS lain.",
+      "typeFilter": "Tipe",
+      "createTitle": "Nilai master baru",
+      "createDescription": "Tambahkan nilai untuk tipe master yang dipilih.",
+      "editTitle": "Ubah nilai master",
+      "editDescription": "Perbarui detail nilai.",
+      "code": "Kode",
+      "name": "Nama",
+      "rank": "Peringkat",
+      "description": "Deskripsi",
+      "parent": "Nilai induk",
+      "parentNone": "Tanpa induk",
+      "active": "Aktif",
+      "submitCreate": "Buat nilai",
+      "submitSave": "Simpan perubahan",
+      "columns": {
+        "code": "Kode",
+        "name": "Nama",
+        "rank": "Peringkat",
+        "parent": "Induk",
+        "description": "Deskripsi",
+        "status": "Status"
+      }
+    },
+    "enums": {
+      "orgUnitTypes": {
+        "DIVISION": "Divisi",
+        "DEPARTMENT": "Departemen",
+        "TEAM": "Tim"
+      },
+      "statuses": {
+        "ACTIVE": "Aktif",
+        "INACTIVE": "Nonaktif",
+        "ARCHIVED": "Diarsipkan"
+      },
+      "masterTypes": {
+        "JOB_FAMILY": "Keluarga jabatan",
+        "ROLE_CATEGORY": "Kategori peran",
+        "LEVEL": "Level",
+        "GRADE": "Grade",
+        "EMPLOYMENT_TYPE": "Jenis kepegawaian",
+        "EMPLOYMENT_STATUS": "Status kepegawaian"
+      }
+    },
+    "field": {
+      "invalidRank": "Peringkat harus berupa bilangan bulat."
+    },
+    "errors": {
+      "ORG_CYCLE_DETECTED": "Unit tidak dapat dipindahkan ke bawah dirinya sendiri atau turunannya.",
+      "ORG_DEPTH_EXCEEDED": "Memindahkan unit ke sini akan melebihi kedalaman struktur maksimum.",
+      "ORG_UNIT_CODE_CONFLICT": "Kode unit tersebut sudah dipakai di perusahaan ini.",
+      "VALIDATION_FAILED": "Beberapa kolom tidak valid. Periksa nilainya lalu coba lagi.",
+      "MASTER_IN_USE": "Nilai ini sedang dipakai dan tidak dapat diarsipkan.",
+      "NOT_FOUND": "Data tersebut sudah tidak ada."
+    },
+    "messages": {
+      "unitCreated": "Unit organisasi dibuat.",
+      "unitUpdated": "Unit organisasi diperbarui.",
+      "unitArchived": "Unit organisasi diarsipkan.",
+      "positionCreated": "Jabatan dibuat.",
+      "positionUpdated": "Jabatan diperbarui.",
+      "positionArchived": "Jabatan diarsipkan.",
+      "masterSaved": "Nilai master disimpan.",
+      "masterUpdated": "Nilai master diperbarui.",
+      "masterArchived": "Nilai master diarsipkan."
     }
   }
 }

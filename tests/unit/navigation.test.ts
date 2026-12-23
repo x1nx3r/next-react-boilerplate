@@ -8,6 +8,7 @@ import {
   filterNavItems,
   mainNavItems,
   navGroups,
+  peopleNavItems,
   settingsNavItems,
   shouldShowAdminGroup,
   type NavGroup,
@@ -67,6 +68,7 @@ describe("navigation configuration", () => {
   it("only links to routes that exist and has no dead links", () => {
     const allowed = new Set([
       "/dashboard",
+      "/organization",
       "/notifications",
       "/admin/users",
       "/admin/roles",
@@ -86,7 +88,12 @@ describe("navigation configuration", () => {
 
   it("renders the admin group only for users holding an admin token", () => {
     const admin = filterNavGroups(platformAdmin);
-    expect(admin.map((group) => group.key)).toEqual(["home", "work", "admin"]);
+    expect(admin.map((group) => group.key)).toEqual([
+      "home",
+      "people",
+      "work",
+      "admin",
+    ]);
     const adminItems =
       admin.find((group) => group.key === "admin")?.items ?? [];
     expect(adminItems.map((item) => item.href)).toEqual([
@@ -168,6 +175,32 @@ describe("navigation configuration", () => {
       expect(notifications.permissions).toBeUndefined();
       expect(canSeeNavItem(notifications, user)).toBe(true);
     }
+  });
+  it("shows the organization item in the people group only with hris.org.read", () => {
+    expect(peopleNavItems.map((item) => item.href)).toEqual(["/organization"]);
+    const organizationItem = peopleNavItems[0];
+    expect(organizationItem?.titleKey).toBe("organization");
+    expect(organizationItem?.permissions).toEqual(["hris.org.read"]);
+    const orgReader: NavUser = {
+      permissions: ["hris.org.read"],
+    };
+    const withOrg = filterNavGroups(orgReader);
+    expect(withOrg.map((group) => group.key)).toEqual([
+      "home",
+      "people",
+      "work",
+    ]);
+    expect(
+      withOrg
+        .find((group) => group.key === "people")
+        ?.items.map((item) => item.href),
+    ).toEqual(["/organization"]);
+    expect(
+      filterNavGroups(noPermissions).some((group) => group.key === "people"),
+    ).toBe(false);
+    const unknownUser: NavUser = { permissions: ["hris.unknown.token"] };
+    expect(canSeeNavItem(organizationItem!, unknownUser)).toBe(false);
+    expect(filterNavItems(peopleNavItems, unknownUser)).toEqual([]);
   });
   it("keeps HRD-style audit visibility without exposing role administration", () => {
     const hrdLike: NavUser = {

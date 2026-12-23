@@ -1,5 +1,6 @@
 import {
   Bell01Icon as Bell,
+  Building07Icon as Building,
   ClipboardCheckIcon as ClipboardCheck,
   Key01Icon as KeyRound,
   LayoutGrid01Icon as LayoutGrid,
@@ -21,6 +22,7 @@ export type NavTitleKey =
   | "appearance"
   | "security"
   | "home"
+  | "organization"
   | "people"
   | "me"
   | "work"
@@ -71,6 +73,14 @@ export const mainNavItems: NavItem[] = [
   },
 ];
 
+export const peopleNavItems: NavItem[] = [
+  {
+    titleKey: "organization",
+    href: "/organization",
+    icon: Building,
+    permissions: ["hris.org.read"],
+  },
+];
 export const workNavItems: NavItem[] = [
   {
     titleKey: "notifications",
@@ -132,7 +142,7 @@ export const navGroups: NavGroup[] = [
   {
     key: "people",
     titleKey: "people",
-    items: [],
+    items: peopleNavItems,
   },
   {
     key: "me",

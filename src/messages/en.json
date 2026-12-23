@@ -78,6 +78,7 @@
     "security": "Security",
     "home": "Home",
     "people": "People",
+    "organization": "Organization",
     "me": "Me",
     "work": "Work",
     "payroll": "Payroll",
@@ -884,6 +885,140 @@
     "modes": {
       "READ_ONLY": "Read only",
       "READ_WRITE": "Read/write"
+    }
+  },
+  "organization": {
+    "title": "Organization",
+    "description": "Manage the organization tree, positions and master data.",
+    "tabs": {
+      "tree": "Organization tree",
+      "positions": "Positions",
+      "masters": "Master data"
+    },
+    "actions": {
+      "archive": "Archive"
+    },
+    "confirm": {
+      "title": "Archive this record?",
+      "description": "Archive {name}? Archived records stay in history but are hidden from active selection."
+    },
+    "tree": {
+      "create": "New unit",
+      "empty": "No organization units yet",
+      "emptyHelper": "Create the first unit to start building the organization tree.",
+      "occupancy": "{count} employees"
+    },
+    "unitDialog": {
+      "createTitle": "New organization unit",
+      "createDescription": "Add a division, department or team to the organization tree.",
+      "editTitle": "Edit organization unit",
+      "editDescription": "Update the unit details or move it under another parent.",
+      "company": "Company",
+      "companyPlaceholder": "Select a company",
+      "type": "Type",
+      "code": "Code",
+      "name": "Name",
+      "parent": "Parent unit",
+      "parentNone": "No parent (root)",
+      "submitCreate": "Create unit",
+      "submitSave": "Save changes"
+    },
+    "positions": {
+      "create": "New position",
+      "empty": "No positions yet",
+      "emptyHelper": "Create a position to start assigning employees.",
+      "occupancyValue": "{count} assigned",
+      "columns": {
+        "title": "Title",
+        "orgUnit": "Organization unit",
+        "jobFamily": "Job family",
+        "level": "Level",
+        "grade": "Grade",
+        "status": "Status",
+        "occupancy": "Occupancy"
+      },
+      "createTitle": "New position",
+      "createDescription": "Define a position and link it to an organization unit.",
+      "editTitle": "Edit position",
+      "editDescription": "Update the position title, classification or status.",
+      "title": "Title",
+      "orgUnit": "Organization unit",
+      "jobFamily": "Job family",
+      "level": "Level",
+      "grade": "Grade",
+      "status": "Status",
+      "noneOption": "None",
+      "submitCreate": "Create position",
+      "submitSave": "Save changes"
+    },
+    "masters": {
+      "create": "New value",
+      "empty": "No master values for this type",
+      "emptyHelper": "Create a value to use it in positions and other HRIS screens.",
+      "typeFilter": "Type",
+      "createTitle": "New master value",
+      "createDescription": "Add a value for the selected master type.",
+      "editTitle": "Edit master value",
+      "editDescription": "Update the value details.",
+      "code": "Code",
+      "name": "Name",
+      "rank": "Rank",
+      "description": "Description",
+      "parent": "Parent value",
+      "parentNone": "No parent",
+      "active": "Active",
+      "submitCreate": "Create value",
+      "submitSave": "Save changes",
+      "columns": {
+        "code": "Code",
+        "name": "Name",
+        "rank": "Rank",
+        "parent": "Parent",
+        "description": "Description",
+        "status": "Status"
+      }
+    },
+    "enums": {
+      "orgUnitTypes": {
+        "DIVISION": "Division",
+        "DEPARTMENT": "Department",
+        "TEAM": "Team"
+      },
+      "statuses": {
+        "ACTIVE": "Active",
+        "INACTIVE": "Inactive",
+        "ARCHIVED": "Archived"
+      },
+      "masterTypes": {
+        "JOB_FAMILY": "Job family",
+        "ROLE_CATEGORY": "Role category",
+        "LEVEL": "Level",
+        "GRADE": "Grade",
+        "EMPLOYMENT_TYPE": "Employment type",
+        "EMPLOYMENT_STATUS": "Employment status"
+      }
+    },
+    "field": {
+      "invalidRank": "Rank must be a whole number."
+    },
+    "errors": {
+      "ORG_CYCLE_DETECTED": "A unit cannot be moved under itself or one of its descendants.",
+      "ORG_DEPTH_EXCEEDED": "Moving this unit here would exceed the maximum organization depth.",
+      "ORG_UNIT_CODE_CONFLICT": "That unit code is already used in this company.",
+      "VALIDATION_FAILED": "Some fields are invalid. Check the values and try again.",
+      "MASTER_IN_USE": "This value is in use and cannot be archived.",
+      "NOT_FOUND": "The record no longer exists."
+    },
+    "messages": {
+      "unitCreated": "Organization unit created.",
+      "unitUpdated": "Organization unit updated.",
+      "unitArchived": "Organization unit archived.",
+      "positionCreated": "Position created.",
+      "positionUpdated": "Position updated.",
+      "positionArchived": "Position archived.",
+      "masterSaved": "Master value saved.",
+      "masterUpdated": "Master value updated.",
+      "masterArchived": "Master value archived."
     }
   }
 }
