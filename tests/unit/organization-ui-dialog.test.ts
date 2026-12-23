@@ -2,6 +2,7 @@
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -12,9 +13,31 @@ import {
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }));
-const executeMock = vi.hoisted(() => vi.fn());
+const actionTokens = vi.hoisted(() => ({
+  createMaster: { token: "createMaster" },
+  updateMaster: { token: "updateMaster" },
+}));
+const mocks = vi.hoisted(() => ({
+  execute: vi.fn(),
+  callbacks: new Map<
+    unknown,
+    {
+      onSuccess?: () => void;
+      onError?: (arg: { error: { serverError?: string } }) => void;
+    }
+  >(),
+}));
 vi.mock("next-safe-action/hooks", () => ({
-  useAction: () => ({ execute: executeMock, isPending: false }),
+  useAction: (
+    action: unknown,
+    options?: {
+      onSuccess?: () => void;
+      onError?: (arg: { error: { serverError?: string } }) => void;
+    },
+  ) => {
+    if (options) mocks.callbacks.set(action, options);
+    return { execute: mocks.execute, isPending: false };
+  },
 }));
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
@@ -27,8 +50,8 @@ vi.mock("@/lib/people/ui-org-actions", () => ({
   createPositionAction: {},
   updatePositionAction: {},
   archivePositionAction: {},
-  createMasterValueAction: {},
-  updateMasterValueAction: {},
+  createMasterValueAction: actionTokens.createMaster,
+  updateMasterValueAction: actionTokens.updateMaster,
   archiveMasterValueAction: {},
 }));
 
@@ -59,7 +82,7 @@ if (!("ResizeObserver" in globalThis)) {
 
 afterEach(() => {
   cleanup();
-  executeMock.mockClear();
+  mocks.execute.mockClear();
 });
 
 describe("master dialog render", () => {
@@ -117,8 +140,8 @@ describe("master dialog render", () => {
       target: { value: "Level 9" },
     });
     fireEvent.click(screen.getByRole("button", { name: "submitCreate" }));
-    await waitFor(() => expect(executeMock).toHaveBeenCalledTimes(1));
-    expect(executeMock).toHaveBeenCalledWith(
+    await waitFor(() => expect(mocks.execute).toHaveBeenCalledTimes(1));
+    expect(mocks.execute).toHaveBeenCalledWith(
       expect.objectContaining({
         type: "LEVEL",
         code: "LVL-9",
@@ -126,5 +149,61 @@ describe("master dialog render", () => {
         rank: null,
       }),
     );
+  });
+
+  it("clears a stale server error when the type prop changes", () => {
+    const { rerender } = render(
+      createElement(MasterDialog, {
+        mode: "create",
+        type: "JOB_FAMILY",
+        values: [],
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "create" }));
+    const callbacks = mocks.callbacks.get(actionTokens.createMaster);
+    expect(callbacks?.onError).toBeDefined();
+    act(() => {
+      callbacks?.onError?.({
+        error: { serverError: "organization.errors.MASTER_IN_USE" },
+      });
+    });
+    expect(
+      screen.getByText("organization.errors.MASTER_IN_USE"),
+    ).toBeInTheDocument();
+    rerender(
+      createElement(MasterDialog, {
+        mode: "create",
+        type: "LEVEL",
+        values: [],
+      }),
+    );
+    expect(
+      screen.queryByText("organization.errors.MASTER_IN_USE"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("resets typed form state when the values prop changes with the same type", () => {
+    const { rerender } = render(
+      createElement(MasterDialog, {
+        mode: "create",
+        type: "LEVEL",
+        values: [],
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "create" }));
+    fireEvent.change(screen.getByLabelText("code"), {
+      target: { value: "KEEP" },
+    });
+    expect((screen.getByLabelText("code") as HTMLInputElement).value).toBe(
+      "KEEP",
+    );
+    rerender(
+      createElement(MasterDialog, {
+        mode: "create",
+        type: "LEVEL",
+        values: [master],
+      }),
+    );
+    expect((screen.getByLabelText("code") as HTMLInputElement).value).toBe("");
   });
 });

@@ -53,6 +53,16 @@ import type { MasterTypeValue, MasterValueOption } from "./types";
 
 type Translate = (key: string) => string;
 
+type FormErrorState = {
+  message: string;
+  context: {
+    mode: "create" | "edit";
+    type: MasterTypeValue;
+    masterId: string | null;
+    values: MasterValueOption[];
+  };
+};
+
 const EMPTY_DEFAULTS = (type: MasterTypeValue): MasterValueFormValues => ({
   type,
   code: "",
@@ -80,7 +90,7 @@ export function MasterDialog({
   const tAll = useTranslations();
   const tValidation = useTranslations("validation");
   const [open, setOpen] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<FormErrorState | null>(null);
 
   const form = useForm<MasterValueFormValues>({
     resolver: zodResolver(masterValueFormSchema),
@@ -98,6 +108,14 @@ export function MasterDialog({
         : EMPTY_DEFAULTS(type),
   });
   const masterId = master?.id ?? null;
+  const formErrorContext = useMemo(
+    () => ({ mode, type, masterId, values }),
+    [mode, type, masterId, values],
+  );
+  const visibleFormError =
+    formError && formError.context === formErrorContext
+      ? formError.message
+      : null;
   useEffect(() => {
     if (mode === "create") {
       form.reset(EMPTY_DEFAULTS(type));
@@ -112,7 +130,7 @@ export function MasterDialog({
         active: master.active,
       });
     }
-  }, [mode, type, masterId, master, form]);
+  }, [mode, type, masterId, master, values, form]);
   const parentId = useWatch({ control: form.control, name: "parentId" });
   const active = useWatch({ control: form.control, name: "active" });
   const parentOptions = useMemo(
@@ -134,11 +152,12 @@ export function MasterDialog({
       router.refresh();
     },
     onError: ({ error }) =>
-      setFormError(
-        (tAll as unknown as Translate)(
+      setFormError({
+        message: (tAll as unknown as Translate)(
           resolveOrganizationActionError(error.serverError),
         ),
-      ),
+        context: formErrorContext,
+      }),
   });
   const updateHook = useAction(updateMasterValueAction, {
     onSuccess: () => {
@@ -147,11 +166,12 @@ export function MasterDialog({
       router.refresh();
     },
     onError: ({ error }) =>
-      setFormError(
-        (tAll as unknown as Translate)(
+      setFormError({
+        message: (tAll as unknown as Translate)(
           resolveOrganizationActionError(error.serverError),
         ),
-      ),
+        context: formErrorContext,
+      }),
   });
   const isPending =
     mode === "create" ? createHook.isPending : updateHook.isPending;
@@ -205,7 +225,7 @@ export function MasterDialog({
           </DialogHeader>
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup className="gap-4">
-              <FormAlert message={formError} />
+              <FormAlert message={visibleFormError} />
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field data-invalid={!!form.formState.errors.code}>
                   <FieldLabel htmlFor={`master-${mode}-code`}>
