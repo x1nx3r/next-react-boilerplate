@@ -92,6 +92,14 @@ export async function recomputeAttendanceDayForEmployee(
       : workDateInput;
   const workDate = dateOnlyStringFromUtcDate(date);
   const workDateDate = utcDateFromDateOnly(workDate);
+  // Serialize day recomputation per employee/workDate so concurrent punches or
+  // ingest batches do not race on the AttendanceDay unique key or persist a
+  // stale event snapshot.
+  await db.$queryRawUnsafe(
+    "SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))::text",
+    employee.tenantId,
+    `${employee.id}:${workDate}`,
+  );
   const site = await findPunchSite(db, employee.tenantId, employee, null);
   const timezone = resolveAttendanceTimezone(employee, site);
   const schedule = await findScheduleForDate(

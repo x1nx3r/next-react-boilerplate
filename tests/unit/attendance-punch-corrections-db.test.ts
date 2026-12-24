@@ -18,7 +18,7 @@ import {
   decideCorrection,
 } from "@/lib/attendance/corrections";
 import { runAttendanceMissingPunchJob } from "@/lib/attendance/missing-punch";
-import { act, cancelWorkflow } from "@/lib/workflow/engine";
+import { act, cancelWorkflow, resubmit } from "@/lib/workflow/engine";
 import {
   getAttendanceCorrection,
   listAttendanceDays,
@@ -1301,6 +1301,28 @@ describe("W2.3 attendance corrections", () => {
         (await tx.attendanceException.findUnique({ where: { id: exc3.id } }))
           ?.status,
       ).toBe("OPEN");
+      const resubmitted = await resubmit(
+        employeeActor,
+        c3.workflowInstanceId ?? "",
+        undefined,
+        { tx },
+      );
+      expect(resubmitted.status).toBe("IN_REVIEW");
+      expect(
+        (await tx.attendanceCorrection.findUnique({ where: { id: c3.id } }))
+          ?.status,
+      ).toBe("PENDING");
+      expect(
+        (await tx.attendanceException.findUnique({ where: { id: exc3.id } }))
+          ?.status,
+      ).toBe("PENDING");
+      const approvedAfterResubmit = await decideCorrection(
+        manager,
+        c3.id,
+        { action: "APPROVE" },
+        { tx, now: CORRECTION_NOW },
+      );
+      expect(approvedAfterResubmit.status).toBe("APPROVED");
     });
   });
 
@@ -1653,6 +1675,124 @@ describe("W2.3 attendance corrections", () => {
           },
         }),
       ).toBe(1);
+    } finally {
+      await purgeCommittedTenantRows();
+    }
+  });
+
+  it("handles concurrent distinct events for the same day without day upsert 500s", async () => {
+    const admin = adminActor();
+    const inputFor = (
+      eventId: string,
+      eventType: "CLOCK_IN" | "CLOCK_OUT",
+      occurredAt: Date,
+    ) => ({
+      events: [
+        {
+          event_id: eventId,
+          employeeId: employee1Id,
+          eventType,
+          sourceType: "IMPORT" as const,
+          occurredAt: occurredAt.toISOString(),
+        },
+      ],
+    });
+    try {
+      const settled = await Promise.allSettled([
+        ingestAttendanceEvents(
+          admin,
+          inputFor(`race-day-a-${runMarker}`, "CLOCK_IN", AT_0800),
+          { now: AT_1700 },
+        ),
+        ingestAttendanceEvents(
+          admin,
+          inputFor(`race-day-b-${runMarker}`, "CLOCK_OUT", AT_1700),
+          { now: AT_1700 },
+        ),
+      ]);
+      const results = settled.map((item) =>
+        item.status === "fulfilled" ? item.value : null,
+      );
+      expect(results.every((result) => result !== null)).toBe(true);
+      for (const result of results) {
+        expect(result?.quarantined).toHaveLength(0);
+      }
+      const day = await prisma.attendanceDay.findUnique({
+        where: {
+          employeeId_workDate: {
+            employeeId: employee1Id,
+            workDate: new Date(`${WORK_DATE}T00:00:00.000Z`),
+          },
+        },
+      });
+      expect(day?.dayStatus).toBe("PRESENT");
+      expect(day?.clockInAt?.toISOString()).toBe(AT_0800.toISOString());
+      expect(day?.clockOutAt?.toISOString()).toBe(AT_1700.toISOString());
+    } finally {
+      await purgeCommittedTenantRows();
+    }
+  });
+
+  it("handles concurrent check-in requests without raw P2002 errors", async () => {
+    const actor = ownEmployeeActor();
+    const input = {
+      workMode: "WFO" as const,
+      latitude: -6.3047,
+      longitude: 107.3,
+    };
+    const key = `race-checkin-${runMarker}`;
+    try {
+      const [first, second] = await Promise.all([
+        checkIn(actor, input, { now: AT_0800, key }),
+        checkIn(actor, input, { now: AT_0800, key }),
+      ]);
+      expect(first.event.id).toBe(second.event.id);
+      expect(
+        await prisma.attendanceEvent.count({
+          where: {
+            tenantId,
+            employeeId: employee1Id,
+            eventType: "CLOCK_IN",
+            occurredAt: AT_0800,
+            sourceType: "MOBILE",
+          },
+        }),
+      ).toBe(1);
+    } finally {
+      await purgeCommittedTenantRows();
+    }
+  });
+
+  it("maps concurrent distinct-key duplicate check-ins to a clean conflict", async () => {
+    const actor = ownEmployeeActor();
+    const input = {
+      workMode: "WFO" as const,
+      latitude: -6.3047,
+      longitude: 107.3,
+    };
+    try {
+      const settled = await Promise.allSettled([
+        checkIn(actor, input, {
+          now: AT_0800,
+          key: `race-checkin-a-${runMarker}`,
+        }),
+        checkIn(actor, input, {
+          now: AT_0800,
+          key: `race-checkin-b-${runMarker}`,
+        }),
+      ]);
+      const fulfilled = settled.filter((item) => item.status === "fulfilled");
+      const rejected = settled.filter((item) => item.status === "rejected");
+      expect(fulfilled).toHaveLength(1);
+      expect(rejected).toHaveLength(1);
+      if (rejected[0]?.status === "rejected") {
+        const reason = rejected[0].reason;
+        expect(reason).toBeInstanceOf(DomainError);
+        if (reason instanceof DomainError) {
+          expect(reason.code).toBe("CONFLICT_STATE");
+          expect(reason.httpStatus).toBe(409);
+        }
+      }
     } finally {
       await purgeCommittedTenantRows();
     }

@@ -415,6 +415,37 @@ async function punchEvent(
       siteId = null;
       geofenceResult = "NOT_APPLICABLE";
     }
+    const duplicatePunch = await db.attendanceEvent.findFirst({
+      where: {
+        employeeId: employee.id,
+        eventType,
+        occurredAt: now,
+        sourceType: "MOBILE",
+      },
+      select: { id: true, idempotencyKey: true },
+    });
+    if (duplicatePunch) {
+      if (key && duplicatePunch.idempotencyKey === key) {
+        const existing = await db.attendanceEvent.findUnique({
+          where: { id: duplicatePunch.id },
+        });
+        if (existing) {
+          const day = await recomputeAttendanceDay(db, {
+            tenantId: employee.tenantId,
+            employeeId: employee.id,
+            workDate: context.workDateDate,
+            now,
+          });
+          return { event: serializeAttendanceEvent(existing), day };
+        }
+      }
+      throw attendanceErrorWithStatus(
+        "CONFLICT_STATE",
+        409,
+        { event: "duplicate" },
+        "A punch already exists for this employee, type and time.",
+      );
+    }
     const photoRequired =
       (await getConfig<boolean>(
         employee.tenantId,
@@ -431,27 +462,68 @@ async function punchEvent(
     const photoDocumentId = options.photo
       ? await storeAttendancePhoto(db, actor, employee, options.photo)
       : null;
-    const created = await db.attendanceEvent.create({
-      data: {
-        tenantId: employee.tenantId,
-        employeeId: employee.id,
-        eventType,
-        sourceType: "MOBILE",
-        occurredAt: now,
-        receivedAt: now,
-        workMode: input.workMode,
-        latitude,
-        longitude,
-        accuracyM,
-        siteId,
-        geofenceResult,
-        photoDocumentId,
-        normalizedStatus: "VALID",
-        capturedOffline: input.capturedOffline ?? false,
-        idempotencyKey: key,
-        createdBy: actor.userId,
-      },
-    });
+    let created: AttendanceEvent | null = null;
+    await db.$executeRawUnsafe("SAVEPOINT attendance_punch_event");
+    try {
+      created = await db.attendanceEvent.create({
+        data: {
+          tenantId: employee.tenantId,
+          employeeId: employee.id,
+          eventType,
+          sourceType: "MOBILE",
+          occurredAt: now,
+          receivedAt: now,
+          workMode: input.workMode,
+          latitude,
+          longitude,
+          accuracyM,
+          siteId,
+          geofenceResult,
+          photoDocumentId,
+          normalizedStatus: "VALID",
+          capturedOffline: input.capturedOffline ?? false,
+          idempotencyKey: key,
+          createdBy: actor.userId,
+        },
+      });
+      await db.$executeRawUnsafe("RELEASE SAVEPOINT attendance_punch_event");
+    } catch (error) {
+      await db.$executeRawUnsafe(
+        "ROLLBACK TO SAVEPOINT attendance_punch_event",
+      );
+      await db.$executeRawUnsafe("RELEASE SAVEPOINT attendance_punch_event");
+      if (isUniqueViolation(error)) {
+        const existing = await db.attendanceEvent.findFirst({
+          where: {
+            employeeId: employee.id,
+            eventType,
+            occurredAt: now,
+            sourceType: "MOBILE",
+          },
+        });
+        if (existing && key && existing.idempotencyKey === key) {
+          const day = await recomputeAttendanceDay(db, {
+            tenantId: employee.tenantId,
+            employeeId: employee.id,
+            workDate: context.workDateDate,
+            now,
+          });
+          return { event: serializeAttendanceEvent(existing), day };
+        }
+        throw attendanceErrorWithStatus(
+          "CONFLICT_STATE",
+          409,
+          { event: "duplicate" },
+          "A punch already exists for this employee, type and time.",
+        );
+      }
+      throw error;
+    }
+    if (!created) {
+      throw attendanceErrorWithStatus("CONFLICT_STATE", 409, {
+        event: "duplicate",
+      });
+    }
     await writeAudit(db, {
       ctx: actor,
       tenantId: employee.tenantId,

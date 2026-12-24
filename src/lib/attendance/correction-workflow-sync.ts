@@ -96,3 +96,61 @@ export async function syncAttendanceCorrectionWorkflowOutcome(
     reason: input.reason ?? null,
   });
 }
+
+export async function syncAttendanceCorrectionWorkflowResubmitted(
+  tx: Prisma.TransactionClient,
+  input: {
+    instance: SyncInstance;
+    actor: ActorContext;
+    decidedAt?: Date;
+  },
+): Promise<void> {
+  if (input.instance.type !== "ATTENDANCE_CORRECTION") return;
+  const payload =
+    input.instance.payload &&
+    typeof input.instance.payload === "object" &&
+    !Array.isArray(input.instance.payload)
+      ? (input.instance.payload as Record<string, unknown>)
+      : {};
+  const correctionId =
+    input.instance.entityId ||
+    (typeof payload.correctionId === "string" ? payload.correctionId : "");
+  if (!correctionId) return;
+  const correction = await tx.attendanceCorrection.findUnique({
+    where: { id: correctionId },
+  });
+  if (!correction || correction.tenantId !== input.instance.tenantId) return;
+  if (correction.status !== "RETURNED") return;
+  const updated = await tx.attendanceCorrection.update({
+    where: { id: correction.id },
+    data: {
+      status: "PENDING",
+      decidedBy: null,
+      decidedAt: null,
+    },
+  });
+  if (correction.exceptionId) {
+    await tx.attendanceException.updateMany({
+      where: {
+        id: correction.exceptionId,
+        tenantId: correction.tenantId,
+        status: { in: ["OPEN", "PENDING"] },
+      },
+      data: { status: "PENDING" },
+    });
+  }
+  await writeAudit(tx, {
+    ctx: input.actor,
+    tenantId: correction.tenantId,
+    companyId: input.instance.companyId,
+    action: "ATTENDANCE_CORRECTION_RESUBMITTED",
+    entityType: "AttendanceCorrection",
+    entityId: correction.id,
+    before: { status: correction.status },
+    after: {
+      status: updated.status,
+      workflowInstanceId: input.instance.id,
+    },
+    reason: null,
+  });
+}

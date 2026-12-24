@@ -11,7 +11,10 @@ import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
 import { hashRequest, withIdempotency } from "@/lib/platform/idempotency";
 import { toJsonValue } from "@/lib/platform/json";
-import { syncAttendanceCorrectionWorkflowOutcome } from "@/lib/attendance/correction-workflow-sync";
+import {
+  syncAttendanceCorrectionWorkflowOutcome,
+  syncAttendanceCorrectionWorkflowResubmitted,
+} from "@/lib/attendance/correction-workflow-sync";
 import { syncPayrollAdjustmentWorkflowOutcome } from "@/lib/payroll/adjustment-completion";
 import { syncDevelopmentPlanWorkflowOutcome } from "@/lib/performance/development";
 import { syncEmploymentEventWorkflowOutcome } from "@/lib/people/employment-event-apply";
@@ -811,6 +814,11 @@ export async function resubmit(
         completedAt: null,
         cancelledAt: null,
       },
+    });
+    await syncAttendanceCorrectionWorkflowResubmitted(db, {
+      instance: updated,
+      actor,
+      decidedAt: now,
     });
     await db.approvalAction.create({
       data: {
