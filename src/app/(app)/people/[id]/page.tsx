@@ -637,6 +637,7 @@ export default async function EmployeeDetailPage({
               documents={documentOptions}
               locale={locale}
               gateEnabled={gateEnabled}
+              employmentStatus={rawStatus}
               actorUserId={actor.userId}
               isSelf={isSelf}
               canManage={canManageOnboarding}

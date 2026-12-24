@@ -21,7 +21,23 @@ import {
   EventCreateDialog,
   type EventFormOptions,
 } from "@/components/people/event-dialogs";
-import { eventStatusVariant } from "@/lib/people/ui-record-helpers";
+import {
+  EMPLOYMENT_EVENT_TYPES,
+  eventStatusVariant,
+} from "@/lib/people/ui-record-helpers";
+
+const TIMELINE_EVENT_TYPES: ReadonlySet<string> = new Set([
+  ...EMPLOYMENT_EVENT_TYPES,
+  "JOIN",
+  "REHIRE",
+]);
+const TIMELINE_EVENT_STATUSES: ReadonlySet<string> = new Set([
+  "PENDING_APPROVAL",
+  "SCHEDULED",
+  "APPLIED",
+  "REJECTED",
+  "CANCELLED",
+]);
 
 function formatDate(value: string, locale: string): string {
   const date = new Date(`${value}T00:00:00.000Z`);
@@ -88,10 +104,14 @@ export async function ProfileTimelineTab({
                 </TableHeader>
                 <TableBody>
                   {events.map((event) => {
-                    const typeLabel = tText(`events.types.${event.eventType}`);
-                    const statusLabel = tText(
-                      `events.statuses.${event.status}`,
-                    );
+                    const typeLabel = TIMELINE_EVENT_TYPES.has(event.eventType)
+                      ? tText(`events.types.${event.eventType}`)
+                      : event.eventType;
+                    const statusLabel = TIMELINE_EVENT_STATUSES.has(
+                      event.status,
+                    )
+                      ? tText(`events.statuses.${event.status}`)
+                      : event.status;
                     const cancellable =
                       canCreate &&
                       (event.status === "PENDING_APPROVAL" ||

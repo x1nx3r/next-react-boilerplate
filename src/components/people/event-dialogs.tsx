@@ -55,11 +55,11 @@ import {
 
 type Option = { id: string; label: string };
 export type EventFormOptions = {
-  positions: Option[];
+  positions: Array<Option & { companyId?: string | null; tenantId?: string }>;
   orgUnits: Array<Option & { companyId: string }>;
   managers: Option[];
-  companies: Option[];
-  employmentTypes: Option[];
+  companies: Array<Option & { tenantId?: string }>;
+  employmentTypes: Array<Option & { tenantId?: string }>;
   documents: Option[];
 };
 
@@ -159,6 +159,27 @@ export function EventCreateDialog({
     fields.company && companyId
       ? options.orgUnits.filter((unit) => unit.companyId === companyId)
       : options.orgUnits;
+  const selectedCompany = fields.company
+    ? options.companies.find((company) => company.id === companyId)
+    : undefined;
+  const selectedCompanyTenant = selectedCompany?.tenantId;
+  const positionOptions =
+    fields.company && companyId
+      ? options.positions.filter(
+          (position) =>
+            position.companyId === companyId ||
+            ((position.companyId === null ||
+              position.companyId === undefined) &&
+              (!selectedCompanyTenant ||
+                position.tenantId === selectedCompanyTenant)),
+        )
+      : options.positions;
+  const employmentTypeOptions =
+    fields.company && selectedCompanyTenant
+      ? options.employmentTypes.filter(
+          (type) => !type.tenantId || type.tenantId === selectedCompanyTenant,
+        )
+      : options.employmentTypes;
   const statusOptions =
     eventType === "RESIGNATION"
       ? EVENT_EMPLOYMENT_STATUSES.filter(
@@ -295,7 +316,7 @@ export function EventCreateDialog({
                 onValueChange={(value) =>
                   form.setValue("positionId", value, { shouldValidate: true })
                 }
-                options={options.positions}
+                options={positionOptions}
                 placeholder={t("positionPlaceholder")}
                 error={fieldError(form.formState.errors.positionId?.message)}
               />
@@ -321,6 +342,8 @@ export function EventCreateDialog({
                 onValueChange={(value) => {
                   form.setValue("companyId", value, { shouldValidate: true });
                   form.setValue("orgUnitId", "");
+                  form.setValue("positionId", "");
+                  form.setValue("employmentTypeId", "");
                 }}
                 options={options.companies}
                 placeholder={t("companyPlaceholder")}
@@ -337,7 +360,7 @@ export function EventCreateDialog({
                     shouldValidate: true,
                   })
                 }
-                options={options.employmentTypes}
+                options={employmentTypeOptions}
                 placeholder={t("employmentTypePlaceholder")}
                 error={fieldError(
                   form.formState.errors.employmentTypeId?.message,

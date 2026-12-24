@@ -57,6 +57,7 @@ export async function ProfileOnboardingTab({
   documents,
   locale,
   gateEnabled,
+  employmentStatus,
   actorUserId,
   isSelf,
   canManage,
@@ -68,6 +69,7 @@ export async function ProfileOnboardingTab({
   documents: Array<{ id: string; label: string }>;
   locale: string;
   gateEnabled: boolean;
+  employmentStatus: string;
   actorUserId: string;
   isSelf: boolean;
   canManage: boolean;
@@ -80,6 +82,7 @@ export async function ProfileOnboardingTab({
   const gate = activationGateStatus({
     enabled: gateEnabled,
     openRequired: progress.openRequired,
+    employmentStatus,
   });
   const gateVariant =
     gate === "blocked"
@@ -94,7 +97,11 @@ export async function ProfileOnboardingTab({
         })
       : gate === "clear"
         ? t("onboarding.gate.clear")
-        : t("onboarding.gate.disabled");
+        : gate === "not_applicable"
+          ? t("onboarding.gate.notApplicable", {
+              status: employmentStatus || "—",
+            })
+          : t("onboarding.gate.disabled");
   const documentLabel = new Map(
     documents.map((document) => [document.id, document.label]),
   );

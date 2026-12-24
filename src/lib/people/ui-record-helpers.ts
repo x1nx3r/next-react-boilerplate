@@ -333,9 +333,51 @@ export function computeOnboardingProgress(
 export function activationGateStatus(input: {
   enabled: boolean;
   openRequired: number;
-}): "disabled" | "blocked" | "clear" {
+  employmentStatus?: string | null;
+}): "disabled" | "blocked" | "clear" | "not_applicable" {
   if (!input.enabled) return "disabled";
+  if (input.employmentStatus && input.employmentStatus !== "PREBOARDING") {
+    return "not_applicable";
+  }
   return input.openRequired > 0 ? "blocked" : "clear";
+}
+
+export type CompanyOptionCandidate = {
+  id: string;
+  code: string;
+  name: string;
+  tenantId: string;
+};
+
+export type CompanyOptionResources = {
+  orgUnits: ReadonlyArray<{ companyId: string }>;
+  positions: ReadonlyArray<{ companyId: string | null; tenantId: string }>;
+  employmentTypes: ReadonlyArray<{ tenantId: string }>;
+};
+
+export function selectUsableCompanyOptions(
+  companies: readonly CompanyOptionCandidate[],
+  resources: CompanyOptionResources,
+): Array<{ id: string; label: string; tenantId: string }> {
+  return companies
+    .filter(
+      (company) =>
+        resources.orgUnits.some((unit) => unit.companyId === company.id) &&
+        resources.positions.some(
+          (position) =>
+            position.companyId === company.id ||
+            (position.companyId === null &&
+              position.tenantId === company.tenantId),
+        ) &&
+        resources.employmentTypes.some(
+          (type) => type.tenantId === company.tenantId,
+        ),
+    )
+    .map((company) => ({
+      id: company.id,
+      label: `${company.code} · ${company.name}`,
+      tenantId: company.tenantId,
+    }));
 }
 
 export type OnboardingTaskActionContext = {

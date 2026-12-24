@@ -348,6 +348,7 @@ describe("/people/[id] profile tabs", () => {
     };
     expect(onboarding.props.tasks).toEqual(tasks);
     expect(onboarding.props.gateEnabled).toBe(true);
+    expect(onboarding.props.employmentStatus).toBe("ACTIVE");
     expect(onboarding.props.isSelf).toBe(false);
     expect(onboarding.props.canManage).toBe(true);
     expect(onboarding.props.canWaive).toBe(true);

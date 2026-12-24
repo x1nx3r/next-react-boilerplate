@@ -1258,6 +1258,8 @@
         "cancelConfirm": "Cancel event",
         "cancelSuccess": "Employment event cancelled.",
         "types": {
+          "JOIN": "Joined",
+          "REHIRE": "Rehire",
           "PROMOTION": "Promotion",
           "TRANSFER": "Transfer",
           "MANAGER_CHANGE": "Manager change",
@@ -1341,10 +1343,12 @@
           "disabled": "Activation gate is disabled. Required tasks do not block activation.",
           "clear": "Activation gate is clear. All required onboarding tasks are complete or waived.",
           "blocked": "Activation is blocked until required onboarding tasks are completed or waived: {tasks}.",
+          "notApplicable": "Activation gate only applies to preboarding employees. Current employment status: {status}.",
           "statuses": {
             "disabled": "Disabled",
             "blocked": "Blocked",
-            "clear": "Clear"
+            "clear": "Clear",
+            "not_applicable": "Not applicable"
           }
         },
         "statuses": {

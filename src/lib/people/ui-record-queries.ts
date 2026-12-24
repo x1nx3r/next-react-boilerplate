@@ -4,7 +4,7 @@ import { listDocuments } from "@/lib/documents/documents";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { can } from "@/lib/identity/authorize";
 import { listEmployees } from "@/lib/people/employee-queries";
-import { listMasterValues, listPositions } from "@/lib/people/org-queries";
+import { selectUsableCompanyOptions } from "@/lib/people/ui-record-helpers";
 import { getConfig } from "@/lib/platform/config";
 
 export type EmployeeDocumentView = {
@@ -31,13 +31,19 @@ type DocumentTypeOption = {
 
 type EventOption = { id: string; label: string };
 type EventOrgUnitOption = EventOption & { companyId: string };
+type EventPositionOption = EventOption & {
+  companyId: string | null;
+  tenantId: string;
+};
+type EventEmploymentTypeOption = EventOption & { tenantId: string };
+type EventCompanyOption = EventOption & { tenantId: string };
 
 export type EmploymentEventOptions = {
-  positions: EventOption[];
+  positions: EventPositionOption[];
   orgUnits: EventOrgUnitOption[];
   managers: EventOption[];
-  companies: EventOption[];
-  employmentTypes: EventOption[];
+  companies: EventCompanyOption[];
+  employmentTypes: EventEmploymentTypeOption[];
 };
 
 export async function listEmployeeDocuments(
@@ -98,33 +104,52 @@ export async function listEmploymentEventOptions(
   };
   if (!can(actor, "hris.event.create")) return empty;
   const db = getPlatformPrisma();
-  const [positions, orgUnits, managers, companies, employmentTypes] =
+  const baseCompanies =
+    actor.companyIds.length > 0
+      ? await db.company.findMany({
+          where: { id: { in: actor.companyIds }, status: "ACTIVE" },
+          select: { id: true, code: true, name: true, tenantId: true },
+          orderBy: [{ code: "asc" }],
+        })
+      : [];
+  const tenantIds = [
+    ...new Set(baseCompanies.map((company) => company.tenantId)),
+  ];
+  const [positionRows, orgUnitRows, managers, employmentTypeRows] =
     await Promise.all([
-      can(actor, "hris.position.read")
-        ? listPositions(actor).then((rows) =>
-            rows
-              .filter((row) => row.status === "ACTIVE")
-              .map((row) => ({ id: row.positionId, label: row.title })),
-          )
+      can(actor, "hris.position.read") &&
+      actor.companyIds.length > 0 &&
+      tenantIds.length > 0
+        ? db.position.findMany({
+            where: {
+              tenantId: { in: tenantIds },
+              status: "ACTIVE",
+              OR: [
+                { companyId: { in: actor.companyIds } },
+                { companyId: null },
+              ],
+            },
+            select: {
+              id: true,
+              title: true,
+              companyId: true,
+              tenantId: true,
+            },
+            orderBy: [{ title: "asc" }, { id: "asc" }],
+          })
         : Promise.resolve([]),
-      can(actor, "hris.org.read") && actor.companyIds.length > 0
-        ? db.organizationUnit
-            .findMany({
-              where: {
-                tenantId: actor.tenantId,
-                companyId: { in: actor.companyIds },
-                status: "ACTIVE",
-              },
-              select: { id: true, name: true, code: true, companyId: true },
-              orderBy: [{ code: "asc" }, { name: "asc" }],
-            })
-            .then((rows) =>
-              rows.map((row) => ({
-                id: row.id,
-                label: `${row.name} (${row.code})`,
-                companyId: row.companyId,
-              })),
-            )
+      can(actor, "hris.org.read") &&
+      actor.companyIds.length > 0 &&
+      tenantIds.length > 0
+        ? db.organizationUnit.findMany({
+            where: {
+              tenantId: { in: tenantIds },
+              companyId: { in: actor.companyIds },
+              status: "ACTIVE",
+            },
+            select: { id: true, name: true, code: true, companyId: true },
+            orderBy: [{ code: "asc" }, { name: "asc" }],
+          })
         : Promise.resolve([]),
       can(actor, "hris.employee.read")
         ? listEmployees(actor, { limit: 100, sort: "legalName:asc" }).then(
@@ -137,32 +162,39 @@ export async function listEmploymentEventOptions(
                 })),
           )
         : Promise.resolve([]),
-      actor.companyIds.length > 0
-        ? db.company
-            .findMany({
-              where: { id: { in: actor.companyIds } },
-              select: { id: true, code: true, name: true },
-              orderBy: [{ code: "asc" }],
-            })
-            .then((rows) =>
-              rows.map((row) => ({
-                id: row.id,
-                label: `${row.code} · ${row.name}`,
-              })),
-            )
-        : Promise.resolve([]),
-      can(actor, "hris.master.read")
-        ? listMasterValues(actor, {
-            type: "EMPLOYMENT_TYPE",
-            active: true,
-          }).then((rows) =>
-            rows.map((row) => ({
-              id: row.id,
-              label: `${row.name} (${row.code})`,
-            })),
-          )
+      can(actor, "hris.master.read") && tenantIds.length > 0
+        ? db.masterValue.findMany({
+            where: {
+              tenantId: { in: tenantIds },
+              type: "EMPLOYMENT_TYPE",
+              active: true,
+            },
+            select: { id: true, name: true, code: true, tenantId: true },
+            orderBy: [{ rank: "asc" }, { code: "asc" }],
+          })
         : Promise.resolve([]),
     ]);
+  const positions = positionRows.map((row) => ({
+    id: row.id,
+    label: row.title,
+    companyId: row.companyId,
+    tenantId: row.tenantId,
+  }));
+  const orgUnits = orgUnitRows.map((row) => ({
+    id: row.id,
+    label: `${row.name} (${row.code})`,
+    companyId: row.companyId,
+  }));
+  const companies = selectUsableCompanyOptions(baseCompanies, {
+    orgUnits: orgUnitRows,
+    positions: positionRows,
+    employmentTypes: employmentTypeRows,
+  });
+  const employmentTypes = employmentTypeRows.map((row) => ({
+    id: row.id,
+    label: `${row.name} (${row.code})`,
+    tenantId: row.tenantId,
+  }));
   return { positions, orgUnits, managers, companies, employmentTypes };
 }
 

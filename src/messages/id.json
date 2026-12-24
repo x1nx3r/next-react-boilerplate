@@ -1258,6 +1258,8 @@
         "cancelConfirm": "Batalkan peristiwa",
         "cancelSuccess": "Peristiwa kepegawaian dibatalkan.",
         "types": {
+          "JOIN": "Bergabung",
+          "REHIRE": "Dipekerjakan kembali",
           "PROMOTION": "Promosi",
           "TRANSFER": "Mutasi",
           "MANAGER_CHANGE": "Perubahan atasan",
@@ -1341,10 +1343,12 @@
           "disabled": "Gerbang aktivasi nonaktif. Tugas wajib tidak menghalangi aktivasi.",
           "clear": "Gerbang aktivasi terbuka. Semua tugas onboarding wajib sudah selesai atau dibebaskan.",
           "blocked": "Aktivasi terhalang sampai tugas onboarding wajib selesai atau dibebaskan: {tasks}.",
+          "notApplicable": "Gerbang aktivasi hanya berlaku untuk karyawan pra-bergabung. Status kepegawaian saat ini: {status}.",
           "statuses": {
             "disabled": "Nonaktif",
             "blocked": "Terhalang",
-            "clear": "Terbuka"
+            "clear": "Terbuka",
+            "not_applicable": "Tidak berlaku"
           }
         },
         "statuses": {

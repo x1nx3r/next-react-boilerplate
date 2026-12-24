@@ -12,6 +12,7 @@ import {
   formatFileSize,
   onboardingStatusVariant,
   onboardingTaskActionFlags,
+  selectUsableCompanyOptions,
 } from "@/lib/people/ui-record-helpers";
 import {
   serverErrorMessageKey,
@@ -207,16 +208,64 @@ describe("onboarding progress and action gating", () => {
     });
   });
 
-  it("reports the activation gate state", () => {
+  it("reports the activation gate state using W1.4 preboarding semantics", () => {
     expect(activationGateStatus({ enabled: false, openRequired: 2 })).toBe(
       "disabled",
     );
-    expect(activationGateStatus({ enabled: true, openRequired: 2 })).toBe(
-      "blocked",
-    );
-    expect(activationGateStatus({ enabled: true, openRequired: 0 })).toBe(
-      "clear",
-    );
+    expect(
+      activationGateStatus({
+        enabled: true,
+        openRequired: 2,
+        employmentStatus: "PREBOARDING",
+      }),
+    ).toBe("blocked");
+    expect(
+      activationGateStatus({
+        enabled: true,
+        openRequired: 0,
+        employmentStatus: "PREBOARDING",
+      }),
+    ).toBe("clear");
+    expect(
+      activationGateStatus({
+        enabled: true,
+        openRequired: 2,
+        employmentStatus: "PROBATION",
+      }),
+    ).toBe("not_applicable");
+    expect(
+      activationGateStatus({
+        enabled: true,
+        openRequired: 2,
+        employmentStatus: "ACTIVE",
+      }),
+    ).toBe("not_applicable");
+  });
+
+  it("only advertises COMPANY_CHANGE targets that have selectable resources", () => {
+    const companies = [
+      { id: "company-a", code: "A", name: "Alpha", tenantId: "tenant-a" },
+      { id: "company-b", code: "B", name: "Beta", tenantId: "tenant-b" },
+      { id: "company-c", code: "C", name: "Gamma", tenantId: "tenant-c" },
+      { id: "company-d", code: "D", name: "Delta", tenantId: "tenant-a" },
+    ];
+    const resources = {
+      orgUnits: [
+        { companyId: "company-a" },
+        { companyId: "company-c" },
+        { companyId: "company-d" },
+      ],
+      positions: [
+        { companyId: "company-a", tenantId: "tenant-a" },
+        { companyId: "company-c", tenantId: "tenant-c" },
+        { companyId: null, tenantId: "tenant-a" },
+      ],
+      employmentTypes: [{ tenantId: "tenant-a" }],
+    };
+    expect(selectUsableCompanyOptions(companies, resources)).toEqual([
+      { id: "company-a", label: "A · Alpha", tenantId: "tenant-a" },
+      { id: "company-d", label: "D · Delta", tenantId: "tenant-a" },
+    ]);
   });
 
   it("gates task actions by permission, ownership and self-service", () => {
@@ -408,8 +457,12 @@ describe("profile display helpers and error keys", () => {
     expect([...enKeys].filter((key) => !idKeys.has(key))).toEqual([]);
     expect([...idKeys].filter((key) => !enKeys.has(key))).toEqual([]);
     for (const key of [
+      "people.detail.events.types.JOIN",
+      "people.detail.events.types.REHIRE",
       "people.detail.events.types.PROMOTION",
       "people.detail.events.types.COMPANY_CHANGE",
+      "people.detail.onboarding.gate.notApplicable",
+      "people.detail.onboarding.gate.statuses.not_applicable",
       "people.detail.timeline.title",
       "people.detail.documents.uploadTitle",
       "people.detail.onboarding.gate.title",
