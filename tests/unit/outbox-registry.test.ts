@@ -78,8 +78,10 @@ describe("consumer registry", () => {
     ).toThrow(/Consumer handler/);
   });
 
-  it("exposes a callable built-in consumer placeholder", () => {
+  it("registers the onboarding employee.created consumer", () => {
     expect(() => registerBuiltInConsumers()).not.toThrow();
-    expect(getConsumersForEvent("employee.created")).toEqual([]);
+    expect(
+      getConsumersForEvent("employee.created").map((c) => c.consumerName),
+    ).toEqual(["onboarding"]);
   });
 });

@@ -1644,6 +1644,17 @@ async function seedNotifications(tenantIds: string[]) {
         body: "Siklus kinerja {{cycle_name}} dibuka untuk {{period_start}} hingga {{period_end}}.",
       },
     },
+    {
+      code: "onboarding.task_completed",
+      en: {
+        subject: "Onboarding task completed",
+        body: "Onboarding task {{task_title}} has been completed.",
+      },
+      id: {
+        subject: "Tugas onboarding selesai",
+        body: "Tugas onboarding {{task_title}} telah selesai.",
+      },
+    },
   ];
   const locales = ["en", "id"] as const;
   for (const tenantId of tenantIds) {

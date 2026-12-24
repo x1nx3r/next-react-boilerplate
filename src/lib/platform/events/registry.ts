@@ -52,5 +52,9 @@ export function resetConsumers(): void {
  * dispatcher has a stable hook.
  */
 export function registerBuiltInConsumers(): void {
-  // No built-in consumers yet. Other modules register here in later slices.
+  registerConsumer("employee.created", "onboarding", async (event) => {
+    const { handleEmployeeCreatedEvent } =
+      await import("@/lib/onboarding/consumer");
+    await handleEmployeeCreatedEvent(event);
+  });
 }

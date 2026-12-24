@@ -33,6 +33,7 @@ import {
   type RehireEmployeeParsed,
 } from "@/lib/people/employee-schemas";
 import { nextEmployeeCode } from "@/lib/people/numbering";
+import { generateOnboardingTasksForEmployee } from "@/lib/onboarding/tasks";
 
 const TERMINAL_EMPLOYMENT_STATUSES = new Set(["TERMINATED", "ARCHIVED"]);
 const SENSITIVE_WRITE_FIELDS = new Set([
@@ -428,6 +429,15 @@ async function createEmployeeInTx(
       statusEffectiveAt: input.startDate,
     },
   });
+  await generateOnboardingTasksForEmployee(tx, {
+    tenantId: actor.tenantId,
+    employeeId: employee.id,
+    companyId: assignment.orgUnit.companyId,
+    employmentTypeId: assignment.employmentType.id,
+    startDate: input.startDate,
+    actorUserId: actor.userId,
+    requestId: actor.requestId,
+  });
   await tx.employmentEvent.create({
     data: {
       tenantId: actor.tenantId,
@@ -597,6 +607,15 @@ async function rehireEmployeeInTx(
       status: "PREBOARDING",
       statusEffectiveAt: input.startDate,
     },
+  });
+  await generateOnboardingTasksForEmployee(tx, {
+    tenantId: actor.tenantId,
+    employeeId: employee.id,
+    companyId: assignment.orgUnit.companyId,
+    employmentTypeId: assignment.employmentType.id,
+    startDate: input.startDate,
+    actorUserId: actor.userId,
+    requestId: actor.requestId,
   });
   await tx.employmentEvent.create({
     data: {
