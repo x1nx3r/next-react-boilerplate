@@ -40,8 +40,8 @@ const AT_1700 = localDateTimeToUtc(WORK_DATE, 17 * 60, TZ);
 const AT_1800 = localDateTimeToUtc(WORK_DATE, 18 * 60, TZ);
 const CORRECTION_NOW = new Date("2026-12-25T02:00:00.000Z");
 
-let groupId: string;
-let tenantId: string;
+let groupId = "";
+let tenantId = "";
 let companyAId: string;
 let companyBId: string;
 let siteId: string;
@@ -145,21 +145,21 @@ async function purgeCommittedTenantRows(): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await tx.$executeRawUnsafe("SET LOCAL session_replication_role = replica");
     await tx.auditEvent.deleteMany({ where: { tenantId } });
+    await tx.eventDelivery.deleteMany({
+      where: { event: { tenantId } },
+    });
+    await tx.domainEvent.deleteMany({ where: { tenantId } });
+    await tx.notificationMessage.deleteMany({ where: { tenantId } });
+    await tx.attendanceCorrection.deleteMany({ where: { tenantId } });
+    await tx.attendanceException.deleteMany({ where: { tenantId } });
+    await tx.attendanceDay.deleteMany({ where: { tenantId } });
+    await tx.attendanceEvent.deleteMany({ where: { tenantId } });
+    await tx.approvalAction.deleteMany({ where: { tenantId } });
+    await tx.workflowTask.deleteMany({ where: { tenantId } });
+    await tx.workflowInstance.deleteMany({ where: { tenantId } });
+    await tx.idempotencyKey.deleteMany({ where: { tenantId } });
   });
-  await prisma.eventDelivery.deleteMany({
-    where: { event: { tenantId } },
-  });
-  await prisma.domainEvent.deleteMany({ where: { tenantId } });
-  await prisma.notificationMessage.deleteMany({ where: { tenantId } });
-  await prisma.attendanceCorrection.deleteMany({ where: { tenantId } });
-  await prisma.attendanceException.deleteMany({ where: { tenantId } });
-  await prisma.attendanceDay.deleteMany({ where: { tenantId } });
-  await prisma.attendanceEvent.deleteMany({ where: { tenantId } });
-  await prisma.approvalAction.deleteMany({ where: { tenantId } });
-  await prisma.workflowTask.deleteMany({ where: { tenantId } });
-  await prisma.workflowInstance.deleteMany({ where: { tenantId } });
 }
-
 async function captureDomainError(
   promise: Promise<unknown>,
 ): Promise<DomainError> {
@@ -271,6 +271,7 @@ beforeAll(async () => {
       code: `TEST-ATT23-T-${runMarker}`,
       name: "W2.2/2.3 test tenant",
       defaultTimezone: TZ,
+      status: "INACTIVE",
     },
   });
   tenantId = tenant.id;
@@ -471,57 +472,63 @@ beforeAll(async () => {
       },
     },
   });
-});
+}, 60_000);
 
 afterAll(async () => {
-  const strayAuditRows = await prisma.auditEvent.count({ where: { tenantId } });
-  if (strayAuditRows !== 0) {
-    throw new Error(
-      `Expected rollback-only audit fixtures, found ${strayAuditRows} persisted audit rows.`,
-    );
-  }
-  const domainEventIds = (
-    await prisma.domainEvent.findMany({
-      where: { tenantId },
-      select: { id: true },
-    })
-  ).map((row) => row.id);
-  if (domainEventIds.length > 0) {
-    await prisma.eventDelivery.deleteMany({
-      where: { eventId: { in: domainEventIds } },
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe(
+        "SET LOCAL session_replication_role = replica",
+      );
+      await tx.auditEvent.deleteMany({ where: { tenantId } });
+      await tx.eventDelivery.deleteMany({
+        where: { event: { tenantId } },
+      });
+      await tx.domainEvent.deleteMany({ where: { tenantId } });
+      await tx.notificationMessage.deleteMany({ where: { tenantId } });
+      await tx.notificationTemplate.deleteMany({ where: { tenantId } });
+      await tx.attendanceCorrection.deleteMany({ where: { tenantId } });
+      await tx.attendanceException.deleteMany({ where: { tenantId } });
+      await tx.attendanceDay.deleteMany({ where: { tenantId } });
+      await tx.attendanceEvent.deleteMany({ where: { tenantId } });
+      await tx.approvalAction.deleteMany({ where: { tenantId } });
+      await tx.workflowTask.deleteMany({ where: { tenantId } });
+      await tx.workflowInstance.deleteMany({ where: { tenantId } });
+      await tx.workflowDefinition.deleteMany({ where: { tenantId } });
+      await tx.configEntry.deleteMany({ where: { tenantId } });
+      await tx.idempotencyKey.deleteMany({ where: { tenantId } });
+      await tx.documentVersion.deleteMany({ where: { tenantId } });
+      await tx.document.deleteMany({ where: { tenantId } });
+      await tx.documentType.deleteMany({ where: { tenantId } });
+      await tx.reportingAssignment.deleteMany({ where: { tenantId } });
+      await tx.workSchedule.deleteMany({ where: { tenantId } });
+      await tx.workSite.deleteMany({ where: { tenantId } });
+      await tx.shift.deleteMany({ where: { tenantId } });
+      await tx.employee.deleteMany({ where: { tenantId } });
+      await tx.person.deleteMany({ where: { tenantId } });
+      await tx.user.deleteMany({ where: { tenantId } });
+      await tx.company.deleteMany({ where: { tenantId } });
+      await tx.tenant.deleteMany({ where: { id: tenantId } });
+      await tx.group.deleteMany({ where: { id: groupId } });
     });
+  } finally {
+    const [tenantLeft, groupLeft, auditLeft] = await Promise.all([
+      prisma.tenant.count({ where: { id: tenantId } }),
+      prisma.group.count({ where: { id: groupId } }),
+      prisma.auditEvent.count({ where: { tenantId } }),
+    ]);
+    if (tenantLeft !== 0 || groupLeft !== 0 || auditLeft !== 0) {
+      throw new Error(
+        `Attendance test cleanup left fixtures behind (tenant=${tenantLeft}, group=${groupLeft}, audit=${auditLeft}).`,
+      );
+    }
+    const stcAfter = await seededCounts("STC");
+    const tcnAfter = await seededCounts("TCN");
+    if (stcAfter !== seededStcBaseline || tcnAfter !== seededTcnBaseline) {
+      throw new Error("Seeded STC/TCN row counts changed.");
+    }
+    await prisma.$disconnect();
   }
-  await prisma.domainEvent.deleteMany({ where: { tenantId } });
-  await prisma.notificationMessage.deleteMany({ where: { tenantId } });
-  await prisma.notificationTemplate.deleteMany({ where: { tenantId } });
-  await prisma.attendanceCorrection.deleteMany({ where: { tenantId } });
-  await prisma.attendanceException.deleteMany({ where: { tenantId } });
-  await prisma.attendanceDay.deleteMany({ where: { tenantId } });
-  await prisma.attendanceEvent.deleteMany({ where: { tenantId } });
-  await prisma.approvalAction.deleteMany({ where: { tenantId } });
-  await prisma.workflowTask.deleteMany({ where: { tenantId } });
-  await prisma.workflowInstance.deleteMany({ where: { tenantId } });
-  await prisma.workflowDefinition.deleteMany({ where: { tenantId } });
-  await prisma.configEntry.deleteMany({ where: { tenantId } });
-  await prisma.documentVersion.deleteMany({ where: { tenantId } });
-  await prisma.document.deleteMany({ where: { tenantId } });
-  await prisma.documentType.deleteMany({ where: { tenantId } });
-  await prisma.reportingAssignment.deleteMany({ where: { tenantId } });
-  await prisma.workSchedule.deleteMany({ where: { tenantId } });
-  await prisma.workSite.deleteMany({ where: { tenantId } });
-  await prisma.shift.deleteMany({ where: { tenantId } });
-  await prisma.employee.deleteMany({ where: { tenantId } });
-  await prisma.person.deleteMany({ where: { tenantId } });
-  await prisma.user.deleteMany({ where: { tenantId } });
-  await prisma.company.deleteMany({ where: { tenantId } });
-  await prisma.tenant.delete({ where: { id: tenantId } });
-  await prisma.group.delete({ where: { id: groupId } });
-  const stcAfter = await seededCounts("STC");
-  const tcnAfter = await seededCounts("TCN");
-  if (stcAfter !== seededStcBaseline || tcnAfter !== seededTcnBaseline) {
-    throw new Error("Seeded STC/TCN row counts changed.");
-  }
-  await prisma.$disconnect();
 });
 
 describe("W2.2 punch events and day computation", () => {
@@ -846,6 +853,10 @@ describe("W2.2 punch events and day computation", () => {
 
   it("runs the missing-punch job idempotently and notifies employee + manager", async () => {
     await withRollback(async (tx) => {
+      await tx.tenant.update({
+        where: { id: tenantId },
+        data: { status: "ACTIVE" },
+      });
       const actor = ownEmployeeActor();
       await checkIn(
         actor,

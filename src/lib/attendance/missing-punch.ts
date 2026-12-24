@@ -207,7 +207,10 @@ export async function runAttendanceMissingPunchJob(
   const db: AttendanceDb =
     options.tx ?? (getPlatformPrisma() as unknown as AttendanceDb);
   const schedules = await db.workSchedule.findMany({
-    where: { active: true },
+    where: {
+      active: true,
+      employee: { tenant: { status: "ACTIVE" } },
+    },
     include: {
       shift: true,
       employee: { include: { person: true, company: true, employment: true } },
