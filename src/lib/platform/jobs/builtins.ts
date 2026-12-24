@@ -29,4 +29,9 @@ export function registerBuiltInJobs(): void {
       await import("@/lib/workflow/completionRetryJob")
     ).runWorkflowCompletionRetryJob(now),
   );
+  registerJob("employment.applyScheduledEvents", async (now) =>
+    (await import("@/lib/people/employment-events")).runApplyScheduledEventsJob(
+      now,
+    ),
+  );
 }

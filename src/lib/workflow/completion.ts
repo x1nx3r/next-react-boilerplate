@@ -2,6 +2,7 @@ import { WorkflowType } from "@/generated/prisma/client";
 import type { Prisma, WorkflowInstance } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
 import type { ActorContext } from "@/lib/identity/actor-core";
+import { applyEmploymentEventFromCompletion } from "@/lib/people/employment-event-apply";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { toJsonValue } from "@/lib/platform/json";
 export type CompletionHandlerContext = {
@@ -64,6 +65,10 @@ async function defaultCompletionHandler(
 for (const type of Object.values(WorkflowType)) {
   registerCompletionHandler(type, defaultCompletionHandler);
 }
+registerCompletionHandler(
+  WorkflowType.EMPLOYMENT_EVENT,
+  applyEmploymentEventFromCompletion,
+);
 async function invokeCompletionHandler(
   tx: Prisma.TransactionClient,
   instance: WorkflowInstance,
