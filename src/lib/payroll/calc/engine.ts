@@ -521,6 +521,9 @@ export function calculateEmployeePay(
               allowance: allowance.segments[0].amount.toFixed(2),
               method,
               rawWorkedDays:
+                segments[
+                  allowance.segments[0].segmentIndex
+                ]?.rawProration.workedDays.toFixed(2) ??
                 allowance.segments[0].proration.workedDays.toFixed(2),
             },
             result: decimalString(allowance.segments[0].proration.amount),
@@ -530,9 +533,29 @@ export function calculateEmployeePay(
             inputs: {
               method,
               periodWorkingDays: periodWorkingDays.toFixed(2),
+              rawWorkedDays: allowance.segments
+                .reduce(
+                  (total, segment) =>
+                    total.plus(
+                      segments[segment.segmentIndex]?.rawProration.workedDays ??
+                        segment.proration.workedDays,
+                    ),
+                  new Prisma.Decimal(0),
+                )
+                .toFixed(2),
               workedDays: allowance.segments
                 .reduce(
                   (total, segment) => total.plus(segment.proration.workedDays),
+                  new Prisma.Decimal(0),
+                )
+                .toFixed(2),
+              unpaidLeaveDays: allowance.segments
+                .reduce(
+                  (total, segment) =>
+                    total.plus(
+                      segments[segment.segmentIndex]?.unpaidLeaveDays ??
+                        new Prisma.Decimal(0),
+                    ),
                   new Prisma.Decimal(0),
                 )
                 .toFixed(2),
@@ -544,6 +567,9 @@ export function calculateEmployeePay(
                     : null,
                   effectiveTo: resolved ? dateKey(resolved.effectiveTo) : null,
                   allowance: segment.amount.toFixed(2),
+                  rawWorkedDays:
+                    resolved?.rawProration.workedDays.toFixed(2) ??
+                    segment.proration.workedDays.toFixed(2),
                   workedDays: segment.proration.workedDays.toFixed(2),
                   periodWorkingDays:
                     segment.proration.periodWorkingDays.toFixed(2),

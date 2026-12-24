@@ -751,6 +751,7 @@ describe("payroll engine", () => {
     const unpaid = calculateEmployeePay(
       fullMonthInput({ baseSalary: "4400000", unpaidLeaveDays: 2 }),
     );
+    const unpaidRawWorked: Record<string, string> = {};
     for (const code of ["BASIC", "ALLOWANCE_TRANSPORT"]) {
       const item = unpaid.items.find((entry) => entry.componentCode === code);
       const inputs = item?.trace.inputs as Record<string, string>;
@@ -763,7 +764,17 @@ describe("payroll engine", () => {
           toDecimal(inputs.periodWorkingDays ?? "1"),
         ).toFixed(2),
       );
+      expect(inputs.rawWorkedDays).toBe("22.00");
+      expect(inputs.workedDays).toBe("20.00");
+      expect(inputs.unpaidLeaveDays).toBe("2.00");
+      expect(
+        toDecimal(inputs.rawWorkedDays ?? "0")
+          .minus(toDecimal(inputs.unpaidLeaveDays ?? "0"))
+          .toFixed(2),
+      ).toBe(toDecimal(inputs.workedDays ?? "0").toFixed(2));
+      unpaidRawWorked[code] = inputs.rawWorkedDays ?? "";
     }
+    expect(unpaidRawWorked.BASIC).toBe(unpaidRawWorked.ALLOWANCE_TRANSPORT);
   });
 
   it("supports a mid-period compensation change using segments", () => {
