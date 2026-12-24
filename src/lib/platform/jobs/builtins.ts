@@ -24,6 +24,9 @@ export function registerBuiltInJobs(): void {
   registerJob("workflow.sla", async (now) =>
     (await import("@/lib/workflow/slaJob")).runWorkflowSlaJob(now),
   );
+  registerJob("leave.accrual", async (now) =>
+    (await import("@/lib/attendance/leave-accrual")).runLeaveAccrualJob(now),
+  );
   registerJob("workflow.retryCompletions", async (now) =>
     (
       await import("@/lib/workflow/completionRetryJob")
