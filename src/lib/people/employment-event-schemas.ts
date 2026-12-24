@@ -22,7 +22,12 @@ const baseFields = {
     .trim()
     .min(1, "validation.required")
     .max(1000, "validation.max"),
-  documentId: optionalId,
+  documentId: z
+    .string()
+    .trim()
+    .max(256, "validation.max")
+    .nullable()
+    .optional(),
   positionId: optionalId,
   orgUnitId: optionalId,
   managerEmployeeId: optionalId,

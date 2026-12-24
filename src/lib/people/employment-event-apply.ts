@@ -985,6 +985,16 @@ export async function applyEmploymentEventFromCompletion(
 ): Promise<void> {
   const event = await tx.employmentEvent.findFirst({
     where: { id: context.instance.entityId, tenantId: context.tenantId },
+    include: {
+      tenant: { select: { defaultTimezone: true } },
+      employee: {
+        select: {
+          employment: {
+            select: { company: { select: { timezone: true } } },
+          },
+        },
+      },
+    },
   });
   if (!event) throw domainError("NOT_FOUND");
   if (event.status === "APPLIED") return;
@@ -996,7 +1006,11 @@ export async function applyEmploymentEventFromCompletion(
       "Employment event cannot be applied in its current state.",
     );
   }
-  if (!isEffectiveDateDue(event.effectiveDate, context.completedAt)) {
+  const timezone =
+    event.employee?.employment?.company?.timezone ??
+    event.tenant?.defaultTimezone ??
+    null;
+  if (!isEffectiveDateDue(event.effectiveDate, context.completedAt, timezone)) {
     await tx.employmentEvent.update({
       where: { id: event.id },
       data: { status: "SCHEDULED" },

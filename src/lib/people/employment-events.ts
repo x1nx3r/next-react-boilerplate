@@ -40,6 +40,7 @@ import {
 import { serializeEmploymentEvent } from "@/lib/people/employment-event-serializer";
 import { employeeModuleError } from "@/lib/people/employee-errors";
 import {
+  addUtcDays,
   formatDateOnly,
   parseDateOnly,
   requireActorIdentity,
@@ -277,9 +278,11 @@ export async function createEmploymentEvent(
   const parsed = parseCreateInput(input);
   const now = splitOptions(txOrOptions).now ?? new Date();
   const rawEffectiveDate = parseDateOnly(parsed.effectiveDate, "effectiveDate");
-  validateEffectiveDate(rawEffectiveDate, now);
-  const effectiveDate = utcDateOnly(rawEffectiveDate);
   assertEventDocument(parsed.eventType, parsed.documentId);
+  const documentId =
+    typeof parsed.documentId === "string" && parsed.documentId.trim().length > 0
+      ? parsed.documentId.trim()
+      : null;
   const request = buildEventRequest(parsed);
   return runMutation(
     actor,
@@ -289,7 +292,11 @@ export async function createEmploymentEvent(
     async (tx) => {
       const employee = await tx.employee.findUnique({
         where: { id: employeeId },
-        include: { employment: true },
+        include: {
+          employment: {
+            include: { company: { select: { timezone: true } } },
+          },
+        },
       });
       if (!employee) throw domainError("NOT_FOUND");
       assertTenant(actor, employee.tenantId);
@@ -299,11 +306,27 @@ export async function createEmploymentEvent(
       });
       await assertEmployeeInScope(actor, employee.id, tx as unknown as ScopeDb);
       if (!employee.employment) throw domainError("NOT_FOUND");
-      await assertDocumentUsable(tx, employee.tenantId, parsed.documentId);
+      const timezone =
+        employee.employment.company?.timezone ??
+        (
+          await tx.tenant.findUnique({
+            where: { id: employee.tenantId },
+            select: { defaultTimezone: true },
+          })
+        )?.defaultTimezone ??
+        null;
+      const effectiveDate = validateEffectiveDate(
+        rawEffectiveDate,
+        now,
+        timezone,
+      );
+      await assertDocumentUsable(tx, employee.tenantId, documentId);
+      let crossTenantTarget: { tenantId: string; companyId: string } | null =
+        null;
       if (parsed.eventType === "COMPANY_CHANGE" && parsed.companyId) {
         const targetCompany = await tx.company.findFirst({
           where: { id: parsed.companyId },
-          select: { id: true, tenantId: true },
+          select: { id: true, tenantId: true, groupId: true },
         });
         if (!targetCompany) {
           throw domainError("VALIDATION_FAILED", {
@@ -314,15 +337,29 @@ export async function createEmploymentEvent(
           const hasGroupScope = (actor.scopes ?? []).some(
             (scope) => scope.scopeType === "GROUP" && isEffective(scope, now),
           );
-          if (!hasGroupScope) {
+          const actorTenant = await tx.tenant.findUnique({
+            where: { id: actor.tenantId },
+            select: { groupId: true },
+          });
+          const sameGroup =
+            actorTenant !== null &&
+            actorTenant.groupId === targetCompany.groupId;
+          const targetInCompanies = (actor.companyIds ?? []).includes(
+            targetCompany.id,
+          );
+          if (!hasGroupScope || !sameGroup || !targetInCompanies) {
             throw new PermissionError(
               "TENANT_SCOPE_VIOLATION",
-              "Cross-tenant company change requires GROUP scope.",
+              "Cross-tenant company change requires GROUP scope within the same group and target company scope.",
             );
           }
           requirePermission(actor, "hris.event.create", {
             tenantId: actor.tenantId,
           });
+          crossTenantTarget = {
+            tenantId: targetCompany.tenantId,
+            companyId: targetCompany.id,
+          };
         } else {
           requirePermission(actor, "hris.event.create", {
             tenantId: targetCompany.tenantId,
@@ -353,7 +390,7 @@ export async function createEmploymentEvent(
           effectiveDate,
           reason: parsed.reason,
           afterSnapshot: toJsonValue({ request }),
-          documentId: parsed.documentId ?? null,
+          documentId,
           status: "PENDING_APPROVAL",
           createdBy: actor.userId,
         },
@@ -376,6 +413,28 @@ export async function createEmploymentEvent(
           request,
         },
       });
+      if (crossTenantTarget) {
+        await writeAudit(tx, {
+          ctx: actor,
+          tenantId: crossTenantTarget.tenantId,
+          companyId: crossTenantTarget.companyId,
+          action: "EMPLOYMENT_EVENT_CREATED",
+          entityType: "EmploymentEvent",
+          entityId: event.id,
+          after: {
+            eventId: event.id,
+            employeeId: employee.id,
+            eventType: event.eventType,
+            effectiveDate: formatDateOnly(effectiveDate),
+            reason: event.reason,
+            documentId: event.documentId,
+            status: event.status,
+            request,
+            crossTenant: true,
+            sourceTenantId: actor.tenantId,
+          },
+        });
+      }
       if (hasSteps) {
         const instance = await startWorkflow(
           actor,
@@ -397,7 +456,7 @@ export async function createEmploymentEvent(
           where: { id: event.id },
           data: { workflowInstanceId: instance.id },
         });
-      } else if (isEffectiveDateDue(effectiveDate, now)) {
+      } else if (isEffectiveDateDue(effectiveDate, now, timezone)) {
         event = await applyEmploymentEvent(tx, {
           event,
           actor,
@@ -559,22 +618,39 @@ export async function runApplyScheduledEventsJob(
   now: Date = new Date(),
   options: ApplyScheduledEventsOptions = {},
 ): Promise<ApplyScheduledEventsStats> {
-  const dueDate = utcDateOnly(now);
+  const candidateThrough = addUtcDays(utcDateOnly(now), 1);
   const db = options.tx ?? getPlatformPrisma();
   const events = await db.employmentEvent.findMany({
     where: {
       status: "SCHEDULED",
-      effectiveDate: { lte: dueDate },
+      effectiveDate: { lte: candidateThrough },
       ...(options.tenantId ? { tenantId: options.tenantId } : {}),
+    },
+    include: {
+      tenant: { select: { defaultTimezone: true } },
+      employee: {
+        select: {
+          employment: {
+            select: { company: { select: { timezone: true } } },
+          },
+        },
+      },
     },
     orderBy: [{ effectiveDate: "asc" }, { createdAt: "asc" }],
   });
+  const dueEvents = events.filter((event) => {
+    const timezone =
+      event.employee?.employment?.company?.timezone ??
+      event.tenant?.defaultTimezone ??
+      null;
+    return isEffectiveDateDue(event.effectiveDate, now, timezone);
+  });
   const stats: ApplyScheduledEventsStats = {
-    checked: events.length,
+    checked: dueEvents.length,
     applied: 0,
     failed: 0,
   };
-  for (const event of events) {
+  for (const event of dueEvents) {
     const actor = scheduledJobActor(event);
     if (options.tx) {
       try {

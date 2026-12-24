@@ -626,6 +626,33 @@ describe("employment event validation", () => {
           ),
         );
         expect(missingReason.code).toBe("VALIDATION_FAILED");
+        const whitespaceDocumentInputs = [
+          { eventType: "PROMOTION", positionId: positionA2Id },
+          { eventType: "TRANSFER", orgUnitId: orgUnitA2Id },
+          {
+            eventType: "COMPANY_CHANGE",
+            companyId: companyBId,
+            orgUnitId: orgUnitBId,
+            positionId: positionBId,
+          },
+        ] as const;
+        for (const input of whitespaceDocumentInputs) {
+          const whitespaceDocument = await captureDomainError(
+            createEmploymentEvent(
+              actor,
+              employee.id,
+              {
+                ...input,
+                effectiveDate: TODAY,
+                reason: "Whitespace document",
+                documentId: "   ",
+              },
+              { tx, now: NOW },
+            ),
+          );
+          expect(whitespaceDocument.code).toBe("EVENT_DOCUMENT_REQUIRED");
+          expect(whitespaceDocument.httpStatus).toBe(422);
+        }
         expect(
           await tx.employmentEvent.count({
             where: { tenantId, employeeId: employee.id },
@@ -638,6 +665,61 @@ describe("employment event validation", () => {
 });
 
 describe("employment event application", () => {
+  it(
+    "applies scheduled events based on the tenant timezone calendar day",
+    async () => {
+      await withRollback(async (tx) => {
+        const actor = hrActor();
+        const { employee, employment } = await seedEmployee(tx);
+        const documentId = await createDocument(tx);
+        const created = await createEmploymentEvent(
+          actor,
+          employee.id,
+          {
+            eventType: "PROMOTION",
+            effectiveDate: "2026-06-26",
+            reason: "Timezone scheduled promotion",
+            positionId: positionA2Id,
+            documentId,
+          },
+          { tx, now: NOW },
+        );
+        expect(created.status).toBe("SCHEDULED");
+        const notDue = await runApplyScheduledEventsJob(
+          new Date("2026-06-25T16:00:00.000Z"),
+          { tx, tenantId },
+        );
+        expect(notDue).toEqual({ checked: 0, applied: 0, failed: 0 });
+        expect(
+          (
+            await tx.employmentEvent.findUniqueOrThrow({
+              where: { id: created.eventId },
+            })
+          ).status,
+        ).toBe("SCHEDULED");
+        const due = await runApplyScheduledEventsJob(
+          new Date("2026-06-25T18:00:00.000Z"),
+          { tx, tenantId },
+        );
+        expect(due).toEqual({ checked: 1, applied: 1, failed: 0 });
+        expect(
+          (
+            await tx.employmentEvent.findUniqueOrThrow({
+              where: { id: created.eventId },
+            })
+          ).status,
+        ).toBe("APPLIED");
+        expect(
+          (
+            await tx.employment.findUniqueOrThrow({
+              where: { id: employment.id },
+            })
+          ).positionId,
+        ).toBe(positionA2Id);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
   it(
     "applies PROMOTION immediately with position projection, snapshots and outbox event",
     async () => {
@@ -722,7 +804,7 @@ describe("employment event application", () => {
         });
         expect(beforeJob.positionId).toBe(positionAId);
         const earlyRun = await runApplyScheduledEventsJob(
-          new Date("2026-06-24T23:00:00.000Z"),
+          new Date("2026-06-24T16:00:00.000Z"),
           { tx, tenantId },
         );
         expect(earlyRun.applied).toBe(0);
@@ -1272,6 +1354,69 @@ describe("employment event application", () => {
           ),
         );
         expect(forbiddenCompany.code).toBe("FORBIDDEN_SCOPE");
+        const groupWithoutTargetCompany = hrActor({
+          userId: `group-${ulid()}`,
+          companyIds: [companyAId, companyBId],
+          scopes: [makeScope("GROUP")],
+        });
+        const crossTenantDenied = await capturePermissionError(
+          createEmploymentEvent(
+            groupWithoutTargetCompany,
+            target.employee.id,
+            {
+              eventType: "COMPANY_CHANGE",
+              effectiveDate: TODAY,
+              reason: "Cross-tenant outside company scope",
+              companyId: companyCId,
+              orgUnitId: orgUnitCId,
+              positionId: positionCId,
+              documentId,
+            },
+            { tx, now: NOW },
+          ),
+        );
+        expect(crossTenantDenied.code).toBe("TENANT_SCOPE_VIOLATION");
+        const otherGroup = await tx.group.create({
+          data: { code: `OTHER-GRP-${ulid()}`, name: "Other group" },
+        });
+        const otherGroupTenant = await tx.tenant.create({
+          data: {
+            groupId: otherGroup.id,
+            code: `OTHER-T-${ulid()}`,
+            name: "Other group tenant",
+            defaultTimezone: "Asia/Jakarta",
+          },
+        });
+        const otherGroupCompany = await tx.company.create({
+          data: {
+            tenantId: otherGroupTenant.id,
+            groupId: otherGroup.id,
+            code: `OTHER-C-${ulid()}`,
+            name: "Other group company",
+          },
+        });
+        const groupWrongGroupActor = hrActor({
+          userId: `group2-${ulid()}`,
+          companyIds: [companyAId, companyBId, otherGroupCompany.id],
+          scopes: [makeScope("GROUP")],
+        });
+        const crossGroupDenied = await capturePermissionError(
+          createEmploymentEvent(
+            groupWrongGroupActor,
+            target.employee.id,
+            {
+              eventType: "COMPANY_CHANGE",
+              effectiveDate: TODAY,
+              reason: "Cross-group company change",
+              companyId: otherGroupCompany.id,
+              orgUnitId: orgUnitCId,
+              positionId: positionCId,
+              documentId,
+            },
+            { tx, now: NOW },
+          ),
+        );
+        expect(crossGroupDenied.code).toBe("TENANT_SCOPE_VIOLATION");
       });
     },
     DB_TEST_TIMEOUT,
@@ -1725,6 +1870,31 @@ describe("employment event routes and job registry", () => {
           error: { code: string };
         };
         expect(missingBody.error.code).toBe("VALIDATION_FAILED");
+        const whitespaceDocument = await eventsRoute.POST(
+          new Request(
+            `http://localhost/api/v1/employees/${target.employee.id}/events`,
+            {
+              method: "POST",
+              headers: {
+                "content-type": "application/json",
+                "idempotency-key": `route-doc-${ulid()}`,
+              },
+              body: JSON.stringify({
+                eventType: "PROMOTION",
+                effectiveDate: routeToday,
+                reason: "Whitespace doc",
+                positionId: positionA2Id,
+                documentId: "   ",
+              }),
+            },
+          ),
+          { params: Promise.resolve({ employeeId: target.employee.id }) },
+        );
+        expect(whitespaceDocument.status).toBe(422);
+        const whitespaceBody = (await whitespaceDocument.json()) as {
+          error: { code: string };
+        };
+        expect(whitespaceBody.error.code).toBe("EVENT_DOCUMENT_REQUIRED");
       });
     },
     DB_TEST_TIMEOUT,

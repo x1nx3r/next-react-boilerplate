@@ -48,14 +48,45 @@ export function utcDateOnly(date: Date): Date {
   );
 }
 
+function localDateOnly(date: Date, timeZone?: string | null): Date {
+  if (!timeZone) return utcDateOnly(date);
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(date);
+    const value = (type: string): number => {
+      const part = parts.find((entry) => entry.type === type)?.value;
+      return part ? Number(part) : Number.NaN;
+    };
+    const year = value("year");
+    const month = value("month");
+    const day = value("day");
+    if (
+      Number.isFinite(year) &&
+      Number.isFinite(month) &&
+      Number.isFinite(day)
+    ) {
+      return new Date(Date.UTC(year, month - 1, day));
+    }
+  } catch {
+    // Unknown or invalid time zones fall back to UTC.
+  }
+  return utcDateOnly(date);
+}
+
 /**
  * Effective dates may be today or future. Dates older than 30 days before
  * today are rejected with EFFECTIVE_DATE_INVALID. Returns the UTC midnight
- * calendar date.
+ * calendar date. "Today" is evaluated in the supplied tenant/company
+ * timezone when provided, falling back to UTC.
  */
 export function validateEffectiveDate(
   effectiveDate: Date,
   now: Date = new Date(),
+  timeZone?: string | null,
 ): Date {
   if (
     !(effectiveDate instanceof Date) ||
@@ -69,7 +100,7 @@ export function validateEffectiveDate(
     );
   }
   const dateOnly = utcDateOnly(effectiveDate);
-  const today = utcDateOnly(now);
+  const today = localDateOnly(now, timeZone);
   const earliest = addUtcDays(today, -EFFECTIVE_DATE_MAX_BACKDATE_DAYS);
   if (dateOnly.getTime() < earliest.getTime()) {
     throw employeeModuleError(
@@ -85,8 +116,12 @@ export function validateEffectiveDate(
 export function isEffectiveDateDue(
   effectiveDate: Date,
   now: Date = new Date(),
+  timeZone?: string | null,
 ): boolean {
-  return utcDateOnly(effectiveDate).getTime() <= utcDateOnly(now).getTime();
+  return (
+    utcDateOnly(effectiveDate).getTime() <=
+    localDateOnly(now, timeZone).getTime()
+  );
 }
 
 export function requiresEventDocument(eventType: string): boolean {

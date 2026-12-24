@@ -70,6 +70,20 @@ describe("employment event policy", () => {
     expect(isEffectiveDateDue(new Date("2026-06-16T00:00:00.000Z"), now)).toBe(
       false,
     );
+    expect(
+      isEffectiveDateDue(
+        new Date("2026-06-26T00:00:00.000Z"),
+        new Date("2026-06-25T18:00:00.000Z"),
+        "Asia/Jakarta",
+      ),
+    ).toBe(true);
+    expect(
+      isEffectiveDateDue(
+        new Date("2026-06-26T00:00:00.000Z"),
+        new Date("2026-06-25T16:00:00.000Z"),
+        "Asia/Jakarta",
+      ),
+    ).toBe(false);
   });
 
   it("requires documents only for PROMOTION, TRANSFER and COMPANY_CHANGE", () => {
