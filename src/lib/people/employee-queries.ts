@@ -289,6 +289,7 @@ export async function listEmployees(
       employment: {
         select: {
           orgUnitId: true,
+          positionId: true,
           position: { select: { title: true } },
         },
       },
@@ -303,6 +304,7 @@ export async function listEmployees(
       employeeCode: employee.employeeCode,
       legalName: employee.person.legalName,
       orgUnitId: employee.employment?.orgUnitId ?? null,
+      positionId: employee.employment?.positionId ?? null,
       status: employee.status,
     };
     const masked = maskPersonFields(source, actor, {
@@ -325,7 +327,9 @@ export async function listEmployees(
       employeeCode: (masked.data.employeeCode as string | null) ?? null,
       legalName: (masked.data.legalName as string | null) ?? null,
       orgUnitId: (masked.data.orgUnitId as string | null) ?? null,
-      positionTitle: employee.employment?.position?.title ?? null,
+      positionTitle: masked.maskedFields.includes("positionId")
+        ? null
+        : (employee.employment?.position?.title ?? null),
       status: (masked.data.status as string | null) ?? null,
     };
     if (masked.maskedFields.length > 0) row.maskedFields = masked.maskedFields;

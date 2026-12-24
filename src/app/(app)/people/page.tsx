@@ -219,11 +219,16 @@ export default async function PeoplePage({
                       )}
                     </TableCell>
                     <TableCell>
-                      <MaskedAwareValue
-                        value={row.positionTitle}
-                        field="positionTitle"
-                        maskedFields={row.maskedFields}
-                      />
+                      {isMaskedField(row.maskedFields, "positionId") ||
+                      isMaskedField(row.maskedFields, "positionTitle") ? (
+                        <MaskedValue />
+                      ) : (
+                        displayFieldValue(
+                          row.positionTitle,
+                          row.maskedFields,
+                          "positionTitle",
+                        )
+                      )}
                     </TableCell>
                     <TableCell>
                       {isMaskedField(row.maskedFields, "status") ? (

@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { requireActor } from "@/lib/identity/actor";
-import { can } from "@/lib/identity/authorize";
+import { can, PermissionError } from "@/lib/identity/authorize";
 import { EMPLOYMENT_STATUS_VALUES } from "@/lib/people/employee-schemas";
 import {
   getEmployee,
@@ -87,6 +87,9 @@ export default async function EmployeeDetailPage({
   try {
     detail = await getEmployee(actor, routeParams.id);
   } catch (error) {
+    if (error instanceof PermissionError) {
+      redirect("/403");
+    }
     if (error instanceof DomainError) {
       if (error.code === "NOT_FOUND") notFound();
       if (

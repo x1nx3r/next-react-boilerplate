@@ -1061,6 +1061,8 @@ describe("listEmployees and getEmployee", () => {
         ]);
         expect(list.data[0]?.legalName).toBe("Report One");
         expect(list.data[0]?.employeeCode).toBe("RPT-001");
+        expect(list.data[0]?.positionTitle).toBe("Software Engineer");
+        expect(list.data[0]?.maskedFields ?? []).not.toContain("positionId");
 
         const detail = await getEmployee(managerActor, report.employee.id, tx);
         expect(detail.legalName).toBe("Report One");
@@ -1170,12 +1172,14 @@ describe("listEmployees and getEmployee", () => {
         expect(row?.employeeCode).toBeNull();
         expect(row?.legalName).toBeNull();
         expect(row?.orgUnitId).toBeNull();
+        expect(row?.positionTitle).toBeNull();
         expect(row?.status).toBeNull();
         expect(row?.maskedFields).toEqual(
           expect.arrayContaining([
             "legalName",
             "employeeCode",
             "orgUnitId",
+            "positionId",
             "status",
           ]),
         );
