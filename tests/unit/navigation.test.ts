@@ -9,6 +9,7 @@ import {
   mainNavItems,
   meNavItems,
   navGroups,
+  payrollNavItems,
   peopleNavItems,
   settingsNavItems,
   shouldShowAdminGroup,
@@ -74,6 +75,10 @@ describe("navigation configuration", () => {
       "/organization",
       "/attendance",
       "/notifications",
+      "/payroll",
+      "/payroll/adjustments",
+      "/payroll/payslips",
+      "/me/payslips",
       "/admin/users",
       "/admin/roles",
       "/admin/access",
@@ -97,6 +102,7 @@ describe("navigation configuration", () => {
       "people",
       "me",
       "work",
+      "payroll",
       "admin",
     ]);
     const adminItems =
@@ -262,8 +268,14 @@ describe("navigation configuration", () => {
       { permissions: ["hris.self.read"] },
     ] as NavUser[]) {
       const me = filterNavGroups(user).find((group) => group.key === "me");
-      expect(me?.items.map((item) => item.href)).toEqual(["/me/profile"]);
-      expect(me?.items.map((item) => item.titleKey)).toEqual(["myProfile"]);
+      expect(me?.items.map((item) => item.href)).toEqual([
+        "/me/profile",
+        "/me/payslips",
+      ]);
+      expect(me?.items.map((item) => item.titleKey)).toEqual([
+        "myProfile",
+        "myPayslips",
+      ]);
       const myProfile = me?.items[0];
       expect(myProfile).toBeDefined();
       if (!myProfile) return;
@@ -272,7 +284,49 @@ describe("navigation configuration", () => {
     }
     const meOnly: NavUser = { permissions: ["hris.self.update"] };
     expect(filterNavGroups(meOnly).some((g) => g.key === "me")).toBe(false);
-    expect(meNavItems.map((item) => item.titleKey)).toEqual(["myProfile"]);
+    expect(meNavItems.map((item) => item.titleKey)).toEqual([
+      "myProfile",
+      "myPayslips",
+    ]);
+  });
+  it("shows payroll items in the payroll group in order and by token", () => {
+    expect(payrollNavItems.map((item) => item.href)).toEqual([
+      "/payroll",
+      "/payroll/adjustments",
+      "/payroll/payslips",
+    ]);
+    const payrollAdmin: NavUser = {
+      permissions: [
+        "hris.payroll.period.read",
+        "hris.payroll.run.read",
+        "hris.payroll.adjustment.read",
+        "hris.payroll.payslip.read",
+      ],
+    };
+    const groups = filterNavGroups(payrollAdmin);
+    expect(groups.map((group) => group.key)).toEqual([
+      "home",
+      "work",
+      "payroll",
+    ]);
+    const payroll = groups.find((group) => group.key === "payroll");
+    expect(payroll?.items.map((item) => item.href)).toEqual([
+      "/payroll",
+      "/payroll/adjustments",
+      "/payroll/payslips",
+    ]);
+    const payslipOnly: NavUser = {
+      permissions: ["hris.payroll.payslip.read"],
+    };
+    expect(
+      filterNavItems(payrollNavItems, payslipOnly).map((item) => item.href),
+    ).toEqual(["/payroll/payslips"]);
+    const runOnly: NavUser = {
+      permissions: ["hris.payroll.run.read"],
+    };
+    expect(
+      filterNavItems(payrollNavItems, runOnly).map((item) => item.href),
+    ).toEqual(["/payroll"]);
   });
   it("shows the attendance item in the people group only with attendance manage tokens", () => {
     const attendanceItem = peopleNavItems.find(

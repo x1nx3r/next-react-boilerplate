@@ -89,7 +89,11 @@
     "organization": "Organization",
     "directory": "Directory",
     "myProfile": "My profile",
-    "attendance": "Attendance"
+    "attendance": "Attendance",
+    "myPayslips": "My payslips",
+    "periodsRuns": "Periods & runs",
+    "payrollAdjustments": "Adjustments",
+    "payslips": "Payslips"
   },
   "auth": {
     "brand": {
@@ -253,7 +257,16 @@
     "NOT_FOUND": "The requested record was not found.",
     "IDEMPOTENCY_CONFLICT": "This request was retried with different data. Reload and try again.",
     "EVENT_DOCUMENT_REQUIRED": "A supporting document is required for this event type.",
-    "EFFECTIVE_DATE_INVALID": "Effective date cannot be more than 30 days in the past."
+    "EFFECTIVE_DATE_INVALID": "Effective date cannot be more than 30 days in the past.",
+    "FORBIDDEN_SCOPE": "Your role or data scope does not cover this action.",
+    "TENANT_SCOPE_VIOLATION": "This record belongs to another tenant.",
+    "INPUT_DATA_MISSING": "Some employees are missing compensation or employment inputs.",
+    "FINANCE_APPROVAL_REQUIRED": "Finance sign-off is required before this action.",
+    "AMOUNT_MISMATCH": "The paid amount does not match the run net total.",
+    "SELF_APPROVAL_FORBIDDEN": "The requester cannot approve or finalize their own run.",
+    "ADJUSTMENT_ALREADY_EXISTS": "An open adjustment already exists for this employee and run.",
+    "INTERNAL_ERROR": "An unexpected server error occurred.",
+    "COMPENSATION_EFFECTIVE_DATE_CONFLICT": "A compensation record already exists for this employee and date."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1409,6 +1422,345 @@
       "tenantMismatchDescription": "Your candidate account belongs to a different career portal.",
       "notFoundTitle": "Profile not found",
       "notFoundDescription": "We could not find a candidate profile for your account. Submit an application to create one."
+    }
+  },
+  "payroll": {
+    "title": "Payroll",
+    "description": "Manage payroll periods, runs, review, approvals, payslips and post-final adjustments.",
+    "sections": {
+      "periods": "Payroll periods",
+      "runs": "Payroll runs",
+      "adjustments": "Adjustment history"
+    },
+    "actions": {
+      "viewRun": "View run",
+      "backToRuns": "Back to periods & runs"
+    },
+    "statuses": {
+      "OPEN": "Open",
+      "CLOSED": "Closed",
+      "DRAFT": "Draft",
+      "CALCULATING": "Calculating",
+      "REVIEW": "Review",
+      "VERIFIED": "Verified",
+      "APPROVED": "Approved",
+      "FINALIZED": "Finalized",
+      "PAID": "Paid",
+      "GENERATED": "Generated",
+      "ISSUED": "Issued",
+      "FAILED": "Failed",
+      "REVOKED": "Revoked",
+      "PENDING_APPROVAL": "Pending approval",
+      "REJECTED": "Rejected",
+      "APPLIED": "Applied"
+    },
+    "runTypes": {
+      "REGULAR": "Regular",
+      "SPECIAL": "Special"
+    },
+    "eligibility": {
+      "ELIGIBLE": "Eligible",
+      "EXCLUDED": "Excluded",
+      "JOINER": "Joiner",
+      "RESIGNER": "Resigner"
+    },
+    "adjustmentTypes": {
+      "EARNING": "Earning",
+      "DEDUCTION": "Deduction"
+    },
+    "paymentAttempts": {
+      "SUCCEEDED": "Succeeded",
+      "FAILED": "Failed",
+      "RETURNED": "Returned"
+    },
+    "monthlyization": {
+      "MONTHLY": "Monthly",
+      "ANNUAL_DIV_12": "Annual / 12",
+      "ANNUAL": "Annual"
+    },
+    "messages": {
+      "calculated": "Payroll run calculated.",
+      "verified": "Payroll run verified.",
+      "approved": "Payroll run approved.",
+      "financeSignedOff": "Finance sign-off recorded.",
+      "finalized": "Payroll run finalized.",
+      "paid": "Payout recorded."
+    },
+    "field": {
+      "required": "This field is required.",
+      "tooLong": "This value is too long.",
+      "invalidValue": "Choose a valid value.",
+      "invalidMoney": "Enter a valid amount with up to 2 decimals.",
+      "invalidMonth": "Use YYYY-MM format.",
+      "invalidDate": "Enter a valid date.",
+      "reasonRequired": "A reason is required for special runs.",
+      "mustBePositive": "Amount must be greater than zero."
+    },
+    "periods": {
+      "description": "Open a monthly period, then close it to snapshot the eligible population.",
+      "empty": "No payroll periods yet",
+      "emptyHelper": "Open a period to start preparing a payroll run.",
+      "columns": {
+        "company": "Company",
+        "periodMonth": "Period",
+        "cutOffDate": "Cut-off date",
+        "status": "Status",
+        "closedAt": "Closed at"
+      },
+      "dialog": {
+        "trigger": "Open period",
+        "title": "Open payroll period",
+        "description": "Create a monthly payroll period for one company.",
+        "company": "Company",
+        "companyPlaceholder": "Choose a company",
+        "periodMonth": "Period month",
+        "cutOffDate": "Cut-off date",
+        "cutOffHint": "Optional. Defaults to the last day of the month.",
+        "timezone": "Timezone",
+        "timezoneHint": "Optional. Defaults to the company timezone.",
+        "submit": "Open period",
+        "success": "Payroll period opened.",
+        "closeTrigger": "Close period",
+        "closeTitle": "Close this payroll period?",
+        "closeDescription": "Closing {periodMonth} snapshots the population and locks the period.",
+        "closeSubmit": "Close period",
+        "closeSuccess": "Payroll period closed."
+      }
+    },
+    "runs": {
+      "description": "Calculation, verification, approval and payout lifecycle per run.",
+      "empty": "No payroll runs yet",
+      "emptyHelper": "Close a period, then create a run to calculate payroll.",
+      "columns": {
+        "period": "Period",
+        "company": "Company",
+        "type": "Type",
+        "status": "Status",
+        "version": "Version",
+        "employees": "Employees",
+        "gross": "Gross",
+        "net": "Net"
+      },
+      "detail": {
+        "title": "Payroll run · {period}",
+        "description": "{company} · {type}",
+        "version": "Version",
+        "financeSignOff": "Finance sign-off"
+      },
+      "createDialog": {
+        "trigger": "Create run",
+        "title": "Create payroll run",
+        "description": "Start a draft run from a payroll period.",
+        "period": "Period",
+        "periodPlaceholder": "Choose a period",
+        "regularHint": "Regular runs require a closed period.",
+        "runType": "Run type",
+        "runTypePlaceholder": "Choose a run type",
+        "reason": "Reason",
+        "reasonHint": "Required for special runs.",
+        "submit": "Create run",
+        "success": "Payroll run created."
+      },
+      "steps": {
+        "title": "Workflow controls",
+        "description": "Actions are gated by your permissions, run state and separation of duties.",
+        "none": "No workflow action is available for your role at this stage.",
+        "calculate": "Calculate",
+        "verify": "Verify",
+        "approve": "Approve",
+        "financeSignOff": "Finance sign-off",
+        "finalize": "Finalize",
+        "recordPayout": "Record payout",
+        "calculateTitle": "Calculate this payroll run?",
+        "calculateDescription": "The run will consume the population snapshot and compensation inputs, then move to review.",
+        "verifyTitle": "Verify payroll run",
+        "verifyDescription": "Record verification notes and move the run to verified.",
+        "notes": "Notes",
+        "approveTitle": "Approve this payroll run?",
+        "approveDescription": "Approval moves the run to approved and requires a distinct actor from verification.",
+        "financeTitle": "Record finance sign-off?",
+        "financeDescription": "Finance sign-off is required before finalizing the run and must be a distinct actor.",
+        "finalizeTitle": "Finalize this payroll run?",
+        "finalizeDescription": "Finalizing freezes items and generates payslips. This submits expected version {version}.",
+        "payoutTitle": "Record payout",
+        "payoutDescription": "Record the payment reference. The paid amount must match the run net total.",
+        "paidAmount": "Paid amount",
+        "paymentRef": "Payment reference",
+        "paymentRefPlaceholder": "Bank transfer reference",
+        "attemptStatus": "Attempt status",
+        "reasons": {
+          "SEPARATION_OF_DUTIES_VIOLATION": "You already performed another step on this run; separation of duties blocks this action.",
+          "SELF_APPROVAL_FORBIDDEN": "The actor who created this run cannot approve or finalize it."
+        }
+      },
+      "population": {
+        "title": "Population snapshot",
+        "description": "Immutable employee snapshot captured for this run.",
+        "empty": "No population snapshot",
+        "emptyHelper": "The snapshot is written when the run is created.",
+        "columns": {
+          "employee": "Employee",
+          "eligibility": "Eligibility",
+          "snapshotAt": "Snapshot at"
+        }
+      },
+      "review": {
+        "title": "Employee review",
+        "description": "Calculated items aggregated per employee.",
+        "masked": "Compensation amounts are masked for your role.",
+        "empty": "No employees in this run",
+        "emptyHelper": "The run population snapshot is empty.",
+        "prorated": "prorated",
+        "columns": {
+          "employee": "Employee",
+          "eligibility": "Eligibility",
+          "components": "Components",
+          "gross": "Gross",
+          "deductions": "Deductions",
+          "employerCost": "Employer cost",
+          "net": "Net"
+        }
+      },
+      "variance": {
+        "title": "Variance",
+        "description": "Compared with the previous finalized run for this company.",
+        "noPrevious": "No previous finalized run was found; variance rows are empty.",
+        "threshold": "Threshold: {threshold}.",
+        "previousRun": "Open previous run",
+        "masked": "Variance amounts are masked for your role.",
+        "empty": "No variance rows",
+        "emptyHelper": "Variance appears once there is a previous finalized run to compare.",
+        "flagged": "Flagged",
+        "clear": "Within threshold",
+        "columns": {
+          "employee": "Employee",
+          "component": "Component",
+          "current": "Current",
+          "previous": "Previous",
+          "delta": "Delta",
+          "deltaPct": "Delta %",
+          "flag": "Flag"
+        }
+      },
+      "monthly": {
+        "title": "Monthly value",
+        "description": "Monthlyized compensation value for the run's period.",
+        "masked": "Monthly value amounts are masked for your role.",
+        "empty": "No monthly value rows",
+        "emptyHelper": "Monthly value requires effective compensation in the period.",
+        "columns": {
+          "employee": "Employee",
+          "effectiveDate": "Effective date",
+          "method": "Method",
+          "components": "Components",
+          "total": "Total"
+        }
+      },
+      "adjustments": {
+        "title": "Adjustments",
+        "description": "Post-final adjustments recorded against this run.",
+        "empty": "No adjustments for this run",
+        "emptyHelper": "Create an adjustment after the run is finalized or paid."
+      }
+    },
+    "adjustments": {
+      "title": "Payroll adjustments",
+      "description": "Create and track post-final payroll adjustments.",
+      "listDescription": "Adjustments stay pending until their workflow is approved and applied.",
+      "emptyNoRuns": "Finalize or pay a run before creating a post-final adjustment.",
+      "empty": "No adjustments yet",
+      "emptyHelper": "Create an adjustment from a finalized or paid run.",
+      "columns": {
+        "run": "Run",
+        "employee": "Employee",
+        "type": "Type",
+        "amount": "Amount",
+        "reason": "Reason",
+        "status": "Status",
+        "createdAt": "Created at",
+        "appliedAt": "Applied at"
+      },
+      "dialog": {
+        "trigger": "Create adjustment",
+        "title": "Create payroll adjustment",
+        "description": "Submit a post-final adjustment for approval.",
+        "run": "Run",
+        "runPlaceholder": "Choose a finalized or paid run",
+        "employee": "Employee",
+        "employeePlaceholder": "Choose an employee",
+        "noEmployees": "This run has no snapshot employees.",
+        "type": "Adjustment type",
+        "typePlaceholder": "Choose a type",
+        "amount": "Amount",
+        "reason": "Reason",
+        "submit": "Create adjustment",
+        "success": "Adjustment submitted for approval."
+      }
+    },
+    "payslips": {
+      "title": "Payslips",
+      "description": "Payslips in your scope. Amounts are masked when your role cannot view salary.",
+      "myTitle": "My payslips",
+      "myDescription": "View your own payslips and open the printable view.",
+      "empty": "No payslips yet",
+      "emptyHelper": "Payslips are generated when a payroll run is finalized.",
+      "myEmptyHelper": "Your payslips will appear here after payroll is finalized.",
+      "maskedNotice": "Amounts are masked for your role.",
+      "columns": {
+        "number": "Payslip",
+        "employee": "Employee",
+        "period": "Period",
+        "company": "Company",
+        "status": "Status",
+        "gross": "Gross",
+        "net": "Net",
+        "actions": "Actions"
+      },
+      "actions": {
+        "view": "View",
+        "print": "Print"
+      },
+      "detail": {
+        "title": "Payslip {number}",
+        "description": "{employee} · {period}",
+        "back": "Back to payslips",
+        "print": "Printable view",
+        "download": "Download document",
+        "maskedNotice": "Payslip amounts are masked for your role.",
+        "summaryTitle": "Payslip summary",
+        "summaryDescription": "Payslip metadata and totals.",
+        "employee": "Employee",
+        "period": "Period",
+        "payslipNumber": "Payslip number",
+        "status": "Status",
+        "gross": "Gross",
+        "net": "Net",
+        "issuedAt": "Issued at",
+        "paidAt": "Paid at",
+        "deductionsTitle": "Deductions",
+        "deductionsDescription": "Deduction components captured on this payslip.",
+        "maskedField": "Deduction details are masked for your role.",
+        "deductionsEmpty": "No deductions recorded.",
+        "component": "Component",
+        "amount": "Amount"
+      },
+      "print": {
+        "title": "Printable payslip",
+        "back": "Back to payslip",
+        "maskedNotice": "Payslip amounts are masked for your role.",
+        "company": "Company",
+        "employee": "Employee",
+        "period": "Period",
+        "status": "Status",
+        "payslipNumber": "Payslip number",
+        "description": "Description",
+        "amount": "Amount",
+        "gross": "Gross",
+        "deductions": "Deductions",
+        "net": "Net",
+        "generatedNote": "Generated from the finalized payroll run. Amounts are shown in the company currency.",
+        "printButton": "Print"
+      }
     }
   }
 }

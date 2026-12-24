@@ -89,7 +89,11 @@
     "organization": "Organisasi",
     "directory": "Direktori",
     "myProfile": "Profil saya",
-    "attendance": "Kehadiran"
+    "attendance": "Kehadiran",
+    "myPayslips": "Slip gaji saya",
+    "periodsRuns": "Periode & proses",
+    "payrollAdjustments": "Penyesuaian",
+    "payslips": "Slip gaji"
   },
   "auth": {
     "brand": {
@@ -253,7 +257,16 @@
     "NOT_FOUND": "Data yang diminta tidak ditemukan.",
     "IDEMPOTENCY_CONFLICT": "Permintaan ini diulang dengan data berbeda. Muat ulang lalu coba lagi.",
     "EVENT_DOCUMENT_REQUIRED": "Dokumen pendukung wajib untuk jenis peristiwa ini.",
-    "EFFECTIVE_DATE_INVALID": "Tanggal efektif tidak boleh lebih dari 30 hari ke belakang."
+    "EFFECTIVE_DATE_INVALID": "Tanggal efektif tidak boleh lebih dari 30 hari ke belakang.",
+    "FORBIDDEN_SCOPE": "Peran atau cakupan data Anda tidak mencakup aksi ini.",
+    "TENANT_SCOPE_VIOLATION": "Catatan ini milik tenant lain.",
+    "INPUT_DATA_MISSING": "Sebagian karyawan kekurangan data kompensasi atau kepegawaian.",
+    "FINANCE_APPROVAL_REQUIRED": "Persetujuan keuangan diperlukan sebelum aksi ini.",
+    "AMOUNT_MISMATCH": "Nominal dibayar tidak sama dengan total bersih proses.",
+    "SELF_APPROVAL_FORBIDDEN": "Pemohon tidak dapat menyetujui atau memfinalkan prosesnya sendiri.",
+    "ADJUSTMENT_ALREADY_EXISTS": "Sudah ada penyesuaian terbuka untuk karyawan dan proses ini.",
+    "INTERNAL_ERROR": "Terjadi kesalahan server tak terduga.",
+    "COMPENSATION_EFFECTIVE_DATE_CONFLICT": "Catatan kompensasi sudah ada untuk karyawan dan tanggal ini."
   },
   "dashboard": {
     "title": "Dasbor",
@@ -1409,6 +1422,345 @@
       "tenantMismatchDescription": "Akun kandidat Anda terdaftar pada portal karier yang berbeda.",
       "notFoundTitle": "Profil tidak ditemukan",
       "notFoundDescription": "Kami tidak menemukan profil kandidat untuk akun Anda. Kirim lamaran untuk membuatnya."
+    }
+  },
+  "payroll": {
+    "title": "Penggajian",
+    "description": "Kelola periode, proses, tinjauan, persetujuan, slip gaji, dan penyesuaian pasca-final penggajian.",
+    "sections": {
+      "periods": "Periode penggajian",
+      "runs": "Proses penggajian",
+      "adjustments": "Riwayat penyesuaian"
+    },
+    "actions": {
+      "viewRun": "Lihat proses",
+      "backToRuns": "Kembali ke periode & proses"
+    },
+    "statuses": {
+      "OPEN": "Terbuka",
+      "CLOSED": "Ditutup",
+      "DRAFT": "Draf",
+      "CALCULATING": "Menghitung",
+      "REVIEW": "Tinjauan",
+      "VERIFIED": "Terverifikasi",
+      "APPROVED": "Disetujui",
+      "FINALIZED": "Final",
+      "PAID": "Dibayar",
+      "GENERATED": "Dibuat",
+      "ISSUED": "Diterbitkan",
+      "FAILED": "Gagal",
+      "REVOKED": "Dicabut",
+      "PENDING_APPROVAL": "Menunggu persetujuan",
+      "REJECTED": "Ditolak",
+      "APPLIED": "Diterapkan"
+    },
+    "runTypes": {
+      "REGULAR": "Reguler",
+      "SPECIAL": "Khusus"
+    },
+    "eligibility": {
+      "ELIGIBLE": "Memenuhi syarat",
+      "EXCLUDED": "Dikecualikan",
+      "JOINER": "Karyawan baru",
+      "RESIGNER": "Mengundurkan diri"
+    },
+    "adjustmentTypes": {
+      "EARNING": "Pendapatan",
+      "DEDUCTION": "Potongan"
+    },
+    "paymentAttempts": {
+      "SUCCEEDED": "Berhasil",
+      "FAILED": "Gagal",
+      "RETURNED": "Dikembalikan"
+    },
+    "monthlyization": {
+      "MONTHLY": "Bulanan",
+      "ANNUAL_DIV_12": "Tahunan / 12",
+      "ANNUAL": "Tahunan"
+    },
+    "messages": {
+      "calculated": "Proses penggajian dihitung.",
+      "verified": "Proses penggajian diverifikasi.",
+      "approved": "Proses penggajian disetujui.",
+      "financeSignedOff": "Persetujuan keuangan dicatat.",
+      "finalized": "Proses penggajian difinalkan.",
+      "paid": "Pembayaran dicatat."
+    },
+    "field": {
+      "required": "Kolom ini wajib diisi.",
+      "tooLong": "Nilai ini terlalu panjang.",
+      "invalidValue": "Pilih nilai yang valid.",
+      "invalidMoney": "Masukkan nominal valid dengan maksimal 2 desimal.",
+      "invalidMonth": "Gunakan format YYYY-MM.",
+      "invalidDate": "Masukkan tanggal yang valid.",
+      "reasonRequired": "Alasan wajib diisi untuk proses khusus.",
+      "mustBePositive": "Nominal harus lebih besar dari nol."
+    },
+    "periods": {
+      "description": "Buka periode bulanan, lalu tutup untuk mengambil snapshot populasi yang memenuhi syarat.",
+      "empty": "Belum ada periode penggajian",
+      "emptyHelper": "Buka periode untuk mulai menyiapkan proses penggajian.",
+      "columns": {
+        "company": "Perusahaan",
+        "periodMonth": "Periode",
+        "cutOffDate": "Tanggal cut-off",
+        "status": "Status",
+        "closedAt": "Ditutup pada"
+      },
+      "dialog": {
+        "trigger": "Buka periode",
+        "title": "Buka periode penggajian",
+        "description": "Buat periode penggajian bulanan untuk satu perusahaan.",
+        "company": "Perusahaan",
+        "companyPlaceholder": "Pilih perusahaan",
+        "periodMonth": "Bulan periode",
+        "cutOffDate": "Tanggal cut-off",
+        "cutOffHint": "Opsional. Default ke hari terakhir bulan.",
+        "timezone": "Zona waktu",
+        "timezoneHint": "Opsional. Default ke zona waktu perusahaan.",
+        "submit": "Buka periode",
+        "success": "Periode penggajian dibuka.",
+        "closeTrigger": "Tutup periode",
+        "closeTitle": "Tutup periode penggajian ini?",
+        "closeDescription": "Menutup {periodMonth} akan mengambil snapshot populasi dan mengunci periode.",
+        "closeSubmit": "Tutup periode",
+        "closeSuccess": "Periode penggajian ditutup."
+      }
+    },
+    "runs": {
+      "description": "Siklus perhitungan, verifikasi, persetujuan, dan pembayaran setiap proses.",
+      "empty": "Belum ada proses penggajian",
+      "emptyHelper": "Tutup periode, lalu buat proses untuk menghitung penggajian.",
+      "columns": {
+        "period": "Periode",
+        "company": "Perusahaan",
+        "type": "Jenis",
+        "status": "Status",
+        "version": "Versi",
+        "employees": "Karyawan",
+        "gross": "Bruto",
+        "net": "Bersih"
+      },
+      "detail": {
+        "title": "Proses penggajian · {period}",
+        "description": "{company} · {type}",
+        "version": "Versi",
+        "financeSignOff": "Persetujuan keuangan"
+      },
+      "createDialog": {
+        "trigger": "Buat proses",
+        "title": "Buat proses penggajian",
+        "description": "Mulai proses draf dari periode penggajian.",
+        "period": "Periode",
+        "periodPlaceholder": "Pilih periode",
+        "regularHint": "Proses reguler memerlukan periode yang ditutup.",
+        "runType": "Jenis proses",
+        "runTypePlaceholder": "Pilih jenis proses",
+        "reason": "Alasan",
+        "reasonHint": "Wajib untuk proses khusus.",
+        "submit": "Buat proses",
+        "success": "Proses penggajian dibuat."
+      },
+      "steps": {
+        "title": "Kontrol alur kerja",
+        "description": "Aksi dibatasi oleh izin, status proses, dan pemisahan tugas.",
+        "none": "Tidak ada aksi alur kerja yang tersedia untuk peran Anda pada tahap ini.",
+        "calculate": "Hitung",
+        "verify": "Verifikasi",
+        "approve": "Setujui",
+        "financeSignOff": "Persetujuan keuangan",
+        "finalize": "Finalkan",
+        "recordPayout": "Catat pembayaran",
+        "calculateTitle": "Hitung proses penggajian ini?",
+        "calculateDescription": "Proses akan memakai snapshot populasi dan input kompensasi, lalu masuk ke tinjauan.",
+        "verifyTitle": "Verifikasi proses penggajian",
+        "verifyDescription": "Catat catatan verifikasi dan ubah proses menjadi terverifikasi.",
+        "notes": "Catatan",
+        "approveTitle": "Setujui proses penggajian ini?",
+        "approveDescription": "Persetujuan mengubah proses menjadi disetujui dan harus dilakukan aktor berbeda dari verifikasi.",
+        "financeTitle": "Catat persetujuan keuangan?",
+        "financeDescription": "Persetujuan keuangan diperlukan sebelum finalisasi dan harus dilakukan aktor berbeda.",
+        "finalizeTitle": "Finalkan proses penggajian ini?",
+        "finalizeDescription": "Finalisasi membekukan item dan membuat slip gaji. Ini mengirimkan versi yang diharapkan {version}.",
+        "payoutTitle": "Catat pembayaran",
+        "payoutDescription": "Catat referensi pembayaran. Nominal dibayar harus sama dengan total bersih proses.",
+        "paidAmount": "Nominal dibayar",
+        "paymentRef": "Referensi pembayaran",
+        "paymentRefPlaceholder": "Referensi transfer bank",
+        "attemptStatus": "Status percobaan",
+        "reasons": {
+          "SEPARATION_OF_DUTIES_VIOLATION": "Anda sudah melakukan langkah lain pada proses ini; pemisahan tugas memblokir aksi ini.",
+          "SELF_APPROVAL_FORBIDDEN": "Aktor yang membuat proses ini tidak dapat menyetujui atau memfinalkannya."
+        }
+      },
+      "population": {
+        "title": "Snapshot populasi",
+        "description": "Snapshot karyawan yang tidak dapat diubah untuk proses ini.",
+        "empty": "Tidak ada snapshot populasi",
+        "emptyHelper": "Snapshot ditulis saat proses dibuat.",
+        "columns": {
+          "employee": "Karyawan",
+          "eligibility": "Kelayakan",
+          "snapshotAt": "Waktu snapshot"
+        }
+      },
+      "review": {
+        "title": "Tinjauan karyawan",
+        "description": "Item terhitung yang diagregasi per karyawan.",
+        "masked": "Nominal kompensasi disembunyikan untuk peran Anda.",
+        "empty": "Tidak ada karyawan dalam proses ini",
+        "emptyHelper": "Snapshot populasi proses kosong.",
+        "prorated": "prorata",
+        "columns": {
+          "employee": "Karyawan",
+          "eligibility": "Kelayakan",
+          "components": "Komponen",
+          "gross": "Bruto",
+          "deductions": "Potongan",
+          "employerCost": "Biaya pemberi kerja",
+          "net": "Bersih"
+        }
+      },
+      "variance": {
+        "title": "Varians",
+        "description": "Dibandingkan dengan proses final sebelumnya untuk perusahaan ini.",
+        "noPrevious": "Tidak ada proses final sebelumnya; baris varians kosong.",
+        "threshold": "Ambang: {threshold}.",
+        "previousRun": "Buka proses sebelumnya",
+        "masked": "Nominal varians disembunyikan untuk peran Anda.",
+        "empty": "Tidak ada baris varians",
+        "emptyHelper": "Varians muncul setelah ada proses final sebelumnya untuk dibandingkan.",
+        "flagged": "Ditandai",
+        "clear": "Dalam ambang",
+        "columns": {
+          "employee": "Karyawan",
+          "component": "Komponen",
+          "current": "Saat ini",
+          "previous": "Sebelumnya",
+          "delta": "Selisih",
+          "deltaPct": "Selisih %",
+          "flag": "Tanda"
+        }
+      },
+      "monthly": {
+        "title": "Nilai bulanan",
+        "description": "Nilai kompensasi yang dibulanan untuk periode proses.",
+        "masked": "Nominal nilai bulanan disembunyikan untuk peran Anda.",
+        "empty": "Tidak ada baris nilai bulanan",
+        "emptyHelper": "Nilai bulanan memerlukan kompensasi berlaku di periode tersebut.",
+        "columns": {
+          "employee": "Karyawan",
+          "effectiveDate": "Tanggal berlaku",
+          "method": "Metode",
+          "components": "Komponen",
+          "total": "Total"
+        }
+      },
+      "adjustments": {
+        "title": "Penyesuaian",
+        "description": "Penyesuaian pasca-final yang dicatat terhadap proses ini.",
+        "empty": "Tidak ada penyesuaian untuk proses ini",
+        "emptyHelper": "Buat penyesuaian setelah proses difinalkan atau dibayar."
+      }
+    },
+    "adjustments": {
+      "title": "Penyesuaian penggajian",
+      "description": "Buat dan lacak penyesuaian penggajian pasca-final.",
+      "listDescription": "Penyesuaian tetap menunggu sampai alur kerjanya disetujui dan diterapkan.",
+      "emptyNoRuns": "Finalkan atau bayar proses sebelum membuat penyesuaian pasca-final.",
+      "empty": "Belum ada penyesuaian",
+      "emptyHelper": "Buat penyesuaian dari proses yang sudah final atau dibayar.",
+      "columns": {
+        "run": "Proses",
+        "employee": "Karyawan",
+        "type": "Jenis",
+        "amount": "Nominal",
+        "reason": "Alasan",
+        "status": "Status",
+        "createdAt": "Dibuat pada",
+        "appliedAt": "Diterapkan pada"
+      },
+      "dialog": {
+        "trigger": "Buat penyesuaian",
+        "title": "Buat penyesuaian penggajian",
+        "description": "Kirim penyesuaian pasca-final untuk persetujuan.",
+        "run": "Proses",
+        "runPlaceholder": "Pilih proses final atau dibayar",
+        "employee": "Karyawan",
+        "employeePlaceholder": "Pilih karyawan",
+        "noEmployees": "Proses ini tidak memiliki karyawan snapshot.",
+        "type": "Jenis penyesuaian",
+        "typePlaceholder": "Pilih jenis",
+        "amount": "Nominal",
+        "reason": "Alasan",
+        "submit": "Buat penyesuaian",
+        "success": "Penyesuaian dikirim untuk persetujuan."
+      }
+    },
+    "payslips": {
+      "title": "Slip gaji",
+      "description": "Slip gaji dalam cakupan Anda. Nominal disembunyikan bila peran Anda tidak dapat melihat gaji.",
+      "myTitle": "Slip gaji saya",
+      "myDescription": "Lihat slip gaji Anda sendiri dan buka tampilan cetak.",
+      "empty": "Belum ada slip gaji",
+      "emptyHelper": "Slip gaji dibuat saat proses penggajian difinalkan.",
+      "myEmptyHelper": "Slip gaji Anda akan muncul di sini setelah penggajian difinalkan.",
+      "maskedNotice": "Nominal disembunyikan untuk peran Anda.",
+      "columns": {
+        "number": "Slip",
+        "employee": "Karyawan",
+        "period": "Periode",
+        "company": "Perusahaan",
+        "status": "Status",
+        "gross": "Bruto",
+        "net": "Bersih",
+        "actions": "Aksi"
+      },
+      "actions": {
+        "view": "Lihat",
+        "print": "Cetak"
+      },
+      "detail": {
+        "title": "Slip gaji {number}",
+        "description": "{employee} · {period}",
+        "back": "Kembali ke slip gaji",
+        "print": "Tampilan cetak",
+        "download": "Unduh dokumen",
+        "maskedNotice": "Nominal slip gaji disembunyikan untuk peran Anda.",
+        "summaryTitle": "Ringkasan slip gaji",
+        "summaryDescription": "Metadata dan total slip gaji.",
+        "employee": "Karyawan",
+        "period": "Periode",
+        "payslipNumber": "Nomor slip gaji",
+        "status": "Status",
+        "gross": "Bruto",
+        "net": "Bersih",
+        "issuedAt": "Diterbitkan pada",
+        "paidAt": "Dibayar pada",
+        "deductionsTitle": "Potongan",
+        "deductionsDescription": "Komponen potongan yang tercatat pada slip gaji ini.",
+        "maskedField": "Rincian potongan disembunyikan untuk peran Anda.",
+        "deductionsEmpty": "Tidak ada potongan tercatat.",
+        "component": "Komponen",
+        "amount": "Nominal"
+      },
+      "print": {
+        "title": "Slip gaji cetak",
+        "back": "Kembali ke slip gaji",
+        "maskedNotice": "Nominal slip gaji disembunyikan untuk peran Anda.",
+        "company": "Perusahaan",
+        "employee": "Karyawan",
+        "period": "Periode",
+        "status": "Status",
+        "payslipNumber": "Nomor slip gaji",
+        "description": "Keterangan",
+        "amount": "Nominal",
+        "gross": "Bruto",
+        "deductions": "Potongan",
+        "net": "Bersih",
+        "generatedNote": "Dihasilkan dari proses penggajian final. Nominal ditampilkan dalam mata uang perusahaan.",
+        "printButton": "Cetak"
+      }
     }
   }
 }

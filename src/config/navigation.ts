@@ -7,7 +7,10 @@ import {
   LayoutGrid01Icon as LayoutGrid,
   Lock01Icon as Lock,
   PaletteIcon as Palette,
+  ReceiptIcon as Receipt,
+  Scale01Icon as Scale,
   ShieldTickIcon as ShieldCheck,
+  Wallet01Icon as Wallet,
   UserCircleIcon as UserCircle,
   Users01Icon as Users,
   Users02Icon as Directory,
@@ -19,6 +22,10 @@ export type NavTitleKey =
   | "dashboard"
   | "directory"
   | "myProfile"
+  | "myPayslips"
+  | "periodsRuns"
+  | "payrollAdjustments"
+  | "payslips"
   | "users"
   | "roles"
   | "administration"
@@ -109,6 +116,32 @@ export const meNavItems: NavItem[] = [
     icon: UserCircle,
     permissions: ["hris.self.read"],
   },
+  {
+    titleKey: "myPayslips",
+    href: "/me/payslips",
+    icon: Receipt,
+    permissions: ["hris.self.read"],
+  },
+];
+export const payrollNavItems: NavItem[] = [
+  {
+    titleKey: "periodsRuns",
+    href: "/payroll",
+    icon: Wallet,
+    permissions: ["hris.payroll.period.read", "hris.payroll.run.read"],
+  },
+  {
+    titleKey: "payrollAdjustments",
+    href: "/payroll/adjustments",
+    icon: Scale,
+    permissions: ["hris.payroll.adjustment.read", "hris.payroll.adjust"],
+  },
+  {
+    titleKey: "payslips",
+    href: "/payroll/payslips",
+    icon: Receipt,
+    permissions: ["hris.payroll.payslip.read"],
+  },
 ];
 export const workNavItems: NavItem[] = [
   {
@@ -186,7 +219,7 @@ export const navGroups: NavGroup[] = [
   {
     key: "payroll",
     titleKey: "payroll",
-    items: [],
+    items: payrollNavItems,
   },
   {
     key: "hiring",
