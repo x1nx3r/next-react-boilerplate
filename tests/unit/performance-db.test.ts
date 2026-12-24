@@ -814,8 +814,8 @@ describe("performance goals", () => {
             employeeId: subjectId,
             reviewType: "MANAGER",
             scores: [
-              { criterionId: goal1.id, score: 4 },
-              { criterionId: goal2.id, score: 3 },
+              { criterionId: goal1.id, score: 4, weight: 50 },
+              { criterionId: goal2.id, score: 2, weight: 50 },
             ],
           },
           tx,
@@ -862,8 +862,8 @@ describe("performance goals", () => {
         const reviewRow = await tx.performanceReview.findUniqueOrThrow({
           where: { id: managerReview.review.id },
         });
-        expect(Number(reviewRow.weightedScore)).toBeCloseTo(3.6, 4);
-        expect(Number(reviewRow.weightedScore)).toBeLessThanOrEqual(5);
+        expect(Number(reviewRow.weightedScore)).toBeCloseTo(3.0909, 4);
+        expect(Number(reviewRow.overallRating)).toBeCloseTo(3.0909, 4);
         expect(JSON.stringify(reviewRow.scores)).toBe(rawScoresBefore);
         const audit = await tx.auditEvent.findFirst({
           where: {
@@ -886,12 +886,30 @@ describe("performance goals", () => {
           ),
         );
         expect(missingReason.code).toBe("VALIDATION_FAILED");
+
+        const closed = await closeCycle(
+          hrActor(),
+          created.id,
+          {
+            waivers: [
+              { reviewId: managerReview.review.id, reason: "close waived" },
+            ],
+          },
+          tx,
+        );
+        expect(closed.status).toBe("CLOSED");
+        const finalReview = await tx.performanceReview.findUniqueOrThrow({
+          where: { id: managerReview.review.id },
+        });
+        expect(finalReview.status).toBe("FINAL");
+        expect(Number(finalReview.weightedScore)).toBeCloseTo(3.0909, 4);
+        expect(Number(finalReview.overallRating)).toBeCloseTo(3.0909, 4);
+        expect(JSON.stringify(finalReview.scores)).toBe(rawScoresBefore);
       });
     },
     DB_TEST_TIMEOUT,
   );
 });
-
 describe("performance assessments", () => {
   it(
     "enforces self, primary manager and assigned peer rules with idempotent resubmit",
@@ -1183,6 +1201,12 @@ describe("performance assessments", () => {
         expect(Number(managerFinal.overallRating)).toBeCloseTo(3, 4);
         expect(selfFinal.status).toBe("FINAL");
         expect(Number(selfFinal.overallRating)).toBeCloseTo(3, 4);
+        const peerFinal = await tx.performanceReview.findUniqueOrThrow({
+          where: { id: peerReviewId },
+        });
+        expect(peerFinal.status).toBe("FINAL");
+        expect(peerFinal.overallRating).toBeNull();
+        expect(peerFinal.weightedScore).toBeNull();
       });
     },
     DB_TEST_TIMEOUT,

@@ -6,6 +6,8 @@ import {
   compositeRating,
   daysBetween,
   durationWeightedAchievement,
+  effectiveGoalWeights,
+  effectiveWeightForCriterion,
   isAllowedRatingScale,
   isValidBehavioralRef,
   isValidCalibratedRating,
@@ -154,6 +156,40 @@ describe("mid-cycle target change", () => {
       ]),
     ).toBe(60);
     expect(durationWeightedAchievement([{ achievement: 80, days: 0 }])).toBe(0);
+  });
+
+  it("duration-weights effective goal weights across versions and resolves criteria", () => {
+    const weights = effectiveGoalWeights(
+      [
+        {
+          id: "goal-1",
+          versions: [
+            { effectiveFrom: new Date("2026-01-01T00:00:00.000Z"), weight: 60 },
+            { effectiveFrom: new Date("2026-01-16T00:00:00.000Z"), weight: 90 },
+          ],
+        },
+      ],
+      new Date("2026-01-31T00:00:00.000Z"),
+    );
+    expect(weights["goal-1"]).toBeCloseTo(75, 4);
+    expect(
+      effectiveWeightForCriterion(
+        { criterionId: "goal-1", score: 4, weight: 50 },
+        weights,
+      ),
+    ).toBeCloseTo(75, 4);
+    expect(
+      effectiveWeightForCriterion(
+        { criterionId: "goal:goal-1", score: 4, weight: 50 },
+        weights,
+      ),
+    ).toBeCloseTo(75, 4);
+    expect(
+      effectiveWeightForCriterion(
+        { criterionId: "competency:1", score: 4, weight: 50 },
+        weights,
+      ),
+    ).toBe(50);
   });
 
   it("counts whole days between dates", () => {

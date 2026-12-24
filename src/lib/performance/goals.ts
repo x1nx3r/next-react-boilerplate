@@ -11,8 +11,7 @@ import { toJsonValue } from "@/lib/platform/json";
 import {
   categoryScores,
   compositeRating,
-  daysBetween,
-  durationWeightedAchievement,
+  effectiveGoalWeights,
   isValidBehavioralRef,
   readCycleWeights,
   roundHalfUp,
@@ -344,18 +343,21 @@ async function changeGoalTargetInTx(
     },
   });
   const allVersions = [...existingVersions, version];
-  const periodEnd = cycle.periodEnd;
-  const effectiveEntries = allVersions.map((entry, index) => {
-    const next = allVersions[index + 1];
-    const end = next ? next.effectiveFrom : periodEnd;
-    return {
-      achievement: toNumber(entry.weight) ?? nextWeight,
-      days: Math.max(1, daysBetween(entry.effectiveFrom, end)),
-    };
-  });
+  const effectiveForGoal = effectiveGoalWeights(
+    [
+      {
+        id: goal.id,
+        versions: allVersions.map((entry) => ({
+          effectiveFrom: entry.effectiveFrom,
+          weight: toNumber(entry.weight) ?? nextWeight,
+        })),
+      },
+    ],
+    cycle.periodEnd,
+  );
   const effectiveWeight = Math.max(
     0.0001,
-    durationWeightedAchievement(effectiveEntries),
+    effectiveForGoal[goal.id] ?? nextWeight,
   );
   const reviews = await tx.performanceReview.findMany({
     where: {
@@ -403,9 +405,7 @@ async function changeGoalTargetInTx(
       where: { id: review.id },
       data: {
         weightedScore: nextWeightedScore,
-        ...(toNumber(review.overallRating) !== null
-          ? { overallRating: nextOverall }
-          : {}),
+        ...(cycle.enable360 ? {} : { overallRating: nextOverall }),
       },
     });
     recalculatedReviewIds.push(review.id);
