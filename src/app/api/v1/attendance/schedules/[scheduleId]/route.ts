@@ -9,6 +9,7 @@ import {
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { getRequestId } from "@/lib/platform/errors";
 import { hashRequest, withIdempotency } from "@/lib/platform/idempotency";
+import { readOptionalJsonBody } from "@/lib/attendance/http";
 import { getSchedule } from "@/lib/attendance/queries";
 import {
   parseWithSchema,
@@ -86,14 +87,15 @@ export async function DELETE(
       tenantId: actor.tenantId,
     });
     const { scheduleId } = await context.params;
-    const key = requireIdempotencyKey(request, {});
+    const body = await readOptionalJsonBody(request);
+    const key = requireIdempotencyKey(request, body);
     const result = await withIdempotency(
       getPlatformPrisma(),
       {
         tenantId: actor.tenantId,
         scopeKey: `DELETE /api/v1/attendance/schedules/${scheduleId}`,
         key,
-        requestHash: hashRequest({ scheduleId }),
+        requestHash: hashRequest(body),
       },
       async (tx) => {
         const schedule = await archiveSchedule(actor, scheduleId, tx);

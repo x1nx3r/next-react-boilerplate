@@ -9,6 +9,7 @@ import {
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { getRequestId } from "@/lib/platform/errors";
 import { hashRequest, withIdempotency } from "@/lib/platform/idempotency";
+import { readOptionalJsonBody } from "@/lib/attendance/http";
 import { getSite } from "@/lib/attendance/queries";
 import {
   parseWithSchema,
@@ -86,14 +87,15 @@ export async function DELETE(
       tenantId: actor.tenantId,
     });
     const { siteId } = await context.params;
-    const key = requireIdempotencyKey(request, {});
+    const body = await readOptionalJsonBody(request);
+    const key = requireIdempotencyKey(request, body);
     const result = await withIdempotency(
       getPlatformPrisma(),
       {
         tenantId: actor.tenantId,
         scopeKey: `DELETE /api/v1/attendance/geofences/${siteId}`,
         key,
-        requestHash: hashRequest({ siteId }),
+        requestHash: hashRequest(body),
       },
       async (tx) => {
         const site = await archiveSite(actor, siteId, tx);
