@@ -42,6 +42,27 @@ export type ApplicationView = {
   appliedAt: string;
   updatedAt: string;
 };
+function isPrismaUniqueViolation(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { code?: unknown }).code === "P2002"
+  );
+}
+/**
+ * Translates the database partial unique index violation
+ * (`applications_one_active_per_candidate_vacancy`) into the documented
+ * DUPLICATE_APPLICATION conflict when concurrent submissions race past the
+ * pre-check. Any other error is returned unchanged.
+ */
+export function translateApplicationCreateError(error: unknown): unknown {
+  if (isPrismaUniqueViolation(error)) {
+    return hiringError("DUPLICATE_APPLICATION", {
+      vacancyId: "duplicate_application",
+    });
+  }
+  return error;
+}
 function serializeApplication(application: Application): ApplicationView {
   return {
     applicationId: application.id,
@@ -137,22 +158,27 @@ export async function submitApplication(
         profile: candidate.profile ?? null,
         source,
       };
-      const application = await tx.application.create({
-        data: {
-          tenantId: tenant.id,
-          vacancyId: vacancy.id,
-          candidateId: candidate.id,
-          currentStage: firstStage,
-          status: "IN_PROGRESS",
-          source,
-          sourceDetail:
-            input.sourceDetail && input.sourceDetail.trim().length > 0
-              ? input.sourceDetail.trim()
-              : null,
-          snapshot: toJsonValue(snapshot),
-          appliedAt: new Date(),
-        },
-      });
+      let application: Application;
+      try {
+        application = await tx.application.create({
+          data: {
+            tenantId: tenant.id,
+            vacancyId: vacancy.id,
+            candidateId: candidate.id,
+            currentStage: firstStage,
+            status: "IN_PROGRESS",
+            source,
+            sourceDetail:
+              input.sourceDetail && input.sourceDetail.trim().length > 0
+                ? input.sourceDetail.trim()
+                : null,
+            snapshot: toJsonValue(snapshot),
+            appliedAt: new Date(),
+          },
+        });
+      } catch (error) {
+        throw translateApplicationCreateError(error);
+      }
       await writeAudit(tx, {
         tenantId: tenant.id,
         companyId: vacancy.companyId,
