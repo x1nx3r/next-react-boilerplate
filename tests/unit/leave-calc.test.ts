@@ -34,6 +34,8 @@ describe("leave balance pure calculations", () => {
   });
   it("rounds and converts decimal-like values safely", () => {
     expect(roundLeaveAmount(1.005)).toBe(1.01);
+    expect(roundLeaveAmount(-1.005)).toBe(-1.01);
+    expect(roundLeaveAmount(-0.004)).toBe(0);
     expect(toLeaveNumber("12.50")).toBe(12.5);
     expect(toLeaveNumber({ toNumber: () => 3.25 })).toBe(3.25);
     expect(toLeaveNumber(null)).toBe(0);

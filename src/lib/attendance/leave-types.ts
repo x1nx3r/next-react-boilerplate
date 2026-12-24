@@ -23,6 +23,7 @@ type LeaveTypeMutationOptions = {
   tx?: Prisma.TransactionClient;
   idempotencyKey?: string;
   scopeKey?: string;
+  requestBody?: Record<string, unknown>;
 };
 type ListLeaveTypesFilter = {
   active?: boolean;
@@ -401,10 +402,14 @@ export async function deactivateLeaveType(
   if (typeof typeId !== "string" || typeId.trim().length === 0) {
     throw domainError("VALIDATION_FAILED", { typeId: "must_not_be_empty" });
   }
+  const payload =
+    options?.requestBody && Object.keys(options.requestBody).length > 0
+      ? { typeId, body: options.requestBody }
+      : { typeId };
   return runLeaveTypeMutation(
     actor,
     `DELETE /api/v1/leave/types/${typeId}`,
-    { typeId },
+    payload,
     options,
     200,
     async (tx) => {

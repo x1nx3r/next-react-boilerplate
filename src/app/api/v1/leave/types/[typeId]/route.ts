@@ -9,6 +9,7 @@ import {
   leaveErrorResponse,
   leaveJsonResponse,
   readLeaveJsonBody,
+  readOptionalLeaveJsonBody,
   requireLeaveIdempotencyKey,
   requireLeaveRouteActor,
   stripLeaveClientRequestId,
@@ -59,10 +60,13 @@ export async function DELETE(
   try {
     const actor = requireLeaveRouteActor(await getActor(), requestId);
     const { typeId } = await context.params;
-    const idempotencyKey = requireLeaveIdempotencyKey(request, {});
+    const body = await readOptionalLeaveJsonBody(request);
+    const idempotencyKey = requireLeaveIdempotencyKey(request, body);
+    const requestBody = stripLeaveClientRequestId(body);
     const deactivated = await deactivateLeaveType(actor, typeId, {
       idempotencyKey,
       scopeKey: `DELETE /api/v1/leave/types/${typeId}`,
+      requestBody,
     });
     return leaveJsonResponse({ data: deactivated }, requestId);
   } catch (error) {

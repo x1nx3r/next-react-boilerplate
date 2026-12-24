@@ -27,6 +27,22 @@ export async function readLeaveJsonBody(
   }
   return parsed as Record<string, unknown>;
 }
+export async function readOptionalLeaveJsonBody(
+  request: Request,
+): Promise<Record<string, unknown>> {
+  const raw = await request.text();
+  if (raw.trim().length === 0) return {};
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw domainError("VALIDATION_FAILED", { body: "invalid_json" });
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw domainError("VALIDATION_FAILED", { body: "invalid_json" });
+  }
+  return parsed as Record<string, unknown>;
+}
 export function requireLeaveIdempotencyKey(
   request: Request,
   body: Record<string, unknown>,

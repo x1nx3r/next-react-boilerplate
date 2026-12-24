@@ -28,10 +28,31 @@ async function withRollback<T>(
   }
   return result as T;
 }
-async function createActiveEmployee(
+async function ensureEmploymentType(
   tx: Prisma.TransactionClient,
   code: string,
 ): Promise<string> {
+  const existing = await tx.masterValue.findFirst({
+    where: { tenantId, type: "EMPLOYMENT_TYPE", code },
+  });
+  if (existing) return existing.id;
+  const created = await tx.masterValue.create({
+    data: {
+      tenantId,
+      type: "EMPLOYMENT_TYPE",
+      code,
+      name: code,
+      active: true,
+    },
+  });
+  return created.id;
+}
+async function createActiveEmployee(
+  tx: Prisma.TransactionClient,
+  code: string,
+  employmentTypeCode = "FULL_TIME",
+): Promise<string> {
+  const employmentTypeId = await ensureEmploymentType(tx, employmentTypeCode);
   const person = await tx.person.create({
     data: {
       tenantId,
@@ -54,6 +75,7 @@ async function createActiveEmployee(
       tenantId,
       employeeId: employee.id,
       companyId,
+      employmentTypeId,
       startDate: new Date("2020-01-01T00:00:00.000Z"),
       status: "ACTIVE",
       statusEffectiveAt: new Date("2020-01-01T00:00:00.000Z"),
@@ -69,6 +91,7 @@ async function createLeaveType(
     annualQuota: string | null;
     carryForwardCap?: string | null;
     expiryPolicy?: Prisma.InputJsonValue | null;
+    eligibleEmploymentTypes?: string[];
   },
 ): Promise<string> {
   const type = await tx.leaveType.create({
@@ -81,7 +104,7 @@ async function createLeaveType(
       annualQuota: input.annualQuota,
       carryForwardCap: input.carryForwardCap ?? null,
       expiryPolicy: input.expiryPolicy ?? undefined,
-      eligibleEmploymentTypes: ["FULL_TIME"],
+      eligibleEmploymentTypes: input.eligibleEmploymentTypes ?? ["FULL_TIME"],
       active: true,
     },
   });
@@ -368,6 +391,99 @@ describe("leave.accrual job", () => {
         });
         expect(ledger).toHaveLength(1);
         expect(Number(ledger[0]?.delta)).toBe(6);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "filters accrual by eligibleEmploymentTypes and audits the run per tenant",
+    async () => {
+      await withRollback(async (tx) => {
+        const internId = await createActiveEmployee(tx, "INTERN", "INTERN");
+        const fullTimeId = await createActiveEmployee(tx, "FULL", "FULL_TIME");
+        const scopedTypeId = await createLeaveType(tx, {
+          code: "FULL_ONLY",
+          accrualMethod: "MONTHLY",
+          annualQuota: "12",
+          eligibleEmploymentTypes: ["FULL_TIME"],
+        });
+        const openTypeId = await createLeaveType(tx, {
+          code: "ALL_TYPES",
+          accrualMethod: "MONTHLY",
+          annualQuota: "12",
+          eligibleEmploymentTypes: [],
+        });
+        const result = await runLeaveAccrualJob(
+          new Date("2026-02-01T06:00:00.000Z"),
+          { tenantId, tx },
+        );
+        expect(result.grants).toBe(3);
+        const internScoped = await tx.leaveBalance.findUnique({
+          where: {
+            employeeId_leaveTypeId_periodYear: {
+              employeeId: internId,
+              leaveTypeId: scopedTypeId,
+              periodYear: 2026,
+            },
+          },
+        });
+        expect(internScoped).toBeNull();
+        const fullScoped = await tx.leaveBalance.findUniqueOrThrow({
+          where: {
+            employeeId_leaveTypeId_periodYear: {
+              employeeId: fullTimeId,
+              leaveTypeId: scopedTypeId,
+              periodYear: 2026,
+            },
+          },
+        });
+        expect(Number(fullScoped.granted)).toBe(1);
+        const internOpen = await tx.leaveBalance.findUniqueOrThrow({
+          where: {
+            employeeId_leaveTypeId_periodYear: {
+              employeeId: internId,
+              leaveTypeId: openTypeId,
+              periodYear: 2026,
+            },
+          },
+        });
+        expect(Number(internOpen.granted)).toBe(1);
+        const fullOpen = await tx.leaveBalance.findUniqueOrThrow({
+          where: {
+            employeeId_leaveTypeId_periodYear: {
+              employeeId: fullTimeId,
+              leaveTypeId: openTypeId,
+              periodYear: 2026,
+            },
+          },
+        });
+        expect(Number(fullOpen.granted)).toBe(1);
+        const audits = await tx.auditEvent.findMany({
+          where: { tenantId, action: "LEAVE_ACCRUAL_COMPLETED" },
+        });
+        expect(audits).toHaveLength(1);
+        const after = audits[0]?.after as Record<string, unknown> | null;
+        expect(after?.grants).toBe(3);
+        expect(after?.employees).toBe(2);
+        expect(after?.carryForwards).toBe(0);
+        expect(after?.expiries).toBe(0);
+        expect(Object.keys(after ?? {}).sort()).toEqual([
+          "carryForwards",
+          "employees",
+          "expiries",
+          "grants",
+          "runId",
+          "triggeredAt",
+        ]);
+        const rerun = await runLeaveAccrualJob(
+          new Date("2026-02-01T06:00:00.000Z"),
+          { tenantId, tx },
+        );
+        expect(rerun.grants).toBe(0);
+        const afterRerun = await tx.auditEvent.findMany({
+          where: { tenantId, action: "LEAVE_ACCRUAL_COMPLETED" },
+        });
+        expect(afterRerun).toHaveLength(1);
       });
     },
     DB_TEST_TIMEOUT,

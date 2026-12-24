@@ -30,7 +30,10 @@ export function toLeaveNumber(value: unknown): number {
 /** Rounds day/hour amounts to the schema's two decimal places. */
 export function roundLeaveAmount(value: number): number {
   if (!Number.isFinite(value)) return 0;
-  return Math.round((value + Number.EPSILON) * CENT) / CENT;
+  const sign = value < 0 ? -1 : 1;
+  const rounded = Math.round((Math.abs(value) + Number.EPSILON) * CENT) / CENT;
+  if (rounded === 0) return 0;
+  return sign * rounded;
 }
 
 /** available = opening + granted + carriedForward - used - pending - expired */

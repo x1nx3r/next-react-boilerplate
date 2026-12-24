@@ -1,4 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { ulid } from "ulid";
+import { writeAudit } from "@/lib/audit/write";
 import { getConfig } from "@/lib/platform/config";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import {
@@ -39,7 +41,19 @@ type AccrualLeaveType = {
   annualQuota: unknown;
   carryForwardCap: unknown;
   expiryPolicy: unknown;
+  eligibleEmploymentTypes: string[];
 };
+function isEmploymentTypeEligible(
+  eligibleEmploymentTypes: readonly string[],
+  employmentTypeCode: string | null,
+): boolean {
+  if (eligibleEmploymentTypes.length === 0) return true;
+  if (!employmentTypeCode) return false;
+  const normalized = employmentTypeCode.trim().toUpperCase();
+  return eligibleEmploymentTypes.some(
+    (code) => code.trim().toUpperCase() === normalized,
+  );
+}
 function pad2(value: number): string {
   return String(value).padStart(2, "0");
 }
@@ -167,7 +181,13 @@ export async function runLeaveAccrualJob(
         tenantId: true,
         companyId: true,
         company: { select: { timezone: true } },
-        employment: { select: { startDate: true, endDate: true } },
+        employment: {
+          select: {
+            startDate: true,
+            endDate: true,
+            employmentType: { select: { code: true } },
+          },
+        },
       },
       orderBy: [{ tenantId: "asc" }, { id: "asc" }],
     }),
@@ -183,6 +203,15 @@ export async function runLeaveAccrualJob(
     else typesByTenant.set(type.tenantId, [type]);
   }
   const seenTenants = new Set<string>();
+  const tenantStats = new Map<
+    string,
+    {
+      employees: number;
+      grants: number;
+      carryForwards: number;
+      expiries: number;
+    }
+  >();
   const configCache = new Map<string, unknown>();
   async function configValue(
     tenantId: string,
@@ -220,7 +249,28 @@ export async function runLeaveAccrualJob(
     }
     seenTenants.add(employee.tenantId);
     stats.employees += 1;
+    let currentTenantStats = tenantStats.get(employee.tenantId);
+    if (!currentTenantStats) {
+      currentTenantStats = {
+        employees: 0,
+        grants: 0,
+        carryForwards: 0,
+        expiries: 0,
+      };
+      tenantStats.set(employee.tenantId, currentTenantStats);
+    }
+    currentTenantStats.employees += 1;
+    const employmentTypeCode =
+      employee.employment?.employmentType?.code ?? null;
     for (const type of types) {
+      if (
+        !isEmploymentTypeEligible(
+          type.eligibleEmploymentTypes,
+          employmentTypeCode,
+        )
+      ) {
+        continue;
+      }
       const annualQuota =
         type.annualQuota === null || type.annualQuota === undefined
           ? null
@@ -269,6 +319,7 @@ export async function runLeaveAccrualJob(
               referenceId: periodKey,
             });
             stats.grants += 1;
+            currentTenantStats.grants += 1;
           }
         }
       }
@@ -330,6 +381,7 @@ export async function runLeaveAccrualJob(
                 referenceId: `${previousYear}->${parts.year}`,
               });
               stats.carryForwards += 1;
+              currentTenantStats.carryForwards += 1;
             }
           }
         }
@@ -382,6 +434,7 @@ export async function runLeaveAccrualJob(
                 referenceId,
               });
               stats.expiries += 1;
+              currentTenantStats.expiries += 1;
             }
           }
         }
@@ -389,5 +442,24 @@ export async function runLeaveAccrualJob(
     }
   }
   stats.tenants = seenTenants.size;
+  const runId = ulid();
+  for (const [tenantId, counts] of tenantStats) {
+    const actions = counts.grants + counts.carryForwards + counts.expiries;
+    if (actions === 0) continue;
+    await writeAudit(db, {
+      ctx: { tenantId },
+      action: "LEAVE_ACCRUAL_COMPLETED",
+      entityType: "LeaveAccrualRun",
+      entityId: runId,
+      after: {
+        runId,
+        triggeredAt: now.toISOString(),
+        employees: counts.employees,
+        grants: counts.grants,
+        carryForwards: counts.carryForwards,
+        expiries: counts.expiries,
+      },
+    });
+  }
   return stats;
 }
