@@ -5,7 +5,10 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeftIcon as ArrowLeft } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { EditEmployeeDialog } from "@/components/people/edit-employee-dialog";
+import { ProfileDocumentsTab } from "@/components/people/profile-documents-tab";
 import { ProfileField } from "@/components/people/profile-field";
+import { ProfileOnboardingTab } from "@/components/people/profile-onboarding-tab";
+import { ProfileTimelineTab } from "@/components/people/profile-timeline-tab";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,12 +29,21 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { requireActor } from "@/lib/identity/actor";
 import { can, PermissionError } from "@/lib/identity/authorize";
+import { resolveActorEmployeeId } from "@/lib/identity/scope";
+import { listOnboardingTasks } from "@/lib/onboarding/tasks";
 import { EMPLOYMENT_STATUS_VALUES } from "@/lib/people/employee-schemas";
 import {
   getEmployee,
   type EmployeeDetail,
 } from "@/lib/people/employee-queries";
+import { getEmployeeTimeline } from "@/lib/people/employment-event-queries";
 import { listMasterValues } from "@/lib/people/org-queries";
+import {
+  isOnboardingActivationGateEnabled,
+  listDocumentTypeOptions,
+  listEmployeeDocuments,
+  listEmploymentEventOptions,
+} from "@/lib/people/ui-record-queries";
 import { DomainError } from "@/lib/platform/errors";
 import {
   displayFieldValue,
@@ -68,6 +80,26 @@ function formatDateLabel(value: unknown, locale: string): string {
   }).format(date);
 }
 
+async function withAccess<T>(work: Promise<T>): Promise<T> {
+  try {
+    return await work;
+  } catch (error) {
+    if (error instanceof PermissionError) {
+      redirect("/403");
+    }
+    if (error instanceof DomainError) {
+      if (error.code === "NOT_FOUND") notFound();
+      if (
+        error.code === "FORBIDDEN_SCOPE" ||
+        error.code === "TENANT_SCOPE_VIOLATION"
+      ) {
+        redirect("/403");
+      }
+    }
+    throw error;
+  }
+}
+
 export default async function EmployeeDetailPage({
   params,
   searchParams,
@@ -83,6 +115,8 @@ export default async function EmployeeDetailPage({
   if (!can(actor, "hris.employee.read")) {
     redirect("/403");
   }
+  const rawTab = firstParam(search.tab);
+  const initialTab = TAB_VALUES.has(rawTab) ? rawTab : "profile";
   let detail: EmployeeDetail;
   try {
     detail = await getEmployee(actor, routeParams.id);
@@ -101,7 +135,78 @@ export default async function EmployeeDetailPage({
     }
     throw error;
   }
+  const [canTimeline, canReadDocuments, canReadOnboarding, actorEmployeeId] =
+    await Promise.all([
+      Promise.resolve(can(actor, "hris.timeline.read")),
+      Promise.resolve(can(actor, "hris.document.read")),
+      Promise.resolve(can(actor, "hris.onboarding.read")),
+      resolveActorEmployeeId(actor),
+    ]);
+  const isSelf = actorEmployeeId === detail.employeeId;
+  const canOnboarding = canReadOnboarding || isSelf;
+  if (
+    (initialTab === "timeline" && !canTimeline) ||
+    (initialTab === "documents" && !canReadDocuments) ||
+    (initialTab === "onboarding" && !canOnboarding)
+  ) {
+    redirect("/403");
+  }
   const canUpdate = can(actor, "hris.employee.update");
+  const canCreateEvent = can(actor, "hris.event.create");
+  const canUploadDocuments = can(actor, "hris.document.upload");
+  const canManageOnboarding = can(actor, "hris.onboarding.manage");
+  const canWaiveOnboarding = can(actor, "hris.onboarding.waive");
+  const canSelfUpdate = can(actor, "hris.self.update");
+  const employmentCompanyId =
+    typeof detail.employment?.companyId === "string"
+      ? detail.employment.companyId
+      : null;
+  const [
+    timelineEvents,
+    documents,
+    documentTypes,
+    onboardingTasks,
+    gateEnabled,
+    eventOptions,
+  ] = await Promise.all([
+    canTimeline
+      ? withAccess(getEmployeeTimeline(actor, detail.employeeId))
+      : Promise.resolve([]),
+    canReadDocuments
+      ? withAccess(listEmployeeDocuments(actor, detail.employeeId))
+      : Promise.resolve([]),
+    canUploadDocuments && canReadDocuments
+      ? withAccess(listDocumentTypeOptions(actor))
+      : Promise.resolve([]),
+    canOnboarding
+      ? withAccess(listOnboardingTasks(actor, detail.employeeId))
+      : Promise.resolve([]),
+    canOnboarding
+      ? withAccess(
+          isOnboardingActivationGateEnabled(
+            actor.tenantId,
+            employmentCompanyId,
+          ),
+        )
+      : Promise.resolve(false),
+    canCreateEvent
+      ? withAccess(listEmploymentEventOptions(actor, detail.employeeId))
+      : Promise.resolve({
+          positions: [],
+          orgUnits: [],
+          managers: [],
+          companies: [],
+          employmentTypes: [],
+        }),
+  ]);
+  const documentOptions = documents.map((document) => ({
+    id: document.id,
+    label: `${document.title || document.documentTypeName} (${document.fileName ?? document.documentTypeCode})`,
+  }));
+  const eventOptionsWithDocuments = {
+    ...eventOptions,
+    documents: documentOptions,
+  };
   const [tAll, tDetail, tFields, tStatuses, tGenders, locale, masters] =
     await Promise.all([
       getTranslations(),
@@ -134,8 +239,6 @@ export default async function EmployeeDetailPage({
       return key ? fieldsText(key) : field;
     })
     .join(", ");
-  const rawTab = firstParam(search.tab);
-  const initialTab = TAB_VALUES.has(rawTab) ? rawTab : "profile";
   const legalName = displayFieldValue(
     person.legalName,
     maskedFields,
@@ -479,52 +582,81 @@ export default async function EmployeeDetailPage({
           </Card>
         </TabsContent>
         <TabsContent value="timeline">
-          <Card>
-            <CardContent className="p-6">
-              <Empty className="border border-dashed">
-                <EmptyHeader>
-                  <EmptyTitle>
-                    {tDetail("placeholders.timelineTitle")}
-                  </EmptyTitle>
-                  <EmptyDescription>
-                    {tDetail("placeholders.timelineDescription")}
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            </CardContent>
-          </Card>
+          {canTimeline ? (
+            <ProfileTimelineTab
+              employeeId={detail.employeeId}
+              events={timelineEvents}
+              locale={locale}
+              canCreate={canCreateEvent}
+              options={eventOptionsWithDocuments}
+            />
+          ) : (
+            <Card>
+              <CardContent className="p-6">
+                <Empty className="border border-dashed">
+                  <EmptyHeader>
+                    <EmptyTitle>{tDetail("noAccessTitle")}</EmptyTitle>
+                    <EmptyDescription>
+                      {tDetail("noAccessDescription")}
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
         <TabsContent value="documents">
-          <Card>
-            <CardContent className="p-6">
-              <Empty className="border border-dashed">
-                <EmptyHeader>
-                  <EmptyTitle>
-                    {tDetail("placeholders.documentsTitle")}
-                  </EmptyTitle>
-                  <EmptyDescription>
-                    {tDetail("placeholders.documentsDescription")}
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            </CardContent>
-          </Card>
+          {canReadDocuments ? (
+            <ProfileDocumentsTab
+              employeeId={detail.employeeId}
+              documents={documents}
+              documentTypes={documentTypes}
+              locale={locale}
+              canUpload={canUploadDocuments}
+            />
+          ) : (
+            <Card>
+              <CardContent className="p-6">
+                <Empty className="border border-dashed">
+                  <EmptyHeader>
+                    <EmptyTitle>{tDetail("noAccessTitle")}</EmptyTitle>
+                    <EmptyDescription>
+                      {tDetail("noAccessDescription")}
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
         <TabsContent value="onboarding">
-          <Card>
-            <CardContent className="p-6">
-              <Empty className="border border-dashed">
-                <EmptyHeader>
-                  <EmptyTitle>
-                    {tDetail("placeholders.onboardingTitle")}
-                  </EmptyTitle>
-                  <EmptyDescription>
-                    {tDetail("placeholders.onboardingDescription")}
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            </CardContent>
-          </Card>
+          {canOnboarding ? (
+            <ProfileOnboardingTab
+              employeeId={detail.employeeId}
+              tasks={onboardingTasks}
+              documents={documentOptions}
+              locale={locale}
+              gateEnabled={gateEnabled}
+              actorUserId={actor.userId}
+              isSelf={isSelf}
+              canManage={canManageOnboarding}
+              canSelfUpdate={canSelfUpdate}
+              canWaive={canWaiveOnboarding}
+            />
+          ) : (
+            <Card>
+              <CardContent className="p-6">
+                <Empty className="border border-dashed">
+                  <EmptyHeader>
+                    <EmptyTitle>{tDetail("noAccessTitle")}</EmptyTitle>
+                    <EmptyDescription>
+                      {tDetail("noAccessDescription")}
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
       </Tabs>
     </div>

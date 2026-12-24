@@ -690,6 +690,12 @@ const KNOWN_ERROR_CODES = new Set([
   "VALIDATION_FAILED",
   "NOT_FOUND",
   "IDEMPOTENCY_CONFLICT",
+  "EVENT_DOCUMENT_REQUIRED",
+  "EFFECTIVE_DATE_INVALID",
+  "ONBOARDING_INCOMPLETE",
+  "APPROVAL_REQUIRED",
+  "DOCUMENT_TYPE_NOT_ALLOWED",
+  "URL_EXPIRED",
 ]);
 
 export function serverErrorMessageKey(code: string | undefined): string {
@@ -698,6 +704,7 @@ export function serverErrorMessageKey(code: string | undefined): string {
   if (code === "FORBIDDEN_SCOPE" || code === "TENANT_SCOPE_VIOLATION") {
     return "errors.forbidden";
   }
+  if (code === "UNAUTHORIZED") return "errors.unauthorized";
   if (KNOWN_ERROR_CODES.has(code)) return `errors.${code}`;
   return "errors.unexpected";
 }
@@ -713,6 +720,20 @@ const FIELD_VALUE_MESSAGE_KEYS: Record<string, string> = {
   must_be_an_object: "validation.invalid",
   not_found: "errors.notFound",
   invalid_cursor: "errors.INVALID_CURSOR",
+  required: "validation.required",
+  too_old: "errors.EFFECTIVE_DATE_INVALID",
+  invalid_date: "validation.date",
+  archived: "errors.CONFLICT_STATE",
+  invalid_status: "validation.invalidStatus",
+  not_allowed: "errors.VALIDATION_FAILED",
+  file_required: "validation.required",
+  file_too_large: "errors.VALIDATION_FAILED",
+  invalid_base64: "errors.VALIDATION_FAILED",
+  document_type_not_allowed: "errors.DOCUMENT_TYPE_NOT_ALLOWED",
+  invalid_transition: "errors.CONFLICT_STATE",
+  not_cancellable: "errors.CONFLICT_STATE",
+  waiver_requires_approval: "errors.APPROVAL_REQUIRED",
+  incomplete: "errors.ONBOARDING_INCOMPLETE",
 };
 
 export function serverFieldMessageKey(
