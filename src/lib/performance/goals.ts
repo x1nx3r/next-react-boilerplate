@@ -285,6 +285,100 @@ async function changeGoalTargetInTx(
   }
   const currentWeight = toNumber(goal.weight) ?? 0;
   const nextWeight = parsed.weight ?? currentWeight;
+  const rebalancedGoalIds: string[] = [];
+  if (
+    parsed.weight !== undefined &&
+    Math.abs(parsed.weight - currentWeight) > 1e-9
+  ) {
+    const otherGoals = await tx.goal.findMany({
+      where: {
+        tenantId: actor.tenantId,
+        cycleId: cycle.id,
+        employeeId: goal.employeeId,
+        id: { not: goal.id },
+        status: { not: "CLOSED" },
+      },
+      include: {
+        versions: {
+          orderBy: [{ effectiveFrom: "asc" }, { createdAt: "asc" }],
+        },
+      },
+      orderBy: { id: "asc" },
+    });
+    const remaining = 100 - nextWeight;
+    if (otherGoals.length === 0) {
+      if (Math.abs(nextWeight - 100) > 1e-6) {
+        throw domainError("WEIGHT_CONFIG_INVALID", {
+          weight: "weights_must_sum_to_100",
+        });
+      }
+    } else if (remaining <= 0) {
+      throw domainError("WEIGHT_CONFIG_INVALID", {
+        weight: "weights_must_sum_to_100",
+      });
+    } else {
+      for (const other of otherGoals) {
+        const latest = other.versions[other.versions.length - 1];
+        if (
+          latest &&
+          parsed.effectiveFrom.getTime() < latest.effectiveFrom.getTime()
+        ) {
+          throw domainError("VALIDATION_FAILED", {
+            effectiveFrom: "must_not_precede_previous_version",
+          });
+        }
+      }
+      const currentOtherWeights = otherGoals.map((other) => ({
+        goal: other,
+        weight: Math.max(0, toNumber(other.weight) ?? 0),
+      }));
+      const totalCurrent = currentOtherWeights.reduce(
+        (sum, entry) => sum + entry.weight,
+        0,
+      );
+      let allocated = 0;
+      const distribution = currentOtherWeights.map((entry, index) => {
+        let weight: number;
+        if (index === currentOtherWeights.length - 1) {
+          weight = roundHalfUp(remaining - allocated, 4);
+        } else {
+          const share =
+            totalCurrent > 0
+              ? entry.weight / totalCurrent
+              : 1 / currentOtherWeights.length;
+          weight = roundHalfUp(remaining * share, 4);
+          allocated += weight;
+        }
+        return { goal: entry.goal, weight };
+      });
+      if (distribution.some((entry) => entry.weight <= 0)) {
+        throw domainError("WEIGHT_CONFIG_INVALID", {
+          weight: "weights_must_sum_to_100",
+        });
+      }
+      for (const entry of distribution) {
+        const latest = entry.goal.versions[entry.goal.versions.length - 1];
+        await tx.goalVersion.create({
+          data: {
+            goalId: entry.goal.id,
+            effectiveFrom: parsed.effectiveFrom,
+            targetValue: toNumber(latest?.targetValue) ?? 0,
+            weight: entry.weight,
+            reason: parsed.reason,
+            createdBy: actor.userId,
+          },
+        });
+        await tx.goal.update({
+          where: { id: entry.goal.id },
+          data: {
+            weight: entry.weight,
+            ...(entry.goal.status === "ACTIVE" ? { status: "CHANGED" } : {}),
+          },
+        });
+        rebalancedGoalIds.push(entry.goal.id);
+      }
+    }
+  }
   const version = await tx.goalVersion.create({
     data: {
       goalId: goal.id,
@@ -302,6 +396,24 @@ async function changeGoalTargetInTx(
       ...(parsed.weight !== undefined ? { weight: nextWeight } : {}),
     },
   });
+  const finalWeights = await tx.goal.findMany({
+    where: {
+      tenantId: actor.tenantId,
+      cycleId: cycle.id,
+      employeeId: goal.employeeId,
+      status: { not: "CLOSED" },
+    },
+    select: { weight: true },
+  });
+  const totalWeight = finalWeights.reduce(
+    (sum, entry) => sum + (toNumber(entry.weight) ?? 0),
+    0,
+  );
+  if (Math.abs(totalWeight - 100) > 1e-4) {
+    throw domainError("WEIGHT_CONFIG_INVALID", {
+      weight: "weights_must_sum_to_100",
+    });
+  }
   const allVersions = [...existingVersions, version];
   const goalWeights = await loadEmployeeGoalWeights(
     tx,
@@ -358,6 +470,7 @@ async function changeGoalTargetInTx(
       version: serializeGoalVersion(version),
       effectiveWeight: roundHalfUp(effectiveWeight, 4),
       recalculatedReviewIds,
+      rebalancedGoalIds,
     },
     reason: parsed.reason,
   });
@@ -365,6 +478,7 @@ async function changeGoalTargetInTx(
     goal: serializeGoal(updatedGoal, allVersions),
     effectiveWeight: roundHalfUp(effectiveWeight, 4),
     recalculatedReviewIds,
+    rebalancedGoalIds,
   };
 }
 

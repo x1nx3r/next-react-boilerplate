@@ -910,7 +910,7 @@ describe("performance goals", () => {
           },
           tx,
         );
-        const [goal1] = goalsResult.goals;
+        const [goal1, goal2] = goalsResult.goals;
         const changed = await changeGoalTarget(
           managerActor(),
           goal1.id,
@@ -930,6 +930,73 @@ describe("performance goals", () => {
           (60 * 15 + 70 * 74) / 89,
           3,
         );
+        expect(changed.rebalancedGoalIds).toContain(goal2.id);
+        const otherGoal = await tx.goal.findUniqueOrThrow({
+          where: { id: goal2.id },
+          include: {
+            versions: {
+              orderBy: [{ effectiveFrom: "asc" }, { createdAt: "asc" }],
+            },
+          },
+        });
+        expect(Number(otherGoal.weight)).toBe(30);
+        expect(otherGoal.versions).toHaveLength(2);
+        expect(Number(otherGoal.versions[1].weight)).toBe(30);
+        const allGoals = await tx.goal.findMany({
+          where: {
+            tenantId,
+            cycleId: created.id,
+            employeeId: subjectId,
+          },
+          select: { weight: true },
+        });
+        const totalWeight = allGoals.reduce(
+          (sum, entry) => sum + Number(entry.weight),
+          0,
+        );
+        expect(totalWeight).toBeCloseTo(100, 4);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "rejects goal weight changes that cannot keep the 100-sum invariant",
+    async () => {
+      await withRollback(async (tx) => {
+        const created = await createCycle(hrActor(), validCycleInput(), tx);
+        await publishCycle(hrActor(), created.id, tx);
+        const goalsResult = await setGoals(
+          managerActor(),
+          {
+            cycleId: created.id,
+            employeeId: subjectId,
+            goals: [
+              {
+                title: "Only goal",
+                weight: 100,
+                behavioralRef: behavioralRef(),
+                targetValue: 100,
+              },
+            ],
+          },
+          tx,
+        );
+        const [onlyGoal] = goalsResult.goals;
+        const err = await captureDomainError(
+          changeGoalTarget(
+            managerActor(),
+            onlyGoal.id,
+            {
+              targetValue: 120,
+              weight: 70,
+              effectiveFrom: "2026-02-15",
+              reason: "invalid sum",
+            },
+            tx,
+          ),
+        );
+        expect(err.code).toBe("WEIGHT_CONFIG_INVALID");
       });
     },
     DB_TEST_TIMEOUT,
