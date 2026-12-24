@@ -287,7 +287,11 @@ describe("navigation configuration", () => {
       permissions: ["hris.attendance.schedule.manage"],
     };
     const groups = filterNavGroups(attendanceAdmin);
-    expect(groups.map((group) => group.key)).toEqual(["home", "people", "work"]);
+    expect(groups.map((group) => group.key)).toEqual([
+      "home",
+      "people",
+      "work",
+    ]);
     expect(
       groups
         .find((group) => group.key === "people")
