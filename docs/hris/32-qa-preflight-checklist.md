@@ -48,9 +48,8 @@ avoid over-literal enforcement.
     counts identical and seeded STC/TCN rows untouched, full verification
     command exits 0, and work is committed on the slice branch.
 
-Additions specific to UI slices:
-11. **UI runtime state** — dialogs open without throwing for new and edit
-    defaults; form state/errors reset when filter/target props change;
-    out-of-scope pages redirect to `/403` (not the error boundary); one `h1`;
-    en/id parity; loading/error boundaries present; nav item ordering and
-    permission gating verified in E2E.
+Additions specific to UI slices: 11. **UI runtime state** — dialogs open without throwing for new and edit
+defaults; form state/errors reset when filter/target props change;
+out-of-scope pages redirect to `/403` (not the error boundary); one `h1`;
+en/id parity; loading/error boundaries present; nav item ordering and
+permission gating verified in E2E.
