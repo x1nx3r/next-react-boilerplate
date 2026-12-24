@@ -46,6 +46,7 @@ import {
 } from "@/lib/performance/serialize";
 const FRAMEWORK_MANAGE = "hris.competency.framework.manage";
 const MAPPING_MANAGE = "hris.competency.mapping.manage";
+const GAP_READ = "hris.competency.gap.read";
 const SUBMITTED_REVIEW_STATUSES = [
   "SUBMITTED",
   "IN_REVIEW",
@@ -554,6 +555,15 @@ async function computeGapsInTx(
   const canManage = can(actor, MAPPING_MANAGE, {
     tenantId: actor.tenantId,
   });
+  const canReadGaps = can(actor, GAP_READ, {
+    tenantId: actor.tenantId,
+  });
+  if (!canManage && !canReadGaps) {
+    throw new PermissionError(
+      "FORBIDDEN_SCOPE",
+      "Computing competency gaps requires gap read access or mapping management.",
+    );
+  }
   const directReportIds = await getDirectReportEmployeeIds(actor, tx as never);
   if (!canManage && directReportIds.length === 0) {
     throw new PermissionError(

@@ -249,8 +249,15 @@ export async function getPromotionReadiness(
           orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
         })
       : null;
+  // Readiness reflects the calibrated/final manager rating. Self and peer
+  // rows are excluded even when closeCycle backfills an aggregate onto every
+  // review row.
   const reviews = await db.performanceReview.findMany({
-    where: { tenantId: actor.tenantId, employeeId: employee.id },
+    where: {
+      tenantId: actor.tenantId,
+      employeeId: employee.id,
+      reviewType: "MANAGER",
+    },
     include: {
       cycle: { select: { periodEnd: true, ratingScale: true, status: true } },
     },

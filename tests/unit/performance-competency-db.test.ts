@@ -42,7 +42,7 @@ import {
   listDevelopmentPlans,
   listTalentReviews,
 } from "@/lib/performance/queries";
-import { act } from "@/lib/workflow/engine";
+import { act, cancelWorkflow } from "@/lib/workflow/engine";
 process.env.DATABASE_URL ??=
   "postgresql://postgres:postgres@127.0.0.1:5432/next_boilerplate?schema=public";
 const DB_TEST_TIMEOUT = 20_000;
@@ -728,6 +728,22 @@ describe("competency gap computation", () => {
           tx,
         );
         expect(managerResult.processedEmployees).toBe(1);
+        const emptyPermissionsDenied = await capturePermissionError(
+          computeCompetencyGaps(
+            managerActor({ permissions: new Set() }),
+            { employeeId: subjectId },
+            tx,
+          ),
+        );
+        expect(emptyPermissionsDenied.code).toBe("FORBIDDEN_SCOPE");
+        const mappingOnlyResult = await computeCompetencyGaps(
+          hrActor({
+            permissions: new Set(["hris.competency.mapping.manage"]),
+          }),
+          { employeeId: subjectId },
+          tx,
+        );
+        expect(mappingOnlyResult.processedEmployees).toBe(1);
         const denied = await capturePermissionError(
           computeCompetencyGaps(managerActor(), { employeeId: otherId }, tx),
         );
@@ -914,6 +930,117 @@ describe("development plans and workflow completion", () => {
     DB_TEST_TIMEOUT,
   );
 });
+describe("development plan workflow retries", () => {
+  it(
+    "allows resubmitting a development plan after rejection and cancellation",
+    async () => {
+      await withRollback(async (tx) => {
+        const items = [
+          {
+            action: "Retry leadership programme",
+            type: "TRAINING",
+            targetDate: "2026-06-30",
+            successMeasure: "Certificate",
+          },
+        ];
+        const created = await createDevelopmentPlan(
+          employeeActor(),
+          { items },
+          tx,
+        );
+        await tx.workflowDefinition.create({
+          data: {
+            tenantId,
+            type: "DEVELOPMENT_PLAN",
+            version: 1,
+            active: true,
+            config: toJsonValue({
+              steps: [
+                {
+                  key: "manager",
+                  mode: "SEQUENTIAL",
+                  approverSource: "USER",
+                  userId: managerUserId,
+                },
+              ],
+              allowSelfApproval: false,
+            }),
+          },
+        });
+        const first = await submitDevelopmentPlan(
+          employeeActor(),
+          created.id,
+          tx,
+        );
+        const firstTask = await tx.workflowTask.findFirstOrThrow({
+          where: {
+            tenantId,
+            instanceId: first.workflowInstance.id,
+            status: "PENDING",
+          },
+        });
+        await act(managerActor(), firstTask.id, "REJECT", "Needs changes", {
+          tx,
+        });
+        const rejectedPlan = await tx.developmentPlan.findUniqueOrThrow({
+          where: { id: created.id },
+        });
+        expect(rejectedPlan.status).toBe("DRAFT");
+        expect(rejectedPlan.workflowInstanceId).toBeNull();
+        const rejectAudit = await tx.auditEvent.findFirst({
+          where: {
+            tenantId,
+            action: "DEVELOPMENT_PLAN_REJECTED",
+            entityId: created.id,
+          },
+        });
+        expect(rejectAudit).not.toBeNull();
+        const resubmitted = await submitDevelopmentPlan(
+          employeeActor(),
+          created.id,
+          tx,
+        );
+        expect(resubmitted.workflowInstance.id).not.toBe(
+          first.workflowInstance.id,
+        );
+        expect(resubmitted.plan.workflowInstanceId).toBe(
+          resubmitted.workflowInstance.id,
+        );
+        await cancelWorkflow(
+          employeeActor(),
+          resubmitted.workflowInstance.id,
+          "Changed mind",
+          { tx },
+        );
+        const cancelledPlan = await tx.developmentPlan.findUniqueOrThrow({
+          where: { id: created.id },
+        });
+        expect(cancelledPlan.status).toBe("DRAFT");
+        expect(cancelledPlan.workflowInstanceId).toBeNull();
+        const cancelAudit = await tx.auditEvent.findFirst({
+          where: {
+            tenantId,
+            action: "DEVELOPMENT_PLAN_CANCELLED",
+            entityId: created.id,
+          },
+        });
+        expect(cancelAudit).not.toBeNull();
+        const resubmittedAfterCancel = await submitDevelopmentPlan(
+          employeeActor(),
+          created.id,
+          tx,
+        );
+        expect(resubmittedAfterCancel.workflowInstance.id).not.toBe(
+          resubmitted.workflowInstance.id,
+        );
+        expect(resubmittedAfterCancel.plan.workflowInstanceId).toBe(
+          resubmittedAfterCancel.workflowInstance.id,
+        );
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+});
 describe("career paths, readiness and talent reviews", () => {
   it(
     "configures career paths and computes descriptive promotion readiness",
@@ -1059,6 +1186,78 @@ describe("career paths, readiness and talent reviews", () => {
         );
         expect(notReady.readiness).toBe("NOT_READY");
         expect(notReady.failedCriteria).toContain("maxOpenDevelopmentPlans");
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "prefers the calibrated manager rating over later self and peer rows",
+    async () => {
+      await withRollback(async (tx) => {
+        const cycle = await createCycle(hrActor(), validCycleInput(), tx);
+        const managerReview = await tx.performanceReview.create({
+          data: {
+            tenantId,
+            cycleId: cycle.id,
+            employeeId: subjectId,
+            reviewType: "MANAGER",
+            status: "CALIBRATED",
+            overallRating: 4,
+            calibratedRating: 4,
+            createdAt: new Date("2026-04-01T00:00:00.000Z"),
+          },
+        });
+        await tx.performanceReview.create({
+          data: {
+            tenantId,
+            cycleId: cycle.id,
+            employeeId: subjectId,
+            reviewType: "SELF",
+            status: "FINAL",
+            overallRating: 5,
+            createdAt: new Date("2026-04-02T00:00:00.000Z"),
+          },
+        });
+        await tx.performanceReview.create({
+          data: {
+            tenantId,
+            cycleId: cycle.id,
+            employeeId: subjectId,
+            reviewType: "PEER",
+            status: "FINAL",
+            overallRating: 5,
+            createdAt: new Date("2026-04-03T00:00:00.000Z"),
+          },
+        });
+        const calibrated = await getPromotionReadiness(
+          employeeActor(),
+          subjectId,
+          tx,
+        );
+        expect(calibrated.performanceRating).toBe(4);
+        expect(calibrated.rating).toBe(4);
+        expect(calibrated.performanceRatingSource).toBe("CALIBRATED");
+        await tx.performanceReview.update({
+          where: { id: managerReview.id },
+          data: { calibratedRating: null, status: "FINAL" },
+        });
+        const managerOverall = await getPromotionReadiness(
+          employeeActor(),
+          subjectId,
+          tx,
+        );
+        expect(managerOverall.performanceRating).toBe(4);
+        expect(managerOverall.performanceRatingSource).toBe("OVERALL");
+        await tx.performanceReview.delete({
+          where: { id: managerReview.id },
+        });
+        const noManager = await getPromotionReadiness(
+          employeeActor(),
+          subjectId,
+          tx,
+        );
+        expect(noManager.performanceRating).toBeNull();
+        expect(noManager.performanceRatingSource).toBe("NONE");
       });
     },
     DB_TEST_TIMEOUT,

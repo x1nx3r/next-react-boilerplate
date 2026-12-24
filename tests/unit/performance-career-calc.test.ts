@@ -150,6 +150,10 @@ describe("career readiness calculation", () => {
     expect(computeTenureYears(new Date("2025-07-01T00:00:00.000Z"), now)).toBe(
       0.5,
     );
+    // 42 days discriminates 365.25 (0.11499 -> 0.11) from 365 (0.11507 -> 0.12).
+    expect(computeTenureYears(new Date("2025-11-20T00:00:00.000Z"), now)).toBe(
+      0.11,
+    );
     expect(computeTenureYears(null, now)).toBeNull();
     expect(computeTenureYears("not-a-date", now)).toBeNull();
     expect(computeTenureYears(new Date("2027-01-01T00:00:00.000Z"), now)).toBe(

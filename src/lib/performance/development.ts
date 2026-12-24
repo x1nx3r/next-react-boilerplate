@@ -1,4 +1,4 @@
-import type { Prisma } from "@/generated/prisma/client";
+import type { Prisma, WorkflowInstance } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { can, requirePermission } from "@/lib/identity/authorize";
@@ -222,9 +222,17 @@ async function submitPlanInTx(
     );
   }
   if (plan.workflowInstanceId) {
-    throw domainError("CONFLICT_STATE", {
-      workflowInstanceId: "already_submitted",
+    const existing = await tx.workflowInstance.findFirst({
+      where: { id: plan.workflowInstanceId, tenantId: actor.tenantId },
+      select: { id: true, status: true },
     });
+    const resubmittable =
+      existing?.status === "REJECTED" || existing?.status === "CANCELLED";
+    if (!resubmittable) {
+      throw domainError("CONFLICT_STATE", {
+        workflowInstanceId: "already_submitted",
+      });
+    }
   }
   const { startWorkflow } = await import("@/lib/workflow/engine");
   const instance = await startWorkflow(
@@ -507,6 +515,59 @@ export async function closeDevelopmentPlan(
       return serializeDevelopmentPlan(closed);
     },
   );
+}
+type SyncDevelopmentPlanWorkflowOutcomeInput = {
+  instance: Pick<
+    WorkflowInstance,
+    "id" | "tenantId" | "companyId" | "type" | "entityType" | "entityId"
+  >;
+  actor: ActorContext;
+  outcome: "REJECTED" | "CANCELLED";
+  reason?: string | null;
+};
+/**
+ * Projects a rejected or cancelled DEVELOPMENT_PLAN workflow back onto its
+ * DRAFT plan: clears the stale workflow link so the plan can be resubmitted.
+ */
+export async function syncDevelopmentPlanWorkflowOutcome(
+  tx: Prisma.TransactionClient,
+  input: SyncDevelopmentPlanWorkflowOutcomeInput,
+): Promise<void> {
+  const instance = input.instance;
+  if (instance.type !== "DEVELOPMENT_PLAN") return;
+  if (instance.entityType !== "DevelopmentPlan") return;
+  const plan = await tx.developmentPlan.findFirst({
+    where: { id: instance.entityId, tenantId: instance.tenantId },
+  });
+  if (!plan) return;
+  if (plan.workflowInstanceId !== instance.id) return;
+  if (plan.status !== "DRAFT") return;
+  await tx.developmentPlan.update({
+    where: { id: plan.id },
+    data: { workflowInstanceId: null },
+  });
+  const cancelled = input.outcome === "CANCELLED";
+  await writeAudit(tx, {
+    ctx: input.actor,
+    tenantId: plan.tenantId,
+    companyId: instance.companyId,
+    action: cancelled
+      ? "DEVELOPMENT_PLAN_CANCELLED"
+      : "DEVELOPMENT_PLAN_REJECTED",
+    entityType: "DevelopmentPlan",
+    entityId: plan.id,
+    before: {
+      status: plan.status,
+      workflowInstanceId: plan.workflowInstanceId,
+    },
+    after: {
+      status: plan.status,
+      workflowInstanceId: null,
+      workflowStatus: input.outcome,
+    },
+    reason:
+      input.reason ?? (cancelled ? "workflow_cancelled" : "workflow_rejected"),
+  });
 }
 /**
  * Workflow completion handler for DEVELOPMENT_PLAN: approval activates the
