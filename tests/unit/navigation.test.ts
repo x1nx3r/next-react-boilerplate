@@ -83,6 +83,12 @@ describe("navigation configuration", () => {
       "/admin/roles",
       "/admin/access",
       "/admin/audit",
+      "/performance",
+      "/performance/my",
+      "/performance/team",
+      "/performance/competency",
+      "/performance/development",
+      "/performance/career",
     ]);
     const hrefs = allItems(navGroups).map((item) => item.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
@@ -103,6 +109,7 @@ describe("navigation configuration", () => {
       "me",
       "work",
       "payroll",
+      "performance",
       "admin",
     ]);
     const adminItems =
@@ -364,5 +371,59 @@ describe("navigation configuration", () => {
     expect(
       filterNavItems(peopleNavItems, readerOnly).map((item) => item.href),
     ).toEqual(["/attendance"]);
+  });
+
+  it("places the performance items in the spec order with permission gating", () => {
+    const performance = navGroups.find((group) => group.key === "performance");
+    expect(performance?.titleKey).toBe("performance");
+    expect(performance?.items.map((item) => item.href)).toEqual([
+      "/performance",
+      "/performance/my",
+      "/performance/team",
+      "/performance/competency",
+      "/performance/development",
+      "/performance/career",
+    ]);
+    expect(performance?.items.map((item) => item.titleKey)).toEqual([
+      "cycles",
+      "myPerformance",
+      "teamReviews",
+      "competency",
+      "development",
+      "career",
+    ]);
+    const employee: NavUser = {
+      permissions: [
+        "hris.performance.cycle.read",
+        "hris.performance.assessment.self",
+        "hris.performance.assessment.peer",
+        "hris.competency.gap.read",
+        "hris.developmentplan.manage",
+      ],
+    };
+    const employeeItems = filterNavGroups(employee)
+      .find((group) => group.key === "performance")
+      ?.items.map((item) => item.href);
+    expect(employeeItems).toEqual([
+      "/performance/my",
+      "/performance/competency",
+      "/performance/development",
+      "/performance/career",
+    ]);
+    const hrdOnly: NavUser = {
+      permissions: [
+        "hris.performance.cycle.manage",
+        "hris.performance.calibrate",
+      ],
+    };
+    const hrdItems = filterNavGroups(hrdOnly).find(
+      (group) => group.key === "performance",
+    )?.items;
+    expect(hrdItems?.map((item) => item.href)).toEqual(["/performance"]);
+    expect(
+      filterNavGroups(noPermissions).some(
+        (group) => group.key === "performance",
+      ),
+    ).toBe(false);
   });
 });

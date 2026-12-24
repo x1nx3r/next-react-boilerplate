@@ -1,19 +1,25 @@
 import {
   AlarmClockIcon as Attendance,
+  BarChartSquare03Icon as PerformanceCycles,
   Bell01Icon as Bell,
   Building07Icon as Building,
   ClipboardCheckIcon as ClipboardCheck,
+  GraduationHat01Icon as Competency,
   Key01Icon as KeyRound,
   LayoutGrid01Icon as LayoutGrid,
   Lock01Icon as Lock,
   PaletteIcon as Palette,
   ReceiptIcon as Receipt,
+  Rocket01Icon as Development,
+  RouteIcon as Career,
   Scale01Icon as Scale,
   ShieldTickIcon as ShieldCheck,
+  Target03Icon as MyPerformance,
   Wallet01Icon as Wallet,
   UserCircleIcon as UserCircle,
   Users01Icon as Users,
   Users02Icon as Directory,
+  Users03Icon as TeamReviews,
 } from "@x1nx3r/altics-react-icons";
 import { can, hasAny } from "@/lib/identity/authorize";
 import type { AppIcon } from "@/types/icon";
@@ -42,6 +48,12 @@ export type NavTitleKey =
   | "payroll"
   | "hiring"
   | "performance"
+  | "cycles"
+  | "myPerformance"
+  | "teamReviews"
+  | "competency"
+  | "development"
+  | "career"
   | "reports"
   | "access"
   | "audit"
@@ -151,6 +163,54 @@ export const workNavItems: NavItem[] = [
     icon: Bell,
   },
 ];
+export const performanceNavItems: NavItem[] = [
+  {
+    titleKey: "cycles",
+    href: "/performance",
+    icon: PerformanceCycles,
+    permissions: [
+      "hris.performance.cycle.manage",
+      "hris.performance.calibrate",
+    ],
+  },
+  {
+    titleKey: "myPerformance",
+    href: "/performance/my",
+    icon: MyPerformance,
+    permissions: ["hris.performance.cycle.read"],
+  },
+  {
+    titleKey: "teamReviews",
+    href: "/performance/team",
+    icon: TeamReviews,
+    permissions: [
+      "hris.performance.assessment.manager",
+      "hris.performance.goal.manage",
+    ],
+  },
+  {
+    titleKey: "competency",
+    href: "/performance/competency",
+    icon: Competency,
+    permissions: [
+      "hris.competency.gap.read",
+      "hris.competency.framework.manage",
+      "hris.competency.mapping.manage",
+    ],
+  },
+  {
+    titleKey: "development",
+    href: "/performance/development",
+    icon: Development,
+    permissions: ["hris.developmentplan.manage"],
+  },
+  {
+    titleKey: "career",
+    href: "/performance/career",
+    icon: Career,
+    permissions: ["hris.performance.cycle.read", "hris.careerpath.manage"],
+  },
+];
 export const adminNavItems: NavItem[] = [
   {
     titleKey: "users",
@@ -230,7 +290,7 @@ export const navGroups: NavGroup[] = [
   {
     key: "performance",
     titleKey: "performance",
-    items: [],
+    items: performanceNavItems,
   },
   {
     key: "reports",
