@@ -48,7 +48,7 @@ const STEP_CONFLICTS: Record<
   VERIFY: ["approvedBy", "financeSignOffBy", "finalizedBy"],
   APPROVE: ["verifiedBy", "financeSignOffBy", "finalizedBy"],
   FINANCE_SIGN_OFF: ["verifiedBy", "approvedBy", "finalizedBy"],
-  FINALIZE: ["verifiedBy", "financeSignOffBy"],
+  FINALIZE: ["verifiedBy", "approvedBy", "financeSignOffBy"],
 };
 
 /**

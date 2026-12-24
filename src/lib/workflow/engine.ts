@@ -11,6 +11,7 @@ import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
 import { hashRequest, withIdempotency } from "@/lib/platform/idempotency";
 import { toJsonValue } from "@/lib/platform/json";
+import { syncPayrollAdjustmentWorkflowOutcome } from "@/lib/payroll/adjustment-completion";
 import { syncEmploymentEventWorkflowOutcome } from "@/lib/people/employment-event-apply";
 import { resolveStepApprovers } from "@/lib/workflow/approvers";
 import {
@@ -574,6 +575,12 @@ export async function act(
         outcome: "REJECTED",
         reason: commentText,
       });
+      await syncPayrollAdjustmentWorkflowOutcome(db, {
+        instance: rejected,
+        actor,
+        outcome: "REJECTED",
+        reason: commentText,
+      });
       return { instance: rejected, needsCompletion: false };
     }
     if (action === "RETURN") {
@@ -947,6 +954,12 @@ export async function cancelWorkflow(
       reasonText,
     );
     await syncEmploymentEventWorkflowOutcome(db, {
+      instance: cancelled,
+      actor,
+      outcome: "CANCELLED",
+      reason: reasonText,
+    });
+    await syncPayrollAdjustmentWorkflowOutcome(db, {
       instance: cancelled,
       actor,
       outcome: "CANCELLED",

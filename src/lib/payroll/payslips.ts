@@ -45,11 +45,7 @@ export type PayslipRenderInput = {
   net: string;
   earnings: readonly PayslipItemBreakdown[];
   deductions: readonly PayslipItemBreakdown[];
-  adjustment?: {
-    label: string;
-    amount: string;
-    reason: string;
-  } | null;
+  note?: string | null;
 };
 function escapeHtml(value: string): string {
   return value
@@ -68,8 +64,8 @@ export function renderPayslipHtml(input: PayslipRenderInput): string {
           `<tr><td>${escapeHtml(item.componentCode)}</td><td class="amount">${escapeHtml(item.amount)}</td></tr>`,
       )
       .join("");
-  const adjustmentRow = input.adjustment
-    ? `<tr class="adjustment"><td>${escapeHtml(input.adjustment.label)} (${escapeHtml(input.adjustment.reason)})</td><td class="amount">${escapeHtml(input.adjustment.amount)}</td></tr>`
+  const noteRow = input.note
+    ? `<div class="meta">${escapeHtml(input.note)}</div>`
     : "";
   return `<!doctype html>
 <html lang="en">
@@ -92,8 +88,9 @@ td, th { border-bottom: 1px solid #e5e7eb; padding: 6px 8px; text-align: left; }
 <h1>${escapeHtml(input.companyName)}</h1>
 <div class="meta">Payslip ${escapeHtml(input.payslipNumber)} &middot; Period ${escapeHtml(input.periodMonth)}</div>
 <div class="meta">${escapeHtml(input.employeeName)} (${escapeHtml(input.employeeCode)})</div>
+${noteRow}
 <h2>Earnings</h2>
-<table><tbody>${rows(input.earnings)}${adjustmentRow}</tbody></table>
+<table><tbody>${rows(input.earnings)}</tbody></table>
 <h2>Deductions</h2>
 <table><tbody>${rows(input.deductions)}</tbody></table>
 <table><tbody>
@@ -278,19 +275,43 @@ export async function generateAdjustmentDocument(
       net: Prisma.Decimal;
       deductions: Prisma.JsonValue;
     };
+    originalEarnings?: readonly PayslipItemBreakdown[];
+    originalDeductions?: readonly PayslipItemBreakdown[];
     adjustmentType: "EARNING" | "DEDUCTION";
     amount: Prisma.Decimal;
     reason: string;
     uploadedBy: string;
   },
 ): Promise<string> {
-  const delta =
-    input.adjustmentType === "EARNING" ? input.amount : input.amount.negated();
-  const adjustedNet = roundHalfUp(input.original.net.plus(delta), 2);
-  const label =
-    input.adjustmentType === "EARNING"
-      ? "Adjustment earning"
-      : "Adjustment deduction";
+  const isEarning = input.adjustmentType === "EARNING";
+  const adjustmentRow: PayslipItemBreakdown = {
+    componentCode: isEarning ? "ADJUSTMENT_EARNING" : "ADJUSTMENT_DEDUCTION",
+    amount: roundHalfUp(input.amount, 2).toFixed(2),
+  };
+  const baseDeductions = roundHalfUp(
+    input.original.gross.minus(input.original.net),
+    2,
+  );
+  const adjustedGross = roundHalfUp(
+    isEarning ? input.original.gross.plus(input.amount) : input.original.gross,
+    2,
+  );
+  const totalDeductions = roundHalfUp(
+    isEarning ? baseDeductions : baseDeductions.plus(input.amount),
+    2,
+  );
+  const adjustedNet = roundHalfUp(
+    isEarning
+      ? input.original.net.plus(input.amount)
+      : input.original.net.minus(input.amount),
+    2,
+  );
+  const earnings = isEarning
+    ? [...(input.originalEarnings ?? []), adjustmentRow]
+    : [...(input.originalEarnings ?? [])];
+  const deductions = isEarning
+    ? [...(input.originalDeductions ?? [])]
+    : [...(input.originalDeductions ?? []), adjustmentRow];
   const html = renderPayslipHtml({
     companyName: input.companyName,
     periodMonth: input.periodMonth,
@@ -298,16 +319,12 @@ export async function generateAdjustmentDocument(
     employeeCode: input.employeeCode,
     payslipNumber: `${input.payslipNumber ?? input.runId}-ADJ`,
     currency: input.currency,
-    gross: input.original.gross.toFixed(2),
-    deductionsTotal: input.original.gross.minus(input.original.net).toFixed(2),
+    gross: adjustedGross.toFixed(2),
+    deductionsTotal: totalDeductions.toFixed(2),
     net: adjustedNet.toFixed(2),
-    earnings: [],
-    deductions: [],
-    adjustment: {
-      label,
-      amount: delta.toFixed(2),
-      reason: input.reason,
-    },
+    earnings,
+    deductions,
+    note: `Adjustment ${input.adjustmentType}: ${input.reason}`,
   });
   const document = await createGeneratedDocument(
     {
@@ -343,6 +360,23 @@ function belongsToCompanyScope(
   return actor.scopes.some(
     (scope) => scope.scopeType === "TENANT" || scope.scopeType === "GROUP",
   );
+}
+/**
+ * Own-payslip visibility applies to personal scopes (employee/manager), not
+ * company-wide read-only roles such as an auditor linked to an employee.
+ */
+function hasPersonalPayslipScope(actor: ActorContext): boolean {
+  const personal = actor.scopes.some(
+    (scope) =>
+      scope.scopeType === "OWN" || scope.scopeType === "DIRECT_REPORTS",
+  );
+  const companyWide = actor.scopes.some(
+    (scope) =>
+      scope.scopeType === "COMPANY" ||
+      scope.scopeType === "TENANT" ||
+      scope.scopeType === "GROUP",
+  );
+  return personal && !companyWide;
 }
 function maskPayslip<T extends Payslip>(payslip: T, unmasked: boolean) {
   if (unmasked) return payslip;
@@ -398,7 +432,8 @@ export async function getPayslip(
     if (!own && !belongsToCompanyScope(actor, companyId)) {
       throw domainError("FORBIDDEN_SCOPE");
     }
-    const unmasked = own || canViewSalary(actor);
+    const unmasked =
+      canViewSalary(actor) || (own && hasPersonalPayslipScope(actor));
     await writeAudit(db, {
       ctx: actor,
       companyId,
@@ -493,11 +528,13 @@ export async function listPayslips(
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
   const canSeeAllAmounts = canViewSalary(actor);
+  const canSeeOwnUnmasked = hasPersonalPayslipScope(actor);
   return {
     data: page.map((payslip) =>
       maskPayslip(
         payslip,
-        canSeeAllAmounts || payslip.employeeId === ownEmployeeId,
+        canSeeAllAmounts ||
+          (payslip.employeeId === ownEmployeeId && canSeeOwnUnmasked),
       ),
     ),
     nextCursor:

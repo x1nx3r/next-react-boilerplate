@@ -106,6 +106,30 @@ export async function applyPayrollAdjustmentCompletion(
       expectedVersion: "stale_version",
     });
   }
+  const originalItems = await tx.payrollItem.findMany({
+    where: {
+      tenantId: context.tenantId,
+      runId: run.id,
+      employeeId: adjustment.employeeId,
+    },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: { componentCode: true, type: true, amount: true },
+  });
+  const baseItems = originalItems.filter(
+    (item) => !item.componentCode.startsWith("ADJUSTMENT_"),
+  );
+  const originalEarnings = baseItems
+    .filter((item) => item.type === "EARNING")
+    .map((item) => ({
+      componentCode: item.componentCode,
+      amount: item.amount.toFixed(2),
+    }));
+  const originalDeductions = baseItems
+    .filter((item) => item.type === "DEDUCTION")
+    .map((item) => ({
+      componentCode: item.componentCode,
+      amount: item.amount.toFixed(2),
+    }));
   const documentId = await generateAdjustmentDocument(tx, {
     tenantId: context.tenantId,
     companyId: run.companyId,
@@ -122,6 +146,8 @@ export async function applyPayrollAdjustmentCompletion(
       net: original.net,
       deductions: original.deductions,
     },
+    originalEarnings,
+    originalDeductions,
     adjustmentType: adjustment.adjustmentType,
     amount,
     reason: adjustment.reason,
@@ -198,5 +224,85 @@ export async function applyPayrollAdjustmentCompletion(
       amount: amount.toFixed(2),
       status: "APPLIED",
     },
+  });
+}
+export type PayrollAdjustmentWorkflowOutcome = "REJECTED" | "CANCELLED";
+
+/**
+ * Syncs a terminal workflow outcome back to the adjustment. Rejection frees
+ * the run+employee slot because REJECTED is not an open adjustment.
+ */
+export async function syncPayrollAdjustmentWorkflowOutcome(
+  tx: Prisma.TransactionClient,
+  input: {
+    instance: {
+      id: string;
+      type: string;
+      entityId: string;
+      tenantId: string;
+      companyId: string | null;
+      payload: Prisma.JsonValue | null;
+    };
+    actor: {
+      userId: string;
+      tenantId: string;
+      companyId?: string | null;
+      companyIds?: string[];
+      permissions?: ReadonlySet<string> | Set<string>;
+      scopes?: unknown;
+      impersonation?: unknown;
+      requestId?: string;
+    };
+    outcome: PayrollAdjustmentWorkflowOutcome;
+    reason?: string | null;
+  },
+): Promise<void> {
+  if (input.instance.type !== "PAYROLL_ADJUSTMENT") return;
+  const payload = (input.instance.payload ?? {}) as Record<string, unknown>;
+  const adjustmentId =
+    input.instance.entityId ||
+    (typeof payload.adjustmentId === "string" ? payload.adjustmentId : "");
+  if (!adjustmentId) return;
+  const adjustment = await tx.payrollAdjustment.findUnique({
+    where: { id: adjustmentId },
+  });
+  if (!adjustment) return;
+  if (adjustment.tenantId !== input.instance.tenantId) return;
+  if (
+    adjustment.status !== "PENDING_APPROVAL" &&
+    adjustment.status !== "APPROVED"
+  ) {
+    return;
+  }
+  const nextStatus = "REJECTED" as const;
+  const updated = await tx.payrollAdjustment.update({
+    where: { id: adjustment.id },
+    data: { status: nextStatus },
+  });
+  await writeAudit(tx, {
+    ctx: {
+      tenantId: input.instance.tenantId,
+      userId: input.actor.userId,
+      companyId: input.actor.companyId ?? input.instance.companyId,
+      companyIds: input.actor.companyIds ?? [],
+      permissions: input.actor.permissions ?? new Set<string>(),
+      scopes: input.actor.scopes ?? null,
+      impersonation: input.actor.impersonation ?? null,
+      requestId: input.actor.requestId ?? "",
+    },
+    companyId: input.instance.companyId,
+    action: "ADJUSTMENT_REJECTED",
+    entityType: "PayrollAdjustment",
+    entityId: adjustment.id,
+    before: { status: adjustment.status },
+    after: {
+      status: updated.status,
+      runId: adjustment.runId,
+      employeeId: adjustment.employeeId,
+      workflowInstanceId: input.instance.id,
+      outcome: input.outcome,
+    },
+    reason: input.reason ?? null,
+    sensitive: true,
   });
 }

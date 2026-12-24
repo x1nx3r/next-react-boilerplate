@@ -91,7 +91,7 @@ describe("payroll run separation of duties", () => {
       ).toBe("SEPARATION_OF_DUTIES_VIOLATION");
     }
   });
-  it("rejects finalize by verifier or finance but allows the approver", () => {
+  it("rejects finalize by verifier, approver or finance, and allows a distinct finalizer", () => {
     expect(
       evaluateRunSeparationOfDuties({
         action: "FINALIZE",
@@ -110,6 +110,18 @@ describe("payroll run separation of duties", () => {
       evaluateRunSeparationOfDuties({
         action: "FINALIZE",
         actorUserId: "approver",
+        actors: {
+          createdBy: "requester",
+          verifiedBy: "verifier",
+          approvedBy: "approver",
+          financeSignOffBy: "finance",
+        },
+      }),
+    ).toBe("SEPARATION_OF_DUTIES_VIOLATION");
+    expect(
+      evaluateRunSeparationOfDuties({
+        action: "FINALIZE",
+        actorUserId: "finalizer",
         actors: {
           createdBy: "requester",
           verifiedBy: "verifier",
@@ -235,12 +247,11 @@ describe("payslip rendering", () => {
       deductionsTotal: "500000.00",
       net: "6000000.00",
       earnings: [{ componentCode: "BASIC", amount: "6000000.00" }],
-      deductions: [{ componentCode: "TAX", amount: "500000.00" }],
-      adjustment: {
-        label: "Adjustment earning",
-        amount: "500000.00",
-        reason: "Back<p>pay",
-      },
+      deductions: [
+        { componentCode: "TAX", amount: "500000.00" },
+        { componentCode: "ADJUSTMENT_DEDUCTION", amount: "200000.00" },
+      ],
+      note: "Adjustment DEDUCTION: Back<p>pay",
     });
     expect(html).toContain("&lt;b&gt;ACME&lt;/b&gt;");
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
@@ -248,6 +259,8 @@ describe("payslip rendering", () => {
     expect(html).not.toContain("<script>alert(1)</script>");
     expect(html).toContain("PS-202602-00001");
     expect(html).toContain("IDR 6000000.00");
+    const deductionSection = html.split("<h2>Deductions</h2>")[1] ?? "";
+    expect(deductionSection).toContain("ADJUSTMENT_DEDUCTION");
   });
 });
 describe("monthlyization", () => {

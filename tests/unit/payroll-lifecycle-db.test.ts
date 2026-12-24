@@ -24,6 +24,7 @@ import type {
   ActorScope,
   ScopeTypeValue,
 } from "@/lib/identity/actor-core";
+import { getStorage } from "@/lib/documents/storage";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { DomainError } from "@/lib/platform/errors";
 import { createAdjustment, listAdjustments } from "@/lib/payroll/adjustments";
@@ -337,7 +338,13 @@ async function driveRunToFinalized(
     actorWith(`approver-${ulid()}`, APPROVE_FINALIZE_PERMISSIONS);
   const finance =
     options.finance ?? actorWith(`finance-${ulid()}`, FINANCE_PERMISSIONS);
-  const finalizer = options.finalizer ?? approver;
+  const finalizer =
+    options.finalizer ??
+    actorWith(`finalizer-${ulid()}`, [
+      "hris.payroll.run.read",
+      "hris.payroll.finalize",
+      "hris.salary.view",
+    ]);
   await verifyRun(verifier, runId, { notes: "reviewed" }, tx);
   await approveRun(approver, runId, tx);
   await financeSignOff(finance, runId, tx);
@@ -517,6 +524,11 @@ describe("payroll run verification, finalize and payout", () => {
         APPROVE_FINALIZE_PERMISSIONS,
       );
       const finance = actorWith(`finance-${ulid()}`, FINANCE_PERMISSIONS);
+      const finalizer = actorWith(`finalizer-${ulid()}`, [
+        "hris.payroll.run.read",
+        "hris.payroll.finalize",
+        "hris.salary.view",
+      ]);
 
       const verified = await verifyRun(
         verifier,
@@ -536,7 +548,7 @@ describe("payroll run verification, finalize and payout", () => {
       });
       const missingSignOff = await captureDomainError(
         finalizeRun(
-          approver,
+          finalizer,
           setup.run.id,
           { expectedVersion: currentBeforeSignOff.version },
           tx,
@@ -551,7 +563,7 @@ describe("payroll run verification, finalize and payout", () => {
 
       const stale = await captureDomainError(
         finalizeRun(
-          approver,
+          finalizer,
           setup.run.id,
           { expectedVersion: signed.body.run.version - 1 },
           tx,
@@ -561,13 +573,13 @@ describe("payroll run verification, finalize and payout", () => {
       expect(stale.httpStatus).toBe(409);
 
       const finalized = await finalizeRun(
-        approver,
+        finalizer,
         setup.run.id,
         { expectedVersion: signed.body.run.version },
         tx,
       );
       expect(finalized.body.run.status).toBe("FINALIZED");
-      expect(finalized.body.run.finalizedBy).toBe(approver.userId);
+      expect(finalized.body.run.finalizedBy).toBe(finalizer.userId);
       expect(finalized.body.payslipCount).toBe(2);
       expect(finalized.body.payslips).toHaveLength(2);
       const payslips = finalized.body.payslips as Array<{
@@ -770,6 +782,28 @@ describe("payroll run verification, finalize and payout", () => {
         ),
       );
       expect(verifierFinalize.code).toBe("SEPARATION_OF_DUTIES_VIOLATION");
+      const approverFinalize = await captureDomainError(
+        finalizeRun(
+          approver,
+          setup.run.id,
+          { expectedVersion: runAfterSignOff.version },
+          tx,
+        ),
+      );
+      expect(approverFinalize.code).toBe("SEPARATION_OF_DUTIES_VIOLATION");
+      const financeFinalizer = actorWith(finance.userId, [
+        ...FINANCE_PERMISSIONS,
+        "hris.payroll.finalize",
+      ]);
+      const financeFinalize = await captureDomainError(
+        finalizeRun(
+          financeFinalizer,
+          setup.run.id,
+          { expectedVersion: runAfterSignOff.version },
+          tx,
+        ),
+      );
+      expect(financeFinalize.code).toBe("SEPARATION_OF_DUTIES_VIOLATION");
 
       const creatorOwner = actorWith(`owner-creator-${ulid()}`, [
         ...EXECUTE_PERMISSIONS,
@@ -1068,6 +1102,138 @@ describe("payroll post-final adjustments", () => {
         ),
       );
       expect(zeroAmount.code).toBe("VALIDATION_FAILED");
+    });
+  });
+  it("marks a rejected adjustment REJECTED so the run+employee slot can be retried", async () => {
+    await withRollback(async (tx) => {
+      const setup = await setupCalculatedRun(tx, {
+        periodMonth: "2026-02",
+      });
+      const workflow = await createAdjustmentWorkflow(tx);
+      const { finalizedRun } = await driveRunToFinalized(tx, setup.run.id);
+      const adjuster = actorWith(`adjuster-${ulid()}`, ADJUSTER_PERMISSIONS);
+      const created = await createAdjustment(
+        adjuster,
+        setup.run.id,
+        {
+          employeeId: setup.employees[0]!.employee.id,
+          adjustmentType: "EARNING",
+          amount: "250000",
+          reason: "Reject me",
+          expectedVersion: finalizedRun.version,
+        },
+        tx,
+      );
+      const instance = created.body.workflow as { id: string; status: string };
+      const task = await tx.workflowTask.findFirstOrThrow({
+        where: { instanceId: instance.id, status: "PENDING" },
+      });
+      const rejected = await act(
+        workflow.approverActor,
+        task.id,
+        "REJECT",
+        "not valid",
+        { tx },
+      );
+      expect(rejected.status).toBe("REJECTED");
+      const adjustmentAfterReject =
+        await tx.payrollAdjustment.findUniqueOrThrow({
+          where: { id: created.body.adjustment.id },
+        });
+      expect(adjustmentAfterReject.status).toBe("REJECTED");
+      expect(
+        await tx.auditEvent.count({
+          where: { tenantId, action: "ADJUSTMENT_REJECTED" },
+        }),
+      ).toBe(1);
+      const runAfterReject = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: setup.run.id },
+      });
+      const retry = await createAdjustment(
+        adjuster,
+        setup.run.id,
+        {
+          employeeId: setup.employees[0]!.employee.id,
+          adjustmentType: "EARNING",
+          amount: "250000",
+          reason: "Retry after reject",
+          expectedVersion: runAfterReject.version,
+        },
+        tx,
+      );
+      expect(retry.status).toBe(201);
+      expect(retry.body.adjustment.status).toBe("PENDING_APPROVAL");
+      expect(retry.body.adjustment.id).not.toBe(created.body.adjustment.id);
+    });
+  });
+  it("renders a deduction adjustment payslip whose gross minus deductions equals net", async () => {
+    await withRollback(async (tx) => {
+      const setup = await setupCalculatedRun(tx, {
+        periodMonth: "2026-02",
+        employees: [{ salary: "6000000", allowances: { transport: 500000 } }],
+      });
+      const workflow = await createAdjustmentWorkflow(tx);
+      const { finalizedRun, payslips } = await driveRunToFinalized(
+        tx,
+        setup.run.id,
+      );
+      const original = payslips[0]!;
+      expect(original.gross.toFixed(2)).toBe("6500000.00");
+      expect(original.net.toFixed(2)).toBe("6130000.00");
+      expect(original.gross.minus(original.net).toFixed(2)).toBe("370000.00");
+      const adjuster = actorWith(`adjuster-${ulid()}`, ADJUSTER_PERMISSIONS);
+      const created = await createAdjustment(
+        adjuster,
+        setup.run.id,
+        {
+          employeeId: setup.employees[0]!.employee.id,
+          adjustmentType: "DEDUCTION",
+          amount: "200000",
+          reason: "Overpayment recovery",
+          expectedVersion: finalizedRun.version,
+        },
+        tx,
+      );
+      const instance = created.body.workflow as { id: string };
+      const task = await tx.workflowTask.findFirstOrThrow({
+        where: { instanceId: instance.id, status: "PENDING" },
+      });
+      const acted = await act(
+        workflow.approverActor,
+        task.id,
+        "APPROVE",
+        "approved",
+        { tx },
+      );
+      expect(acted.status).toBe("COMPLETED");
+      const applied = await tx.payrollAdjustment.findUniqueOrThrow({
+        where: { id: created.body.adjustment.id },
+      });
+      const document = await tx.document.findUniqueOrThrow({
+        where: { id: applied.documentId as string },
+        include: { currentVersion: true },
+      });
+      const html = (
+        await getStorage().get(document.currentVersion!.storageKey)
+      ).toString("utf8");
+      expect(html).toContain("IDR 6500000.00");
+      expect(html).toContain("IDR 570000.00");
+      expect(html).toContain("IDR 5930000.00");
+      expect(html).not.toContain("IDR 370000.00");
+      const deductionsSection = html.split("<h2>Deductions</h2>")[1] ?? "";
+      expect(deductionsSection).toContain("ADJUSTMENT_DEDUCTION");
+      expect(deductionsSection).toContain("200000.00");
+      const earningsSection =
+        html.split("<h2>Earnings</h2>")[1]?.split("<h2>Deductions</h2>")[0] ??
+        "";
+      expect(earningsSection).not.toContain("ADJUSTMENT_DEDUCTION");
+      const originalAfter = await tx.payslip.findUniqueOrThrow({
+        where: { id: original.id },
+      });
+      expect(originalAfter.gross.toFixed(2)).toBe(original.gross.toFixed(2));
+      expect(originalAfter.net.toFixed(2)).toBe(original.net.toFixed(2));
+      expect(originalAfter.deductions).toEqual(original.deductions);
+      expect(originalAfter.documentId).toBe(original.documentId);
     });
   });
 });
@@ -1381,6 +1547,7 @@ describe("payroll payslip masking and scope", () => {
         },
       });
       const userA = await createUser(tx, emailA);
+      const userB = await createUser(tx, emailB);
       const userManager = await createUser(tx, emailManager);
       const payslipA = payslips.find(
         (row) => row.employeeId === empA.employee.id,
@@ -1450,6 +1617,30 @@ describe("payroll payslip masking and scope", () => {
       expect(masked.net).toBeNull();
       expect(masked.deductions).toBeNull();
       expect(masked.maskedFields).toEqual(["gross", "deductions", "net"]);
+      const linkedAuditor = actorWith(userB.id, ["hris.payroll.payslip.read"], {
+        scopes: [makeScope("TENANT", { companyId: null })],
+      });
+      const ownAuditorView = (await getPayslip(
+        linkedAuditor,
+        payslipB.id,
+        tx,
+      )) as {
+        gross: unknown;
+        maskedFields?: string[];
+      };
+      expect(ownAuditorView.gross).toBeNull();
+      expect(ownAuditorView.maskedFields).toEqual([
+        "gross",
+        "deductions",
+        "net",
+      ]);
+      const listLinkedAuditor = await listPayslips(linkedAuditor, {}, tx);
+      expect(listLinkedAuditor.data).toHaveLength(3);
+      expect(
+        listLinkedAuditor.data.every(
+          (row) => (row as { gross: unknown }).gross === null,
+        ),
+      ).toBe(true);
       const crossTenant = await captureDomainError(
         getPayslip(
           otherTenantActor(`other-payslip-${ulid()}`, [
