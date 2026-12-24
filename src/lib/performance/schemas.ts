@@ -153,7 +153,6 @@ export type UpdateCycleParsed = z.output<typeof updateCycleSchema>;
 export type SetGoalsInput = z.input<typeof setGoalsSchema>;
 export type SetGoalsParsed = z.output<typeof setGoalsSchema>;
 export type ChangeGoalTargetInput = z.input<typeof changeGoalTargetSchema>;
-export type ChangeGoalTargetParsed = z.output<typeof changeGoalTargetSchema>;
 export type SubmitAssessmentInput = z.input<typeof submitAssessmentSchema>;
 export type SubmitAssessmentParsed = z.output<typeof submitAssessmentSchema>;
 export type AssignPeerReviewersInput = z.input<
@@ -163,9 +162,7 @@ export type AssignPeerReviewersParsed = z.output<
   typeof assignPeerReviewersSchema
 >;
 export type CalibrateReviewInput = z.input<typeof calibrateReviewSchema>;
-export type CalibrateReviewParsed = z.output<typeof calibrateReviewSchema>;
 export type CloseCycleInput = z.input<typeof closeCycleSchema>;
-export type CloseCycleParsed = z.output<typeof closeCycleSchema>;
 
 function zodFields(
   issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>,

@@ -8,6 +8,7 @@ import { domainError } from "@/lib/platform/errors";
 import { toJsonValue } from "@/lib/platform/json";
 import { enqueueEvent } from "@/lib/platform/outbox";
 import {
+  aggregate360,
   DEFAULT_RATING_SCALE,
   isAllowedRatingScale,
   isPeriodOrdered,
@@ -43,6 +44,7 @@ import { serializeCycle, toNumber } from "@/lib/performance/serialize";
 import {
   canTransitionCycle,
   isOutstandingReviewStatus,
+  isResolvedReviewStatus,
   type CycleState,
 } from "@/lib/performance/state";
 
@@ -592,22 +594,44 @@ async function closeCycleInTx(
     readCycleWeights(cycle.weights) ??
     ({ kpi: 70, competency: 30 } satisfies CycleWeights);
   const finalizedReviewIds: string[] = [];
+  const reviewsByEmployee = new Map<string, typeof reviews>();
   for (const review of reviews) {
-    const recomputed = recomputeReview(review, weights);
-    const final = resolveFinalRating({
-      calibratedRating: toNumber(review.calibratedRating),
-      overallRating: recomputed.overallRating,
-      weightedScore: recomputed.weightedScore,
-    });
-    await tx.performanceReview.update({
-      where: { id: review.id },
-      data: {
-        status: "FINAL",
+    const group = reviewsByEmployee.get(review.employeeId);
+    if (group) group.push(review);
+    else reviewsByEmployee.set(review.employeeId, [review]);
+  }
+  for (const entries of reviewsByEmployee.values()) {
+    let aggregated360: number | null = null;
+    if (cycle.enable360) {
+      const aggregation = aggregate360(
+        entries.map((entry) => ({
+          reviewerId: entry.id,
+          submitted: entry.status !== "DRAFT",
+          scores: parseScores(entry.scores),
+        })),
+      );
+      if (aggregation.includedReviewers.length > 1) {
+        aggregated360 = aggregation.overallRating;
+      }
+    }
+    for (const review of entries) {
+      const recomputed = recomputeReview(review, weights);
+      const computedOverall = aggregated360 ?? recomputed.overallRating;
+      const final = resolveFinalRating({
+        calibratedRating: toNumber(review.calibratedRating),
+        overallRating: computedOverall,
         weightedScore: recomputed.weightedScore,
-        overallRating: final.rating,
-      },
-    });
-    finalizedReviewIds.push(review.id);
+      });
+      await tx.performanceReview.update({
+        where: { id: review.id },
+        data: {
+          status: "FINAL",
+          weightedScore: recomputed.weightedScore,
+          overallRating: final.rating,
+        },
+      });
+      finalizedReviewIds.push(review.id);
+    }
   }
   await tx.goal.updateMany({
     where: {
@@ -635,6 +659,9 @@ async function closeCycleInTx(
     after: {
       status: closed.status,
       finalizedReviewIds,
+      resolvedReviewIds: reviews
+        .filter((review) => isResolvedReviewStatus(review.status))
+        .map((review) => review.id),
       waivedReviewIds: outstanding
         .filter((review) => waivers.has(review.id))
         .map((review) => review.id),

@@ -821,7 +821,10 @@ describe("performance goals", () => {
           tx,
         );
         expect(managerReview.review.weightedScore).toBeNull();
-
+        const rawBefore = await tx.performanceReview.findUniqueOrThrow({
+          where: { id: managerReview.review.id },
+        });
+        const rawScoresBefore = JSON.stringify(rawBefore.scores);
         const badWeight = await captureDomainError(
           changeGoalTarget(
             managerActor(),
@@ -861,6 +864,7 @@ describe("performance goals", () => {
         });
         expect(Number(reviewRow.weightedScore)).toBeCloseTo(3.6, 4);
         expect(Number(reviewRow.weightedScore)).toBeLessThanOrEqual(5);
+        expect(JSON.stringify(reviewRow.scores)).toBe(rawScoresBefore);
         const audit = await tx.auditEvent.findFirst({
           where: {
             tenantId,
@@ -1099,7 +1103,7 @@ describe("performance assessments", () => {
           tx,
         );
         const [goal1] = goalsResult.goals;
-        await assignPeerReviewers(
+        const assigned = await assignPeerReviewers(
           hrActor(),
           {
             cycleId: created.id,
@@ -1108,7 +1112,8 @@ describe("performance assessments", () => {
           },
           tx,
         );
-        await submitAssessment(
+        const peerReviewId = assigned.reviews[0].id;
+        const self = await submitAssessment(
           employeeActor(),
           {
             cycleId: created.id,
@@ -1148,6 +1153,36 @@ describe("performance assessments", () => {
         expect(Array.isArray(after.missingReviewers)).toBe(true);
         expect((after.missingReviewers as unknown[]).length).toBe(1);
         expect(after.overallRating).toBe("[REDACTED]");
+
+        const aggregatedSelf = await aggregateReview(
+          hrActor(),
+          self.review.id,
+          tx,
+        );
+        expect(aggregatedSelf.status).toBe("IN_REVIEW");
+        expect(aggregatedSelf.overallRating).toBeCloseTo(3, 4);
+
+        const closed = await closeCycle(
+          hrActor(),
+          created.id,
+          {
+            waivers: [
+              { reviewId: peerReviewId, reason: "not assessed this cycle" },
+            ],
+          },
+          tx,
+        );
+        expect(closed.status).toBe("CLOSED");
+        const managerFinal = await tx.performanceReview.findUniqueOrThrow({
+          where: { id: manager.review.id },
+        });
+        const selfFinal = await tx.performanceReview.findUniqueOrThrow({
+          where: { id: self.review.id },
+        });
+        expect(managerFinal.status).toBe("FINAL");
+        expect(Number(managerFinal.overallRating)).toBeCloseTo(3, 4);
+        expect(selfFinal.status).toBe("FINAL");
+        expect(Number(selfFinal.overallRating)).toBeCloseTo(3, 4);
       });
     },
     DB_TEST_TIMEOUT,
@@ -1453,6 +1488,14 @@ describe("calibration, cycle close and bonus feed", () => {
         });
         expect(closeAudit).not.toBeNull();
 
+        const ownReaderDenied = await captureDomainError(
+          getCycleResultsForBonus(employeeActor(), created.id, tx),
+        );
+        expect(ownReaderDenied.code).toBe("FORBIDDEN_SCOPE");
+        const managerReaderDenied = await captureDomainError(
+          getCycleResultsForBonus(managerActor(), created.id, tx),
+        );
+        expect(managerReaderDenied.code).toBe("FORBIDDEN_SCOPE");
         const payrollActor: ActorContext = {
           ...hrActor(),
           userId: `payroll-${runMarker}`,
@@ -1469,6 +1512,7 @@ describe("calibration, cycle close and bonus feed", () => {
         );
         expect(subjectResult?.rating).toBe(4.5);
         expect(subjectResult?.band).toBe("OUTSTANDING");
+        expect(results.distribution).toHaveLength(5);
 
         const notClosed = await captureDomainError(
           getCycleResultsForBonus(payrollActor, disabled.id, tx),

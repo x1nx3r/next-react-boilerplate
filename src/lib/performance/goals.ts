@@ -9,11 +9,15 @@ import {
 import { domainError } from "@/lib/platform/errors";
 import { toJsonValue } from "@/lib/platform/json";
 import {
+  categoryScores,
+  compositeRating,
   daysBetween,
   durationWeightedAchievement,
   isValidBehavioralRef,
+  readCycleWeights,
   roundHalfUp,
   weightedScore,
+  type CycleWeights,
 } from "@/lib/performance/calc";
 import {
   changeGoalTargetSchema,
@@ -360,29 +364,48 @@ async function changeGoalTargetInTx(
       employeeId: goal.employeeId,
     },
   });
+  const cycleWeights =
+    readCycleWeights(cycle.weights) ??
+    ({ kpi: 70, competency: 30 } satisfies CycleWeights);
   const recalculatedReviewIds: string[] = [];
   for (const review of reviews) {
     const criteria = parseScores(review.scores);
     if (criteria.length === 0) continue;
     let changed = false;
-    const updatedCriteria = criteria.map((criterion) => {
+    const recalibratedCriteria = criteria.map((criterion) => {
       if (!matchesGoal(criterion, goal.id)) return criterion;
       changed = true;
       return { ...criterion, weight: effectiveWeight };
     });
     if (!changed) continue;
-    const weighted = updatedCriteria.map((criterion) => ({
+    const weighted = recalibratedCriteria.map((criterion) => ({
       score: typeof criterion.score === "number" ? criterion.score : 0,
       weight: typeof criterion.weight === "number" ? criterion.weight : 1,
       category:
         typeof criterion.category === "string" ? criterion.category : "KPI",
     }));
     const nextWeightedScore = roundHalfUp(weightedScore(weighted), 4);
+    const categories = categoryScores(weighted);
+    const nextOverall =
+      categories.kpi !== null && categories.competency !== null
+        ? roundHalfUp(
+            compositeRating(
+              {
+                kpiScore: categories.kpi,
+                competencyScore: categories.competency,
+              },
+              cycleWeights,
+            ),
+            4,
+          )
+        : nextWeightedScore;
     await tx.performanceReview.update({
       where: { id: review.id },
       data: {
-        scores: toJsonValue(updatedCriteria),
         weightedScore: nextWeightedScore,
+        ...(toNumber(review.overallRating) !== null
+          ? { overallRating: nextOverall }
+          : {}),
       },
     });
     recalculatedReviewIds.push(review.id);

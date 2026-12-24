@@ -11,6 +11,7 @@ import { domainError } from "@/lib/platform/errors";
 import { toJsonValue } from "@/lib/platform/json";
 import {
   aggregate360,
+  calibrationDelta,
   categoryScores,
   compositeRating,
   isValidCalibratedRating,
@@ -841,6 +842,10 @@ async function calibrateReviewInTx(
       status: updated.status,
       calibratedRating: parsed.calibratedRating,
       calibrationNotes: parsed.calibrationNotes ?? null,
+      delta: calibrationDelta(
+        toNumber(review.overallRating),
+        parsed.calibratedRating,
+      ),
     },
   });
   return serializeReview(updated);

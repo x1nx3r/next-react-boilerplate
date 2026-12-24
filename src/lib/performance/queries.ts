@@ -8,7 +8,11 @@ import {
 import { getConfig } from "@/lib/platform/config";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
-import { ratingBand, resolveFinalRating } from "@/lib/performance/calc";
+import {
+  ratingBand,
+  ratingDistribution,
+  resolveFinalRating,
+} from "@/lib/performance/calc";
 import {
   serializeCycle,
   serializeGoal,
@@ -434,7 +438,8 @@ export async function listReviews(
 
 /**
  * Bonus feed for Payroll: only closed cycles, no payout computed here.
- * Accessible to cycle readers and payroll run readers/executors in company scope.
+ * Accessible to HRD cycle managers and payroll run readers/executors in
+ * company scope; a plain cycle reader (e.g. OWN scope self-service) is denied.
  */
 export async function getCycleResultsForBonus(
   actor: ActorContext,
@@ -457,12 +462,15 @@ export async function getCycleResultsForBonus(
   }
   const resource = { tenantId: actor.tenantId, companyId: cycle.companyId };
   const allowed =
-    can(actor, CYCLE_READ, resource) ||
     can(actor, CYCLE_MANAGE, resource) ||
     can(actor, "hris.payroll.run.read", resource) ||
     can(actor, "hris.payroll.run.execute", resource);
   if (!allowed) {
-    throw domainError("FORBIDDEN_SCOPE");
+    throw domainError(
+      "FORBIDDEN_SCOPE",
+      undefined,
+      "Cycle results are restricted to HRD and Payroll.",
+    );
   }
   if (cycle.status !== "CLOSED") {
     throw domainError(
@@ -504,10 +512,14 @@ export async function getCycleResultsForBonus(
       source: resolved.source,
     };
   });
+  const ratings = results
+    .map((result) => result.rating)
+    .filter((rating): rating is number => rating !== null);
   return {
     cycleId: cycle.id,
     ratingScale: cycle.ratingScale,
     closedAt: cycle.closedAt ? cycle.closedAt.toISOString() : null,
     results,
+    distribution: ratingDistribution(ratings, cycle.ratingScale),
   };
 }
