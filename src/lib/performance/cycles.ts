@@ -1,7 +1,7 @@
 import type { PerformanceCycle, Prisma } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
 import type { ActorContext } from "@/lib/identity/actor-core";
-import { requirePermission } from "@/lib/identity/authorize";
+import { PermissionError, requirePermission } from "@/lib/identity/authorize";
 import { notify } from "@/lib/notifications/notify";
 import { getConfig } from "@/lib/platform/config";
 import { domainError } from "@/lib/platform/errors";
@@ -330,13 +330,16 @@ async function resolvePopulationParticipants(
         : [cycle.companyId]),
     ]),
   ];
-  const scopedCompanyIds = requestedCompanyIds.filter(
-    (companyId) =>
-      companyId === cycle.companyId ||
-      (actor.companyIds ?? []).includes(companyId),
-  );
-  const companyIds =
-    scopedCompanyIds.length > 0 ? scopedCompanyIds : [cycle.companyId];
+  const actorCompanyIds = actor.companyIds ?? [];
+  for (const companyId of requestedCompanyIds) {
+    if (!actorCompanyIds.includes(companyId)) {
+      throw new PermissionError(
+        "FORBIDDEN_SCOPE",
+        "Population selects a company outside the actor's scope.",
+      );
+    }
+  }
+  const companyIds = requestedCompanyIds;
   const employmentFilter: Prisma.EmploymentWhereInput = {};
   if (filter?.orgUnitIds) {
     employmentFilter.orgUnitId = { in: filter.orgUnitIds };

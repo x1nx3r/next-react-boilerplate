@@ -300,7 +300,7 @@ async function aggregateReviewRow(
       missingReviewers,
     },
   });
-  return updated;
+  return { review: updated, missingReviewers };
 }
 
 async function allRequiredAssessorsSubmitted(
@@ -437,11 +437,7 @@ async function submitAssessmentInTx(
     }
   }
   const isDraft = parsed.draft === true;
-  if (isDraft) {
-    if (cycle.status !== "PUBLISHED" && cycle.status !== "IN_PROGRESS") {
-      throw domainError("ASSESSMENT_WINDOW_CLOSED");
-    }
-  } else if (!isAssessmentWindowOpen(cycle.status as CycleState)) {
+  if (!isAssessmentWindowOpen(cycle.status as CycleState)) {
     throw domainError("ASSESSMENT_WINDOW_CLOSED");
   }
   const normalizedScores = await normalizeScores(
@@ -587,7 +583,12 @@ async function assignPeerReviewersInTx(
         reviewerEmployeeIds: "cannot_include_self",
       });
     }
-    await resolveEmployee(tx, actor, reviewerId);
+    const reviewer = await resolveEmployee(tx, actor, reviewerId);
+    if (reviewer.companyId !== cycle.companyId) {
+      throw domainError("VALIDATION_FAILED", {
+        reviewerEmployeeIds: "outside_cycle_company",
+      });
+    }
   }
   const created: PerformanceReview[] = [];
   for (const reviewerId of reviewerIds) {
@@ -683,8 +684,11 @@ async function aggregateReviewInTx(
     tenantId: actor.tenantId,
     companyId: cycle.companyId,
   });
-  const updated = await aggregateReviewRow(tx, actor, cycle, review);
-  return serializeReview(updated);
+  const result = await aggregateReviewRow(tx, actor, cycle, review);
+  return {
+    ...serializeReview(result.review),
+    missingReviewers: result.missingReviewers,
+  };
 }
 
 export async function aggregateReview(

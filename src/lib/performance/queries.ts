@@ -2,7 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { can, requirePermission } from "@/lib/identity/authorize";
 import {
-  getDirectReportEmployeeIds,
+  employeeScopeWhere,
   resolveActorEmployeeId,
 } from "@/lib/identity/scope";
 import { getConfig } from "@/lib/platform/config";
@@ -153,6 +153,21 @@ export async function getCycle(
   return serializeCycle(cycle);
 }
 
+async function employeeInActorScope(
+  db: Prisma.TransactionClient,
+  actor: ActorContext,
+  employeeId: string,
+  scopeWhere?: Prisma.EmployeeWhereInput,
+): Promise<boolean> {
+  const filter = scopeWhere ?? (await employeeScopeWhere(actor, db as never));
+  const match = await db.employee.findFirst({
+    where: {
+      AND: [{ id: employeeId, tenantId: actor.tenantId }, filter],
+    },
+    select: { id: true },
+  });
+  return Boolean(match);
+}
 async function canViewEmployeeReviews(
   db: Prisma.TransactionClient,
   actor: ActorContext,
@@ -164,9 +179,9 @@ async function canViewEmployeeReviews(
     can(actor, CYCLE_MANAGE, resource) || can(actor, CALIBRATE, resource);
   const actorEmployeeId = await resolveActorEmployeeId(actor, db as never);
   const isSelf = actorEmployeeId === employeeId;
-  if (isSelf || isHrd) return { visible: true, isSelf, isHrd };
-  const directReports = await getDirectReportEmployeeIds(actor, db as never);
-  return { visible: directReports.includes(employeeId), isSelf, isHrd };
+  if (isSelf) return { visible: true, isSelf, isHrd };
+  const visible = await employeeInActorScope(db, actor, employeeId);
+  return { visible, isSelf, isHrd };
 }
 
 function reviewMaskOptions(
@@ -205,32 +220,25 @@ export async function listGoals(
   const cycle = await loadCycleScoped(db, actor, filters.cycleId, CYCLE_READ);
   const limit = parseLimit(filters.limit);
   const actorEmployeeId = await resolveActorEmployeeId(actor, db as never);
-  const directReports = await getDirectReportEmployeeIds(actor, db as never);
-  const resource = { tenantId: actor.tenantId, companyId: cycle.companyId };
-  const isHrd = can(actor, CYCLE_MANAGE, resource);
-  let allowedEmployeeIds: string[] | null = null;
-  if (filters.employeeId !== undefined) {
-    if (!isHrd && filters.employeeId !== actorEmployeeId) {
-      if (!directReports.includes(filters.employeeId)) {
-        throw domainError("FORBIDDEN_SCOPE");
-      }
-    }
-  } else if (!isHrd) {
-    allowedEmployeeIds = [
-      ...new Set([
-        ...(actorEmployeeId ? [actorEmployeeId] : []),
-        ...directReports,
-      ]),
-    ];
-  }
+  const scopeWhere = await employeeScopeWhere(actor, db as never);
   const where: Prisma.GoalWhereInput = {
     tenantId: actor.tenantId,
     cycleId: cycle.id,
   };
   if (filters.employeeId !== undefined) {
+    const isSelf = filters.employeeId === actorEmployeeId;
+    if (
+      !isSelf &&
+      !(await employeeInActorScope(db, actor, filters.employeeId, scopeWhere))
+    ) {
+      throw domainError("FORBIDDEN_SCOPE");
+    }
     where.employeeId = filters.employeeId;
-  } else if (allowedEmployeeIds !== null) {
-    where.employeeId = { in: allowedEmployeeIds };
+  } else {
+    const visibilityOr: Prisma.GoalWhereInput[] = [];
+    if (actorEmployeeId) visibilityOr.push({ employeeId: actorEmployeeId });
+    visibilityOr.push({ employee: { is: scopeWhere } });
+    where.OR = visibilityOr;
   }
   const cursorId = filters.cursor ? decodeCursor(filters.cursor) : null;
   const goals = await db.goal.findMany({
@@ -351,25 +359,15 @@ export async function listReviews(
   }
   const cycleMap = new Map(cycles.map((cycle) => [cycle.id, cycle]));
   const actorEmployeeId = await resolveActorEmployeeId(actor, db as never);
-  const directReports = await getDirectReportEmployeeIds(actor, db as never);
-  const isHrdAny = cycles.some(
-    (cycle) =>
-      can(actor, CYCLE_MANAGE, {
-        tenantId: actor.tenantId,
-        companyId: cycle.companyId,
-      }) ||
-      can(actor, CALIBRATE, {
-        tenantId: actor.tenantId,
-        companyId: cycle.companyId,
-      }),
-  );
-  const allowedEmployeeIds = new Set<string>([
-    ...(actorEmployeeId ? [actorEmployeeId] : []),
-    ...directReports,
-  ]);
+  const scopeWhere = await employeeScopeWhere(actor, db as never);
   if (filters.employeeId !== undefined) {
-    const scopeOk = isHrdAny || allowedEmployeeIds.has(filters.employeeId);
-    if (!scopeOk) throw domainError("FORBIDDEN_SCOPE");
+    const isSelf = filters.employeeId === actorEmployeeId;
+    if (
+      !isSelf &&
+      !(await employeeInActorScope(db, actor, filters.employeeId, scopeWhere))
+    ) {
+      throw domainError("FORBIDDEN_SCOPE");
+    }
   }
   if (filters.reviewType !== undefined) {
     if (!["SELF", "MANAGER", "PEER"].includes(filters.reviewType)) {
@@ -382,8 +380,11 @@ export async function listReviews(
   };
   if (filters.employeeId !== undefined) {
     where.employeeId = filters.employeeId;
-  } else if (!isHrdAny) {
-    where.employeeId = { in: [...allowedEmployeeIds] };
+  } else {
+    const visibilityOr: Prisma.PerformanceReviewWhereInput[] = [];
+    if (actorEmployeeId) visibilityOr.push({ employeeId: actorEmployeeId });
+    visibilityOr.push({ employee: { is: scopeWhere } });
+    where.OR = visibilityOr;
   }
   if (filters.reviewType !== undefined) {
     where.reviewType =
@@ -479,8 +480,17 @@ export async function getCycleResultsForBonus(
       "Cycle results are only available after the cycle is closed.",
     );
   }
+  const actorEmployeeId = await resolveActorEmployeeId(actor, db as never);
+  const scopeWhere = await employeeScopeWhere(actor, db as never);
+  const visibilityOr: Prisma.PerformanceReviewWhereInput[] = [];
+  if (actorEmployeeId) visibilityOr.push({ employeeId: actorEmployeeId });
+  visibilityOr.push({ employee: { is: scopeWhere } });
   const reviews = await db.performanceReview.findMany({
-    where: { tenantId: actor.tenantId, cycleId: cycle.id },
+    where: {
+      tenantId: actor.tenantId,
+      cycleId: cycle.id,
+      OR: visibilityOr,
+    },
     orderBy: { id: "asc" },
   });
   const byEmployee = new Map<string, typeof reviews>();

@@ -20,6 +20,7 @@ import { changeGoalTarget, setGoals } from "@/lib/performance/goals";
 import {
   getCycleResultsForBonus,
   getReview,
+  listGoals,
   listReviews,
 } from "@/lib/performance/queries";
 import {
@@ -678,6 +679,30 @@ describe("performance cycles", () => {
     },
     DB_TEST_TIMEOUT,
   );
+
+  it(
+    "denies population company selections outside the actor scope",
+    async () => {
+      await withRollback(async (tx) => {
+        const created = await createCycle(
+          hrActor(),
+          validCycleInput({
+            population: { companyIds: [companyAId, companyBId] },
+          }),
+          tx,
+        );
+        const denied = await capturePermissionError(
+          publishCycle(hrActor(), created.id, tx),
+        );
+        expect(denied.code).toBe("FORBIDDEN_SCOPE");
+        const cycleRow = await tx.performanceCycle.findUniqueOrThrow({
+          where: { id: created.id },
+        });
+        expect(cycleRow.status).toBe("DRAFT");
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
 });
 
 describe("performance goals", () => {
@@ -1308,6 +1333,7 @@ describe("performance assessments", () => {
         );
         expect(aggregated.status).toBe("IN_REVIEW");
         expect(aggregated.overallRating).toBeCloseTo(3, 4);
+        expect(aggregated.missingReviewers).toEqual([peerReviewId]);
         const audit = await tx.auditEvent.findFirst({
           where: {
             tenantId,
@@ -1355,6 +1381,55 @@ describe("performance assessments", () => {
         expect(peerFinal.status).toBe("FINAL");
         expect(peerFinal.overallRating).toBeNull();
         expect(peerFinal.weightedScore).toBeNull();
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "rejects peer reviewers from another company in the same tenant",
+    async () => {
+      await withRollback(async (tx) => {
+        const created = await createCycle(hrActor(), validCycleInput(), tx);
+        await publishCycle(hrActor(), created.id, tx);
+        const err = await captureDomainError(
+          assignPeerReviewers(
+            hrActor(),
+            {
+              cycleId: created.id,
+              employeeId: subjectId,
+              reviewerEmployeeIds: [outsiderId],
+            },
+            tx,
+          ),
+        );
+        expect(err.code).toBe("VALIDATION_FAILED");
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "rejects draft assessments when the assessment window is closed",
+    async () => {
+      await withRollback(async (tx) => {
+        const created = await createCycle(hrActor(), validCycleInput(), tx);
+        await publishCycle(hrActor(), created.id, tx);
+        const err = await captureDomainError(
+          submitAssessment(
+            employeeActor(),
+            {
+              cycleId: created.id,
+              employeeId: subjectId,
+              reviewType: "SELF",
+              scores: [{ criterionId: "goal-draft", score: 4 }],
+              comments: "draft during published window",
+              draft: true,
+            },
+            tx,
+          ),
+        );
+        expect(err.code).toBe("ASSESSMENT_WINDOW_CLOSED");
       });
     },
     DB_TEST_TIMEOUT,
@@ -1472,6 +1547,45 @@ describe("performance assessments", () => {
         expect(
           employeeList.data.every((review) => review.employeeId === subjectId),
         ).toBe(true);
+
+        const ownScopeManager: ActorContext = {
+          ...managerActor(),
+          permissions: new Set([
+            "hris.performance.cycle.read",
+            "hris.performance.assessment.self",
+          ]),
+          scopes: [scope("OWN")],
+        };
+        const scopedList = await listReviews(
+          ownScopeManager,
+          { cycleId: created.id },
+          tx,
+        );
+        expect(scopedList.data).toHaveLength(0);
+        expect(
+          scopedList.data.every((review) => review.employeeId === managerId),
+        ).toBe(true);
+        const ownManagerDenied = await captureDomainError(
+          getReview(ownScopeManager, self.review.id, tx),
+        );
+        expect(ownManagerDenied.code).toBe("FORBIDDEN_SCOPE");
+        const ownGoalsDenied = await captureDomainError(
+          listGoals(
+            ownScopeManager,
+            { cycleId: created.id, employeeId: subjectId },
+            tx,
+          ),
+        );
+        expect(ownGoalsDenied.code).toBe("FORBIDDEN_SCOPE");
+        const ownGoals = await listGoals(
+          ownScopeManager,
+          { cycleId: created.id },
+          tx,
+        );
+        expect(ownGoals.data).toHaveLength(0);
+
+        const managerView = await getReview(managerActor(), self.review.id, tx);
+        expect(managerView.id).toBe(self.review.id);
       });
     },
     DB_TEST_TIMEOUT,
@@ -1557,6 +1671,16 @@ describe("calibration, cycle close and bonus feed", () => {
           },
           tx,
         );
+        const otherSelf = await submitAssessment(
+          otherActor(),
+          {
+            cycleId: created.id,
+            employeeId: otherId,
+            reviewType: "SELF",
+            scores: [{ criterionId: goal1.id, score: 3 }],
+          },
+          tx,
+        );
         const manager = await submitAssessment(
           managerActor(),
           {
@@ -1618,6 +1742,9 @@ describe("calibration, cycle close and bonus feed", () => {
         );
         expect(conflict.code).toBe("CONFLICT_STATE");
         expect(conflict.fields?.outstandingReviews).toContain(peerReviewId);
+        expect(conflict.fields?.outstandingReviews).toContain(
+          otherSelf.review.id,
+        );
 
         const closed = await closeCycle(
           hrActor(),
@@ -1625,6 +1752,7 @@ describe("calibration, cycle close and bonus feed", () => {
           {
             waivers: [
               { reviewId: peerReviewId, reason: "not assessed this cycle" },
+              { reviewId: otherSelf.review.id, reason: "self only" },
             ],
           },
           tx,
@@ -1685,6 +1813,22 @@ describe("calibration, cycle close and bonus feed", () => {
         expect(subjectResult?.rating).toBe(4.5);
         expect(subjectResult?.band).toBe("OUTSTANDING");
         expect(results.distribution).toHaveLength(5);
+        expect(
+          results.results.map((result) => result.employeeId).sort(),
+        ).toEqual([otherId, subjectId].sort());
+        const ownPayrollActor: ActorContext = {
+          ...payrollActor,
+          userId: subjectUserId,
+          scopes: [scope("OWN")],
+        };
+        const ownResults = await getCycleResultsForBonus(
+          ownPayrollActor,
+          created.id,
+          tx,
+        );
+        expect(ownResults.results.map((result) => result.employeeId)).toEqual([
+          subjectId,
+        ]);
 
         const notClosed = await captureDomainError(
           getCycleResultsForBonus(payrollActor, disabled.id, tx),
