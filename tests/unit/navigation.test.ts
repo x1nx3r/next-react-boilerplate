@@ -72,6 +72,7 @@ describe("navigation configuration", () => {
       "/people",
       "/me/profile",
       "/organization",
+      "/attendance",
       "/notifications",
       "/admin/users",
       "/admin/roles",
@@ -184,6 +185,7 @@ describe("navigation configuration", () => {
     expect(peopleNavItems.map((item) => item.href)).toEqual([
       "/people",
       "/organization",
+      "/attendance",
     ]);
     const organizationItem = peopleNavItems.find(
       (item) => item.href === "/organization",
@@ -271,5 +273,35 @@ describe("navigation configuration", () => {
     const meOnly: NavUser = { permissions: ["hris.self.update"] };
     expect(filterNavGroups(meOnly).some((g) => g.key === "me")).toBe(false);
     expect(meNavItems.map((item) => item.titleKey)).toEqual(["myProfile"]);
+  });
+  it("shows the attendance item in the people group only with attendance manage tokens", () => {
+    const attendanceItem = peopleNavItems.find(
+      (item) => item.href === "/attendance",
+    );
+    expect(attendanceItem?.titleKey).toBe("attendance");
+    expect(attendanceItem?.permissions).toEqual([
+      "hris.attendance.schedule.manage",
+      "hris.attendance.site.manage",
+    ]);
+    const attendanceAdmin: NavUser = {
+      permissions: ["hris.attendance.schedule.manage"],
+    };
+    const groups = filterNavGroups(attendanceAdmin);
+    expect(groups.map((group) => group.key)).toEqual(["home", "people", "work"]);
+    expect(
+      groups
+        .find((group) => group.key === "people")
+        ?.items.map((item) => item.href),
+    ).toEqual(["/attendance"]);
+    const siteAdmin: NavUser = {
+      permissions: ["hris.attendance.site.manage"],
+    };
+    expect(
+      filterNavItems(peopleNavItems, siteAdmin).map((item) => item.href),
+    ).toEqual(["/attendance"]);
+    const readerOnly: NavUser = {
+      permissions: ["hris.attendance.read"],
+    };
+    expect(filterNavItems(peopleNavItems, readerOnly)).toEqual([]);
   });
 });

@@ -88,7 +88,8 @@
     "audit": "Audit log",
     "organization": "Organization",
     "directory": "Directory",
-    "myProfile": "My profile"
+    "myProfile": "My profile",
+    "attendance": "Attendance"
   },
   "auth": {
     "brand": {
@@ -1206,6 +1207,161 @@
       "photoReadOnly": "Photos are managed by HR and are read-only here.",
       "maskedHint": "Some fields are masked for your role: {fields}.",
       "readOnlyNotice": "You can view your profile, but your role does not allow self-service edits."
+    }
+  },
+  "attendance": {
+    "title": "Attendance administration",
+    "description": "Manage work sites and geofences, shifts and employee schedules.",
+    "tabs": {
+      "sites": "Sites",
+      "shifts": "Shifts",
+      "schedules": "Schedules"
+    },
+    "actions": {
+      "archive": "Archive"
+    },
+    "confirm": {
+      "title": "Archive this record?",
+      "description": "Archive {name}? Historical references stay intact."
+    },
+    "statuses": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "days": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    },
+    "sites": {
+      "empty": "No work sites yet",
+      "emptyHelper": "Create a site with a geofence so attendance can be captured.",
+      "noGeofence": "No geofence",
+      "columns": {
+        "name": "Name",
+        "company": "Company",
+        "address": "Address",
+        "timezone": "Timezone",
+        "geofence": "Geofence",
+        "status": "Status"
+      }
+    },
+    "siteDialog": {
+      "create": "Create site",
+      "createTitle": "Create work site",
+      "createDescription": "Register a site and its geofence.",
+      "editTitle": "Edit work site",
+      "editDescription": "Update the site details and geofence.",
+      "company": "Company",
+      "companyPlaceholder": "Choose a company",
+      "name": "Name",
+      "address": "Address",
+      "timezone": "Timezone",
+      "radiusM": "Radius (m)",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "active": "Active",
+      "submitCreate": "Create site",
+      "submitSave": "Save site"
+    },
+    "shifts": {
+      "empty": "No shifts yet",
+      "emptyHelper": "Create a shift so schedules can reference working hours.",
+      "crossesMidnight": "crosses midnight",
+      "minutesValue": "{count} min",
+      "columns": {
+        "code": "Code",
+        "name": "Name",
+        "company": "Company",
+        "time": "Time",
+        "break": "Break",
+        "lateTolerance": "Late tolerance",
+        "status": "Status"
+      }
+    },
+    "shiftDialog": {
+      "create": "Create shift",
+      "createTitle": "Create shift",
+      "createDescription": "Define working hours in site-local minutes.",
+      "editTitle": "Edit shift",
+      "editDescription": "Update the shift working hours and tolerance.",
+      "code": "Code",
+      "name": "Name",
+      "company": "Company",
+      "companyPlaceholder": "Choose a company",
+      "companyNone": "No company (tenant-wide)",
+      "startTime": "Start time",
+      "endTime": "End time",
+      "crossesMidnight": "Crosses midnight",
+      "breakMinutes": "Break (minutes)",
+      "lateToleranceMinutes": "Late tolerance (minutes)",
+      "active": "Active",
+      "submitCreate": "Create shift",
+      "submitSave": "Save shift"
+    },
+    "schedules": {
+      "empty": "No schedules yet",
+      "emptyHelper": "Assign a shift and working days to an employee.",
+      "columns": {
+        "employee": "Employee",
+        "shift": "Shift",
+        "effectiveFrom": "From",
+        "effectiveTo": "To",
+        "workDays": "Work days",
+        "status": "Status"
+      }
+    },
+    "scheduleDialog": {
+      "create": "Create schedule",
+      "createTitle": "Create work schedule",
+      "createDescription": "Assign an effective period and working days.",
+      "editTitle": "Edit work schedule",
+      "editDescription": "Update the effective period, shift or working days.",
+      "employee": "Employee",
+      "employeePlaceholder": "Choose an employee",
+      "shift": "Shift",
+      "shiftPlaceholder": "Choose a shift",
+      "shiftNone": "No shift",
+      "effectiveFrom": "Effective from",
+      "effectiveTo": "Effective to",
+      "workDays": "Work days",
+      "active": "Active",
+      "submitCreate": "Create schedule",
+      "submitSave": "Save schedule"
+    },
+    "field": {
+      "invalidNumber": "Enter a valid number.",
+      "invalidCoordinates": "Enter valid latitude and longitude together.",
+      "invalidRadius": "Radius must be a positive whole number.",
+      "invalidTime": "Enter a valid time (HH:MM).",
+      "invalidTimeWindow": "End time must be after start time.",
+      "invalidCrossMidnight": "A midnight-crossing shift must end before it starts.",
+      "invalidDate": "Enter a valid date.",
+      "effectivePeriod": "Effective to must be on or after effective from.",
+      "workDaysRequired": "Select at least one work day."
+    },
+    "errors": {
+      "SITE_IN_USE": "This site is in use by attendance records and cannot be archived.",
+      "SHIFT_IN_USE": "This shift is used by an active schedule and cannot be deactivated.",
+      "SCHEDULE_OVERLAP": "This employee already has an overlapping schedule period.",
+      "SHIFT_CODE_CONFLICT": "A shift with this code already exists.",
+      "VALIDATION_FAILED": "Check the entered values and try again.",
+      "NOT_FOUND": "The record was not found."
+    },
+    "messages": {
+      "siteCreated": "Site created.",
+      "siteUpdated": "Site updated.",
+      "siteArchived": "Site archived.",
+      "shiftCreated": "Shift created.",
+      "shiftUpdated": "Shift updated.",
+      "shiftArchived": "Shift archived.",
+      "scheduleCreated": "Schedule created.",
+      "scheduleUpdated": "Schedule updated.",
+      "scheduleArchived": "Schedule archived."
     }
   }
 }

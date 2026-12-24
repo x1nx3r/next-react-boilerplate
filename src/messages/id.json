@@ -88,7 +88,8 @@
     "audit": "Log audit",
     "organization": "Organisasi",
     "directory": "Direktori",
-    "myProfile": "Profil saya"
+    "myProfile": "Profil saya",
+    "attendance": "Kehadiran"
   },
   "auth": {
     "brand": {
@@ -1206,6 +1207,161 @@
       "photoReadOnly": "Foto dikelola oleh HR dan hanya-baca di sini.",
       "maskedHint": "Beberapa kolom disamarkan untuk peran Anda: {fields}.",
       "readOnlyNotice": "Anda dapat melihat profil, tetapi peran Anda tidak mengizinkan perubahan layanan mandiri."
+    }
+  },
+  "attendance": {
+    "title": "Administrasi kehadiran",
+    "description": "Kelola lokasi kerja dan geofence, shift, serta jadwal karyawan.",
+    "tabs": {
+      "sites": "Lokasi",
+      "shifts": "Shift",
+      "schedules": "Jadwal"
+    },
+    "actions": {
+      "archive": "Arsipkan"
+    },
+    "confirm": {
+      "title": "Arsipkan data ini?",
+      "description": "Arsipkan {name}? Referensi historis tetap terjaga."
+    },
+    "statuses": {
+      "active": "Aktif",
+      "archived": "Diarsipkan"
+    },
+    "days": {
+      "1": "Senin",
+      "2": "Selasa",
+      "3": "Rabu",
+      "4": "Kamis",
+      "5": "Jumat",
+      "6": "Sabtu",
+      "7": "Minggu"
+    },
+    "sites": {
+      "empty": "Belum ada lokasi kerja",
+      "emptyHelper": "Buat lokasi dengan geofence agar kehadiran dapat direkam.",
+      "noGeofence": "Tanpa geofence",
+      "columns": {
+        "name": "Nama",
+        "company": "Perusahaan",
+        "address": "Alamat",
+        "timezone": "Zona waktu",
+        "geofence": "Geofence",
+        "status": "Status"
+      }
+    },
+    "siteDialog": {
+      "create": "Buat lokasi",
+      "createTitle": "Buat lokasi kerja",
+      "createDescription": "Daftarkan lokasi beserta geofencenya.",
+      "editTitle": "Ubah lokasi kerja",
+      "editDescription": "Perbarui detail lokasi dan geofence.",
+      "company": "Perusahaan",
+      "companyPlaceholder": "Pilih perusahaan",
+      "name": "Nama",
+      "address": "Alamat",
+      "timezone": "Zona waktu",
+      "radiusM": "Radius (m)",
+      "latitude": "Lintang",
+      "longitude": "Bujur",
+      "active": "Aktif",
+      "submitCreate": "Buat lokasi",
+      "submitSave": "Simpan lokasi"
+    },
+    "shifts": {
+      "empty": "Belum ada shift",
+      "emptyHelper": "Buat shift agar jadwal dapat merujuk jam kerja.",
+      "crossesMidnight": "melewati tengah malam",
+      "minutesValue": "{count} menit",
+      "columns": {
+        "code": "Kode",
+        "name": "Nama",
+        "company": "Perusahaan",
+        "time": "Waktu",
+        "break": "Istirahat",
+        "lateTolerance": "Toleransi terlambat",
+        "status": "Status"
+      }
+    },
+    "shiftDialog": {
+      "create": "Buat shift",
+      "createTitle": "Buat shift",
+      "createDescription": "Tentukan jam kerja dalam menit lokal lokasi.",
+      "editTitle": "Ubah shift",
+      "editDescription": "Perbarui jam kerja dan toleransi shift.",
+      "code": "Kode",
+      "name": "Nama",
+      "company": "Perusahaan",
+      "companyPlaceholder": "Pilih perusahaan",
+      "companyNone": "Tanpa perusahaan (seluruh tenant)",
+      "startTime": "Jam mulai",
+      "endTime": "Jam selesai",
+      "crossesMidnight": "Melewati tengah malam",
+      "breakMinutes": "Istirahat (menit)",
+      "lateToleranceMinutes": "Toleransi terlambat (menit)",
+      "active": "Aktif",
+      "submitCreate": "Buat shift",
+      "submitSave": "Simpan shift"
+    },
+    "schedules": {
+      "empty": "Belum ada jadwal",
+      "emptyHelper": "Tetapkan shift dan hari kerja untuk karyawan.",
+      "columns": {
+        "employee": "Karyawan",
+        "shift": "Shift",
+        "effectiveFrom": "Mulai",
+        "effectiveTo": "Sampai",
+        "workDays": "Hari kerja",
+        "status": "Status"
+      }
+    },
+    "scheduleDialog": {
+      "create": "Buat jadwal",
+      "createTitle": "Buat jadwal kerja",
+      "createDescription": "Tetapkan periode berlaku dan hari kerja.",
+      "editTitle": "Ubah jadwal kerja",
+      "editDescription": "Perbarui periode berlaku, shift, atau hari kerja.",
+      "employee": "Karyawan",
+      "employeePlaceholder": "Pilih karyawan",
+      "shift": "Shift",
+      "shiftPlaceholder": "Pilih shift",
+      "shiftNone": "Tanpa shift",
+      "effectiveFrom": "Berlaku mulai",
+      "effectiveTo": "Berlaku sampai",
+      "workDays": "Hari kerja",
+      "active": "Aktif",
+      "submitCreate": "Buat jadwal",
+      "submitSave": "Simpan jadwal"
+    },
+    "field": {
+      "invalidNumber": "Masukkan angka yang valid.",
+      "invalidCoordinates": "Masukkan lintang dan bujur yang valid bersamaan.",
+      "invalidRadius": "Radius harus bilangan bulat positif.",
+      "invalidTime": "Masukkan waktu yang valid (HH:MM).",
+      "invalidTimeWindow": "Jam selesai harus setelah jam mulai.",
+      "invalidCrossMidnight": "Shift yang melewati tengah malam harus berakhir sebelum mulai.",
+      "invalidDate": "Masukkan tanggal yang valid.",
+      "effectivePeriod": "Berlaku sampai harus pada atau setelah berlaku mulai.",
+      "workDaysRequired": "Pilih setidaknya satu hari kerja."
+    },
+    "errors": {
+      "SITE_IN_USE": "Lokasi ini dipakai oleh data kehadiran dan tidak dapat diarsipkan.",
+      "SHIFT_IN_USE": "Shift ini dipakai oleh jadwal aktif dan tidak dapat dinonaktifkan.",
+      "SCHEDULE_OVERLAP": "Karyawan ini sudah memiliki periode jadwal yang tumpang tindih.",
+      "SHIFT_CODE_CONFLICT": "Shift dengan kode ini sudah ada.",
+      "VALIDATION_FAILED": "Periksa nilai yang dimasukkan lalu coba lagi.",
+      "NOT_FOUND": "Data tidak ditemukan."
+    },
+    "messages": {
+      "siteCreated": "Lokasi dibuat.",
+      "siteUpdated": "Lokasi diperbarui.",
+      "siteArchived": "Lokasi diarsipkan.",
+      "shiftCreated": "Shift dibuat.",
+      "shiftUpdated": "Shift diperbarui.",
+      "shiftArchived": "Shift diarsipkan.",
+      "scheduleCreated": "Jadwal dibuat.",
+      "scheduleUpdated": "Jadwal diperbarui.",
+      "scheduleArchived": "Jadwal diarsipkan."
     }
   }
 }

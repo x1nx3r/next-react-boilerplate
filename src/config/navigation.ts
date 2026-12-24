@@ -1,4 +1,5 @@
 import {
+  AlarmClockIcon as Attendance,
   Bell01Icon as Bell,
   Building07Icon as Building,
   ClipboardCheckIcon as ClipboardCheck,
@@ -27,6 +28,7 @@ export type NavTitleKey =
   | "security"
   | "home"
   | "organization"
+  | "attendance"
   | "people"
   | "me"
   | "work"
@@ -89,6 +91,15 @@ export const peopleNavItems: NavItem[] = [
     href: "/organization",
     icon: Building,
     permissions: ["hris.org.read"],
+  },
+  {
+    titleKey: "attendance",
+    href: "/attendance",
+    icon: Attendance,
+    permissions: [
+      "hris.attendance.schedule.manage",
+      "hris.attendance.site.manage",
+    ],
   },
 ];
 export const meNavItems: NavItem[] = [

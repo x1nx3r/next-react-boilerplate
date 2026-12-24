@@ -1,0 +1,219 @@
+import { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
+import type { ActorContext } from "@/lib/identity/actor-core";
+import { getPlatformPrisma } from "@/lib/platform/db";
+import { DomainError, domainError } from "@/lib/platform/errors";
+
+const dateOnlyPattern = /^\d{4}-\d{2}-\d{2}$/;
+
+export function attendanceError(
+  code: string,
+  httpStatus: number,
+  fields?: Record<string, string>,
+  message?: string,
+): DomainError {
+  const error = new DomainError(code, fields, message);
+  (error as { httpStatus: number }).httpStatus = httpStatus;
+  return error;
+}
+
+export function isUniqueViolation(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: string }).code === "P2002"
+  );
+}
+
+export function requireActorIdentity(actor: ActorContext): void {
+  if (
+    !actor ||
+    typeof actor.userId !== "string" ||
+    actor.userId.length === 0 ||
+    typeof actor.tenantId !== "string" ||
+    actor.tenantId.length === 0
+  ) {
+    throw domainError("UNAUTHORIZED");
+  }
+}
+
+export function assertActorWritable(actor: ActorContext): void {
+  if (actor.impersonation?.mode === "READ_ONLY") {
+    throw domainError(
+      "FORBIDDEN_SCOPE",
+      undefined,
+      "Read-only impersonation cannot modify records.",
+    );
+  }
+}
+
+export async function withOptionalTransaction<T>(
+  tx: Prisma.TransactionClient | undefined,
+  run: (db: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  if (tx) return run(tx);
+  return getPlatformPrisma().$transaction(run);
+}
+
+export function parseWithSchema<T>(schema: z.ZodType<T>, input: unknown): T {
+  const result = schema.safeParse(input);
+  if (!result.success) {
+    const fields: Record<string, string> = {};
+    for (const issue of result.error.issues) {
+      const path = issue.path.length > 0 ? issue.path.join(".") : "input";
+      if (!fields[path]) {
+        fields[path] = issue.message || "invalid_value";
+      }
+    }
+    throw domainError("VALIDATION_FAILED", fields);
+  }
+  return result.data;
+}
+
+export function parseDateOnly(value: unknown, field: string): Date {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!dateOnlyPattern.test(trimmed)) {
+      throw domainError("VALIDATION_FAILED", { [field]: "must_be_a_date" });
+    }
+    const [year, month, day] = trimmed.split("-").map(Number);
+    const parsed = new Date(Date.UTC(year, month - 1, day));
+    if (
+      parsed.getUTCFullYear() !== year ||
+      parsed.getUTCMonth() !== month - 1 ||
+      parsed.getUTCDate() !== day
+    ) {
+      throw domainError("VALIDATION_FAILED", { [field]: "must_be_a_date" });
+    }
+    return parsed;
+  }
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return new Date(
+      Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()),
+    );
+  }
+  throw domainError("VALIDATION_FAILED", { [field]: "must_be_a_date" });
+}
+
+export function requireIdempotencyKey(
+  request: Request,
+  body: Record<string, unknown>,
+): string {
+  const header = request.headers.get("idempotency-key")?.trim();
+  const bodyKey =
+    typeof body.client_request_id === "string"
+      ? body.client_request_id.trim()
+      : "";
+  const key = header && header.length > 0 ? header : bodyKey;
+  if (!key) {
+    throw domainError("VALIDATION_FAILED", {
+      idempotencyKey: "must_not_be_empty",
+    });
+  }
+  return key;
+}
+
+const nullableId = z
+  .string()
+  .trim()
+  .min(1, "must_not_be_empty")
+  .nullable()
+  .optional();
+const dateInput = z.union([z.string(), z.date()], {
+  error: "must_be_a_date",
+});
+const coordinate = z
+  .number({ error: "must_be_a_number" })
+  .nullable()
+  .optional();
+const workDaysSchema = z
+  .array(
+    z
+      .number({ error: "must_be_integer" })
+      .int("must_be_integer")
+      .min(1, "must_be_between_1_and_7")
+      .max(7, "must_be_between_1_and_7"),
+    { error: "must_be_an_array" },
+  )
+  .min(1, "must_not_be_empty")
+  .refine((days) => new Set(days).size === days.length, {
+    error: "must_be_unique",
+  });
+
+const siteBaseSchema = z.object({
+  companyId: z.string().trim().min(1, "must_not_be_empty"),
+  name: z.string().trim().min(1, "must_not_be_empty").max(200, "too_long"),
+  address: z.string().trim().max(500, "too_long").nullable().optional(),
+  timezone: z
+    .string()
+    .trim()
+    .min(1, "must_not_be_empty")
+    .max(100, "too_long")
+    .optional(),
+  latitude: coordinate,
+  longitude: coordinate,
+  radiusM: z
+    .number({ error: "must_be_integer" })
+    .int("must_be_integer")
+    .positive("must_be_positive_integer")
+    .optional(),
+  active: z.boolean().optional(),
+});
+export const createSiteSchema = siteBaseSchema;
+export type CreateSiteInput = z.infer<typeof createSiteSchema>;
+
+export const updateSiteSchema = siteBaseSchema.partial();
+export type UpdateSiteInput = z.infer<typeof updateSiteSchema>;
+
+const shiftFieldsSchema = z.object({
+  code: z.string().trim().min(1, "must_not_be_empty").max(64, "too_long"),
+  name: z.string().trim().min(1, "must_not_be_empty").max(200, "too_long"),
+  companyId: nullableId,
+  startMinute: z
+    .number({ error: "must_be_integer" })
+    .int("must_be_integer")
+    .min(0, "must_be_between_0_and_1439")
+    .max(1439, "must_be_between_0_and_1439"),
+  endMinute: z
+    .number({ error: "must_be_integer" })
+    .int("must_be_integer")
+    .min(0, "must_be_between_0_and_1439")
+    .max(1439, "must_be_between_0_and_1439"),
+  crossesMidnight: z.boolean().optional(),
+  breakMinutes: z
+    .number({ error: "must_be_integer" })
+    .int("must_be_integer")
+    .min(0, "must_not_be_negative")
+    .optional(),
+  lateToleranceMinutes: z
+    .number({ error: "must_be_integer" })
+    .int("must_be_integer")
+    .min(0, "must_not_be_negative")
+    .optional(),
+  active: z.boolean().optional(),
+});
+export const createShiftSchema = shiftFieldsSchema;
+export type CreateShiftInput = z.infer<typeof createShiftSchema>;
+
+export const updateShiftSchema = shiftFieldsSchema.partial();
+export type UpdateShiftInput = z.infer<typeof updateShiftSchema>;
+
+export const createScheduleSchema = z.object({
+  employeeId: z.string().trim().min(1, "must_not_be_empty"),
+  shiftId: nullableId,
+  effectiveFrom: dateInput,
+  effectiveTo: dateInput.nullable().optional(),
+  workDays: workDaysSchema,
+  active: z.boolean().optional(),
+});
+export type CreateScheduleInput = z.infer<typeof createScheduleSchema>;
+
+export const updateScheduleSchema = z.object({
+  shiftId: nullableId,
+  effectiveFrom: dateInput.optional(),
+  effectiveTo: dateInput.nullable().optional(),
+  workDays: workDaysSchema.optional(),
+  active: z.boolean().optional(),
+});
+export type UpdateScheduleInput = z.infer<typeof updateScheduleSchema>;
