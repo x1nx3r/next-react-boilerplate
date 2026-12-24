@@ -3,11 +3,13 @@ import type { Prisma } from "@/generated/prisma/client";
 export type TaskRequirement = {
   required: boolean;
   requiresEvidence: boolean;
+  ownerRole: string | null;
 };
 
 export const DEFAULT_TASK_REQUIREMENT: TaskRequirement = {
   required: true,
   requiresEvidence: false,
+  ownerRole: null,
 };
 
 /**
@@ -90,6 +92,7 @@ export async function loadTaskRequirements(
       result.set(code, {
         required: chosen.required,
         requiresEvidence: chosen.requiresEvidence,
+        ownerRole: chosen.ownerRole,
       });
     }
   }

@@ -23,6 +23,7 @@ import {
 import { assertOnboardingActivationGate } from "@/lib/onboarding/activation";
 import { createEmployee } from "@/lib/people/employees";
 import { changeEmploymentStatus } from "@/lib/people/employment-status";
+import { applyEmploymentEvent } from "@/lib/people/employment-events";
 import { act } from "@/lib/workflow/engine";
 import type { CreateEmployeeInput } from "@/lib/people/employee-schemas";
 import { invalidateConfigCache, setConfig } from "@/lib/platform/config";
@@ -661,14 +662,6 @@ describe("onboarding task completion and waiver", () => {
           },
         ]);
         const input = validCreate();
-        const selfUser = await tx.user.create({
-          data: {
-            tenantId,
-            name: "Self Employee",
-            email: input.personalEmail ?? `self-${ulid()}@example.com`,
-            status: "ACTIVE",
-          },
-        });
         const created = await createEmployee(actor, input, tx);
         const tasks = await tx.onboardingTask.findMany({
           where: { tenantId, employeeId: created.employeeId },
@@ -689,7 +682,26 @@ describe("onboarding task completion and waiver", () => {
           throw new Error("Expected onboarding tasks to be generated.");
         }
         expect(unownedTask.ownerUserId).toBeNull();
-        expect(selfTask.ownerUserId).toBe(selfUser.id);
+        expect(selfTask.ownerUserId).toBeNull();
+        const selfUser = await tx.user.create({
+          data: {
+            tenantId,
+            name: "Self Employee",
+            email: input.personalEmail ?? `self-${ulid()}@example.com`,
+            status: "ACTIVE",
+          },
+        });
+        const replay = await generateOnboardingTasks(
+          actor,
+          created.employeeId,
+          tx,
+        );
+        expect(replay.created).toBe(0);
+        const backfilledSelfTask = await tx.onboardingTask.findUniqueOrThrow({
+          where: { id: selfTask.id },
+        });
+        expect(backfilledSelfTask.ownerUserId).toBe(selfUser.id);
+        expect(backfilledSelfTask.status).toBe("ASSIGNED");
 
         const missingEvidence = await captureError(
           completeOnboardingTask(
@@ -1031,6 +1043,57 @@ describe("onboarding activation gate", () => {
   );
 });
 
+describe("employee-owned task ownership resolution", () => {
+  it(
+    "lets the employee complete an EMPLOYEE-owned task generated before the user existed",
+    async () => {
+      await withRollback(async (tx) => {
+        const actor = makeActor();
+        await createTemplate(tx, [
+          {
+            code: "LATE_USER_TASK",
+            title: "Complete personal details",
+            ownerRole: "EMPLOYEE",
+            required: false,
+          },
+        ]);
+        const input = validCreate();
+        const created = await createEmployee(actor, input, tx);
+        const task = await tx.onboardingTask.findFirstOrThrow({
+          where: {
+            tenantId,
+            employeeId: created.employeeId,
+            taskCode: "LATE_USER_TASK",
+          },
+        });
+        expect(task.ownerUserId).toBeNull();
+        const selfUser = await tx.user.create({
+          data: {
+            tenantId,
+            name: "Late Self Employee",
+            email: input.personalEmail ?? `late-${ulid()}@example.com`,
+            status: "ACTIVE",
+          },
+        });
+        const selfActor = makeActor({
+          userId: selfUser.id,
+          permissions: new Set(["hris.self.update"]),
+        });
+        const completed = await completeOnboardingTask(
+          selfActor,
+          created.employeeId,
+          task.id,
+          {},
+          tx,
+        );
+        expect(completed.status).toBe("COMPLETED");
+        expect(completed.ownerUserId).toBe(selfUser.id);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+});
+
 describe("employment status workflow and scheduling semantics", () => {
   it(
     "keeps future-dated transitions PREBOARDING and SCHEDULED until the apply job",
@@ -1168,6 +1231,158 @@ describe("employment status workflow and scheduling semantics", () => {
             where: { tenantId, eventType: "employment.status.changed" },
           }),
         ).toBe(1);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "enforces the activation gate when a scheduled event is applied",
+    async () => {
+      await withRollback(async (tx) => {
+        const actor = makeActor();
+        await createTemplate(tx, [
+          { code: "GATE_TASK", title: "Required task", required: true },
+        ]);
+        const created = await createEmployee(actor, validCreate(), tx);
+        const scheduled = await changeEmploymentStatus(
+          actor,
+          created.employeeId,
+          { status: "ACTIVE", effectiveDate: "2099-01-01" },
+          tx,
+        );
+        expect(scheduled.eventStatus).toBe("SCHEDULED");
+        await setConfig(
+          actor,
+          {
+            area: "EMPLOYMENT",
+            key: "onboarding_gate_activation",
+            value: true,
+            companyId,
+          },
+          tx,
+        );
+        const applyDate = new Date("2099-01-02T00:00:00.000Z");
+        const blocked = await captureError(
+          applyEmploymentEvent(tx, scheduled.eventId, actor, applyDate),
+        );
+        expect(blocked).toBeInstanceOf(DomainError);
+        expect((blocked as DomainError).code).toBe("ONBOARDING_INCOMPLETE");
+        expect((blocked as DomainError).httpStatus).toBe(409);
+        const stillEmployee = await tx.employee.findUniqueOrThrow({
+          where: { id: created.employeeId },
+        });
+        expect(stillEmployee.status).toBe("PREBOARDING");
+        const stillEvent = await tx.employmentEvent.findUniqueOrThrow({
+          where: { id: scheduled.eventId },
+        });
+        expect(stillEvent.status).toBe("SCHEDULED");
+        const requiredTask = await tx.onboardingTask.findFirstOrThrow({
+          where: {
+            tenantId,
+            employeeId: created.employeeId,
+            taskCode: "GATE_TASK",
+          },
+        });
+        await completeOnboardingTask(
+          actor,
+          created.employeeId,
+          requiredTask.id,
+          {},
+          tx,
+        );
+        const applied = await applyEmploymentEvent(
+          tx,
+          scheduled.eventId,
+          actor,
+          applyDate,
+        );
+        expect(applied.status).toBe("APPLIED");
+        const activeEmployee = await tx.employee.findUniqueOrThrow({
+          where: { id: created.employeeId },
+        });
+        expect(activeEmployee.status).toBe("ACTIVE");
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "enforces the activation gate on the workflow-approved apply path",
+    async () => {
+      await withRollback(async (tx) => {
+        const actor = makeActor();
+        await createTemplate(tx, [
+          { code: "FLOW_GATE_TASK", title: "Required task", required: true },
+        ]);
+        const approver = await tx.user.create({
+          data: {
+            tenantId,
+            name: "HR Approver Gate",
+            email: `approver-gate-${ulid()}@example.com`,
+            status: "ACTIVE",
+          },
+        });
+        await tx.workflowDefinition.create({
+          data: {
+            tenantId,
+            type: "EMPLOYMENT_EVENT",
+            version: 1,
+            active: true,
+            config: {
+              steps: [
+                {
+                  key: "hrd",
+                  mode: "SEQUENTIAL",
+                  approverSource: "USER",
+                  userId: approver.id,
+                  assigneeStrategy: "ANY",
+                },
+              ],
+              allowSelfApproval: false,
+            },
+          },
+        });
+        const created = await createEmployee(actor, validCreate(), tx);
+        const pending = await changeEmploymentStatus(
+          actor,
+          created.employeeId,
+          { status: "ACTIVE", reason: "Gate workflow probe" },
+          tx,
+        );
+        expect(pending.eventStatus).toBe("PENDING_APPROVAL");
+        await setConfig(
+          actor,
+          {
+            area: "EMPLOYMENT",
+            key: "onboarding_gate_activation",
+            value: true,
+            companyId,
+          },
+          tx,
+        );
+        const instance = await tx.workflowInstance.findFirstOrThrow({
+          where: { tenantId, type: "EMPLOYMENT_EVENT" },
+          include: { tasks: true },
+        });
+        const taskId = instance.tasks[0]?.id;
+        if (!taskId) throw new Error("Expected a workflow task.");
+        const acted = await act(
+          makeActor({ userId: approver.id }),
+          taskId,
+          "APPROVE",
+          "Approved with pending gate",
+          { tx },
+        );
+        expect(acted.status).toBe("APPROVED");
+        const event = await tx.employmentEvent.findUniqueOrThrow({
+          where: { id: pending.eventId },
+        });
+        expect(event.status).toBe("PENDING_APPROVAL");
+        const employee = await tx.employee.findUniqueOrThrow({
+          where: { id: created.employeeId },
+        });
+        expect(employee.status).toBe("PREBOARDING");
       });
     },
     DB_TEST_TIMEOUT,

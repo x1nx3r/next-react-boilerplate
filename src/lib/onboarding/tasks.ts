@@ -104,6 +104,7 @@ function serializeTask(task: OnboardingTask, requirement?: TaskRequirement) {
     completedAt: task.completedAt,
     required: meta.required,
     requiresEvidence: meta.requiresEvidence,
+    ownerRole: meta.ownerRole,
     createdAt: task.createdAt,
     updatedAt: task.updatedAt,
   };
@@ -309,12 +310,60 @@ export async function generateOnboardingTasksForEmployee(
   }
   const existing = await tx.onboardingTask.findMany({
     where: { tenantId: input.tenantId, employeeId: employee.id },
-    select: { taskCode: true },
+    select: {
+      id: true,
+      taskCode: true,
+      ownerUserId: true,
+      status: true,
+      dueDate: true,
+    },
   });
-  const existingCodes = new Set(existing.map((row) => row.taskCode));
+  const existingByCode = new Map(
+    existing.map((row) => [row.taskCode, { ...row }]),
+  );
   let createdCount = 0;
   for (const templateTask of selected.tasks) {
-    if (existingCodes.has(templateTask.code)) continue;
+    const existingTask = existingByCode.get(templateTask.code);
+    if (existingTask) {
+      if (existingTask.ownerUserId === null && templateTask.ownerRole) {
+        const ownerUserId = await resolveOwnerUserId(tx, {
+          tenantId: input.tenantId,
+          companyId,
+          employeeId: employee.id,
+          ownerRole: templateTask.ownerRole,
+        });
+        if (ownerUserId) {
+          const nextStatus =
+            existingTask.status === "NOT_STARTED"
+              ? "ASSIGNED"
+              : existingTask.status;
+          await tx.onboardingTask.update({
+            where: { id: existingTask.id },
+            data: { ownerUserId, status: nextStatus },
+          });
+          existingTask.ownerUserId = ownerUserId;
+          existingTask.status = nextStatus;
+          await notifySafely(
+            {
+              tenantId: input.tenantId,
+              userIds: [ownerUserId],
+              templateCode: "onboarding.task_assigned",
+              variables: {
+                task_title: templateTask.title,
+                task_code: templateTask.code,
+                employee_id: employee.id,
+                employee_name: employee.person.legalName,
+                due_date: existingTask.dueDate
+                  ? existingTask.dueDate.toISOString().slice(0, 10)
+                  : null,
+              },
+            },
+            tx,
+          );
+        }
+      }
+      continue;
+    }
     const ownerUserId = await resolveOwnerUserId(tx, {
       tenantId: input.tenantId,
       companyId,
@@ -349,7 +398,13 @@ export async function generateOnboardingTasksForEmployee(
       throw error;
     }
     createdCount += 1;
-    existingCodes.add(templateTask.code);
+    existingByCode.set(templateTask.code, {
+      id: task.id,
+      taskCode: templateTask.code,
+      ownerUserId,
+      status: task.status,
+      dueDate: task.dueDate,
+    });
     if (ownerUserId) {
       await notifySafely(
         {
@@ -569,8 +624,60 @@ export async function updateOnboardingTask(
       db as unknown as ScopeDb,
     );
     const isSelfEmployee = actorEmployeeId === employee.id;
-    const ownsTask =
+    const requirements = await loadTaskRequirements(db, {
+      tenantId: employee.tenantId,
+      employeeId: employee.id,
+      taskCodes: [task.taskCode],
+    });
+    const requirement =
+      requirements.get(task.taskCode) ?? DEFAULT_TASK_REQUIREMENT;
+    let ownsTask =
       task.ownerUserId !== null && task.ownerUserId === actor.userId;
+    let ownsTaskViaTemplate = false;
+    if (
+      !ownsTask &&
+      task.ownerUserId === null &&
+      isSelfEmployee &&
+      requirement.ownerRole
+    ) {
+      const roleCode = requirement.ownerRole.trim();
+      const upper = roleCode.toUpperCase();
+      if (upper === "EMPLOYEE" || upper === "SELF") {
+        ownsTask = true;
+        ownsTaskViaTemplate = true;
+      } else if (roleCode.length > 0) {
+        const roles = await db.role.findMany({
+          where: {
+            AND: [
+              { OR: [{ tenantId: actor.tenantId }, { tenantId: null }] },
+              { OR: [{ code: roleCode }, { name: roleCode }] },
+            ],
+          },
+          select: { id: true },
+        });
+        if (roles.length > 0) {
+          const now = new Date();
+          const assignment = await db.userRole.findFirst({
+            where: {
+              userId: actor.userId,
+              roleId: { in: roles.map((role) => role.id) },
+              effectiveFrom: { lte: now },
+              AND: [
+                { OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }] },
+                {
+                  OR: [{ companyId: null }, { companyId: employee.companyId }],
+                },
+              ],
+            },
+            select: { id: true },
+          });
+          if (assignment) {
+            ownsTask = true;
+            ownsTaskViaTemplate = true;
+          }
+        }
+      }
+    }
     let authorized = false;
     if (
       can(actor, "hris.onboarding.manage", {
@@ -624,13 +731,6 @@ export async function updateOnboardingTask(
     if (requestedStatus !== undefined) {
       assertStatusTransition(task.status, requestedStatus);
     }
-    const requirements = await loadTaskRequirements(db, {
-      tenantId: employee.tenantId,
-      employeeId: employee.id,
-      taskCodes: [task.taskCode],
-    });
-    const requirement =
-      requirements.get(task.taskCode) ?? DEFAULT_TASK_REQUIREMENT;
     const evidenceFieldPresent =
       parsed.evidenceDocumentId !== undefined ||
       parsed.documentId !== undefined;
@@ -675,7 +775,8 @@ export async function updateOnboardingTask(
       }
     }
     const now = new Date();
-    const data: Prisma.OnboardingTaskUpdateInput = {};
+    const data: Prisma.OnboardingTaskUncheckedUpdateInput = {};
+    if (ownsTaskViaTemplate) data.ownerUserId = actor.userId;
     if (requestedStatus !== undefined) data.status = requestedStatus;
     if (evidenceFieldPresent) {
       data.evidenceDocumentId = evidenceInput ?? null;
