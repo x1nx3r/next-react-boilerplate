@@ -21,6 +21,10 @@ import {
   type EmploymentStatusValue,
 } from "@/lib/people/employment-event-policy";
 import { employeeModuleError } from "@/lib/people/employee-errors";
+import {
+  DEFAULT_TASK_REQUIREMENT,
+  loadTaskRequirements,
+} from "@/lib/onboarding/requirements";
 import { effectiveRangesOverlap } from "@/lib/people/assignments";
 import { nextEmployeeCode } from "@/lib/people/numbering";
 import {
@@ -188,18 +192,31 @@ async function assertOnboardingGate(
     tx,
   );
   if (gate !== true) return;
-  const openTasks = await tx.onboardingTask.count({
+  const openTasks = await tx.onboardingTask.findMany({
     where: {
       tenantId: input.employment.tenantId,
       employeeId: input.employeeId,
       status: { notIn: ["COMPLETED", "WAIVED"] },
     },
+    select: { taskCode: true },
   });
-  if (openTasks > 0) {
+  if (openTasks.length === 0) return;
+  const requirements = await loadTaskRequirements(tx, {
+    tenantId: input.employment.tenantId,
+    employeeId: input.employeeId,
+    taskCodes: openTasks.map((task) => task.taskCode),
+  });
+  const blocking = openTasks
+    .map((task) => task.taskCode)
+    .filter(
+      (code) => (requirements.get(code) ?? DEFAULT_TASK_REQUIREMENT).required,
+    )
+    .sort();
+  if (blocking.length > 0) {
     throw employeeModuleError(
       "ONBOARDING_INCOMPLETE",
       409,
-      { onboarding: "incomplete" },
+      { onboarding: "incomplete", openTasks: blocking.join(",") },
       "Required onboarding tasks are still open.",
     );
   }

@@ -1263,8 +1263,15 @@ describe("employment status workflow and scheduling semantics", () => {
           tx,
         );
         const applyDate = new Date("2099-01-02T00:00:00.000Z");
+        const scheduledEvent = await tx.employmentEvent.findUniqueOrThrow({
+          where: { id: scheduled.eventId },
+        });
         const blocked = await captureError(
-          applyEmploymentEvent(tx, scheduled.eventId, actor, applyDate),
+          applyEmploymentEvent(tx, {
+            event: scheduledEvent,
+            actor,
+            appliedAt: applyDate,
+          }),
         );
         expect(blocked).toBeInstanceOf(DomainError);
         expect((blocked as DomainError).code).toBe("ONBOARDING_INCOMPLETE");
@@ -1291,12 +1298,14 @@ describe("employment status workflow and scheduling semantics", () => {
           {},
           tx,
         );
-        const applied = await applyEmploymentEvent(
-          tx,
-          scheduled.eventId,
+        const freshScheduledEvent = await tx.employmentEvent.findUniqueOrThrow({
+          where: { id: scheduled.eventId },
+        });
+        const applied = await applyEmploymentEvent(tx, {
+          event: freshScheduledEvent,
           actor,
-          applyDate,
-        );
+          appliedAt: applyDate,
+        });
         expect(applied.status).toBe("APPLIED");
         const activeEmployee = await tx.employee.findUniqueOrThrow({
           where: { id: created.employeeId },

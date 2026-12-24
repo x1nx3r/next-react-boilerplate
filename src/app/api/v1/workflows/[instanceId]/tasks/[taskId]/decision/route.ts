@@ -1,5 +1,4 @@
 import { getActor } from "@/lib/identity/actor";
-import "@/lib/people/employment-events";
 import { domainError, getRequestId } from "@/lib/platform/errors";
 import { act, type WorkflowAction } from "@/lib/workflow";
 import {

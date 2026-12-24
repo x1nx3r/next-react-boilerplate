@@ -1,25 +1,11 @@
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
-import { writeAudit } from "@/lib/audit/write";
 import type { ActorContext } from "@/lib/identity/actor-core";
-import { requirePermission } from "@/lib/identity/authorize";
-import { assertEmployeeInScope, type ScopeDb } from "@/lib/identity/scope";
-import { assertOnboardingActivationGate } from "@/lib/onboarding/activation";
-import {
-  applyEmploymentEvent,
-  dateKeyForEmployment,
-  resolveEmploymentTimezone,
-  todayDateForEmployment,
-} from "@/lib/people/employment-events";
+import { createEmploymentEvent } from "@/lib/people/employment-events";
+import type { CreateEmploymentEventInput } from "@/lib/people/employment-event-schemas";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
-import { toJsonValue } from "@/lib/platform/json";
 import { dispatchEvents } from "@/lib/platform/outbox";
-import {
-  getActiveDefinition,
-  parseWorkflowDefinitionConfig,
-} from "@/lib/workflow/definitions";
-import { startWorkflow } from "@/lib/workflow/engine";
 
 const TARGET_STATUSES = [
   "PROBATION",
@@ -29,15 +15,6 @@ const TARGET_STATUSES = [
   "ARCHIVED",
 ] as const;
 type TargetEmploymentStatus = (typeof TARGET_STATUSES)[number];
-
-const TRANSITIONS: Record<string, readonly string[]> = {
-  PREBOARDING: ["PROBATION", "ACTIVE"],
-  PROBATION: ["ACTIVE", "NOTICE_PERIOD", "TERMINATED"],
-  ACTIVE: ["NOTICE_PERIOD", "TERMINATED"],
-  NOTICE_PERIOD: ["TERMINATED", "ACTIVE"],
-  TERMINATED: ["ARCHIVED"],
-  ARCHIVED: [],
-};
 
 const changeEmploymentStatusSchema = z.strictObject({
   status: z.enum(TARGET_STATUSES, { message: "invalid_status" }),
@@ -64,62 +41,22 @@ type ChangeEmploymentStatusResult = {
   workflowInstanceId: string | null;
 };
 
-function assertWritable(actor: ActorContext): void {
-  if (actor?.impersonation?.mode === "READ_ONLY") {
-    throw domainError(
-      "FORBIDDEN_SCOPE",
-      undefined,
-      "Read-only impersonation cannot change employment status.",
-    );
+function dateKeyInTimeZone(date: Date, timeZone: string): string {
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(date);
+    const year = parts.find((part) => part.type === "year")?.value;
+    const month = parts.find((part) => part.type === "month")?.value;
+    const day = parts.find((part) => part.type === "day")?.value;
+    if (year && month && day) return `${year}-${month}-${day}`;
+  } catch {
+    // Fall back to UTC for an unknown timezone.
   }
-}
-
-function normalizeEffectiveDate(
-  value: Date | string | undefined,
-  timeZone: string,
-  now: Date,
-): Date {
-  if (value === undefined) {
-    return todayDateForEmployment(timeZone, now);
-  }
-  if (value instanceof Date) {
-    if (Number.isNaN(value.getTime())) {
-      throw domainError("VALIDATION_FAILED", {
-        effectiveDate: "must_be_a_date",
-      });
-    }
-    return new Date(
-      Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()),
-    );
-  }
-  const trimmed = value.trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    const [year, month, day] = trimmed.split("-").map(Number);
-    const parsed = new Date(Date.UTC(year, month - 1, day));
-    if (
-      parsed.getUTCFullYear() !== year ||
-      parsed.getUTCMonth() !== month - 1 ||
-      parsed.getUTCDate() !== day
-    ) {
-      throw domainError("VALIDATION_FAILED", {
-        effectiveDate: "must_be_a_date",
-      });
-    }
-    return parsed;
-  }
-  const parsed = new Date(trimmed);
-  if (Number.isNaN(parsed.getTime())) {
-    throw domainError("VALIDATION_FAILED", {
-      effectiveDate: "must_be_a_date",
-    });
-  }
-  return new Date(
-    Date.UTC(
-      parsed.getUTCFullYear(),
-      parsed.getUTCMonth(),
-      parsed.getUTCDate(),
-    ),
-  );
+  return date.toISOString().slice(0, 10);
 }
 
 function parseInput(input: ChangeEmploymentStatusInput) {
@@ -144,13 +81,11 @@ async function dispatchBestEffort(): Promise<void> {
 }
 
 /**
- * Status transition command (hris.event.create). Validates the employment
- * state machine, runs the onboarding activation gate for PREBOARDING ->
- * PROBATION/ACTIVE, records an EmploymentEvent, routes it through the active
- * EMPLOYMENT_EVENT workflow when it has steps (PENDING_APPROVAL + workflow
- * instance) and otherwise applies/schedules it immediately via
- * applyEmploymentEvent (future-dated events stay SCHEDULED until the
- * employment.applyScheduledEvents job runs on their effective date).
+ * Status transition command (hris.event.create). Thin wrapper over the W1.3
+ * createEmploymentEvent pipeline: validates the transition, runs the
+ * onboarding activation gate, routes through the EMPLOYMENT_EVENT workflow
+ * when it has steps, and applies immediately or schedules via the shared
+ * employment event apply logic.
  */
 export async function changeEmploymentStatus(
   actor: ActorContext,
@@ -158,7 +93,6 @@ export async function changeEmploymentStatus(
   input: ChangeEmploymentStatusInput,
   tx?: Prisma.TransactionClient,
 ): Promise<ChangeEmploymentStatusResult> {
-  assertWritable(actor);
   if (typeof employeeId !== "string" || employeeId.trim().length === 0) {
     throw domainError("VALIDATION_FAILED", { employeeId: "must_not_be_empty" });
   }
@@ -169,12 +103,15 @@ export async function changeEmploymentStatus(
   ): Promise<ChangeEmploymentStatusResult> => {
     const employee = await db.employee.findUnique({
       where: { id: employeeId },
-      include: {
+      select: {
+        id: true,
+        tenantId: true,
+        status: true,
         employment: {
           select: {
             id: true,
             status: true,
-            statusEffectiveAt: true,
+            company: { select: { timezone: true } },
           },
         },
       },
@@ -183,148 +120,33 @@ export async function changeEmploymentStatus(
     if (employee.tenantId !== actor.tenantId) {
       throw domainError("TENANT_SCOPE_VIOLATION");
     }
-    requirePermission(actor, "hris.event.create", {
-      tenantId: employee.tenantId,
-      companyId: employee.companyId,
-    });
-    await assertEmployeeInScope(actor, employee.id, db as unknown as ScopeDb);
     const currentStatus = employee.employment?.status ?? employee.status;
-    const allowed = TRANSITIONS[currentStatus] ?? [];
-    if (!allowed.includes(parsed.status)) {
-      throw domainError("CONFLICT_STATE", { status: "invalid_transition" });
-    }
-    await assertOnboardingActivationGate(db, {
-      tenantId: employee.tenantId,
-      employeeId: employee.id,
-      companyId: employee.companyId,
-      fromStatus: currentStatus,
-      toStatus: parsed.status,
-    });
-    const timezone = await resolveEmploymentTimezone(
-      db,
-      employee.tenantId,
-      employee.companyId,
-    );
-    const effectiveDate = normalizeEffectiveDate(
-      parsed.effectiveDate,
-      timezone,
-      now,
-    );
-    const futureDated =
-      effectiveDate.toISOString().slice(0, 10) >
-      dateKeyForEmployment(now, timezone);
-    const definition = await getActiveDefinition(
-      "EMPLOYMENT_EVENT",
-      actor.tenantId,
-      db,
-    );
-    const approvalRequired = definition
-      ? parseWorkflowDefinitionConfig(definition.config).steps.length > 0
-      : false;
     const eventType =
       currentStatus === "PROBATION" && parsed.status === "ACTIVE"
         ? "PROBATION_CONFIRM"
         : "STATUS_CHANGE";
-    const reason = parsed.reason ?? `${eventType}:${parsed.status}`;
-    const initialEventStatus =
-      approvalRequired || !futureDated ? "PENDING_APPROVAL" : "SCHEDULED";
-    const timelineEvent = await db.employmentEvent.create({
-      data: {
-        tenantId: employee.tenantId,
-        employeeId: employee.id,
-        eventType,
-        effectiveDate,
-        reason,
-        beforeSnapshot: toJsonValue({
-          status: currentStatus,
-          statusEffectiveAt:
-            employee.employment?.statusEffectiveAt?.toISOString() ??
-            employee.statusEffectiveAt.toISOString(),
-        }),
-        afterSnapshot: toJsonValue({
-          status: parsed.status,
-          statusEffectiveAt: effectiveDate.toISOString(),
-        }),
-        status: initialEventStatus,
-        createdBy: actor.userId,
-        appliedAt: null,
-      },
-    });
-    await writeAudit(db, {
-      ctx: actor,
-      companyId: employee.companyId,
-      action: "EMPLOYMENT_EVENT_CREATED",
-      entityType: "EmploymentEvent",
-      entityId: timelineEvent.id,
-      after: {
-        employeeId: employee.id,
-        eventType,
-        effectiveDate: effectiveDate.toISOString(),
-        status: initialEventStatus,
-        workflowRequired: approvalRequired,
-      },
-    });
-    if (approvalRequired) {
-      const started = await startWorkflow(
-        actor,
-        {
-          type: "EMPLOYMENT_EVENT",
-          entityType: "EmploymentEvent",
-          entityId: timelineEvent.id,
-          payload: {
-            employmentEventId: timelineEvent.id,
-            employeeId: employee.id,
-            eventType,
-            effectiveDate: effectiveDate.toISOString(),
-            status: parsed.status,
-            reason,
-          },
-          companyId: employee.companyId,
-        },
-        { tx: db, now },
-      );
-      await db.employmentEvent.update({
-        where: { id: timelineEvent.id },
-        data: { workflowInstanceId: started.id },
-      });
-      return {
-        employeeId: employee.id,
-        employmentId: employee.employment?.id ?? null,
-        previousStatus: currentStatus,
-        status: parsed.status,
-        statusEffectiveAt: effectiveDate.toISOString(),
-        eventId: timelineEvent.id,
-        eventStatus: "PENDING_APPROVAL",
-        workflowInstanceId: started.id,
-      };
-    }
-    if (futureDated) {
-      return {
-        employeeId: employee.id,
-        employmentId: employee.employment?.id ?? null,
-        previousStatus: currentStatus,
-        status: parsed.status,
-        statusEffectiveAt: effectiveDate.toISOString(),
-        eventId: timelineEvent.id,
-        eventStatus: "SCHEDULED",
-        workflowInstanceId: null,
-      };
-    }
-    const applied = await applyEmploymentEvent(
-      db,
-      timelineEvent.id,
-      actor,
-      now,
-    );
+    const effectiveDate =
+      parsed.effectiveDate ??
+      dateKeyInTimeZone(now, employee.employment?.company?.timezone ?? "UTC");
+    const reason =
+      parsed.reason ??
+      (eventType === "PROBATION_CONFIRM"
+        ? "Probation confirmed"
+        : `STATUS_CHANGE:${parsed.status}`);
+    const payload: CreateEmploymentEventInput =
+      eventType === "PROBATION_CONFIRM"
+        ? { eventType, effectiveDate, reason }
+        : { eventType, effectiveDate, reason, status: parsed.status };
+    const created = await createEmploymentEvent(actor, employeeId, payload, db);
     return {
-      employeeId: employee.id,
+      employeeId: created.employeeId,
       employmentId: employee.employment?.id ?? null,
       previousStatus: currentStatus,
       status: parsed.status,
-      statusEffectiveAt: effectiveDate.toISOString(),
-      eventId: applied.id,
-      eventStatus: applied.status,
-      workflowInstanceId: applied.workflowInstanceId,
+      statusEffectiveAt: `${created.effectiveDate}T00:00:00.000Z`,
+      eventId: created.eventId,
+      eventStatus: created.status,
+      workflowInstanceId: created.workflowInstanceId,
     };
   };
   if (tx) return run(tx);
