@@ -68,6 +68,22 @@ describe("permission token registry", () => {
     }
   });
 
+  it("gives HRD the performance configuration and approval tokens", () => {
+    const hrd = permissionKeysForRole("HRIS-ROLE-003");
+    for (const token of [
+      "hris.performance.cycle.read",
+      "hris.performance.cycle.manage",
+      "hris.competency.framework.manage",
+      "hris.competency.mapping.manage",
+      "hris.competency.gap.read",
+      "hris.developmentplan.manage",
+      "hris.developmentplan.approve",
+      "hris.careerpath.manage",
+      "hris.talent.review",
+    ]) {
+      expect(hrd).toContain(token);
+    }
+  });
   it("defines the LEAVE_HR_HEAD tenant role with leave approve", () => {
     expect(LEAVE_HR_HEAD_ROLE.code).toBe("LEAVE_HR_HEAD");
     expect(LEAVE_HR_HEAD_ROLE.permissions).toEqual(["hris.leave.approve"]);

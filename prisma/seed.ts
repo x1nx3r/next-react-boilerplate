@@ -1666,6 +1666,50 @@ async function seedNotifications(tenantIds: string[]) {
         body: "Tugas onboarding {{task_title}} telah selesai.",
       },
     },
+    {
+      code: "competency.gap.generated",
+      en: {
+        subject: "Competency gaps updated",
+        body: "Your competency gaps were updated: {{gap_count}} gap(s), {{incomplete_count}} incomplete.",
+      },
+      id: {
+        subject: "Kesenjangan kompetensi diperbarui",
+        body: "Kesenjangan kompetensi Anda diperbarui: {{gap_count}} kesenjangan, {{incomplete_count}} belum lengkap.",
+      },
+    },
+    {
+      code: "development.plan.submitted",
+      en: {
+        subject: "Development plan submitted",
+        body: "Development plan {{plan_id}} for employee {{employee_id}} was submitted for approval.",
+      },
+      id: {
+        subject: "Rencana pengembangan diajukan",
+        body: "Rencana pengembangan {{plan_id}} untuk karyawan {{employee_id}} diajukan untuk persetujuan.",
+      },
+    },
+    {
+      code: "development.plan.approved",
+      en: {
+        subject: "Development plan approved",
+        body: "Your development plan {{plan_id}} is now active.",
+      },
+      id: {
+        subject: "Rencana pengembangan disetujui",
+        body: "Rencana pengembangan Anda {{plan_id}} kini aktif.",
+      },
+    },
+    {
+      code: "development.plan.closed",
+      en: {
+        subject: "Development plan closed",
+        body: "Development plan {{plan_id}} has been closed.",
+      },
+      id: {
+        subject: "Rencana pengembangan ditutup",
+        body: "Rencana pengembangan {{plan_id}} telah ditutup.",
+      },
+    },
   ];
   const locales = ["en", "id"] as const;
   for (const tenantId of tenantIds) {

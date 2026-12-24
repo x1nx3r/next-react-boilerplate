@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { domainError } from "@/lib/platform/errors";
+import {
+  isValidCareerNextRoles,
+  isValidReadinessCriteria,
+} from "@/lib/performance/calc";
 
 const dateOnlyString = z
   .string()
@@ -196,3 +200,176 @@ export function parsePerformanceInput<Schema extends z.ZodType>(
   }
   return parsed.data;
 }
+
+const competencyLevelSchema = z.strictObject({
+  level: z.number().int("validation.integer").min(1, "validation.positive"),
+  label: requiredString(120),
+  description: optionalString(500),
+});
+const competencyLevelsSchema = z
+  .union([
+    z.array(competencyLevelSchema).min(1, "validation.required"),
+    z.null(),
+  ])
+  .optional();
+const frameworkCompetencySchema = z.strictObject({
+  id: requiredString(64).optional(),
+  code: requiredString(64),
+  name: requiredString(200),
+  category: optionalString(80),
+  description: optionalString(1000),
+  levels: competencyLevelsSchema,
+});
+const frameworkTemplateSchema = z
+  .union([z.literal("SHINE"), z.boolean()])
+  .optional();
+export const upsertCompetencyFrameworkSchema = z.strictObject({
+  id: requiredString(64).optional(),
+  name: requiredString(200).optional(),
+  status: requiredString(40).optional(),
+  cloneTemplate: frameworkTemplateSchema,
+  template: frameworkTemplateSchema,
+  clone: frameworkTemplateSchema,
+  cloneFromTemplate: frameworkTemplateSchema,
+  templateCode: frameworkTemplateSchema,
+  cloneShine: z.boolean().optional(),
+  cloneShineTemplate: z.boolean().optional(),
+  competencies: z.array(frameworkCompetencySchema).min(1).optional(),
+});
+export const upsertCompetencySchema = z.strictObject({
+  id: requiredString(64).optional(),
+  frameworkId: requiredString(64).optional(),
+  code: requiredString(64).optional(),
+  name: requiredString(200).optional(),
+  category: optionalString(80),
+  description: optionalString(1000),
+  levels: competencyLevelsSchema,
+});
+export const upsertCompetencyMappingSchema = z.strictObject({
+  positionId: requiredString(64),
+  frameworkId: requiredString(64),
+  competencyId: requiredString(64),
+  expectedLevel: z
+    .number()
+    .int("validation.integer")
+    .min(1, "validation.positive")
+    .nullable()
+    .optional(),
+  required: z.boolean().optional(),
+});
+export const computeCompetencyGapsSchema = z.strictObject({
+  cycleId: requiredString(64).optional(),
+  employeeId: requiredString(64).optional(),
+  positionId: requiredString(64).optional(),
+});
+const developmentPlanItemSchema = z.strictObject({
+  action: requiredString(500),
+  type: requiredString(80),
+  targetDate: dateOnlyString.nullable().optional(),
+  successMeasure: requiredString(500),
+  competencyId: requiredString(64).optional(),
+});
+export const createDevelopmentPlanSchema = z.strictObject({
+  employeeId: requiredString(64).optional(),
+  cycleId: requiredString(64).optional(),
+  items: z.array(developmentPlanItemSchema).min(1, "validation.required"),
+  submit: z.boolean().optional(),
+});
+export const updateDevelopmentPlanSchema = z
+  .strictObject({
+    items: z
+      .array(developmentPlanItemSchema)
+      .min(1, "validation.required")
+      .optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "validation.required",
+  });
+export const closeDevelopmentPlanSchema = z.strictObject({
+  evaluationNote: optionalString(2000),
+});
+export const upsertCareerPathSchema = z
+  .strictObject({
+    id: requiredString(64).optional(),
+    fromPositionId: requiredString(64).nullable().optional(),
+    jobFamilyId: requiredString(64).nullable().optional(),
+    nextRoles: z.json().optional(),
+    readinessCriteria: z.json().nullable().optional(),
+    active: z.boolean().optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (!value.id && !value.fromPositionId && !value.jobFamilyId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["fromPositionId"],
+        message: "validation.required",
+      });
+    }
+    if (
+      value.nextRoles !== undefined &&
+      !isValidCareerNextRoles(value.nextRoles)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["nextRoles"],
+        message: "validation.invalid",
+      });
+    }
+    if (
+      value.readinessCriteria !== undefined &&
+      !isValidReadinessCriteria(value.readinessCriteria)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["readinessCriteria"],
+        message: "validation.invalid",
+      });
+    }
+  });
+export const createTalentReviewSchema = z.strictObject({
+  cycleId: requiredString(64).optional(),
+  name: requiredString(200),
+  placements: z.json().optional(),
+});
+export const updateTalentReviewSchema = z
+  .strictObject({
+    name: requiredString(200).optional(),
+    status: z.enum(["DRAFT", "FINALIZED"]).optional(),
+    placements: z.json().optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "validation.required",
+  });
+export type UpsertCompetencyFrameworkInput = z.input<
+  typeof upsertCompetencyFrameworkSchema
+>;
+export type UpsertCompetencyFrameworkParsed = z.output<
+  typeof upsertCompetencyFrameworkSchema
+>;
+export type UpsertCompetencyInput = z.input<typeof upsertCompetencySchema>;
+export type UpsertCompetencyParsed = z.output<typeof upsertCompetencySchema>;
+export type UpsertCompetencyMappingInput = z.input<
+  typeof upsertCompetencyMappingSchema
+>;
+export type UpsertCompetencyMappingParsed = z.output<
+  typeof upsertCompetencyMappingSchema
+>;
+export type ComputeCompetencyGapsInput = z.input<
+  typeof computeCompetencyGapsSchema
+>;
+export type ComputeCompetencyGapsParsed = z.output<
+  typeof computeCompetencyGapsSchema
+>;
+export type CreateDevelopmentPlanInput = z.input<
+  typeof createDevelopmentPlanSchema
+>;
+export type UpdateDevelopmentPlanInput = z.input<
+  typeof updateDevelopmentPlanSchema
+>;
+export type CloseDevelopmentPlanInput = z.input<
+  typeof closeDevelopmentPlanSchema
+>;
+export type UpsertCareerPathInput = z.input<typeof upsertCareerPathSchema>;
+export type UpsertCareerPathParsed = z.output<typeof upsertCareerPathSchema>;
+export type CreateTalentReviewInput = z.input<typeof createTalentReviewSchema>;
+export type UpdateTalentReviewInput = z.input<typeof updateTalentReviewSchema>;

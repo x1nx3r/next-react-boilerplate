@@ -817,6 +817,13 @@ export const SYSTEM_ROLE_SEEDS: readonly SystemRoleSeed[] = [
       "hris.performance.assessment.manager",
       "hris.performance.assessment.peer",
       "hris.performance.calibrate",
+      "hris.competency.framework.manage",
+      "hris.competency.mapping.manage",
+      "hris.competency.gap.read",
+      "hris.developmentplan.manage",
+      "hris.developmentplan.approve",
+      "hris.careerpath.manage",
+      "hris.talent.review",
     ],
   },
   {

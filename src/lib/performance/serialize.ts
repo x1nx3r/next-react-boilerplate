@@ -1,8 +1,15 @@
 import type {
+  CareerPath,
+  Competency,
+  CompetencyFramework,
+  CompetencyGap,
+  CompetencyMapping,
+  DevelopmentPlan,
   Goal,
   GoalVersion,
   PerformanceCycle,
   PerformanceReview,
+  TalentReview,
 } from "@/generated/prisma/client";
 
 export function toNumber(value: unknown): number | null {
@@ -125,5 +132,110 @@ export function serializeReview(
     createdAt: isoString(review.createdAt),
     updatedAt: isoString(review.updatedAt),
     maskedFields,
+  };
+}
+
+export function serializeCompetency(competency: Competency) {
+  return {
+    id: competency.id,
+    tenantId: competency.tenantId,
+    frameworkId: competency.frameworkId,
+    code: competency.code,
+    name: competency.name,
+    category: competency.category,
+    description: competency.description,
+    levels: competency.levels,
+    createdAt: isoString(competency.createdAt),
+    updatedAt: isoString(competency.updatedAt),
+  };
+}
+export function serializeCompetencyFramework(
+  framework: CompetencyFramework,
+  competencies: Competency[] = [],
+) {
+  return {
+    id: framework.id,
+    tenantId: framework.tenantId,
+    name: framework.name,
+    status: framework.status,
+    competencies: competencies.map(serializeCompetency),
+    createdAt: isoString(framework.createdAt),
+    updatedAt: isoString(framework.updatedAt),
+  };
+}
+export function serializeCompetencyMapping(mapping: CompetencyMapping) {
+  return {
+    id: mapping.id,
+    tenantId: mapping.tenantId,
+    positionId: mapping.positionId,
+    frameworkId: mapping.frameworkId,
+    competencyId: mapping.competencyId,
+    expectedLevel: mapping.expectedLevel,
+    required: mapping.required,
+    createdAt: isoString(mapping.createdAt),
+    updatedAt: isoString(mapping.updatedAt),
+  };
+}
+export function serializeCompetencyGap(gap: CompetencyGap) {
+  const context =
+    gap.context &&
+    typeof gap.context === "object" &&
+    !Array.isArray(gap.context)
+      ? (gap.context as Record<string, unknown>)
+      : null;
+  return {
+    id: gap.id,
+    tenantId: gap.tenantId,
+    employeeId: gap.employeeId,
+    cycleId: gap.cycleId,
+    competencyId: gap.competencyId,
+    expectedLevel: gap.expectedLevel,
+    currentLevel: gap.currentLevel,
+    gap: gap.gap,
+    incomplete: gap.gap === null && context?.incomplete === true,
+    status: gap.status,
+    computedAt: isoString(gap.computedAt),
+    context: gap.context,
+    createdAt: isoString(gap.createdAt),
+    updatedAt: isoString(gap.updatedAt),
+  };
+}
+export function serializeDevelopmentPlan(plan: DevelopmentPlan) {
+  return {
+    id: plan.id,
+    tenantId: plan.tenantId,
+    employeeId: plan.employeeId,
+    cycleId: plan.cycleId,
+    items: plan.items,
+    status: plan.status,
+    workflowInstanceId: plan.workflowInstanceId,
+    approvedAt: isoString(plan.approvedAt),
+    createdAt: isoString(plan.createdAt),
+    updatedAt: isoString(plan.updatedAt),
+  };
+}
+export function serializeCareerPath(careerPath: CareerPath) {
+  return {
+    id: careerPath.id,
+    tenantId: careerPath.tenantId,
+    fromPositionId: careerPath.fromPositionId,
+    jobFamilyId: careerPath.jobFamilyId,
+    nextRoles: careerPath.nextRoles,
+    readinessCriteria: careerPath.readinessCriteria,
+    active: careerPath.active,
+    createdAt: isoString(careerPath.createdAt),
+    updatedAt: isoString(careerPath.updatedAt),
+  };
+}
+export function serializeTalentReview(review: TalentReview) {
+  return {
+    id: review.id,
+    tenantId: review.tenantId,
+    cycleId: review.cycleId,
+    name: review.name,
+    status: review.status,
+    placements: review.placements,
+    createdAt: isoString(review.createdAt),
+    updatedAt: isoString(review.updatedAt),
   };
 }

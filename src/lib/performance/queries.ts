@@ -1,6 +1,10 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
-import { can, requirePermission } from "@/lib/identity/authorize";
+import {
+  PermissionError,
+  can,
+  requirePermission,
+} from "@/lib/identity/authorize";
 import {
   employeeScopeWhere,
   resolveActorEmployeeId,
@@ -14,9 +18,16 @@ import {
   resolveFinalRating,
 } from "@/lib/performance/calc";
 import {
+  serializeCareerPath,
+  serializeCompetency,
+  serializeCompetencyFramework,
+  serializeCompetencyGap,
+  serializeCompetencyMapping,
   serializeCycle,
+  serializeDevelopmentPlan,
   serializeGoal,
   serializeReview,
+  serializeTalentReview,
   toNumber,
 } from "@/lib/performance/serialize";
 
@@ -532,4 +543,591 @@ export async function getCycleResultsForBonus(
     results,
     distribution: ratingDistribution(ratings, cycle.ratingScale),
   };
+}
+
+const FRAMEWORK_MANAGE = "hris.competency.framework.manage";
+const MAPPING_MANAGE = "hris.competency.mapping.manage";
+const GAP_READ = "hris.competency.gap.read";
+const DEVELOPMENT_MANAGE = "hris.developmentplan.manage";
+const CAREER_MANAGE = "hris.careerpath.manage";
+const TALENT_REVIEW = "hris.talent.review";
+function requireAnyPermission(
+  actor: ActorContext,
+  tokens: readonly string[],
+  resource?: { tenantId?: string | null; companyId?: string | null },
+): void {
+  if (tokens.some((token) => can(actor, token, resource))) return;
+  const denied = new PermissionError(
+    "FORBIDDEN_SCOPE",
+    "Role or data scope does not cover this resource.",
+  );
+  throw denied;
+}
+export type ListCompetencyFrameworksFilter = {
+  status?: string;
+  cursor?: string;
+  limit?: number;
+};
+export async function listCompetencyFrameworks(
+  actor: ActorContext,
+  filters: ListCompetencyFrameworksFilter = {},
+  tx?: Prisma.TransactionClient,
+) {
+  requireAnyPermission(actor, [FRAMEWORK_MANAGE, GAP_READ], {
+    tenantId: actor?.tenantId ?? undefined,
+  });
+  const db = tx ?? getPlatformPrisma();
+  const limit = parseLimit(filters.limit);
+  const cursorId = filters.cursor ? decodeCursor(filters.cursor) : null;
+  const rows = await db.competencyFramework.findMany({
+    where: {
+      tenantId: actor.tenantId,
+      ...(filters.status ? { status: filters.status } : {}),
+    },
+    include: { competencies: { orderBy: { code: "asc" } } },
+    orderBy: { id: "asc" },
+    take: limit + 1,
+    ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+  });
+  const hasNext = rows.length > limit;
+  const page = hasNext ? rows.slice(0, limit) : rows;
+  const nextCursor =
+    hasNext && page.length > 0 ? encodeCursor(page[page.length - 1].id) : null;
+  return {
+    data: page.map((framework) =>
+      serializeCompetencyFramework(framework, framework.competencies),
+    ),
+    nextCursor,
+  };
+}
+export async function getCompetencyFramework(
+  actor: ActorContext,
+  frameworkId: string,
+  tx?: Prisma.TransactionClient,
+) {
+  requireAnyPermission(actor, [FRAMEWORK_MANAGE, GAP_READ], {
+    tenantId: actor?.tenantId ?? undefined,
+  });
+  const db = tx ?? getPlatformPrisma();
+  const framework = await db.competencyFramework.findFirst({
+    where: { id: frameworkId, tenantId: actor.tenantId },
+    include: { competencies: { orderBy: { code: "asc" } } },
+  });
+  if (!framework) {
+    const probe = await db.competencyFramework.findUnique({
+      where: { id: frameworkId },
+      select: { tenantId: true },
+    });
+    if (probe && probe.tenantId !== actor.tenantId) {
+      throw domainError("TENANT_SCOPE_VIOLATION");
+    }
+    throw domainError("NOT_FOUND");
+  }
+  return serializeCompetencyFramework(framework, framework.competencies);
+}
+export type ListCompetenciesFilter = {
+  frameworkId?: string;
+  cursor?: string;
+  limit?: number;
+};
+export async function listCompetencies(
+  actor: ActorContext,
+  filters: ListCompetenciesFilter = {},
+  tx?: Prisma.TransactionClient,
+) {
+  requireAnyPermission(actor, [FRAMEWORK_MANAGE, GAP_READ], {
+    tenantId: actor?.tenantId ?? undefined,
+  });
+  const db = tx ?? getPlatformPrisma();
+  const limit = parseLimit(filters.limit);
+  const cursorId = filters.cursor ? decodeCursor(filters.cursor) : null;
+  const rows = await db.competency.findMany({
+    where: {
+      tenantId: actor.tenantId,
+      ...(filters.frameworkId ? { frameworkId: filters.frameworkId } : {}),
+    },
+    orderBy: { id: "asc" },
+    take: limit + 1,
+    ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+  });
+  const hasNext = rows.length > limit;
+  const page = hasNext ? rows.slice(0, limit) : rows;
+  const nextCursor =
+    hasNext && page.length > 0 ? encodeCursor(page[page.length - 1].id) : null;
+  return { data: page.map(serializeCompetency), nextCursor };
+}
+export async function getCompetency(
+  actor: ActorContext,
+  competencyId: string,
+  tx?: Prisma.TransactionClient,
+) {
+  requireAnyPermission(actor, [FRAMEWORK_MANAGE, GAP_READ], {
+    tenantId: actor?.tenantId ?? undefined,
+  });
+  const db = tx ?? getPlatformPrisma();
+  const competency = await db.competency.findFirst({
+    where: { id: competencyId, tenantId: actor.tenantId },
+  });
+  if (!competency) {
+    const probe = await db.competency.findUnique({
+      where: { id: competencyId },
+      select: { tenantId: true },
+    });
+    if (probe && probe.tenantId !== actor.tenantId) {
+      throw domainError("TENANT_SCOPE_VIOLATION");
+    }
+    throw domainError("NOT_FOUND");
+  }
+  return serializeCompetency(competency);
+}
+export type ListCompetencyMappingsFilter = {
+  positionId?: string;
+  frameworkId?: string;
+  competencyId?: string;
+  cursor?: string;
+  limit?: number;
+};
+export async function listCompetencyMappings(
+  actor: ActorContext,
+  filters: ListCompetencyMappingsFilter = {},
+  tx?: Prisma.TransactionClient,
+) {
+  requireAnyPermission(actor, [MAPPING_MANAGE, GAP_READ], {
+    tenantId: actor?.tenantId ?? undefined,
+  });
+  const db = tx ?? getPlatformPrisma();
+  const limit = parseLimit(filters.limit);
+  const cursorId = filters.cursor ? decodeCursor(filters.cursor) : null;
+  const companyIds = actor.companyIds ?? [];
+  const rows = await db.competencyMapping.findMany({
+    where: {
+      tenantId: actor.tenantId,
+      position: {
+        is: {
+          OR: [{ companyId: null }, { companyId: { in: [...companyIds] } }],
+        },
+      },
+      ...(filters.positionId ? { positionId: filters.positionId } : {}),
+      ...(filters.frameworkId ? { frameworkId: filters.frameworkId } : {}),
+      ...(filters.competencyId ? { competencyId: filters.competencyId } : {}),
+    },
+    orderBy: { id: "asc" },
+    take: limit + 1,
+    ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+  });
+  const hasNext = rows.length > limit;
+  const page = hasNext ? rows.slice(0, limit) : rows;
+  const nextCursor =
+    hasNext && page.length > 0 ? encodeCursor(page[page.length - 1].id) : null;
+  return { data: page.map(serializeCompetencyMapping), nextCursor };
+}
+export type ListCompetencyGapsFilter = {
+  employeeId?: string;
+  cycleId?: string;
+  competencyId?: string;
+  status?: string;
+  cursor?: string;
+  limit?: number;
+};
+export async function listCompetencyGaps(
+  actor: ActorContext,
+  filters: ListCompetencyGapsFilter = {},
+  tx?: Prisma.TransactionClient,
+) {
+  requirePermission(actor, GAP_READ, {
+    tenantId: actor?.tenantId ?? undefined,
+  });
+  const db = tx ?? getPlatformPrisma();
+  const limit = parseLimit(filters.limit);
+  const actorEmployeeId = await resolveActorEmployeeId(actor, db as never);
+  const scopeWhere = await employeeScopeWhere(actor, db as never);
+  if (filters.employeeId !== undefined) {
+    const isSelf = filters.employeeId === actorEmployeeId;
+    if (
+      !isSelf &&
+      !(await employeeInActorScope(db, actor, filters.employeeId, scopeWhere))
+    ) {
+      throw domainError("FORBIDDEN_SCOPE");
+    }
+  }
+  if (
+    filters.status !== undefined &&
+    !["OPEN", "ACKNOWLEDGED", "RESOLVED"].includes(filters.status)
+  ) {
+    throw domainError("VALIDATION_FAILED", { status: "invalid_status" });
+  }
+  const where: Prisma.CompetencyGapWhereInput = {
+    tenantId: actor.tenantId,
+  };
+  if (filters.employeeId !== undefined) {
+    where.employeeId = filters.employeeId;
+  } else {
+    const visibilityOr: Prisma.CompetencyGapWhereInput[] = [];
+    if (actorEmployeeId) visibilityOr.push({ employeeId: actorEmployeeId });
+    visibilityOr.push({ employee: { is: scopeWhere } });
+    where.OR = visibilityOr;
+  }
+  if (filters.cycleId !== undefined) where.cycleId = filters.cycleId;
+  if (filters.competencyId !== undefined) {
+    where.competencyId = filters.competencyId;
+  }
+  if (filters.status !== undefined) {
+    where.status = filters.status as Prisma.EnumGapStatusFilter["equals"];
+  }
+  const cursorId = filters.cursor ? decodeCursor(filters.cursor) : null;
+  const rows = await db.competencyGap.findMany({
+    where,
+    orderBy: { id: "asc" },
+    take: limit + 1,
+    ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+  });
+  const hasNext = rows.length > limit;
+  const page = hasNext ? rows.slice(0, limit) : rows;
+  const nextCursor =
+    hasNext && page.length > 0 ? encodeCursor(page[page.length - 1].id) : null;
+  return { data: page.map(serializeCompetencyGap), nextCursor };
+}
+export async function getCompetencyGap(
+  actor: ActorContext,
+  gapId: string,
+  tx?: Prisma.TransactionClient,
+) {
+  requirePermission(actor, GAP_READ, {
+    tenantId: actor?.tenantId ?? undefined,
+  });
+  const db = tx ?? getPlatformPrisma();
+  const gap = await db.competencyGap.findFirst({
+    where: { id: gapId, tenantId: actor.tenantId },
+  });
+  if (!gap) {
+    const probe = await db.competencyGap.findUnique({
+      where: { id: gapId },
+      select: { tenantId: true },
+    });
+    if (probe && probe.tenantId !== actor.tenantId) {
+      throw domainError("TENANT_SCOPE_VIOLATION");
+    }
+    throw domainError("NOT_FOUND");
+  }
+  const actorEmployeeId = await resolveActorEmployeeId(actor, db as never);
+  const isSelf = actorEmployeeId === gap.employeeId;
+  if (!isSelf && !(await employeeInActorScope(db, actor, gap.employeeId))) {
+    throw domainError("FORBIDDEN_SCOPE");
+  }
+  return serializeCompetencyGap(gap);
+}
+export type ListDevelopmentPlansFilter = {
+  employeeId?: string;
+  cycleId?: string;
+  status?: string;
+  cursor?: string;
+  limit?: number;
+};
+export async function listDevelopmentPlans(
+  actor: ActorContext,
+  filters: ListDevelopmentPlansFilter = {},
+  tx?: Prisma.TransactionClient,
+) {
+  requirePermission(actor, DEVELOPMENT_MANAGE, {
+    tenantId: actor?.tenantId ?? undefined,
+  });
+  const db = tx ?? getPlatformPrisma();
+  const limit = parseLimit(filters.limit);
+  const actorEmployeeId = await resolveActorEmployeeId(actor, db as never);
+  const scopeWhere = await employeeScopeWhere(actor, db as never);
+  if (filters.employeeId !== undefined) {
+    const isSelf = filters.employeeId === actorEmployeeId;
+    if (
+      !isSelf &&
+      !(await employeeInActorScope(db, actor, filters.employeeId, scopeWhere))
+    ) {
+      throw domainError("FORBIDDEN_SCOPE");
+    }
+  }
+  if (
+    filters.status !== undefined &&
+    !["DRAFT", "ACTIVE", "COMPLETED", "CLOSED"].includes(filters.status)
+  ) {
+    throw domainError("VALIDATION_FAILED", { status: "invalid_status" });
+  }
+  const where: Prisma.DevelopmentPlanWhereInput = {
+    tenantId: actor.tenantId,
+  };
+  if (filters.employeeId !== undefined) {
+    where.employeeId = filters.employeeId;
+  } else {
+    const visibilityOr: Prisma.DevelopmentPlanWhereInput[] = [];
+    if (actorEmployeeId) visibilityOr.push({ employeeId: actorEmployeeId });
+    visibilityOr.push({ employee: { is: scopeWhere } });
+    where.OR = visibilityOr;
+  }
+  if (filters.cycleId !== undefined) where.cycleId = filters.cycleId;
+  if (filters.status !== undefined) {
+    where.status =
+      filters.status as Prisma.EnumDevelopmentPlanStatusFilter["equals"];
+  }
+  const cursorId = filters.cursor ? decodeCursor(filters.cursor) : null;
+  const rows = await db.developmentPlan.findMany({
+    where,
+    orderBy: { id: "asc" },
+    take: limit + 1,
+    ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+  });
+  const hasNext = rows.length > limit;
+  const page = hasNext ? rows.slice(0, limit) : rows;
+  const nextCursor =
+    hasNext && page.length > 0 ? encodeCursor(page[page.length - 1].id) : null;
+  return { data: page.map(serializeDevelopmentPlan), nextCursor };
+}
+export async function getDevelopmentPlan(
+  actor: ActorContext,
+  planId: string,
+  tx?: Prisma.TransactionClient,
+) {
+  requirePermission(actor, DEVELOPMENT_MANAGE, {
+    tenantId: actor?.tenantId ?? undefined,
+  });
+  const db = tx ?? getPlatformPrisma();
+  const plan = await db.developmentPlan.findFirst({
+    where: { id: planId, tenantId: actor.tenantId },
+  });
+  if (!plan) {
+    const probe = await db.developmentPlan.findUnique({
+      where: { id: planId },
+      select: { tenantId: true },
+    });
+    if (probe && probe.tenantId !== actor.tenantId) {
+      throw domainError("TENANT_SCOPE_VIOLATION");
+    }
+    throw domainError("NOT_FOUND");
+  }
+  const actorEmployeeId = await resolveActorEmployeeId(actor, db as never);
+  const isSelf = actorEmployeeId === plan.employeeId;
+  if (!isSelf && !(await employeeInActorScope(db, actor, plan.employeeId))) {
+    throw domainError("FORBIDDEN_SCOPE");
+  }
+  return serializeDevelopmentPlan(plan);
+}
+export type ListCareerPathsFilter = {
+  fromPositionId?: string;
+  jobFamilyId?: string;
+  active?: boolean;
+  cursor?: string;
+  limit?: number;
+};
+export async function listCareerPaths(
+  actor: ActorContext,
+  filters: ListCareerPathsFilter = {},
+  tx?: Prisma.TransactionClient,
+) {
+  requireAnyPermission(actor, [CAREER_MANAGE, CYCLE_READ], {
+    tenantId: actor?.tenantId ?? undefined,
+  });
+  const db = tx ?? getPlatformPrisma();
+  const limit = parseLimit(filters.limit);
+  const canManage = can(actor, CAREER_MANAGE, { tenantId: actor.tenantId });
+  let ownPositionId: string | null = null;
+  let ownJobFamilyId: string | null = null;
+  if (!canManage) {
+    const actorEmployeeId = await resolveActorEmployeeId(actor, db as never);
+    if (!actorEmployeeId) return { data: [], nextCursor: null };
+    const employment = await db.employment.findFirst({
+      where: { tenantId: actor.tenantId, employeeId: actorEmployeeId },
+      select: {
+        positionId: true,
+        position: { select: { jobFamilyId: true } },
+      },
+    });
+    ownPositionId = employment?.positionId ?? null;
+    ownJobFamilyId = employment?.position?.jobFamilyId ?? null;
+    if (!ownPositionId && !ownJobFamilyId) {
+      return { data: [], nextCursor: null };
+    }
+  }
+  const where: Prisma.CareerPathWhereInput = {
+    tenantId: actor.tenantId,
+    ...(filters.fromPositionId
+      ? { fromPositionId: filters.fromPositionId }
+      : {}),
+    ...(filters.jobFamilyId ? { jobFamilyId: filters.jobFamilyId } : {}),
+    ...(filters.active !== undefined ? { active: filters.active } : {}),
+  };
+  if (canManage) {
+    const companyIds = actor.companyIds ?? [];
+    where.OR = [
+      { fromPositionId: null },
+      {
+        fromPosition: {
+          is: {
+            OR: [{ companyId: null }, { companyId: { in: [...companyIds] } }],
+          },
+        },
+      },
+    ];
+  }
+  if (!canManage) {
+    const branches: Prisma.CareerPathWhereInput[] = [];
+    if (ownPositionId) branches.push({ fromPositionId: ownPositionId });
+    if (ownJobFamilyId) branches.push({ jobFamilyId: ownJobFamilyId });
+    where.OR = branches;
+  }
+  const cursorId = filters.cursor ? decodeCursor(filters.cursor) : null;
+  const rows = await db.careerPath.findMany({
+    where,
+    orderBy: { id: "asc" },
+    take: limit + 1,
+    ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+  });
+  const hasNext = rows.length > limit;
+  const page = hasNext ? rows.slice(0, limit) : rows;
+  const nextCursor =
+    hasNext && page.length > 0 ? encodeCursor(page[page.length - 1].id) : null;
+  return { data: page.map(serializeCareerPath), nextCursor };
+}
+export async function getCareerPath(
+  actor: ActorContext,
+  pathId: string,
+  tx?: Prisma.TransactionClient,
+) {
+  requireAnyPermission(actor, [CAREER_MANAGE, CYCLE_READ], {
+    tenantId: actor?.tenantId ?? undefined,
+  });
+  const db = tx ?? getPlatformPrisma();
+  const path = await db.careerPath.findFirst({
+    where: { id: pathId, tenantId: actor.tenantId },
+  });
+  if (!path) {
+    const probe = await db.careerPath.findUnique({
+      where: { id: pathId },
+      select: { tenantId: true },
+    });
+    if (probe && probe.tenantId !== actor.tenantId) {
+      throw domainError("TENANT_SCOPE_VIOLATION");
+    }
+    throw domainError("NOT_FOUND");
+  }
+  const canManage = can(actor, CAREER_MANAGE, { tenantId: actor.tenantId });
+  if (canManage && path.fromPositionId) {
+    const position = await db.position.findFirst({
+      where: { id: path.fromPositionId, tenantId: actor.tenantId },
+      select: { companyId: true },
+    });
+    if (
+      position?.companyId &&
+      !(actor.companyIds ?? []).includes(position.companyId)
+    ) {
+      throw domainError("FORBIDDEN_SCOPE");
+    }
+  }
+  if (!canManage) {
+    const actorEmployeeId = await resolveActorEmployeeId(actor, db as never);
+    const employment = actorEmployeeId
+      ? await db.employment.findFirst({
+          where: { tenantId: actor.tenantId, employeeId: actorEmployeeId },
+          select: {
+            positionId: true,
+            position: { select: { jobFamilyId: true } },
+          },
+        })
+      : null;
+    const matchesPosition =
+      path.fromPositionId !== null &&
+      path.fromPositionId === employment?.positionId;
+    const matchesFamily =
+      path.jobFamilyId !== null &&
+      path.jobFamilyId === employment?.position?.jobFamilyId;
+    if (!matchesPosition && !matchesFamily) {
+      throw domainError("FORBIDDEN_SCOPE");
+    }
+  }
+  return serializeCareerPath(path);
+}
+export type ListTalentReviewsFilter = {
+  cycleId?: string;
+  status?: string;
+  cursor?: string;
+  limit?: number;
+};
+export async function listTalentReviews(
+  actor: ActorContext,
+  filters: ListTalentReviewsFilter = {},
+  tx?: Prisma.TransactionClient,
+) {
+  requirePermission(actor, TALENT_REVIEW, {
+    tenantId: actor?.tenantId ?? undefined,
+  });
+  const db = tx ?? getPlatformPrisma();
+  const limit = parseLimit(filters.limit);
+  if (
+    filters.status !== undefined &&
+    !["DRAFT", "FINALIZED"].includes(filters.status)
+  ) {
+    throw domainError("VALIDATION_FAILED", { status: "invalid_status" });
+  }
+  const companyIds = actor.companyIds ?? [];
+  if (companyIds.length === 0) {
+    return { data: [], nextCursor: null };
+  }
+  const where: Prisma.TalentReviewWhereInput = {
+    tenantId: actor.tenantId,
+    ...(filters.cycleId ? { cycleId: filters.cycleId } : {}),
+    ...(filters.status
+      ? {
+          status:
+            filters.status as Prisma.EnumTalentReviewStatusFilter["equals"],
+        }
+      : {}),
+    AND: [
+      {
+        cycle: { is: { companyId: { in: [...companyIds] } } },
+      },
+    ],
+  };
+  const cursorId = filters.cursor ? decodeCursor(filters.cursor) : null;
+  const rows = await db.talentReview.findMany({
+    where,
+    orderBy: { id: "asc" },
+    take: limit + 1,
+    ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+  });
+  const hasNext = rows.length > limit;
+  const page = hasNext ? rows.slice(0, limit) : rows;
+  const nextCursor =
+    hasNext && page.length > 0 ? encodeCursor(page[page.length - 1].id) : null;
+  return { data: page.map(serializeTalentReview), nextCursor };
+}
+export async function getTalentReview(
+  actor: ActorContext,
+  reviewId: string,
+  tx?: Prisma.TransactionClient,
+) {
+  requirePermission(actor, TALENT_REVIEW, {
+    tenantId: actor?.tenantId ?? undefined,
+  });
+  if ((actor.companyIds ?? []).length === 0) {
+    throw domainError("FORBIDDEN_SCOPE");
+  }
+  const db = tx ?? getPlatformPrisma();
+  const review = await db.talentReview.findFirst({
+    where: { id: reviewId, tenantId: actor.tenantId },
+    include: { cycle: { select: { companyId: true } } },
+  });
+  if (!review) {
+    const probe = await db.talentReview.findUnique({
+      where: { id: reviewId },
+      select: { tenantId: true },
+    });
+    if (probe && probe.tenantId !== actor.tenantId) {
+      throw domainError("TENANT_SCOPE_VIOLATION");
+    }
+    throw domainError("NOT_FOUND");
+  }
+  if (
+    !review.cycleId ||
+    !review.cycle?.companyId ||
+    !(actor.companyIds ?? []).includes(review.cycle.companyId)
+  ) {
+    throw domainError("FORBIDDEN_SCOPE");
+  }
+  return serializeTalentReview(review);
 }

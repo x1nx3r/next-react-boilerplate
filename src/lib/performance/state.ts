@@ -10,6 +10,7 @@ export type ReviewState =
   "DRAFT" | "SUBMITTED" | "IN_REVIEW" | "CALIBRATED" | "FINAL";
 
 export type GoalState = "DRAFT" | "ACTIVE" | "CHANGED" | "CLOSED";
+export type DevelopmentPlanState = "DRAFT" | "ACTIVE" | "COMPLETED" | "CLOSED";
 
 export const CYCLE_TRANSITIONS: Readonly<
   Record<CycleState, readonly CycleState[]>
@@ -41,6 +42,20 @@ export const GOAL_TRANSITIONS: Readonly<
   CLOSED: [],
 };
 
+export const DEVELOPMENT_PLAN_TRANSITIONS: Readonly<
+  Record<DevelopmentPlanState, readonly DevelopmentPlanState[]>
+> = {
+  DRAFT: ["ACTIVE"],
+  ACTIVE: ["COMPLETED"],
+  COMPLETED: ["CLOSED"],
+  CLOSED: [],
+};
+export function canTransitionDevelopmentPlan(
+  from: DevelopmentPlanState,
+  to: DevelopmentPlanState,
+): boolean {
+  return DEVELOPMENT_PLAN_TRANSITIONS[from]?.includes(to) ?? false;
+}
 export function canTransitionCycle(
   from: CycleState,
   to: CycleState,
