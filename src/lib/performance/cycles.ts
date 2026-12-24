@@ -8,23 +8,15 @@ import { domainError } from "@/lib/platform/errors";
 import { toJsonValue } from "@/lib/platform/json";
 import { enqueueEvent } from "@/lib/platform/outbox";
 import {
-  aggregate360,
   DEFAULT_RATING_SCALE,
-  effectiveGoalWeights,
-  effectiveWeightForCriterion,
   isAllowedRatingScale,
   isPeriodOrdered,
   isValidPopulationFilter,
   readCycleWeights,
   weightsSumTo100,
-  compositeRating,
-  roundHalfUp,
-  weightedScore,
-  categoryScores,
   resolveFinalRating,
   type CycleWeights,
   type PopulationFilter,
-  type WeightedCriterion,
 } from "@/lib/performance/calc";
 import {
   parsePerformanceInput,
@@ -43,6 +35,10 @@ import {
   type PerformanceCommandOptions,
 } from "@/lib/performance/service";
 import { serializeCycle, toNumber } from "@/lib/performance/serialize";
+import {
+  computeEmployeeScores,
+  loadEmployeeGoalWeights,
+} from "@/lib/performance/scoring";
 import {
   canTransitionCycle,
   isOutstandingReviewStatus,
@@ -498,46 +494,6 @@ export async function publishCycle(
   );
 }
 
-function parseScores(
-  scores: unknown,
-  goalWeights: Readonly<Record<string, number>> = {},
-): WeightedCriterion[] {
-  if (!Array.isArray(scores)) return [];
-  const criteria: WeightedCriterion[] = [];
-  for (const item of scores) {
-    if (!item || typeof item !== "object") continue;
-    const record = item as Record<string, unknown>;
-    if (typeof record.score !== "number") continue;
-    criteria.push({
-      score: record.score,
-      weight: effectiveWeightForCriterion(record, goalWeights),
-      category: typeof record.category === "string" ? record.category : "KPI",
-    });
-  }
-  return criteria;
-}
-function summarizeCriteria(
-  criteria: readonly WeightedCriterion[],
-  weights: CycleWeights,
-) {
-  const weighted = roundHalfUp(weightedScore(criteria), 4);
-  const categories = categoryScores(criteria);
-  const overall =
-    categories.kpi !== null && categories.competency !== null
-      ? roundHalfUp(
-          compositeRating(
-            {
-              kpiScore: categories.kpi,
-              competencyScore: categories.competency,
-            },
-            weights,
-          ),
-          4,
-        )
-      : roundHalfUp(weighted, 4);
-  return { weightedScore: weighted, overallRating: overall };
-}
-
 async function closeCycleInTx(
   tx: Prisma.TransactionClient,
   actor: ActorContext,
@@ -583,32 +539,6 @@ async function closeCycleInTx(
   const weights =
     readCycleWeights(cycle.weights) ??
     ({ kpi: 70, competency: 30 } satisfies CycleWeights);
-  const goalRows = await tx.goal.findMany({
-    where: { tenantId: actor.tenantId, cycleId: cycle.id },
-    include: {
-      versions: {
-        orderBy: [{ effectiveFrom: "asc" }, { createdAt: "asc" }],
-      },
-    },
-  });
-  const goalsByEmployee = new Map<
-    string,
-    Array<{
-      id: string;
-      versions: Array<{ effectiveFrom: Date; weight: number }>;
-    }>
-  >();
-  for (const goal of goalRows) {
-    const list = goalsByEmployee.get(goal.employeeId) ?? [];
-    list.push({
-      id: goal.id,
-      versions: goal.versions.map((version) => ({
-        effectiveFrom: version.effectiveFrom,
-        weight: toNumber(version.weight) ?? 0,
-      })),
-    });
-    goalsByEmployee.set(goal.employeeId, list);
-  }
   const finalizedReviewIds: string[] = [];
   const reviewsByEmployee = new Map<string, typeof reviews>();
   for (const review of reviews) {
@@ -617,50 +547,33 @@ async function closeCycleInTx(
     else reviewsByEmployee.set(review.employeeId, [review]);
   }
   for (const [employeeId, entries] of reviewsByEmployee) {
-    const goalWeights = effectiveGoalWeights(
-      goalsByEmployee.get(employeeId) ?? [],
-      cycle.periodEnd,
+    const goalWeights = await loadEmployeeGoalWeights(
+      tx,
+      actor.tenantId,
+      cycle,
+      employeeId,
     );
-    let aggregated360: number | null = null;
-    if (cycle.enable360) {
-      const aggregation = aggregate360(
-        entries.map((entry) => {
-          const scores = parseScores(entry.scores, goalWeights);
-          return {
-            reviewerId: entry.id,
-            submitted: scores.length > 0 && entry.status !== "DRAFT",
-            scores,
-          };
-        }),
-      );
-      if (aggregation.includedReviewers.length > 1) {
-        aggregated360 = aggregation.overallRating;
-      }
-    }
+    const scoring = computeEmployeeScores(
+      entries,
+      weights,
+      goalWeights,
+      cycle.enable360,
+    );
     for (const review of entries) {
-      const criteria = parseScores(review.scores, goalWeights);
-      const hasScores = criteria.length > 0;
-      const computed = hasScores
-        ? summarizeCriteria(criteria, weights)
-        : { weightedScore: null, overallRating: null };
-      // Preserve aggregates already reconciled by aggregation or
-      // changeGoalTarget; only derive missing ones from the immutable scores.
-      const weightedScore =
-        toNumber(review.weightedScore) ?? computed.weightedScore;
-      const fallbackOverall = hasScores
-        ? (aggregated360 ?? computed.overallRating)
-        : null;
-      const overallRating = toNumber(review.overallRating) ?? fallbackOverall;
+      const scored = scoring.results[review.id] ?? {
+        weightedScore: null,
+        overallRating: null,
+      };
       const final = resolveFinalRating({
         calibratedRating: toNumber(review.calibratedRating),
-        overallRating,
-        weightedScore,
+        overallRating: scored.overallRating,
+        weightedScore: scored.weightedScore,
       });
       await tx.performanceReview.update({
         where: { id: review.id },
         data: {
           status: "FINAL",
-          weightedScore,
+          weightedScore: scored.weightedScore,
           overallRating: final.rating,
         },
       });

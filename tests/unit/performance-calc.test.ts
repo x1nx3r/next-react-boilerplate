@@ -190,6 +190,18 @@ describe("mid-cycle target change", () => {
         weights,
       ),
     ).toBe(50);
+    expect(
+      effectiveWeightForCriterion(
+        { criterionId: "goal-1", score: 4, weight: 0 },
+        weights,
+      ),
+    ).toBe(0);
+    expect(
+      weightedScore([
+        { score: 5, weight: 0 },
+        { score: 2, weight: 40 },
+      ]),
+    ).toBe(2);
   });
 
   it("counts whole days between dates", () => {

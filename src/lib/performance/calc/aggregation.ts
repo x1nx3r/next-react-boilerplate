@@ -132,6 +132,11 @@ export function effectiveWeightForCriterion(
   },
   goalWeights: Readonly<Record<string, number>>,
 ): number {
+  const hasExplicitWeight =
+    typeof criterion.weight === "number" && Number.isFinite(criterion.weight);
+  // br100: a zero (or negative) criterion weight excludes the criterion from
+  // both numerator and denominator; it must never be replaced by a default.
+  if (hasExplicitWeight && (criterion.weight as number) <= 0) return 0;
   const rawId =
     typeof criterion.criterionId === "string"
       ? criterion.criterionId
@@ -150,9 +155,6 @@ export function effectiveWeightForCriterion(
       return weight;
     }
   }
-  return typeof criterion.weight === "number" &&
-    Number.isFinite(criterion.weight) &&
-    criterion.weight > 0
-    ? criterion.weight
-    : 1;
+  if (hasExplicitWeight) return criterion.weight as number;
+  return 1;
 }

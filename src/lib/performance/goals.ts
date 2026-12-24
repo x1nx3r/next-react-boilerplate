@@ -9,13 +9,9 @@ import {
 import { domainError } from "@/lib/platform/errors";
 import { toJsonValue } from "@/lib/platform/json";
 import {
-  categoryScores,
-  compositeRating,
-  effectiveGoalWeights,
   isValidBehavioralRef,
   readCycleWeights,
   roundHalfUp,
-  weightedScore,
   type CycleWeights,
 } from "@/lib/performance/calc";
 import {
@@ -36,6 +32,10 @@ import {
   serializeGoalVersion,
   toNumber,
 } from "@/lib/performance/serialize";
+import {
+  computeEmployeeScores,
+  loadEmployeeGoalWeights,
+} from "@/lib/performance/scoring";
 import { canTransitionGoal } from "@/lib/performance/state";
 
 const GOAL_MANAGE = "hris.performance.goal.manage";
@@ -225,23 +225,6 @@ export async function setGoals(
   );
 }
 
-function parseScores(scores: unknown): Array<Record<string, unknown>> {
-  if (!Array.isArray(scores)) return [];
-  return scores.filter(
-    (item): item is Record<string, unknown> =>
-      item !== null && typeof item === "object" && !Array.isArray(item),
-  );
-}
-
-function matchesGoal(
-  criterion: Record<string, unknown>,
-  goalId: string,
-): boolean {
-  const criterionId = criterion.criterionId;
-  if (typeof criterionId !== "string") return false;
-  return criterionId === goalId || criterionId === `goal:${goalId}`;
-}
-
 async function changeGoalTargetInTx(
   tx: Prisma.TransactionClient,
   actor: ActorContext,
@@ -302,29 +285,6 @@ async function changeGoalTargetInTx(
   }
   const currentWeight = toNumber(goal.weight) ?? 0;
   const nextWeight = parsed.weight ?? currentWeight;
-  if (
-    parsed.weight !== undefined &&
-    Math.abs(parsed.weight - currentWeight) > 1e-9
-  ) {
-    const otherGoals = await tx.goal.findMany({
-      where: {
-        tenantId: actor.tenantId,
-        cycleId: cycle.id,
-        employeeId: goal.employeeId,
-        id: { not: goal.id },
-        status: { not: "CLOSED" },
-      },
-      select: { weight: true },
-    });
-    const total =
-      nextWeight +
-      otherGoals.reduce((sum, entry) => sum + (toNumber(entry.weight) ?? 0), 0);
-    if (Math.abs(total - 100) > 1e-6) {
-      throw domainError("WEIGHT_CONFIG_INVALID", {
-        weight: "weights_must_sum_to_100",
-      });
-    }
-  }
   const version = await tx.goalVersion.create({
     data: {
       goalId: goal.id,
@@ -343,22 +303,13 @@ async function changeGoalTargetInTx(
     },
   });
   const allVersions = [...existingVersions, version];
-  const effectiveForGoal = effectiveGoalWeights(
-    [
-      {
-        id: goal.id,
-        versions: allVersions.map((entry) => ({
-          effectiveFrom: entry.effectiveFrom,
-          weight: toNumber(entry.weight) ?? nextWeight,
-        })),
-      },
-    ],
-    cycle.periodEnd,
+  const goalWeights = await loadEmployeeGoalWeights(
+    tx,
+    actor.tenantId,
+    cycle,
+    goal.employeeId,
   );
-  const effectiveWeight = Math.max(
-    0.0001,
-    effectiveForGoal[goal.id] ?? nextWeight,
-  );
+  const effectiveWeight = Math.max(0.0001, goalWeights[goal.id] ?? nextWeight);
   const reviews = await tx.performanceReview.findMany({
     where: {
       tenantId: actor.tenantId,
@@ -370,45 +321,25 @@ async function changeGoalTargetInTx(
     readCycleWeights(cycle.weights) ??
     ({ kpi: 70, competency: 30 } satisfies CycleWeights);
   const recalculatedReviewIds: string[] = [];
-  for (const review of reviews) {
-    const criteria = parseScores(review.scores);
-    if (criteria.length === 0) continue;
-    let changed = false;
-    const recalibratedCriteria = criteria.map((criterion) => {
-      if (!matchesGoal(criterion, goal.id)) return criterion;
-      changed = true;
-      return { ...criterion, weight: effectiveWeight };
-    });
-    if (!changed) continue;
-    const weighted = recalibratedCriteria.map((criterion) => ({
-      score: typeof criterion.score === "number" ? criterion.score : 0,
-      weight: typeof criterion.weight === "number" ? criterion.weight : 1,
-      category:
-        typeof criterion.category === "string" ? criterion.category : "KPI",
-    }));
-    const nextWeightedScore = roundHalfUp(weightedScore(weighted), 4);
-    const categories = categoryScores(weighted);
-    const nextOverall =
-      categories.kpi !== null && categories.competency !== null
-        ? roundHalfUp(
-            compositeRating(
-              {
-                kpiScore: categories.kpi,
-                competencyScore: categories.competency,
-              },
-              cycleWeights,
-            ),
-            4,
-          )
-        : nextWeightedScore;
-    await tx.performanceReview.update({
-      where: { id: review.id },
-      data: {
-        weightedScore: nextWeightedScore,
-        ...(cycle.enable360 ? {} : { overallRating: nextOverall }),
-      },
-    });
-    recalculatedReviewIds.push(review.id);
+  if (reviews.length > 0) {
+    const scoring = computeEmployeeScores(
+      reviews,
+      cycleWeights,
+      goalWeights,
+      cycle.enable360,
+    );
+    for (const review of reviews) {
+      const scored = scoring.results[review.id];
+      if (!scored || scored.weightedScore === null) continue;
+      await tx.performanceReview.update({
+        where: { id: review.id },
+        data: {
+          weightedScore: scored.weightedScore,
+          overallRating: scored.overallRating,
+        },
+      });
+      recalculatedReviewIds.push(review.id);
+    }
   }
   await writeAudit(tx, {
     ctx: actor,

@@ -825,21 +825,6 @@ describe("performance goals", () => {
           where: { id: managerReview.review.id },
         });
         const rawScoresBefore = JSON.stringify(rawBefore.scores);
-        const badWeight = await captureDomainError(
-          changeGoalTarget(
-            managerActor(),
-            goal1.id,
-            {
-              targetValue: 120,
-              weight: 70,
-              effectiveFrom: "2026-02-15",
-              reason: "rebalance",
-            },
-            tx,
-          ),
-        );
-        expect(badWeight.code).toBe("WEIGHT_CONFIG_INVALID");
-
         const changed = await changeGoalTarget(
           managerActor(),
           goal1.id,
@@ -862,8 +847,8 @@ describe("performance goals", () => {
         const reviewRow = await tx.performanceReview.findUniqueOrThrow({
           where: { id: managerReview.review.id },
         });
-        expect(Number(reviewRow.weightedScore)).toBeCloseTo(3.0909, 4);
-        expect(Number(reviewRow.overallRating)).toBeCloseTo(3.0909, 4);
+        expect(Number(reviewRow.weightedScore)).toBeCloseTo(3.2, 4);
+        expect(Number(reviewRow.overallRating)).toBeCloseTo(3.2, 4);
         expect(JSON.stringify(reviewRow.scores)).toBe(rawScoresBefore);
         const audit = await tx.auditEvent.findFirst({
           where: {
@@ -902,9 +887,105 @@ describe("performance goals", () => {
           where: { id: managerReview.review.id },
         });
         expect(finalReview.status).toBe("FINAL");
-        expect(Number(finalReview.weightedScore)).toBeCloseTo(3.0909, 4);
-        expect(Number(finalReview.overallRating)).toBeCloseTo(3.0909, 4);
+        expect(Number(finalReview.weightedScore)).toBeCloseTo(3.2, 4);
+        expect(Number(finalReview.overallRating)).toBeCloseTo(3.2, 4);
         expect(JSON.stringify(finalReview.scores)).toBe(rawScoresBefore);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "allows goal version weight changes and keeps versions",
+    async () => {
+      await withRollback(async (tx) => {
+        const created = await createCycle(hrActor(), validCycleInput(), tx);
+        await publishCycle(hrActor(), created.id, tx);
+        const goalsResult = await setGoals(
+          managerActor(),
+          {
+            cycleId: created.id,
+            employeeId: subjectId,
+            goals: goalInputs(),
+          },
+          tx,
+        );
+        const [goal1] = goalsResult.goals;
+        const changed = await changeGoalTarget(
+          managerActor(),
+          goal1.id,
+          {
+            targetValue: 120,
+            weight: 70,
+            effectiveFrom: "2026-01-16",
+            reason: "rebalance",
+          },
+          tx,
+        );
+        expect(changed.goal.versions).toHaveLength(2);
+        expect(changed.goal.versions[0].weight).toBe(60);
+        expect(changed.goal.versions[1].weight).toBe(70);
+        expect(changed.goal.weight).toBe(70);
+        expect(changed.effectiveWeight).toBeCloseTo(
+          (60 * 15 + 70 * 74) / 89,
+          3,
+        );
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "excludes zero-weight criteria from review aggregation and close",
+    async () => {
+      await withRollback(async (tx) => {
+        const created = await createCycle(hrActor(), validCycleInput(), tx);
+        await publishCycle(hrActor(), created.id, tx);
+        const goalsResult = await setGoals(
+          managerActor(),
+          {
+            cycleId: created.id,
+            employeeId: subjectId,
+            goals: goalInputs(),
+          },
+          tx,
+        );
+        const [goal1, goal2] = goalsResult.goals;
+        const manager = await submitAssessment(
+          managerActor(),
+          {
+            cycleId: created.id,
+            employeeId: subjectId,
+            reviewType: "MANAGER",
+            scores: [
+              { criterionId: goal1.id, score: 5, weight: 0 },
+              { criterionId: goal2.id, score: 2 },
+            ],
+          },
+          tx,
+        );
+        expect(manager.review.status).toBe("SUBMITTED");
+        const aggregated = await aggregateReview(
+          hrActor(),
+          manager.review.id,
+          tx,
+        );
+        expect(aggregated.weightedScore).toBeCloseTo(2, 4);
+        expect(aggregated.overallRating).toBeCloseTo(2, 4);
+        const closed = await closeCycle(
+          hrActor(),
+          created.id,
+          {
+            waivers: [{ reviewId: manager.review.id, reason: "close waived" }],
+          },
+          tx,
+        );
+        expect(closed.status).toBe("CLOSED");
+        const finalRow = await tx.performanceReview.findUniqueOrThrow({
+          where: { id: manager.review.id },
+        });
+        expect(Number(finalRow.weightedScore)).toBeCloseTo(2, 4);
+        expect(Number(finalRow.overallRating)).toBeCloseTo(2, 4);
       });
     },
     DB_TEST_TIMEOUT,
