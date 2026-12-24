@@ -89,6 +89,8 @@ export const DEFAULT_CONFIG: Partial<
     default_weights: { kpi: 70, competency: 30 },
     calibration_enabled: false,
     enable_360: false,
+    allow_ten_point_scale: false,
+    peer_anonymous: true,
   },
   NOTIFICATION: {
     email_enabled: false,
