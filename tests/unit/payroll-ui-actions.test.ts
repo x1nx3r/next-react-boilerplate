@@ -193,12 +193,13 @@ describe("payroll ui actions idempotency and options", () => {
     await runAction(verifyRunAction, {
       runId: "run-1",
       notes: "",
+      expectedVersion: 3,
       clientRequestId: "req-verify",
     });
     expect(mocks.services.verifyRun).toHaveBeenCalledWith(
       actor,
       "run-1",
-      { notes: null },
+      { notes: null, expectedVersion: 3 },
       {
         idempotencyKey: "req-verify",
         scopeKey: "POST /api/v1/payroll/runs/run-1/verify",
@@ -206,20 +207,32 @@ describe("payroll ui actions idempotency and options", () => {
     );
     await runAction(approveRunAction, {
       runId: "run-1",
+      expectedVersion: 4,
       clientRequestId: "req-approve",
     });
-    expect(mocks.services.approveRun).toHaveBeenCalledWith(actor, "run-1", {
-      idempotencyKey: "req-approve",
-      scopeKey: "POST /api/v1/payroll/runs/run-1/approve",
-    });
+    expect(mocks.services.approveRun).toHaveBeenCalledWith(
+      actor,
+      "run-1",
+      { expectedVersion: 4 },
+      {
+        idempotencyKey: "req-approve",
+        scopeKey: "POST /api/v1/payroll/runs/run-1/approve",
+      },
+    );
     await runAction(financeSignOffAction, {
       runId: "run-1",
+      expectedVersion: 5,
       clientRequestId: "req-finance",
     });
-    expect(mocks.services.financeSignOff).toHaveBeenCalledWith(actor, "run-1", {
-      idempotencyKey: "req-finance",
-      scopeKey: "POST /api/v1/payroll/runs/run-1/finance-sign-off",
-    });
+    expect(mocks.services.financeSignOff).toHaveBeenCalledWith(
+      actor,
+      "run-1",
+      { expectedVersion: 5 },
+      {
+        idempotencyKey: "req-finance",
+        scopeKey: "POST /api/v1/payroll/runs/run-1/finance-sign-off",
+      },
+    );
     const finalized = await runAction(finalizeRunAction, {
       runId: "run-1",
       expectedVersion: 4,
@@ -300,10 +313,35 @@ describe("payroll ui actions idempotency and options", () => {
     await expect(
       runAction(approveRunAction, {
         runId: "run-1",
+        expectedVersion: 1,
         clientRequestId: "",
       }),
     ).rejects.toThrow();
     expect(mocks.services.approveRun).not.toHaveBeenCalled();
+  });
+  it("rejects missing expectedVersion for verify, approve and finance sign-off", async () => {
+    await expect(
+      runAction(verifyRunAction, {
+        runId: "run-1",
+        notes: "",
+        clientRequestId: "req-missing-version",
+      }),
+    ).rejects.toThrow();
+    await expect(
+      runAction(approveRunAction, {
+        runId: "run-1",
+        clientRequestId: "req-missing-version",
+      }),
+    ).rejects.toThrow();
+    await expect(
+      runAction(financeSignOffAction, {
+        runId: "run-1",
+        clientRequestId: "req-missing-version",
+      }),
+    ).rejects.toThrow();
+    expect(mocks.services.verifyRun).not.toHaveBeenCalled();
+    expect(mocks.services.approveRun).not.toHaveBeenCalled();
+    expect(mocks.services.financeSignOff).not.toHaveBeenCalled();
   });
 });
 
@@ -356,6 +394,7 @@ describe("payroll ui action error mapping", () => {
       await expect(
         runAction(approveRunAction, {
           runId: "run-1",
+          expectedVersion: 1,
           clientRequestId: "req-error",
         }),
       ).rejects.toMatchObject({ code: testCase.code });

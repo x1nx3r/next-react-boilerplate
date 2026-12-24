@@ -12,8 +12,11 @@ import {
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }));
+const actionMocks = vi.hoisted(() => ({
+  execute: vi.fn(),
+}));
 vi.mock("next-safe-action/hooks", () => ({
-  useAction: () => ({ execute: vi.fn(), isPending: false }),
+  useAction: () => ({ execute: actionMocks.execute, isPending: false }),
 }));
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
@@ -105,6 +108,7 @@ const OWNER_PERMISSIONS = [
 
 afterEach(() => {
   cleanup();
+  actionMocks.execute.mockClear();
 });
 
 describe("payroll dialogs runtime state", () => {
@@ -182,6 +186,96 @@ describe("payroll run step controls runtime state", () => {
     fireEvent.click(screen.getByRole("button", { name: "verify" }));
     expect(screen.getByText("verifyTitle")).toBeInTheDocument();
     expect(screen.getByLabelText("notes")).toBeInTheDocument();
+  });
+
+  it("sends the base run version with verify", () => {
+    render(
+      createElement(RunStepControls, {
+        run: stepRun,
+        actorUserId: "owner",
+        permissions: OWNER_PERMISSIONS,
+        totalNet: null,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "verify" }));
+    const submit = screen
+      .getAllByRole("button", { name: "verify" })
+      .find((button) => button.closest("[role='dialog']"));
+    expect(submit).toBeDefined();
+    if (!submit) return;
+    fireEvent.click(submit);
+    expect(actionMocks.execute).toHaveBeenCalledWith({
+      runId: "run-1",
+      notes: "",
+      expectedVersion: 1,
+      clientRequestId: expect.any(String),
+    });
+  });
+
+  it("sends the base run version with approve and finance sign-off", () => {
+    const verified: PayrollRunStepState = {
+      ...stepRun,
+      status: "VERIFIED",
+      version: 2,
+      verifiedBy: "verifier",
+    };
+    const { rerender } = render(
+      createElement(RunStepControls, {
+        run: verified,
+        actorUserId: "owner",
+        permissions: OWNER_PERMISSIONS,
+        totalNet: null,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "approve" }));
+    const approveSubmit = screen
+      .getAllByRole("button", { name: "approve" })
+      .find(
+        (button) =>
+          button.closest("[role='alertdialog']") ||
+          button.closest("[role='dialog']"),
+      );
+    expect(approveSubmit).toBeDefined();
+    if (!approveSubmit) return;
+    fireEvent.click(approveSubmit);
+    expect(actionMocks.execute).toHaveBeenCalledWith({
+      runId: "run-1",
+      expectedVersion: 2,
+      clientRequestId: expect.any(String),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "common.cancel" }));
+
+    actionMocks.execute.mockClear();
+    const approved: PayrollRunStepState = {
+      ...verified,
+      status: "APPROVED",
+      version: 4,
+      approvedBy: "approver",
+    };
+    rerender(
+      createElement(RunStepControls, {
+        run: approved,
+        actorUserId: "owner",
+        permissions: OWNER_PERMISSIONS,
+        totalNet: null,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "financeSignOff" }));
+    const financeSubmit = screen
+      .getAllByRole("button", { name: "financeSignOff" })
+      .find(
+        (button) =>
+          button.closest("[role='alertdialog']") ||
+          button.closest("[role='dialog']"),
+      );
+    expect(financeSubmit).toBeDefined();
+    if (!financeSubmit) return;
+    fireEvent.click(financeSubmit);
+    expect(actionMocks.execute).toHaveBeenCalledWith({
+      runId: "run-1",
+      expectedVersion: 4,
+      clientRequestId: expect.any(String),
+    });
   });
 
   it("disables a step blocked by separation of duties and explains why", () => {

@@ -331,6 +331,7 @@ export function RunStepControls({
         onConfirm={() =>
           approveHook.execute({
             runId: run.id,
+            expectedVersion: run.version,
             clientRequestId: requestId,
           })
         }
@@ -345,6 +346,7 @@ export function RunStepControls({
         onConfirm={() =>
           financeHook.execute({
             runId: run.id,
+            expectedVersion: run.version,
             clientRequestId: requestId,
           })
         }
@@ -380,6 +382,7 @@ export function RunStepControls({
                 verifyHook.execute({
                   runId: run.id,
                   notes: verifyNotes,
+                  expectedVersion: run.version,
                   clientRequestId: requestId,
                 });
               }}

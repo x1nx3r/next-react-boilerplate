@@ -8,6 +8,7 @@ import {
   stripClientRequestId,
 } from "@/lib/payroll/http";
 import { financeSignOff } from "@/lib/payroll/lifecycle";
+import type { FinanceSignOffInput } from "@/lib/payroll/schemas";
 import { getRequestId } from "@/lib/platform/errors";
 export const dynamic = "force-dynamic";
 export async function POST(
@@ -20,11 +21,16 @@ export async function POST(
     const { runId } = await context.params;
     const body = await readOptionalPayrollJsonBody(request);
     const idempotencyKey = requirePayrollIdempotencyKey(request, body);
-    stripClientRequestId(body);
-    const result = await financeSignOff(actor, runId, {
-      idempotencyKey,
-      scopeKey: `POST /api/v1/payroll/runs/${runId}/finance-sign-off`,
-    });
+    const input = stripClientRequestId(body);
+    const result = await financeSignOff(
+      actor,
+      runId,
+      input as FinanceSignOffInput,
+      {
+        idempotencyKey,
+        scopeKey: `POST /api/v1/payroll/runs/${runId}/finance-sign-off`,
+      },
+    );
     return payrollJsonResponse({ data: result.body }, requestId, result.status);
   } catch (error) {
     return payrollErrorResponse(error, requestId);

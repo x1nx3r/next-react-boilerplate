@@ -252,7 +252,7 @@
     "IDENTITY_ALREADY_REGISTERED": "Identitas ini sudah terdaftar.",
     "EMPLOYEE_CODE_CONFLICT": "Tidak dapat menentukan kode karyawan unik. Coba lagi.",
     "FIELD_RESTRICTED": "Satu atau lebih kolom di luar cakupan yang diizinkan.",
-    "CONFLICT_STATE": "Perubahan ini bertentangan dengan status kepegawaian saat ini.",
+    "CONFLICT_STATE": "Perubahan ini bertentangan dengan status saat ini. Muat ulang lalu coba lagi.",
     "VALIDATION_FAILED": "Beberapa isian tidak valid. Periksa kolom yang ditandai.",
     "NOT_FOUND": "Data yang diminta tidak ditemukan.",
     "IDEMPOTENCY_CONFLICT": "Permintaan ini diulang dengan data berbeda. Muat ulang lalu coba lagi.",

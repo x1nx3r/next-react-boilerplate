@@ -346,8 +346,8 @@ async function driveRunToFinalized(
       "hris.salary.view",
     ]);
   await verifyRun(verifier, runId, { notes: "reviewed" }, tx);
-  await approveRun(approver, runId, tx);
-  await financeSignOff(finance, runId, tx);
+  await approveRun(approver, runId, {}, tx);
+  await financeSignOff(finance, runId, {}, tx);
   const runBeforeFinalize = await tx.payrollRun.findUniqueOrThrow({
     where: { id: runId },
   });
@@ -539,7 +539,7 @@ describe("payroll run verification, finalize and payout", () => {
       expect(verified.body.run.status).toBe("VERIFIED");
       expect(verified.body.run.verifiedBy).toBe(verifier.userId);
 
-      const approved = await approveRun(approver, setup.run.id, tx);
+      const approved = await approveRun(approver, setup.run.id, {}, tx);
       expect(approved.body.run.status).toBe("APPROVED");
       expect(approved.body.run.approvedBy).toBe(approver.userId);
 
@@ -557,7 +557,7 @@ describe("payroll run verification, finalize and payout", () => {
       expect(missingSignOff.code).toBe("FINANCE_APPROVAL_REQUIRED");
       expect(missingSignOff.httpStatus).toBe(422);
 
-      const signed = await financeSignOff(finance, setup.run.id, tx);
+      const signed = await financeSignOff(finance, setup.run.id, {}, tx);
       expect(signed.body.run.financeSignOffAt).not.toBeNull();
       expect(signed.body.run.financeSignOffBy).toBe(finance.userId);
 
@@ -764,7 +764,7 @@ describe("payroll run verification, finalize and payout", () => {
         "hris.payroll.finalize",
       ]);
       const badApproveBeforeVerify = await captureDomainError(
-        approveRun(dual, setup.run.id, tx),
+        approveRun(dual, setup.run.id, {}, tx),
       );
       expect(badApproveBeforeVerify.code).toBe("CONFLICT_STATE");
 
@@ -774,7 +774,7 @@ describe("payroll run verification, finalize and payout", () => {
       );
       expect(doubleVerify.code).toBe("CONFLICT_STATE");
       const sameVerifierApprove = await captureDomainError(
-        approveRun(dual, setup.run.id, tx),
+        approveRun(dual, setup.run.id, {}, tx),
       );
       expect(sameVerifierApprove.code).toBe("SEPARATION_OF_DUTIES_VIOLATION");
       expect(sameVerifierApprove.httpStatus).toBe(422);
@@ -783,14 +783,14 @@ describe("payroll run verification, finalize and payout", () => {
         ...APPROVE_FINALIZE_PERMISSIONS,
         "hris.payroll.finance.signoff",
       ]);
-      await approveRun(approver, setup.run.id, tx);
+      await approveRun(approver, setup.run.id, {}, tx);
       const approverSignOff = await captureDomainError(
-        financeSignOff(approver, setup.run.id, tx),
+        financeSignOff(approver, setup.run.id, {}, tx),
       );
       expect(approverSignOff.code).toBe("SEPARATION_OF_DUTIES_VIOLATION");
 
       const finance = actorWith(`finance-${ulid()}`, FINANCE_PERMISSIONS);
-      await financeSignOff(finance, setup.run.id, tx);
+      await financeSignOff(finance, setup.run.id, {}, tx);
       const runAfterSignOff = await tx.payrollRun.findUniqueOrThrow({
         where: { id: setup.run.id },
       });
@@ -844,7 +844,7 @@ describe("payroll run verification, finalize and payout", () => {
         tx,
       );
       const selfApproval = await captureDomainError(
-        approveRun(creatorOwner, second.run.id, tx),
+        approveRun(creatorOwner, second.run.id, {}, tx),
       );
       expect(selfApproval.code).toBe("SELF_APPROVAL_FORBIDDEN");
       expect(selfApproval.httpStatus).toBe(403);
@@ -857,6 +857,126 @@ describe("payroll run verification, finalize and payout", () => {
         verifyRun(otherTenant, setup.run.id, {}, tx),
       );
       expect(crossTenant.code).toBe("TENANT_SCOPE_VIOLATION");
+    });
+  });
+  it("enforces optimistic expectedVersion on verify, approve and finance sign-off", async () => {
+    await withRollback(async (tx) => {
+      const setup = await setupCalculatedRun(tx, {
+        periodMonth: "2026-04",
+      });
+      const before = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: setup.run.id },
+      });
+      const verifier = actorWith(`verifier-${ulid()}`, VERIFY_PERMISSIONS);
+      const approver = actorWith(
+        `approver-${ulid()}`,
+        APPROVE_FINALIZE_PERMISSIONS,
+      );
+      const finance = actorWith(`finance-${ulid()}`, FINANCE_PERMISSIONS);
+
+      const staleVerify = await captureDomainError(
+        verifyRun(
+          verifier,
+          setup.run.id,
+          { expectedVersion: before.version + 1 },
+          tx,
+        ),
+      );
+      expect(staleVerify.code).toBe("CONFLICT_STATE");
+      expect(staleVerify.httpStatus).toBe(409);
+      expect(staleVerify.fields?.expectedVersion).toBe("stale_version");
+      const afterStaleVerify = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: setup.run.id },
+      });
+      expect(afterStaleVerify.status).toBe("REVIEW");
+      expect(afterStaleVerify.version).toBe(before.version);
+      expect(afterStaleVerify.verifiedBy).toBeNull();
+
+      const verified = await verifyRun(
+        verifier,
+        setup.run.id,
+        { expectedVersion: before.version },
+        tx,
+      );
+      expect(verified.body.run.status).toBe("VERIFIED");
+      expect(verified.body.run.version).toBe(before.version + 1);
+
+      const staleApprove = await captureDomainError(
+        approveRun(
+          approver,
+          setup.run.id,
+          { expectedVersion: before.version },
+          tx,
+        ),
+      );
+      expect(staleApprove.code).toBe("CONFLICT_STATE");
+      expect(staleApprove.httpStatus).toBe(409);
+      expect(staleApprove.fields?.expectedVersion).toBe("stale_version");
+      const afterStaleApprove = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: setup.run.id },
+      });
+      expect(afterStaleApprove.status).toBe("VERIFIED");
+      expect(afterStaleApprove.approvedBy).toBeNull();
+
+      const approved = await approveRun(
+        approver,
+        setup.run.id,
+        { expectedVersion: verified.body.run.version },
+        tx,
+      );
+      expect(approved.body.run.status).toBe("APPROVED");
+      expect(approved.body.run.version).toBe(verified.body.run.version + 1);
+
+      const staleFinance = await captureDomainError(
+        financeSignOff(
+          finance,
+          setup.run.id,
+          { expectedVersion: verified.body.run.version },
+          tx,
+        ),
+      );
+      expect(staleFinance.code).toBe("CONFLICT_STATE");
+      expect(staleFinance.httpStatus).toBe(409);
+      expect(staleFinance.fields?.expectedVersion).toBe("stale_version");
+      const afterStaleFinance = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: setup.run.id },
+      });
+      expect(afterStaleFinance.financeSignOffAt).toBeNull();
+      expect(afterStaleFinance.financeSignOffBy).toBeNull();
+
+      const signed = await financeSignOff(
+        finance,
+        setup.run.id,
+        { expectedVersion: approved.body.run.version },
+        tx,
+      );
+      expect(signed.body.run.financeSignOffAt).not.toBeNull();
+      expect(signed.body.run.financeSignOffBy).toBe(finance.userId);
+    });
+  });
+
+  it("keeps verify, approve and finance sign-off working when expectedVersion is omitted", async () => {
+    await withRollback(async (tx) => {
+      const setup = await setupCalculatedRun(tx, {
+        periodMonth: "2026-05",
+      });
+      const verifier = actorWith(`verifier-${ulid()}`, VERIFY_PERMISSIONS);
+      const approver = actorWith(
+        `approver-${ulid()}`,
+        APPROVE_FINALIZE_PERMISSIONS,
+      );
+      const finance = actorWith(`finance-${ulid()}`, FINANCE_PERMISSIONS);
+      const verified = await verifyRun(
+        verifier,
+        setup.run.id,
+        { notes: "no version" },
+        tx,
+      );
+      expect(verified.body.run.status).toBe("VERIFIED");
+      const approved = await approveRun(approver, setup.run.id, {}, tx);
+      expect(approved.body.run.status).toBe("APPROVED");
+      const signed = await financeSignOff(finance, setup.run.id, {}, tx);
+      expect(signed.body.run.financeSignOffAt).not.toBeNull();
     });
   });
 });

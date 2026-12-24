@@ -252,7 +252,7 @@
     "IDENTITY_ALREADY_REGISTERED": "This identity is already registered.",
     "EMPLOYEE_CODE_CONFLICT": "Could not allocate a unique employee code. Try again.",
     "FIELD_RESTRICTED": "One or more fields are outside your allowed scope.",
-    "CONFLICT_STATE": "This change conflicts with the current employment state.",
+    "CONFLICT_STATE": "This change conflicts with the current state. Refresh and try again.",
     "VALIDATION_FAILED": "Some fields are invalid. Check the highlighted inputs.",
     "NOT_FOUND": "The requested record was not found.",
     "IDEMPOTENCY_CONFLICT": "This request was retried with different data. Reload and try again.",

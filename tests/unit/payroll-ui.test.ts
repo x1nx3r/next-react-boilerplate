@@ -15,9 +15,12 @@ import {
 } from "@/components/payroll/helpers";
 import {
   adjustmentFormSchema,
+  approveRunFormSchema,
   createRunFormSchema,
+  financeSignOffFormSchema,
   openPeriodFormSchema,
   payoutFormSchema,
+  verifyRunFormSchema,
 } from "@/components/payroll/schemas";
 import type { PayrollRunStepState } from "@/components/payroll/types";
 
@@ -433,6 +436,23 @@ describe("payroll dialog schemas and idempotency fields", () => {
     expect(
       payoutFormSchema.safeParse({ ...base, expectedVersion: -1 }).success,
     ).toBe(false);
+  });
+
+  it("requires expectedVersion on verify, approve and finance sign-off forms", () => {
+    const base = { runId: "r1", clientRequestId: "req-1" };
+    for (const schema of [
+      verifyRunFormSchema,
+      approveRunFormSchema,
+      financeSignOffFormSchema,
+    ]) {
+      expect(schema.safeParse({ ...base, notes: "" }).success).toBe(false);
+      expect(schema.safeParse({ ...base, expectedVersion: -1 }).success).toBe(
+        false,
+      );
+      expect(
+        schema.safeParse({ ...base, expectedVersion: 3, notes: "" }).success,
+      ).toBe(true);
+    }
   });
 
   it("validates adjustment amount, reason, employee and version", () => {

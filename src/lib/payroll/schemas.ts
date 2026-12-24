@@ -244,10 +244,17 @@ const PAYMENT_ATTEMPT_OUTCOMES = ["SUCCEEDED", "FAILED", "RETURNED"] as const;
 const ADJUSTMENT_TYPES = ["EARNING", "DEDUCTION"] as const;
 export const verifyRunSchema = z.strictObject({
   notes: optionalNullableString(500),
+  expectedVersion: nonNegativeInt.optional(),
 });
 export type VerifyRunInput = z.input<typeof verifyRunSchema>;
-export const approveRunSchema = z.strictObject({});
-export const financeSignOffSchema = z.strictObject({});
+export const approveRunSchema = z.strictObject({
+  expectedVersion: nonNegativeInt.optional(),
+});
+export type ApproveRunInput = z.input<typeof approveRunSchema>;
+export const financeSignOffSchema = z.strictObject({
+  expectedVersion: nonNegativeInt.optional(),
+});
+export type FinanceSignOffInput = z.input<typeof financeSignOffSchema>;
 export const finalizeRunSchema = z.strictObject({
   expectedVersion: nonNegativeInt,
 });

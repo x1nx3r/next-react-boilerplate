@@ -8,6 +8,7 @@ import {
   stripClientRequestId,
 } from "@/lib/payroll/http";
 import { approveRun } from "@/lib/payroll/lifecycle";
+import type { ApproveRunInput } from "@/lib/payroll/schemas";
 import { getRequestId } from "@/lib/platform/errors";
 export const dynamic = "force-dynamic";
 export async function POST(
@@ -20,8 +21,8 @@ export async function POST(
     const { runId } = await context.params;
     const body = await readOptionalPayrollJsonBody(request);
     const idempotencyKey = requirePayrollIdempotencyKey(request, body);
-    stripClientRequestId(body);
-    const result = await approveRun(actor, runId, {
+    const input = stripClientRequestId(body);
+    const result = await approveRun(actor, runId, input as ApproveRunInput, {
       idempotencyKey,
       scopeKey: `POST /api/v1/payroll/runs/${runId}/approve`,
     });

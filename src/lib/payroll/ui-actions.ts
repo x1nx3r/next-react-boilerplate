@@ -2,9 +2,11 @@
 import { revalidatePath } from "next/cache";
 import {
   adjustmentFormSchema,
+  approveRunFormSchema,
   closePeriodFormSchema,
   createRunFormSchema,
   finalizeRunFormSchema,
+  financeSignOffFormSchema,
   openPeriodFormSchema,
   payoutFormSchema,
   runActionFormSchema,
@@ -141,7 +143,10 @@ export const verifyRunAction = permissionActionClient("hris.payroll.run.verify")
       await verifyRun(
         ctx.actor,
         parsedInput.runId,
-        { notes: parsedInput.notes || null },
+        {
+          notes: parsedInput.notes || null,
+          expectedVersion: parsedInput.expectedVersion,
+        },
         {
           idempotencyKey: parsedInput.clientRequestId,
           scopeKey: `POST /api/v1/payroll/runs/${parsedInput.runId}/verify`,
@@ -157,13 +162,18 @@ export const verifyRunAction = permissionActionClient("hris.payroll.run.verify")
 export const approveRunAction = permissionActionClient(
   "hris.payroll.run.approve",
 )
-  .inputSchema(runActionFormSchema)
+  .inputSchema(approveRunFormSchema)
   .action(async ({ parsedInput, ctx }) => {
     try {
-      await approveRun(ctx.actor, parsedInput.runId, {
-        idempotencyKey: parsedInput.clientRequestId,
-        scopeKey: `POST /api/v1/payroll/runs/${parsedInput.runId}/approve`,
-      });
+      await approveRun(
+        ctx.actor,
+        parsedInput.runId,
+        { expectedVersion: parsedInput.expectedVersion },
+        {
+          idempotencyKey: parsedInput.clientRequestId,
+          scopeKey: `POST /api/v1/payroll/runs/${parsedInput.runId}/approve`,
+        },
+      );
     } catch (error) {
       rethrowPayrollActionError(error);
     }
@@ -174,13 +184,18 @@ export const approveRunAction = permissionActionClient(
 export const financeSignOffAction = permissionActionClient(
   "hris.payroll.finance.signoff",
 )
-  .inputSchema(runActionFormSchema)
+  .inputSchema(financeSignOffFormSchema)
   .action(async ({ parsedInput, ctx }) => {
     try {
-      await financeSignOff(ctx.actor, parsedInput.runId, {
-        idempotencyKey: parsedInput.clientRequestId,
-        scopeKey: `POST /api/v1/payroll/runs/${parsedInput.runId}/finance-sign-off`,
-      });
+      await financeSignOff(
+        ctx.actor,
+        parsedInput.runId,
+        { expectedVersion: parsedInput.expectedVersion },
+        {
+          idempotencyKey: parsedInput.clientRequestId,
+          scopeKey: `POST /api/v1/payroll/runs/${parsedInput.runId}/finance-sign-off`,
+        },
+      );
     } catch (error) {
       rethrowPayrollActionError(error);
     }

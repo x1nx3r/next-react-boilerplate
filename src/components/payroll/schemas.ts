@@ -82,9 +82,24 @@ export type RunActionFormValues = z.infer<typeof runActionFormSchema>;
 export const verifyRunFormSchema = z.object({
   runId: requiredId,
   notes: optionalText(500),
+  expectedVersion: nonNegativeInt,
   clientRequestId,
 });
 export type VerifyRunFormValues = z.infer<typeof verifyRunFormSchema>;
+
+export const approveRunFormSchema = z.object({
+  runId: requiredId,
+  expectedVersion: nonNegativeInt,
+  clientRequestId,
+});
+export type ApproveRunFormValues = z.infer<typeof approveRunFormSchema>;
+
+export const financeSignOffFormSchema = z.object({
+  runId: requiredId,
+  expectedVersion: nonNegativeInt,
+  clientRequestId,
+});
+export type FinanceSignOffFormValues = z.infer<typeof financeSignOffFormSchema>;
 
 export const finalizeRunFormSchema = z.object({
   runId: requiredId,
