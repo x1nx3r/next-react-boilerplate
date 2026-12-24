@@ -656,6 +656,27 @@ describe("payroll run verification, finalize and payout", () => {
       );
       expect(mismatch.code).toBe("AMOUNT_MISMATCH");
       expect(mismatch.httpStatus).toBe(422);
+      const failedMismatch = await captureDomainError(
+        recordPayout(
+          finance,
+          setup.run.id,
+          {
+            paidAmount: "1.00",
+            paymentRef: "PAY-FAILED-MISMATCH",
+            attemptStatus: "FAILED",
+            expectedVersion: finalized.body.run.version,
+            reason: "wrong transfer amount",
+          },
+          tx,
+        ),
+      );
+      expect(failedMismatch.code).toBe("AMOUNT_MISMATCH");
+      expect(failedMismatch.httpStatus).toBe(422);
+      expect(
+        await tx.paymentAttempt.count({
+          where: { tenantId, runId: setup.run.id },
+        }),
+      ).toBe(0);
 
       const failed = await recordPayout(
         finance,

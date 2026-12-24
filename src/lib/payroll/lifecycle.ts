@@ -480,16 +480,16 @@ export async function recordPayout(
         expectedVersion: "stale_version",
       });
     }
+    if (!run.totalNet || !paidAmount.equals(run.totalNet)) {
+      throw payrollModuleError(
+        "AMOUNT_MISMATCH",
+        422,
+        { paidAmount: "must_equal_total_net" },
+        "Paid amount must equal the run total net.",
+      );
+    }
     const now = new Date();
     if (attemptStatus === "SUCCEEDED") {
-      if (!run.totalNet || !paidAmount.equals(run.totalNet)) {
-        throw payrollModuleError(
-          "AMOUNT_MISMATCH",
-          422,
-          { paidAmount: "must_equal_total_net" },
-          "Paid amount must equal the run total net.",
-        );
-      }
       const updated = await db.payrollRun.updateMany({
         where: {
           id: run.id,
