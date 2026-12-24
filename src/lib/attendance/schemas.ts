@@ -217,3 +217,130 @@ export const updateScheduleSchema = z.object({
   active: z.boolean().optional(),
 });
 export type UpdateScheduleInput = z.infer<typeof updateScheduleSchema>;
+
+export function parseDateTimeInput(value: unknown, field: string): Date {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value;
+  }
+  if (typeof value === "string" && value.trim().length > 0) {
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+  throw domainError("VALIDATION_FAILED", { [field]: "must_be_a_datetime" });
+}
+
+const dateOnlyStringSchema = z
+  .string()
+  .trim()
+  .refine((value) => dateOnlyPattern.test(value), {
+    message: "must_be_a_date",
+  });
+
+const coordinateNumber = z
+  .number({ error: "must_be_a_number" })
+  .refine((value) => Number.isFinite(value), { message: "must_be_a_number" });
+
+const punchWorkModeSchema = z.enum(["WFO", "WFH"], {
+  error: "invalid_work_mode",
+});
+
+export const checkPunchSchema = z.object({
+  workMode: punchWorkModeSchema,
+  latitude: coordinateNumber.nullable().optional(),
+  longitude: coordinateNumber.nullable().optional(),
+  accuracyM: z
+    .number({ error: "must_be_integer" })
+    .int("must_be_integer")
+    .min(0, "must_not_be_negative")
+    .nullable()
+    .optional(),
+  siteId: nullableId,
+  capturedOffline: z.boolean().optional(),
+});
+export type CheckPunchInput = z.infer<typeof checkPunchSchema>;
+
+const correctionTypeSchema = z.enum(
+  ["MISSING_IN", "MISSING_OUT", "WRONG_TIME"],
+  { error: "invalid_correction_type" },
+);
+
+const proposedTimeSchema = z.union([z.string(), z.date()], {
+  error: "must_be_a_datetime",
+});
+
+export const createCorrectionSchema = z.object({
+  employeeId: z.string().trim().min(1, "must_not_be_empty").optional(),
+  workDate: dateOnlyStringSchema,
+  correctionType: correctionTypeSchema,
+  proposedTime: proposedTimeSchema,
+  reason: z.string().trim().min(1, "must_not_be_empty").max(2000, "too_long"),
+  attachmentDocumentId: nullableId,
+  correctsEventId: nullableId,
+});
+export type CreateCorrectionInput = z.infer<typeof createCorrectionSchema>;
+
+export const correctionDecisionSchema = z.object({
+  action: z.enum(["APPROVE", "REJECT", "RETURN"], {
+    error: "invalid_action",
+  }),
+  comment: z.string().trim().max(2000, "too_long").optional(),
+});
+export type CorrectionDecisionInput = z.infer<typeof correctionDecisionSchema>;
+
+export const bulkCorrectionRowSchema = z.object({
+  employeeId: z.string().trim().min(1, "must_not_be_empty"),
+  workDate: dateOnlyStringSchema,
+  correctionType: correctionTypeSchema,
+  proposedTime: proposedTimeSchema,
+  reason: z.string().trim().max(2000, "too_long").optional(),
+  correctsEventId: nullableId,
+});
+export type BulkCorrectionRowInput = z.infer<typeof bulkCorrectionRowSchema>;
+
+export const bulkCorrectionBodySchema = z.object({
+  reason: z.string().trim().min(1, "must_not_be_empty").max(2000, "too_long"),
+  dryRun: z.boolean().optional(),
+  rows: z.array(z.unknown(), { error: "must_be_an_array" }),
+});
+
+export const manualEventSchema = z.object({
+  employeeId: z.string().trim().min(1, "must_not_be_empty"),
+  eventType: z.enum(["CLOCK_IN", "CLOCK_OUT"], {
+    error: "invalid_event_type",
+  }),
+  occurredAt: proposedTimeSchema,
+  workMode: punchWorkModeSchema.nullable().optional(),
+  siteId: nullableId,
+  correctsEventId: nullableId,
+  reason: z.string().trim().max(2000, "too_long").optional(),
+});
+export type ManualEventInput = z.infer<typeof manualEventSchema>;
+
+export const ingestEventItemSchema = z.object({
+  event_id: z.string().trim().min(1, "must_not_be_empty"),
+  employeeId: z.string().trim().min(1, "must_not_be_empty").optional(),
+  employeeCode: z.string().trim().min(1, "must_not_be_empty").optional(),
+  eventType: z.enum(["CLOCK_IN", "CLOCK_OUT"], {
+    error: "invalid_event_type",
+  }),
+  sourceType: z
+    .enum(["MOBILE", "BIOMETRIC", "IMPORT"], {
+      error: "invalid_source_type",
+    })
+    .optional(),
+  occurredAt: proposedTimeSchema,
+  workMode: punchWorkModeSchema.nullable().optional(),
+  latitude: coordinateNumber.nullable().optional(),
+  longitude: coordinateNumber.nullable().optional(),
+  accuracyM: z
+    .number({ error: "must_be_integer" })
+    .int("must_be_integer")
+    .min(0, "must_not_be_negative")
+    .nullable()
+    .optional(),
+  siteId: nullableId,
+  deviceId: z.string().trim().min(1, "must_not_be_empty").optional(),
+  rawPayloadRef: z.string().trim().max(500, "too_long").optional(),
+  capturedOffline: z.boolean().optional(),
+});
+export type IngestEventItemInput = z.infer<typeof ingestEventItemSchema>;

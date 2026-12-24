@@ -37,4 +37,9 @@ export function registerBuiltInJobs(): void {
       now,
     ),
   );
+  registerJob("attendance.missingPunch", async (now) =>
+    (
+      await import("@/lib/attendance/missing-punch")
+    ).runAttendanceMissingPunchJob(now),
+  );
 }

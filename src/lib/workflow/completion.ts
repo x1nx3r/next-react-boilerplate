@@ -2,6 +2,7 @@ import { WorkflowType } from "@/generated/prisma/client";
 import type { Prisma, WorkflowInstance } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
 import type { ActorContext } from "@/lib/identity/actor-core";
+import { handleAttendanceCorrectionCompletion } from "@/lib/attendance/correction-completion";
 import { applyDevelopmentPlanFromCompletion } from "@/lib/performance/development";
 import { applyPayrollAdjustmentCompletion } from "@/lib/payroll/adjustment-completion";
 import { applyEmploymentEventFromCompletion } from "@/lib/people/employment-event-apply";
@@ -78,6 +79,10 @@ registerCompletionHandler(
 registerCompletionHandler(
   WorkflowType.DEVELOPMENT_PLAN,
   applyDevelopmentPlanFromCompletion,
+);
+registerCompletionHandler(
+  WorkflowType.ATTENDANCE_CORRECTION,
+  handleAttendanceCorrectionCompletion,
 );
 async function invokeCompletionHandler(
   tx: Prisma.TransactionClient,

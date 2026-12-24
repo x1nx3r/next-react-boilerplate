@@ -1363,7 +1363,24 @@
       "SCHEDULE_OVERLAP": "Karyawan ini sudah memiliki periode jadwal yang tumpang tindih.",
       "SHIFT_CODE_CONFLICT": "Shift dengan kode ini sudah ada.",
       "VALIDATION_FAILED": "Periksa nilai yang dimasukkan lalu coba lagi.",
-      "NOT_FOUND": "Data tidak ditemukan."
+      "NOT_FOUND": "Data tidak ditemukan.",
+      "OUTSIDE_GEOFENCE": "Absensi berada di luar geofence lokasi.",
+      "GEOFENCE_NOT_CONFIGURED": "Lokasi kerja belum memiliki geofence.",
+      "NO_OPEN_CHECK_IN": "Belum ada check-in yang terbuka untuk check-out.",
+      "WFH_NOT_ELIGIBLE": "Kerja dari rumah tidak tersedia untuk karyawan ini.",
+      "WFH_QUOTA_EXCEEDED": "Kuota kerja dari rumah bulan ini sudah habis.",
+      "CAMERA_PERMISSION_REQUIRED": "Foto diperlukan untuk absensi ini.",
+      "CORRECTION_WINDOW_EXPIRED": "Tanggal ini berada di luar jendela koreksi.",
+      "CORRECTION_ALREADY_EXISTS": "Koreksi yang menunggu sudah ada untuk tanggal dan jenis ini.",
+      "BATCH_LIMIT_EXCEEDED": "Batch melebihi batas maksimum 200 baris.",
+      "SELF_APPROVAL_FORBIDDEN": "Anda tidak dapat menyetujui permintaan sendiri.",
+      "COMMENT_REQUIRED": "Komentar diperlukan untuk keputusan ini.",
+      "REASON_REQUIRED": "Alasan diperlukan.",
+      "RANGE_TOO_LARGE": "Rentang tanggal yang diminta terlalu besar.",
+      "TENANT_SCOPE_VIOLATION": "Data milik tenant lain.",
+      "FORBIDDEN_SCOPE": "Peran atau cakupan Anda tidak mencakup data ini.",
+      "EMPLOYMENT_INACTIVE": "Karyawan tidak aktif.",
+      "CONFLICT_STATE": "Status data tidak mengizinkan tindakan ini."
     },
     "messages": {
       "siteCreated": "Lokasi dibuat.",
@@ -1375,6 +1392,99 @@
       "scheduleCreated": "Jadwal dibuat.",
       "scheduleUpdated": "Jadwal diperbarui.",
       "scheduleArchived": "Jadwal diarsipkan."
+    },
+    "daysPage": {
+      "title": "Hari kehadiran",
+      "description": "Kehadiran harian yang dihitung untuk karyawan dalam cakupan Anda.",
+      "filters": {
+        "employeeId": "ID karyawan",
+        "from": "Dari",
+        "to": "Sampai",
+        "status": "Status",
+        "apply": "Saring",
+        "allStatuses": "Semua status"
+      },
+      "columns": {
+        "employee": "Karyawan",
+        "workDate": "Tanggal kerja",
+        "clockIn": "Masuk",
+        "clockOut": "Keluar",
+        "worked": "Kerja (menit)",
+        "late": "Terlambat (menit)",
+        "status": "Status"
+      },
+      "empty": "Tidak ada hari kehadiran ditemukan.",
+      "errorCode": "Gagal memuat hari kehadiran: {code}",
+      "statuses": {
+        "PRESENT": "Hadir",
+        "LATE": "Terlambat",
+        "ABSENT": "Tidak hadir",
+        "LEAVE": "Cuti",
+        "HOLIDAY": "Libur",
+        "EXCEPTION": "Pengecualian",
+        "PENDING": "Menunggu"
+      },
+      "openCorrections": "Permintaan koreksi"
+    },
+    "correctionsPage": {
+      "title": "Koreksi kehadiran",
+      "description": "Ajukan dan lacak permintaan koreksi kehadiran.",
+      "requestTitle": "Ajukan koreksi",
+      "workDate": "Tanggal kerja",
+      "correctionType": "Jenis koreksi",
+      "proposedTime": "Waktu absensi yang diusulkan",
+      "reason": "Alasan",
+      "submit": "Ajukan koreksi",
+      "submitted": "Permintaan koreksi telah diajukan.",
+      "errorCode": "Gagal menyelesaikan tindakan: {code}",
+      "listTitle": "Permintaan koreksi",
+      "empty": "Tidak ada permintaan koreksi ditemukan.",
+      "columns": {
+        "employee": "Karyawan",
+        "workDate": "Tanggal kerja",
+        "type": "Jenis",
+        "status": "Status",
+        "reason": "Alasan",
+        "actions": "Tindakan"
+      },
+      "decide": "Tinjau",
+      "bulkLink": "Koreksi massal"
+    },
+    "correctionDecision": {
+      "title": "Keputusan koreksi",
+      "description": "Tinjau dan putuskan koreksi kehadiran {id}.",
+      "summaryTitle": "Detail koreksi",
+      "action": "Keputusan",
+      "comment": "Komentar",
+      "commentHint": "Diperlukan untuk tolak atau kembalikan.",
+      "approve": "Setujui",
+      "reject": "Tolak",
+      "return": "Kembalikan",
+      "decided": "Keputusan telah dicatat.",
+      "back": "Kembali ke koreksi",
+      "errorCode": "Gagal memutuskan koreksi: {code}",
+      "labels": {
+        "employee": "Karyawan",
+        "workDate": "Tanggal kerja",
+        "type": "Jenis",
+        "status": "Status",
+        "proposedTime": "Waktu yang diusulkan",
+        "reason": "Alasan",
+        "requestedBy": "Diajukan oleh"
+      }
+    },
+    "bulkCorrections": {
+      "title": "Koreksi kehadiran massal",
+      "description": "Terapkan atau uji koreksi admin dalam batch hingga 200 baris.",
+      "reason": "Alasan batch",
+      "rows": "Baris (JSON)",
+      "rowsHint": "Array dari { employeeId, workDate, correctionType, proposedTime, reason? }.",
+      "dryRun": "Hanya uji coba",
+      "submit": "Kirim batch",
+      "result": "Batch {batchId}: {applied} diterapkan, {failed} gagal.",
+      "dryRunSummary": "Uji coba selesai: {applied} valid, {failed} tidak valid.",
+      "back": "Kembali ke koreksi",
+      "errorCode": "Gagal menjalankan batch: {code}"
     }
   },
   "careers": {

@@ -1,4 +1,10 @@
-import type { Prisma } from "@/generated/prisma/client";
+import type {
+  AttendanceDayStatus,
+  AttendanceExceptionStatus,
+  AttendanceEventType,
+  CorrectionStatus,
+  Prisma,
+} from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { assertTenant, requirePermission } from "@/lib/identity/authorize";
 import {
@@ -7,15 +13,34 @@ import {
 } from "@/lib/identity/scope";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
-import { requireActorIdentity } from "./schemas";
 import {
+  attendanceError,
+  parseDateOnly,
+  requireActorIdentity,
+} from "./schemas";
+import { assertEmployeeAccessible } from "./context";
+import {
+  serializeAttendanceCorrection,
+  serializeAttendanceDay,
+  serializeAttendanceEvent,
+  serializeAttendanceException,
   serializeSchedule,
   serializeShift,
   serializeSite,
+  type AttendanceCorrectionView,
+  type AttendanceDayView,
+  type AttendanceEventView,
+  type AttendanceExceptionView,
   type ScheduleView,
   type ShiftView,
   type SiteView,
 } from "./serialize";
+import {
+  addDaysToDateOnly,
+  dateOnlyStringFromUtcDate,
+  daysBetweenDateOnly,
+  parseDateOnlyString,
+} from "./time";
 
 function readDb(tx?: Prisma.TransactionClient): Prisma.TransactionClient {
   return tx ?? (getPlatformPrisma() as unknown as Prisma.TransactionClient);
@@ -172,6 +197,288 @@ export async function listSchedules(
     orderBy: [{ effectiveFrom: "desc" }, { id: "asc" }],
   });
   return schedules.map(serializeSchedule);
+}
+
+const DEFAULT_RANGE_DAYS = 30;
+const MAX_RANGE_DAYS = 366;
+
+export type AttendanceRange = {
+  from: string;
+  to: string;
+  fromDate: Date;
+  toDate: Date;
+  toExclusive: Date;
+};
+
+function resolveAttendanceRange(
+  input: { from?: string; to?: string },
+  now: Date = new Date(),
+): AttendanceRange {
+  const toRaw = input.to?.trim();
+  const fromRaw = input.from?.trim();
+  const to = toRaw && toRaw.length > 0 ? toRaw : dateOnlyStringFromUtcDate(now);
+  const from =
+    fromRaw && fromRaw.length > 0
+      ? fromRaw
+      : addDaysToDateOnly(to, -DEFAULT_RANGE_DAYS);
+  if (!parseDateOnlyString(from)) {
+    throw domainError("VALIDATION_FAILED", { from: "must_be_a_date" });
+  }
+  if (!parseDateOnlyString(to)) {
+    throw domainError("VALIDATION_FAILED", { to: "must_be_a_date" });
+  }
+  const span = daysBetweenDateOnly(from, to);
+  if (span < 0) {
+    throw domainError("VALIDATION_FAILED", { range: "from_after_to" });
+  }
+  if (span > MAX_RANGE_DAYS) {
+    throw attendanceError("RANGE_TOO_LARGE", 422, {
+      range: `max_${MAX_RANGE_DAYS}_days`,
+    });
+  }
+  const fromDate = parseDateOnly(from, "from");
+  const toDate = parseDateOnly(to, "to");
+  const toExclusive = parseDateOnly(addDaysToDateOnly(to, 1), "to");
+  return { from, to, fromDate, toDate, toExclusive };
+}
+
+export type AttendanceDayFilter = {
+  employeeId?: string;
+  from?: string;
+  to?: string;
+  status?: AttendanceDayStatus;
+  limit?: number;
+  cursor?: string;
+};
+
+export async function listAttendanceDays(
+  actor: ActorContext,
+  filters: AttendanceDayFilter = {},
+  tx?: Prisma.TransactionClient,
+): Promise<{ data: AttendanceDayView[]; nextCursor: string | null }> {
+  requireActorIdentity(actor);
+  requirePermission(actor, "hris.attendance.read", {
+    tenantId: actor.tenantId,
+  });
+  const db = readDb(tx);
+  const range = resolveAttendanceRange(filters);
+  const and: Prisma.AttendanceDayWhereInput[] = [
+    { tenantId: actor.tenantId },
+    { workDate: { gte: range.fromDate, lte: range.toDate } },
+  ];
+  if (filters.employeeId) {
+    await assertEmployeeAccessible(db, actor, filters.employeeId);
+    and.push({ employeeId: filters.employeeId });
+  } else {
+    const scopeWhere = await employeeScopeWhere(actor, db);
+    and.push({ employee: scopeWhere });
+  }
+  if (filters.status) {
+    and.push({ dayStatus: filters.status });
+  }
+  const limit = Math.min(Math.max(filters.limit ?? 100, 1), 200);
+  const rows = await db.attendanceDay.findMany({
+    where: { AND: and },
+    orderBy: [{ workDate: "desc" }, { id: "desc" }],
+    take: limit + 1,
+    ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
+  });
+  const hasMore = rows.length > limit;
+  const data = hasMore ? rows.slice(0, limit) : rows;
+  return {
+    data: data.map(serializeAttendanceDay),
+    nextCursor: hasMore ? (data[data.length - 1]?.id ?? null) : null,
+  };
+}
+
+export async function getAttendanceDay(
+  actor: ActorContext,
+  employeeId: string,
+  workDate: string,
+  tx?: Prisma.TransactionClient,
+): Promise<AttendanceDayView> {
+  requireActorIdentity(actor);
+  requirePermission(actor, "hris.attendance.read", {
+    tenantId: actor.tenantId,
+  });
+  const db = readDb(tx);
+  const employee = await assertEmployeeAccessible(db, actor, employeeId);
+  const date = parseDateOnly(workDate, "workDate");
+  const day = await db.attendanceDay.findUnique({
+    where: {
+      employeeId_workDate: { employeeId: employee.id, workDate: date },
+    },
+  });
+  if (!day) {
+    throw attendanceError("NOT_FOUND", 404, { workDate: "not_found" });
+  }
+  return serializeAttendanceDay(day);
+}
+
+export type AttendanceEventFilter = {
+  employeeId?: string;
+  from?: string;
+  to?: string;
+  eventType?: AttendanceEventType;
+  limit?: number;
+  cursor?: string;
+};
+
+export async function listAttendanceEvents(
+  actor: ActorContext,
+  filters: AttendanceEventFilter = {},
+  tx?: Prisma.TransactionClient,
+): Promise<{ data: AttendanceEventView[]; nextCursor: string | null }> {
+  requireActorIdentity(actor);
+  requirePermission(actor, "hris.attendance.read", {
+    tenantId: actor.tenantId,
+  });
+  const db = readDb(tx);
+  const range = resolveAttendanceRange(filters);
+  const and: Prisma.AttendanceEventWhereInput[] = [
+    { tenantId: actor.tenantId },
+    { occurredAt: { gte: range.fromDate, lt: range.toExclusive } },
+  ];
+  if (filters.employeeId) {
+    await assertEmployeeAccessible(db, actor, filters.employeeId);
+    and.push({ employeeId: filters.employeeId });
+  } else {
+    const scopeWhere = await employeeScopeWhere(actor, db);
+    and.push({ employee: scopeWhere });
+  }
+  if (filters.eventType) {
+    and.push({ eventType: filters.eventType });
+  }
+  const limit = Math.min(Math.max(filters.limit ?? 100, 1), 200);
+  const rows = await db.attendanceEvent.findMany({
+    where: { AND: and },
+    orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+    take: limit + 1,
+    ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
+  });
+  const hasMore = rows.length > limit;
+  const data = hasMore ? rows.slice(0, limit) : rows;
+  return {
+    data: data.map(serializeAttendanceEvent),
+    nextCursor: hasMore ? (data[data.length - 1]?.id ?? null) : null,
+  };
+}
+
+export type AttendanceCorrectionFilter = {
+  employeeId?: string;
+  from?: string;
+  to?: string;
+  status?: CorrectionStatus;
+  limit?: number;
+  cursor?: string;
+};
+
+export async function listAttendanceCorrections(
+  actor: ActorContext,
+  filters: AttendanceCorrectionFilter = {},
+  tx?: Prisma.TransactionClient,
+): Promise<{ data: AttendanceCorrectionView[]; nextCursor: string | null }> {
+  requireActorIdentity(actor);
+  requirePermission(actor, "hris.attendance.read", {
+    tenantId: actor.tenantId,
+  });
+  const db = readDb(tx);
+  const range = resolveAttendanceRange(filters);
+  const and: Prisma.AttendanceCorrectionWhereInput[] = [
+    { tenantId: actor.tenantId },
+    { workDate: { gte: range.fromDate, lte: range.toDate } },
+  ];
+  if (filters.employeeId) {
+    await assertEmployeeAccessible(db, actor, filters.employeeId);
+    and.push({ employeeId: filters.employeeId });
+  } else {
+    const scopeWhere = await employeeScopeWhere(actor, db);
+    and.push({ employee: scopeWhere });
+  }
+  if (filters.status) {
+    and.push({ status: filters.status });
+  }
+  const limit = Math.min(Math.max(filters.limit ?? 100, 1), 200);
+  const rows = await db.attendanceCorrection.findMany({
+    where: { AND: and },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit + 1,
+    ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
+  });
+  const hasMore = rows.length > limit;
+  const data = hasMore ? rows.slice(0, limit) : rows;
+  return {
+    data: data.map(serializeAttendanceCorrection),
+    nextCursor: hasMore ? (data[data.length - 1]?.id ?? null) : null,
+  };
+}
+
+export async function getAttendanceCorrection(
+  actor: ActorContext,
+  correctionId: string,
+  tx?: Prisma.TransactionClient,
+): Promise<AttendanceCorrectionView> {
+  requireActorIdentity(actor);
+  if (typeof correctionId !== "string" || correctionId.trim().length === 0) {
+    throw domainError("VALIDATION_FAILED", {
+      correctionId: "must_not_be_empty",
+    });
+  }
+  const db = readDb(tx);
+  const correction = await db.attendanceCorrection.findUnique({
+    where: { id: correctionId },
+  });
+  if (!correction) {
+    throw attendanceError("NOT_FOUND", 404, { correctionId: "not_found" });
+  }
+  assertTenant(actor, correction.tenantId);
+  requirePermission(actor, "hris.attendance.read", {
+    tenantId: correction.tenantId,
+  });
+  await assertEmployeeInScope(actor, correction.employeeId, db);
+  return serializeAttendanceCorrection(correction);
+}
+
+export type AttendanceExceptionFilter = {
+  employeeId?: string;
+  workDate?: string;
+  status?: AttendanceExceptionStatus;
+  limit?: number;
+};
+
+export async function listAttendanceExceptions(
+  actor: ActorContext,
+  filters: AttendanceExceptionFilter = {},
+  tx?: Prisma.TransactionClient,
+): Promise<AttendanceExceptionView[]> {
+  requireActorIdentity(actor);
+  requirePermission(actor, "hris.attendance.read", {
+    tenantId: actor.tenantId,
+  });
+  const db = readDb(tx);
+  const and: Prisma.AttendanceExceptionWhereInput[] = [
+    { tenantId: actor.tenantId },
+  ];
+  if (filters.employeeId) {
+    await assertEmployeeAccessible(db, actor, filters.employeeId);
+    and.push({ employeeId: filters.employeeId });
+  } else {
+    const scopeWhere = await employeeScopeWhere(actor, db);
+    and.push({ employee: scopeWhere });
+  }
+  if (filters.workDate) {
+    and.push({ workDate: parseDateOnly(filters.workDate, "workDate") });
+  }
+  if (filters.status) {
+    and.push({ status: filters.status });
+  }
+  const limit = Math.min(Math.max(filters.limit ?? 100, 1), 200);
+  const rows = await db.attendanceException.findMany({
+    where: { AND: and },
+    orderBy: [{ workDate: "desc" }, { detectedAt: "desc" }, { id: "desc" }],
+    take: limit,
+  });
+  return rows.map(serializeAttendanceException);
 }
 
 export async function getSchedule(

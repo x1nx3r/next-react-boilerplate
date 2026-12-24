@@ -1,0 +1,169 @@
+import Link from "next/link";
+import type { Route } from "next";
+import { revalidatePath } from "next/cache";
+import { notFound, redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { FormAlert } from "@/components/auth/form-alert";
+import { PageHeader } from "@/components/common/page-header";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Textarea } from "@/components/ui/textarea";
+import { decideCorrection } from "@/lib/attendance/corrections";
+import { getAttendanceCorrection } from "@/lib/attendance/queries";
+import { requireActor } from "@/lib/identity/actor";
+import { can } from "@/lib/identity/authorize";
+import { DomainError } from "@/lib/platform/errors";
+type SearchParams = Record<string, string | string[] | undefined>;
+function param(params: SearchParams, key: string): string {
+  const value = params[key];
+  return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
+}
+async function decide(formData: FormData) {
+  "use server";
+  const actor = await requireActor();
+  const correctionId = String(formData.get("correctionId") ?? "").trim();
+  const action = String(formData.get("action") ?? "").trim() as
+    "APPROVE" | "REJECT" | "RETURN";
+  const rawComment = String(formData.get("comment") ?? "").trim();
+  try {
+    await decideCorrection(actor, correctionId, {
+      action,
+      comment: rawComment.length > 0 ? rawComment : undefined,
+    });
+  } catch (error) {
+    const code = error instanceof DomainError ? error.code : "INTERNAL_ERROR";
+    redirect(
+      `/corrections/${correctionId}/decision?error=${encodeURIComponent(code)}`,
+    );
+  }
+  revalidatePath(`/corrections/${correctionId}/decision`);
+  redirect(`/corrections/${correctionId}/decision?decided=1`);
+}
+export default async function CorrectionDecisionPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ correctionId: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  const [actor, routeParams, query] = await Promise.all([
+    requireActor(),
+    params,
+    searchParams,
+  ]);
+  if (!can(actor, "hris.attendance.correction.approve")) {
+    redirect("/403");
+  }
+  const t = await getTranslations("attendance.correctionDecision");
+  let correction;
+  try {
+    correction = await getAttendanceCorrection(actor, routeParams.correctionId);
+  } catch (error) {
+    if (error instanceof DomainError && error.code === "NOT_FOUND") {
+      notFound();
+    }
+    throw error;
+  }
+  const errorCode = param(query, "error") || null;
+  const decided = param(query, "decided") === "1";
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={t("title")}
+        description={t("description", { id: correction.id })}
+        actions={
+          <Button asChild variant="outline">
+            <Link href={"/attendance/corrections" as Route}>{t("back")}</Link>
+          </Button>
+        }
+      />
+      {decided ? <FormAlert message={t("decided")} variant="default" /> : null}
+      {errorCode ? (
+        <FormAlert message={t("errorCode", { code: errorCode })} />
+      ) : null}
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("summaryTitle")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-muted-foreground">{t("labels.employee")}</dt>
+              <dd>{correction.employeeId}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t("labels.workDate")}</dt>
+              <dd>{correction.workDate}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t("labels.type")}</dt>
+              <dd>{correction.correctionType}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t("labels.status")}</dt>
+              <dd>{correction.status}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">
+                {t("labels.proposedTime")}
+              </dt>
+              <dd>{correction.proposedTime ?? "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">
+                {t("labels.requestedBy")}
+              </dt>
+              <dd>{correction.requestedBy}</dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-muted-foreground">{t("labels.reason")}</dt>
+              <dd>{correction.reason}</dd>
+            </div>
+          </dl>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("action")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form action={decide} className="flex flex-col gap-4">
+            <input type="hidden" name="correctionId" value={correction.id} />
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="comment">{t("comment")}</FieldLabel>
+                <Textarea
+                  id="comment"
+                  name="comment"
+                  placeholder={t("commentHint")}
+                />
+              </Field>
+            </FieldGroup>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" name="action" value="APPROVE">
+                {t("approve")}
+              </Button>
+              <Button
+                type="submit"
+                name="action"
+                value="REJECT"
+                variant="destructive"
+              >
+                {t("reject")}
+              </Button>
+              <Button
+                type="submit"
+                name="action"
+                value="RETURN"
+                variant="outline"
+              >
+                {t("return")}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

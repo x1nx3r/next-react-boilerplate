@@ -118,3 +118,61 @@ export function minutesToTime(minutes: number): string {
   const mins = safe % 60;
   return `${String(hours).padStart(2, "0")}:${String(mins).padStart(2, "0")}`;
 }
+
+const EARTH_RADIUS_M = 6_371_000;
+
+/** Great-circle distance in metres between two WGS84 coordinates. */
+export function distanceMeters(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number,
+): number {
+  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+  const dLat = toRadians(lat2 - lat1);
+  const dLng = toRadians(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRadians(lat1)) *
+      Math.cos(toRadians(lat2)) *
+      Math.sin(dLng / 2) ** 2;
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return EARTH_RADIUS_M * c;
+}
+
+export type GeofenceCheck =
+  | { ok: true; distanceM: number; allowedM: number }
+  | {
+      ok: false;
+      code: "OUTSIDE_GEOFENCE";
+      distanceM: number;
+      allowedM: number;
+    };
+
+/** Applies the radiusM + accuracyM geofence rule from the attendance spec. */
+export function checkGeofence(input: {
+  latitude: number;
+  longitude: number;
+  siteLatitude: number;
+  siteLongitude: number;
+  radiusM: number;
+  accuracyM?: number | null;
+}): GeofenceCheck {
+  const accuracy = Math.max(0, input.accuracyM ?? 0);
+  const allowedM = input.radiusM + accuracy;
+  const distance = distanceMeters(
+    input.latitude,
+    input.longitude,
+    input.siteLatitude,
+    input.siteLongitude,
+  );
+  if (distance <= allowedM) {
+    return { ok: true, distanceM: distance, allowedM };
+  }
+  return {
+    ok: false,
+    code: "OUTSIDE_GEOFENCE",
+    distanceM: distance,
+    allowedM,
+  };
+}
