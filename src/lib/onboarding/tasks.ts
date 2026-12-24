@@ -534,8 +534,9 @@ async function notifyTaskCompleted(
 
 /**
  * Updates an onboarding task: status transitions, evidence reference and
- * waiver. Requires hris.onboarding.manage, or hris.self.update for an
- * employee-owned task of the caller. WAIVED requires hris.onboarding.waive
+ * waiver. Requires hris.onboarding.manage, or hris.self.update for a task
+ * owned by the caller (task.ownerUserId === actor.userId) on the caller's own
+ * employee record. WAIVED requires hris.onboarding.waive
  * (APPROVAL_REQUIRED otherwise) and a reason; requiresEvidence tasks require an
  * evidence documentId to complete. Writes ONBOARDING_TASK_UPDATED audit and
  * notifies on completion.
@@ -568,6 +569,8 @@ export async function updateOnboardingTask(
       db as unknown as ScopeDb,
     );
     const isSelfEmployee = actorEmployeeId === employee.id;
+    const ownsTask =
+      task.ownerUserId !== null && task.ownerUserId === actor.userId;
     let authorized = false;
     if (
       can(actor, "hris.onboarding.manage", {
@@ -581,19 +584,16 @@ export async function updateOnboardingTask(
     if (
       !authorized &&
       isSelfEmployee &&
+      ownsTask &&
       can(actor, "hris.self.update", {
         tenantId: employee.tenantId,
         companyId: employee.companyId,
-      }) &&
-      (task.ownerUserId === null || task.ownerUserId === actor.userId)
+      })
     ) {
       authorized = true;
     }
     if (!authorized) {
-      if (
-        isSelfEmployee &&
-        (task.ownerUserId === null || task.ownerUserId === actor.userId)
-      ) {
+      if (isSelfEmployee && ownsTask) {
         requirePermission(actor, "hris.self.update", {
           tenantId: employee.tenantId,
           companyId: employee.companyId,

@@ -647,16 +647,49 @@ describe("onboarding task completion and waiver", () => {
             title: "Optional form",
             required: false,
           },
+          {
+            code: "SELF_TASK",
+            title: "Complete personal details",
+            ownerRole: "EMPLOYEE",
+            required: false,
+          },
+          {
+            code: "UNOWNED_TASK",
+            title: "Unowned task",
+            ownerRole: "NO_SUCH_ROLE",
+            required: false,
+          },
         ]);
-        const created = await createEmployee(actor, validCreate(), tx);
+        const input = validCreate();
+        const selfUser = await tx.user.create({
+          data: {
+            tenantId,
+            name: "Self Employee",
+            email: input.personalEmail ?? `self-${ulid()}@example.com`,
+            status: "ACTIVE",
+          },
+        });
+        const created = await createEmployee(actor, input, tx);
         const tasks = await tx.onboardingTask.findMany({
           where: { tenantId, employeeId: created.employeeId },
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         });
         const [evidenceTask, ownedTask, waiveTask] = tasks;
-        if (!evidenceTask || !ownedTask || !waiveTask) {
+        const selfTask = tasks.find((task) => task.taskCode === "SELF_TASK");
+        const unownedTask = tasks.find(
+          (task) => task.taskCode === "UNOWNED_TASK",
+        );
+        if (
+          !evidenceTask ||
+          !ownedTask ||
+          !waiveTask ||
+          !selfTask ||
+          !unownedTask
+        ) {
           throw new Error("Expected onboarding tasks to be generated.");
         }
+        expect(unownedTask.ownerUserId).toBeNull();
+        expect(selfTask.ownerUserId).toBe(selfUser.id);
 
         const missingEvidence = await captureError(
           completeOnboardingTask(
@@ -749,8 +782,10 @@ describe("onboarding task completion and waiver", () => {
         const completionMessages = await tx.notificationMessage.findMany({
           where: { tenantId, templateCode: "onboarding.task_completed" },
         });
-        expect(completionMessages).toHaveLength(1);
-        expect(completionMessages[0]?.userId).toBe(ownerUserId);
+        expect(completionMessages).toHaveLength(2);
+        expect(
+          completionMessages.every((message) => message.userId === selfUser.id),
+        ).toBe(true);
 
         const noWaiveActor = makeActor({
           permissions: new Set(
@@ -816,7 +851,48 @@ describe("onboarding task completion and waiver", () => {
         );
         expect(deniedUpdate).toBeInstanceOf(PermissionError);
         expect((deniedUpdate as PermissionError).code).toBe("FORBIDDEN_SCOPE");
-
+        const selfActor = makeActor({
+          userId: selfUser.id,
+          permissions: new Set(["hris.self.update"]),
+        });
+        const selfCompleted = await completeOnboardingTask(
+          selfActor,
+          created.employeeId,
+          selfTask.id,
+          {},
+          tx,
+        );
+        expect(selfCompleted.status).toBe("COMPLETED");
+        const selfUnownedDenied = await captureError(
+          completeOnboardingTask(
+            selfActor,
+            created.employeeId,
+            unownedTask.id,
+            {},
+            tx,
+          ),
+        );
+        expect(selfUnownedDenied).toBeInstanceOf(PermissionError);
+        expect((selfUnownedDenied as PermissionError).code).toBe(
+          "FORBIDDEN_SCOPE",
+        );
+        const selfOtherOwnerDenied = await captureError(
+          completeOnboardingTask(
+            selfActor,
+            created.employeeId,
+            ownedTask.id,
+            {},
+            tx,
+          ),
+        );
+        expect(selfOtherOwnerDenied).toBeInstanceOf(PermissionError);
+        expect((selfOtherOwnerDenied as PermissionError).code).toBe(
+          "FORBIDDEN_SCOPE",
+        );
+        const unownedTaskStillOpen = await tx.onboardingTask.findUniqueOrThrow({
+          where: { id: unownedTask.id },
+        });
+        expect(unownedTaskStillOpen.status).toBe("NOT_STARTED");
         const audits = await tx.auditEvent.findMany({
           where: { tenantId, action: "ONBOARDING_TASK_UPDATED" },
         });
