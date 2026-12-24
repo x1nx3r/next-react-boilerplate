@@ -1343,7 +1343,7 @@
           "disabled": "Activation gate is disabled. Required tasks do not block activation.",
           "clear": "Activation gate is clear. All required onboarding tasks are complete or waived.",
           "blocked": "Activation is blocked until required onboarding tasks are completed or waived: {tasks}.",
-          "notApplicable": "Activation gate only applies to preboarding employees. Current employment status: {status}.",
+          "notApplicable": "Activation gate only applies while employment is in preboarding. This employee is not in preboarding.",
           "statuses": {
             "disabled": "Disabled",
             "blocked": "Blocked",

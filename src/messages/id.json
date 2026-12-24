@@ -1343,7 +1343,7 @@
           "disabled": "Gerbang aktivasi nonaktif. Tugas wajib tidak menghalangi aktivasi.",
           "clear": "Gerbang aktivasi terbuka. Semua tugas onboarding wajib sudah selesai atau dibebaskan.",
           "blocked": "Aktivasi terhalang sampai tugas onboarding wajib selesai atau dibebaskan: {tasks}.",
-          "notApplicable": "Gerbang aktivasi hanya berlaku untuk karyawan pra-bergabung. Status kepegawaian saat ini: {status}.",
+          "notApplicable": "Gerbang aktivasi hanya berlaku saat kepegawaian dalam status pra-bergabung. Karyawan ini tidak dalam pra-bergabung.",
           "statuses": {
             "disabled": "Nonaktif",
             "blocked": "Terhalang",

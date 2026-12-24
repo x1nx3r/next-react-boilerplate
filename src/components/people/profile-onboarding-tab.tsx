@@ -98,9 +98,7 @@ export async function ProfileOnboardingTab({
       : gate === "clear"
         ? t("onboarding.gate.clear")
         : gate === "not_applicable"
-          ? t("onboarding.gate.notApplicable", {
-              status: employmentStatus || "—",
-            })
+          ? t("onboarding.gate.notApplicable")
           : t("onboarding.gate.disabled");
   const documentLabel = new Map(
     documents.map((document) => [document.id, document.label]),

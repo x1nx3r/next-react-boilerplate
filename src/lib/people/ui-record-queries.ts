@@ -2,7 +2,8 @@ import "server-only";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { listDocuments } from "@/lib/documents/documents";
 import type { ActorContext } from "@/lib/identity/actor-core";
-import { can } from "@/lib/identity/authorize";
+import { can, requirePermission } from "@/lib/identity/authorize";
+import { assertEmployeeInScope, type ScopeDb } from "@/lib/identity/scope";
 import { listEmployees } from "@/lib/people/employee-queries";
 import { selectUsableCompanyOptions } from "@/lib/people/ui-record-helpers";
 import { getConfig } from "@/lib/platform/config";
@@ -198,15 +199,33 @@ export async function listEmploymentEventOptions(
   return { positions, orgUnits, managers, companies, employmentTypes };
 }
 
-export async function isOnboardingActivationGateEnabled(
-  tenantId: string,
-  companyId: string | null,
-): Promise<boolean> {
-  const value = await getConfig<unknown>(
-    tenantId,
+export async function getOnboardingActivationGateInfo(
+  actor: ActorContext,
+  employeeId: string,
+): Promise<{ enabled: boolean; employmentStatus: string | null }> {
+  requirePermission(actor, "hris.employee.read", {
+    tenantId: actor.tenantId,
+  });
+  const db = getPlatformPrisma();
+  await assertEmployeeInScope(actor, employeeId, db as unknown as ScopeDb);
+  const employee = await db.employee.findFirst({
+    where: { id: employeeId, tenantId: actor.tenantId },
+    select: {
+      status: true,
+      companyId: true,
+      employment: { select: { status: true, companyId: true } },
+    },
+  });
+  if (!employee) return { enabled: false, employmentStatus: null };
+  const companyId = employee.employment?.companyId ?? employee.companyId;
+  const enabled = await getConfig<unknown>(
+    actor.tenantId,
     companyId,
     "EMPLOYMENT",
     "onboarding_gate_activation",
   );
-  return value === true;
+  return {
+    enabled: enabled === true,
+    employmentStatus: employee.employment?.status ?? employee.status,
+  };
 }

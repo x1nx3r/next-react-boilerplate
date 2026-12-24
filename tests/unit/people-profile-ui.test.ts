@@ -240,6 +240,20 @@ describe("onboarding progress and action gating", () => {
         employmentStatus: "ACTIVE",
       }),
     ).toBe("not_applicable");
+    expect(
+      activationGateStatus({
+        enabled: true,
+        openRequired: 2,
+        employmentStatus: "",
+      }),
+    ).toBe("not_applicable");
+    expect(
+      activationGateStatus({
+        enabled: true,
+        openRequired: 2,
+        employmentStatus: null,
+      }),
+    ).toBe("not_applicable");
   });
 
   it("only advertises COMPANY_CHANGE targets that have selectable resources", () => {

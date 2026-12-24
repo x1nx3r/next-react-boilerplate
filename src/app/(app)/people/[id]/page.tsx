@@ -39,7 +39,7 @@ import {
 import { getEmployeeTimeline } from "@/lib/people/employment-event-queries";
 import { listMasterValues } from "@/lib/people/org-queries";
 import {
-  isOnboardingActivationGateEnabled,
+  getOnboardingActivationGateInfo,
   listDocumentTypeOptions,
   listEmployeeDocuments,
   listEmploymentEventOptions,
@@ -157,16 +157,12 @@ export default async function EmployeeDetailPage({
   const canManageOnboarding = can(actor, "hris.onboarding.manage");
   const canWaiveOnboarding = can(actor, "hris.onboarding.waive");
   const canSelfUpdate = can(actor, "hris.self.update");
-  const employmentCompanyId =
-    typeof detail.employment?.companyId === "string"
-      ? detail.employment.companyId
-      : null;
   const [
     timelineEvents,
     documents,
     documentTypes,
     onboardingTasks,
-    gateEnabled,
+    gateInfo,
     eventOptions,
   ] = await Promise.all([
     canTimeline
@@ -182,13 +178,8 @@ export default async function EmployeeDetailPage({
       ? withAccess(listOnboardingTasks(actor, detail.employeeId))
       : Promise.resolve([]),
     canOnboarding
-      ? withAccess(
-          isOnboardingActivationGateEnabled(
-            actor.tenantId,
-            employmentCompanyId,
-          ),
-        )
-      : Promise.resolve(false),
+      ? withAccess(getOnboardingActivationGateInfo(actor, detail.employeeId))
+      : Promise.resolve({ enabled: false, employmentStatus: null }),
     canCreateEvent
       ? withAccess(listEmploymentEventOptions(actor, detail.employeeId))
       : Promise.resolve({
@@ -636,8 +627,8 @@ export default async function EmployeeDetailPage({
               tasks={onboardingTasks}
               documents={documentOptions}
               locale={locale}
-              gateEnabled={gateEnabled}
-              employmentStatus={rawStatus}
+              gateEnabled={gateInfo.enabled}
+              employmentStatus={gateInfo.employmentStatus ?? ""}
               actorUserId={actor.userId}
               isSelf={isSelf}
               canManage={canManageOnboarding}

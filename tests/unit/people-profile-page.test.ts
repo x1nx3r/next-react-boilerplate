@@ -26,7 +26,7 @@ const mocks = vi.hoisted(() => ({
   listEmployeeDocuments: vi.fn(),
   listDocumentTypeOptions: vi.fn(),
   listEmploymentEventOptions: vi.fn(),
-  isOnboardingActivationGateEnabled: vi.fn(),
+  getOnboardingActivationGateInfo: vi.fn(),
   redirect: vi.fn(),
   notFound: vi.fn(),
 }));
@@ -68,8 +68,8 @@ vi.mock("@/lib/people/ui-record-queries", () => ({
     mocks.listDocumentTypeOptions(...args),
   listEmploymentEventOptions: (...args: unknown[]) =>
     mocks.listEmploymentEventOptions(...args),
-  isOnboardingActivationGateEnabled: (...args: unknown[]) =>
-    mocks.isOnboardingActivationGateEnabled(...args),
+  getOnboardingActivationGateInfo: (...args: unknown[]) =>
+    mocks.getOnboardingActivationGateInfo(...args),
 }));
 vi.mock("@/components/common/page-header", () => ({
   PageHeader: function PageHeaderMock() {
@@ -291,7 +291,10 @@ beforeEach(() => {
     { id: "dt-1", code: "CONTRACT", name: "Contract", sensitive: true },
   ]);
   mocks.listEmploymentEventOptions.mockResolvedValue(eventOptions);
-  mocks.isOnboardingActivationGateEnabled.mockResolvedValue(true);
+  mocks.getOnboardingActivationGateInfo.mockResolvedValue({
+    enabled: true,
+    employmentStatus: "ACTIVE",
+  });
   mocks.redirect.mockImplementation((url: string) => {
     throw new RedirectSignal(url);
   });
@@ -321,9 +324,9 @@ describe("/people/[id] profile tabs", () => {
       expect.anything(),
       EMPLOYEE_ID,
     );
-    expect(mocks.isOnboardingActivationGateEnabled).toHaveBeenCalledWith(
-      "tenant-1",
-      "company-1",
+    expect(mocks.getOnboardingActivationGateInfo).toHaveBeenCalledWith(
+      expect.anything(),
+      EMPLOYEE_ID,
     );
     expect(collect(result, PageHeader)).toHaveLength(1);
     const timeline = collect(result, ProfileTimelineTab)[0] as {
@@ -353,6 +356,32 @@ describe("/people/[id] profile tabs", () => {
     expect(onboarding.props.canManage).toBe(true);
     expect(onboarding.props.canWaive).toBe(true);
     expect(onboarding.props.canSelfUpdate).toBe(true);
+  });
+
+  it("resolves gate status from the database when detail status is masked", async () => {
+    mocks.getEmployee.mockResolvedValue({
+      ...detail,
+      status: null,
+      maskedFields: ["status", "companyId", "orgUnitId", "positionId"],
+      employment: {
+        ...detail.employment,
+        status: null,
+        companyId: null,
+        orgUnitId: null,
+        positionId: null,
+      },
+    });
+    mocks.getOnboardingActivationGateInfo.mockResolvedValue({
+      enabled: true,
+      employmentStatus: "ACTIVE",
+    });
+    const result = await renderPage();
+    expect(result).not.toBeInstanceOf(Error);
+    const onboarding = collect(result, ProfileOnboardingTab)[0] as {
+      props: Record<string, unknown>;
+    };
+    expect(onboarding.props.employmentStatus).toBe("ACTIVE");
+    expect(onboarding.props.gateEnabled).toBe(true);
   });
 
   it("does not fetch tab data when the actor only has employee read", async () => {

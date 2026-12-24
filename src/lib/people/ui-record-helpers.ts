@@ -336,7 +336,7 @@ export function activationGateStatus(input: {
   employmentStatus?: string | null;
 }): "disabled" | "blocked" | "clear" | "not_applicable" {
   if (!input.enabled) return "disabled";
-  if (input.employmentStatus && input.employmentStatus !== "PREBOARDING") {
+  if (input.employmentStatus !== "PREBOARDING") {
     return "not_applicable";
   }
   return input.openRequired > 0 ? "blocked" : "clear";
