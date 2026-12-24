@@ -43,11 +43,8 @@ function assertTransition(
     );
   }
 }
-function assertExpectedRunVersion(
-  run: PayrollRun,
-  expectedVersion: number | undefined,
-) {
-  if (expectedVersion !== undefined && run.version !== expectedVersion) {
+function assertExpectedRunVersion(run: PayrollRun, expectedVersion: number) {
+  if (run.version !== expectedVersion) {
     throw domainError(
       "CONFLICT_STATE",
       { expectedVersion: "stale_version" },
@@ -85,7 +82,7 @@ function assertSeparationOfDuties(
 export async function verifyRun(
   actor: ActorContext,
   runId: string,
-  input: VerifyRunInput = {},
+  input: VerifyRunInput,
   options?:
     | PrismaTypes.TransactionClient
     | {
@@ -104,18 +101,16 @@ export async function verifyRun(
     db: PrismaTypes.TransactionClient,
   ): Promise<{ status: number; body: { run: PayrollRun } }> => {
     const run = await loadRunForActor(db, actor, runId);
+    assertExpectedRunVersion(run, parsed.expectedVersion);
     assertTransition(run.status, "VERIFIED");
     assertSeparationOfDuties(run, "VERIFY", actor);
-    assertExpectedRunVersion(run, parsed.expectedVersion);
     const now = new Date();
     const updated = await db.payrollRun.updateMany({
       where: {
         id: run.id,
         tenantId: actor.tenantId,
         status: "REVIEW",
-        ...(parsed.expectedVersion !== undefined
-          ? { version: parsed.expectedVersion }
-          : {}),
+        version: parsed.expectedVersion,
       },
       data: {
         status: "VERIFIED",
@@ -125,12 +120,9 @@ export async function verifyRun(
       },
     });
     if (updated.count !== 1) {
-      if (parsed.expectedVersion !== undefined) {
-        throw domainError("CONFLICT_STATE", {
-          expectedVersion: "stale_version",
-        });
-      }
-      throw domainError("CONFLICT_STATE", { runId: "run_not_review" });
+      throw domainError("CONFLICT_STATE", {
+        expectedVersion: "stale_version",
+      });
     }
     const current = await db.payrollRun.findUniqueOrThrow({
       where: { id: run.id },
@@ -157,7 +149,7 @@ export async function verifyRun(
   return runPayrollMutation(
     actor,
     `POST /api/v1/payroll/runs/${runId}/verify`,
-    { runId, notes, expectedVersion: parsed.expectedVersion ?? null },
+    { runId, notes, expectedVersion: parsed.expectedVersion },
     options,
     execute,
   );
@@ -165,7 +157,7 @@ export async function verifyRun(
 export async function approveRun(
   actor: ActorContext,
   runId: string,
-  input: ApproveRunInput = {},
+  input: ApproveRunInput,
   options?:
     | PrismaTypes.TransactionClient
     | {
@@ -183,18 +175,16 @@ export async function approveRun(
     db: PrismaTypes.TransactionClient,
   ): Promise<{ status: number; body: { run: PayrollRun } }> => {
     const run = await loadRunForActor(db, actor, runId);
+    assertExpectedRunVersion(run, parsed.expectedVersion);
     assertTransition(run.status, "APPROVED");
     assertSeparationOfDuties(run, "APPROVE", actor);
-    assertExpectedRunVersion(run, parsed.expectedVersion);
     const now = new Date();
     const updated = await db.payrollRun.updateMany({
       where: {
         id: run.id,
         tenantId: actor.tenantId,
         status: "VERIFIED",
-        ...(parsed.expectedVersion !== undefined
-          ? { version: parsed.expectedVersion }
-          : {}),
+        version: parsed.expectedVersion,
       },
       data: {
         status: "APPROVED",
@@ -204,12 +194,9 @@ export async function approveRun(
       },
     });
     if (updated.count !== 1) {
-      if (parsed.expectedVersion !== undefined) {
-        throw domainError("CONFLICT_STATE", {
-          expectedVersion: "stale_version",
-        });
-      }
-      throw domainError("CONFLICT_STATE", { runId: "run_not_verified" });
+      throw domainError("CONFLICT_STATE", {
+        expectedVersion: "stale_version",
+      });
     }
     const current = await db.payrollRun.findUniqueOrThrow({
       where: { id: run.id },
@@ -234,7 +221,7 @@ export async function approveRun(
   return runPayrollMutation(
     actor,
     `POST /api/v1/payroll/runs/${runId}/approve`,
-    { runId, expectedVersion: parsed.expectedVersion ?? null },
+    { runId, expectedVersion: parsed.expectedVersion },
     options,
     execute,
   );
@@ -242,7 +229,7 @@ export async function approveRun(
 export async function financeSignOff(
   actor: ActorContext,
   runId: string,
-  input: FinanceSignOffInput = {},
+  input: FinanceSignOffInput,
   options?:
     | PrismaTypes.TransactionClient
     | {
@@ -260,6 +247,7 @@ export async function financeSignOff(
     db: PrismaTypes.TransactionClient,
   ): Promise<{ status: number; body: { run: PayrollRun } }> => {
     const run = await loadRunForActor(db, actor, runId);
+    assertExpectedRunVersion(run, parsed.expectedVersion);
     if (run.status !== "APPROVED") {
       throw domainError("CONFLICT_STATE", { runId: "run_not_approved" });
     }
@@ -269,7 +257,6 @@ export async function financeSignOff(
       });
     }
     assertSeparationOfDuties(run, "FINANCE_SIGN_OFF", actor);
-    assertExpectedRunVersion(run, parsed.expectedVersion);
     const now = new Date();
     const updated = await db.payrollRun.updateMany({
       where: {
@@ -277,9 +264,7 @@ export async function financeSignOff(
         tenantId: actor.tenantId,
         status: "APPROVED",
         financeSignOffAt: null,
-        ...(parsed.expectedVersion !== undefined
-          ? { version: parsed.expectedVersion }
-          : {}),
+        version: parsed.expectedVersion,
       },
       data: {
         financeSignOffAt: now,
@@ -288,13 +273,8 @@ export async function financeSignOff(
       },
     });
     if (updated.count !== 1) {
-      if (parsed.expectedVersion !== undefined) {
-        throw domainError("CONFLICT_STATE", {
-          expectedVersion: "stale_version",
-        });
-      }
       throw domainError("CONFLICT_STATE", {
-        financeSignOffAt: "already_signed_off",
+        expectedVersion: "stale_version",
       });
     }
     const current = await db.payrollRun.findUniqueOrThrow({
@@ -320,7 +300,7 @@ export async function financeSignOff(
   return runPayrollMutation(
     actor,
     `POST /api/v1/payroll/runs/${runId}/finance-sign-off`,
-    { runId, expectedVersion: parsed.expectedVersion ?? null },
+    { runId, expectedVersion: parsed.expectedVersion },
     options,
     execute,
   );

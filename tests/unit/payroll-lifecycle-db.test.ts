@@ -39,6 +39,11 @@ import {
 import { closePeriod, openPeriod } from "@/lib/payroll/periods";
 import { createCompensation } from "@/lib/payroll/compensations";
 import { calculateRun, createRun } from "@/lib/payroll/runs";
+import type {
+  ApproveRunInput,
+  FinanceSignOffInput,
+  VerifyRunInput,
+} from "@/lib/payroll/schemas";
 import { getPayslip, listPayslips } from "@/lib/payroll/payslips";
 import { upsertSalaryComponent } from "@/lib/payroll/salary-components";
 import { getRunVariance } from "@/lib/payroll/variance";
@@ -345,9 +350,27 @@ async function driveRunToFinalized(
       "hris.payroll.finalize",
       "hris.salary.view",
     ]);
-  await verifyRun(verifier, runId, { notes: "reviewed" }, tx);
-  await approveRun(approver, runId, {}, tx);
-  await financeSignOff(finance, runId, {}, tx);
+  const beforeVerify = await tx.payrollRun.findUniqueOrThrow({
+    where: { id: runId },
+  });
+  const verified = await verifyRun(
+    verifier,
+    runId,
+    { notes: "reviewed", expectedVersion: beforeVerify.version },
+    tx,
+  );
+  const approved = await approveRun(
+    approver,
+    runId,
+    { expectedVersion: verified.body.run.version },
+    tx,
+  );
+  await financeSignOff(
+    finance,
+    runId,
+    { expectedVersion: approved.body.run.version },
+    tx,
+  );
   const runBeforeFinalize = await tx.payrollRun.findUniqueOrThrow({
     where: { id: runId },
   });
@@ -533,13 +556,19 @@ describe("payroll run verification, finalize and payout", () => {
       const verified = await verifyRun(
         verifier,
         setup.run.id,
-        { notes: "checked" },
+        { notes: "checked", expectedVersion: setup.run.version },
         tx,
       );
       expect(verified.body.run.status).toBe("VERIFIED");
       expect(verified.body.run.verifiedBy).toBe(verifier.userId);
-
-      const approved = await approveRun(approver, setup.run.id, {}, tx);
+      const approved = await approveRun(
+        approver,
+        setup.run.id,
+        {
+          expectedVersion: verified.body.run.version,
+        },
+        tx,
+      );
       expect(approved.body.run.status).toBe("APPROVED");
       expect(approved.body.run.approvedBy).toBe(approver.userId);
 
@@ -557,7 +586,12 @@ describe("payroll run verification, finalize and payout", () => {
       expect(missingSignOff.code).toBe("FINANCE_APPROVAL_REQUIRED");
       expect(missingSignOff.httpStatus).toBe(422);
 
-      const signed = await financeSignOff(finance, setup.run.id, {}, tx);
+      const signed = await financeSignOff(
+        finance,
+        setup.run.id,
+        { expectedVersion: approved.body.run.version },
+        tx,
+      );
       expect(signed.body.run.financeSignOffAt).not.toBeNull();
       expect(signed.body.run.financeSignOffBy).toBe(finance.userId);
 
@@ -764,17 +798,40 @@ describe("payroll run verification, finalize and payout", () => {
         "hris.payroll.finalize",
       ]);
       const badApproveBeforeVerify = await captureDomainError(
-        approveRun(dual, setup.run.id, {}, tx),
+        approveRun(
+          dual,
+          setup.run.id,
+          { expectedVersion: setup.run.version },
+          tx,
+        ),
       );
       expect(badApproveBeforeVerify.code).toBe("CONFLICT_STATE");
 
-      await verifyRun(dual, setup.run.id, {}, tx);
+      await verifyRun(
+        dual,
+        setup.run.id,
+        { expectedVersion: setup.run.version },
+        tx,
+      );
+      const afterVerify = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: setup.run.id },
+      });
       const doubleVerify = await captureDomainError(
-        verifyRun(dual, setup.run.id, {}, tx),
+        verifyRun(
+          dual,
+          setup.run.id,
+          { expectedVersion: afterVerify.version },
+          tx,
+        ),
       );
       expect(doubleVerify.code).toBe("CONFLICT_STATE");
       const sameVerifierApprove = await captureDomainError(
-        approveRun(dual, setup.run.id, {}, tx),
+        approveRun(
+          dual,
+          setup.run.id,
+          { expectedVersion: afterVerify.version },
+          tx,
+        ),
       );
       expect(sameVerifierApprove.code).toBe("SEPARATION_OF_DUTIES_VIOLATION");
       expect(sameVerifierApprove.httpStatus).toBe(422);
@@ -783,14 +840,32 @@ describe("payroll run verification, finalize and payout", () => {
         ...APPROVE_FINALIZE_PERMISSIONS,
         "hris.payroll.finance.signoff",
       ]);
-      await approveRun(approver, setup.run.id, {}, tx);
+      await approveRun(
+        approver,
+        setup.run.id,
+        { expectedVersion: afterVerify.version },
+        tx,
+      );
+      const afterApprove = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: setup.run.id },
+      });
       const approverSignOff = await captureDomainError(
-        financeSignOff(approver, setup.run.id, {}, tx),
+        financeSignOff(
+          approver,
+          setup.run.id,
+          { expectedVersion: afterApprove.version },
+          tx,
+        ),
       );
       expect(approverSignOff.code).toBe("SEPARATION_OF_DUTIES_VIOLATION");
 
       const finance = actorWith(`finance-${ulid()}`, FINANCE_PERMISSIONS);
-      await financeSignOff(finance, setup.run.id, {}, tx);
+      await financeSignOff(
+        finance,
+        setup.run.id,
+        { expectedVersion: afterApprove.version },
+        tx,
+      );
       const runAfterSignOff = await tx.payrollRun.findUniqueOrThrow({
         where: { id: setup.run.id },
       });
@@ -840,11 +915,19 @@ describe("payroll run verification, finalize and payout", () => {
       await verifyRun(
         actorWith(`verifier2-${ulid()}`, VERIFY_PERMISSIONS),
         second.run.id,
-        {},
+        { expectedVersion: second.run.version },
         tx,
       );
+      const secondAfterVerify = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: second.run.id },
+      });
       const selfApproval = await captureDomainError(
-        approveRun(creatorOwner, second.run.id, {}, tx),
+        approveRun(
+          creatorOwner,
+          second.run.id,
+          { expectedVersion: secondAfterVerify.version },
+          tx,
+        ),
       );
       expect(selfApproval.code).toBe("SELF_APPROVAL_FORBIDDEN");
       expect(selfApproval.httpStatus).toBe(403);
@@ -854,7 +937,12 @@ describe("payroll run verification, finalize and payout", () => {
         PAYSLIP_LIKE_PERMISSIONS(),
       );
       const crossTenant = await captureDomainError(
-        verifyRun(otherTenant, setup.run.id, {}, tx),
+        verifyRun(
+          otherTenant,
+          setup.run.id,
+          { expectedVersion: setup.run.version },
+          tx,
+        ),
       );
       expect(crossTenant.code).toBe("TENANT_SCOPE_VIOLATION");
     });
@@ -955,10 +1043,13 @@ describe("payroll run verification, finalize and payout", () => {
     });
   });
 
-  it("keeps verify, approve and finance sign-off working when expectedVersion is omitted", async () => {
+  it("rejects verify, approve and finance sign-off when expectedVersion is missing", async () => {
     await withRollback(async (tx) => {
       const setup = await setupCalculatedRun(tx, {
         periodMonth: "2026-05",
+      });
+      const before = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: setup.run.id },
       });
       const verifier = actorWith(`verifier-${ulid()}`, VERIFY_PERMISSIONS);
       const approver = actorWith(
@@ -966,17 +1057,40 @@ describe("payroll run verification, finalize and payout", () => {
         APPROVE_FINALIZE_PERMISSIONS,
       );
       const finance = actorWith(`finance-${ulid()}`, FINANCE_PERMISSIONS);
-      const verified = await verifyRun(
-        verifier,
-        setup.run.id,
-        { notes: "no version" },
-        tx,
+      const missingVerify = await captureDomainError(
+        verifyRun(verifier, setup.run.id, {} as unknown as VerifyRunInput, tx),
       );
-      expect(verified.body.run.status).toBe("VERIFIED");
-      const approved = await approveRun(approver, setup.run.id, {}, tx);
-      expect(approved.body.run.status).toBe("APPROVED");
-      const signed = await financeSignOff(finance, setup.run.id, {}, tx);
-      expect(signed.body.run.financeSignOffAt).not.toBeNull();
+      expect(missingVerify.code).toBe("VALIDATION_FAILED");
+      expect(missingVerify.httpStatus).toBe(422);
+      expect(missingVerify.fields?.expectedVersion).toBeTruthy();
+      const missingApprove = await captureDomainError(
+        approveRun(
+          approver,
+          setup.run.id,
+          {} as unknown as ApproveRunInput,
+          tx,
+        ),
+      );
+      expect(missingApprove.code).toBe("VALIDATION_FAILED");
+      expect(missingApprove.httpStatus).toBe(422);
+      expect(missingApprove.fields?.expectedVersion).toBeTruthy();
+      const missingFinance = await captureDomainError(
+        financeSignOff(
+          finance,
+          setup.run.id,
+          {} as unknown as FinanceSignOffInput,
+          tx,
+        ),
+      );
+      expect(missingFinance.code).toBe("VALIDATION_FAILED");
+      expect(missingFinance.httpStatus).toBe(422);
+      expect(missingFinance.fields?.expectedVersion).toBeTruthy();
+      const after = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: setup.run.id },
+      });
+      expect(after.status).toBe("REVIEW");
+      expect(after.version).toBe(before.version);
+      expect(after.verifiedBy).toBeNull();
     });
   });
 });
@@ -1848,12 +1962,48 @@ describe("payroll lifecycle routes", () => {
       expect(missingBody.error.code).toBe("VALIDATION_FAILED");
       expect(missingBody.error.requestId).toBe("req_route_missing_key");
       expect(missingBody.error.fields?.idempotencyKey).toBe("required");
+      const missingVersion = await verifyRoute.POST(
+        new Request(`http://test/api/v1/payroll/runs/${setup.run.id}/verify`, {
+          method: "POST",
+          headers: { "Idempotency-Key": `verify-noversion-${ulid()}` },
+          body: JSON.stringify({ notes: "no version" }),
+        }),
+        { params: Promise.resolve({ runId: setup.run.id }) },
+      );
+      expect(missingVersion.status).toBe(422);
+      const missingVersionBody = (await missingVersion.json()) as {
+        error: { code: string; fields?: Record<string, string> };
+      };
+      expect(missingVersionBody.error.code).toBe("VALIDATION_FAILED");
+      expect(missingVersionBody.error.fields?.expectedVersion).toBeTruthy();
+      const staleVersion = await verifyRoute.POST(
+        new Request(`http://test/api/v1/payroll/runs/${setup.run.id}/verify`, {
+          method: "POST",
+          headers: { "Idempotency-Key": `verify-stale-${ulid()}` },
+          body: JSON.stringify({
+            notes: "stale route",
+            expectedVersion: setup.run.version + 5,
+          }),
+        }),
+        { params: Promise.resolve({ runId: setup.run.id }) },
+      );
+      expect(staleVersion.status).toBe(409);
+      const staleVersionBody = (await staleVersion.json()) as {
+        error: { code: string; fields?: Record<string, string> };
+      };
+      expect(staleVersionBody.error.code).toBe("CONFLICT_STATE");
+      expect(staleVersionBody.error.fields?.expectedVersion).toBe(
+        "stale_version",
+      );
 
       const ok = await verifyRoute.POST(
         new Request(`http://test/api/v1/payroll/runs/${setup.run.id}/verify`, {
           method: "POST",
           headers: { "Idempotency-Key": `verify-${ulid()}` },
-          body: JSON.stringify({ notes: "route ok" }),
+          body: JSON.stringify({
+            notes: "route ok",
+            expectedVersion: setup.run.version,
+          }),
         }),
         { params: Promise.resolve({ runId: setup.run.id }) },
       );

@@ -8,6 +8,7 @@ import {
   stripClientRequestId,
 } from "@/lib/payroll/http";
 import { verifyRun } from "@/lib/payroll/lifecycle";
+import type { VerifyRunInput } from "@/lib/payroll/schemas";
 import { getRequestId } from "@/lib/platform/errors";
 export const dynamic = "force-dynamic";
 export async function POST(
@@ -21,7 +22,7 @@ export async function POST(
     const body = await readOptionalPayrollJsonBody(request);
     const idempotencyKey = requirePayrollIdempotencyKey(request, body);
     const input = stripClientRequestId(body);
-    const result = await verifyRun(actor, runId, input, {
+    const result = await verifyRun(actor, runId, input as VerifyRunInput, {
       idempotencyKey,
       scopeKey: `POST /api/v1/payroll/runs/${runId}/verify`,
     });
