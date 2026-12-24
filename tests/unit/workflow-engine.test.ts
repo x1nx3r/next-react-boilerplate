@@ -114,6 +114,11 @@ function makeActor(
 function plainActor(userId: string): ActorContext {
   return makeActor(userId, { permissions: new Set() });
 }
+function attendanceCorrectionApprover(userId: string): ActorContext {
+  return makeActor(userId, {
+    permissions: new Set(["hris.attendance.correction.approve"]),
+  });
+}
 async function createUser(
   tx: Prisma.TransactionClient,
   options: {
@@ -835,7 +840,7 @@ describe("workflow engine", () => {
         );
         if (!taskOne || !taskTwo) throw new Error("missing tasks");
         const partial = await act(
-          plainActor(userOne.id),
+          attendanceCorrectionApprover(userOne.id),
           taskOne.id,
           "APPROVE",
           undefined,
@@ -852,7 +857,7 @@ describe("workflow engine", () => {
         });
         expect(reloadedTwo.status).toBe("PENDING");
         const final = await act(
-          plainActor(userTwo.id),
+          attendanceCorrectionApprover(userTwo.id),
           taskTwo.id,
           "APPROVE",
           undefined,
@@ -883,7 +888,7 @@ describe("workflow engine", () => {
         );
         if (!rejectOne || !rejectTwo) throw new Error("missing tasks");
         const rejected = await act(
-          plainActor(userOne.id),
+          attendanceCorrectionApprover(userOne.id),
           rejectOne.id,
           "REJECT",
           "not valid",

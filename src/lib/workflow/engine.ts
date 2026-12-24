@@ -467,6 +467,23 @@ export async function act(
   const execute = async (
     db: Prisma.TransactionClient,
   ): Promise<CompletionOutcome> => {
+    const taskRef = await db.workflowTask.findFirst({
+      where: { id: taskId, tenantId: actor.tenantId },
+      select: { instanceId: true },
+    });
+    if (!taskRef) {
+      throw domainError("NOT_FOUND");
+    }
+    if (options.instanceId && taskRef.instanceId !== options.instanceId) {
+      throw domainError("NOT_FOUND");
+    }
+    // Serialize decisions per workflow instance so concurrent approvals cannot
+    // both act on the same PENDING task.
+    await db.$queryRawUnsafe(
+      "SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))::text",
+      "workflow_instance",
+      taskRef.instanceId,
+    );
     const task = await db.workflowTask.findFirst({
       where: { id: taskId, tenantId: actor.tenantId },
       include: { instance: true },
@@ -480,6 +497,20 @@ export async function act(
     const instance = task.instance;
     if (task.status !== "PENDING" || instance.status !== "IN_REVIEW") {
       throw domainError("CONFLICT_STATE");
+    }
+    if (
+      instance.type === "ATTENDANCE_CORRECTION" &&
+      !can(actor, "hris.attendance.correction.approve", {
+        tenantId: instance.tenantId,
+        companyId: instance.companyId,
+      })
+    ) {
+      throw workflowError(
+        "FORBIDDEN_SCOPE",
+        403,
+        undefined,
+        "Missing permission: hris.attendance.correction.approve.",
+      );
     }
     const definition = instance.definitionId
       ? await db.workflowDefinition.findUnique({
@@ -526,8 +557,8 @@ export async function act(
     if (actor.userId === instance.requestedBy && !config.allowSelfApproval) {
       throw workflowError("SELF_APPROVAL_FORBIDDEN", 403);
     }
-    await db.workflowTask.update({
-      where: { id: task.id },
+    const claim = await db.workflowTask.updateMany({
+      where: { id: task.id, status: "PENDING" },
       data: {
         status: "COMPLETED",
         completedAt: now,
@@ -537,6 +568,9 @@ export async function act(
         delegatedFromUserId,
       },
     });
+    if (claim.count !== 1) {
+      throw domainError("CONFLICT_STATE");
+    }
     await db.approvalAction.create({
       data: {
         tenantId: actor.tenantId,

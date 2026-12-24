@@ -851,6 +851,24 @@ describe("W2.2 punch events and day computation", () => {
     });
   });
 
+  it("skips INACTIVE tenants in the missing-punch job", async () => {
+    await withRollback(async (tx) => {
+      const actor = ownEmployeeActor();
+      await checkIn(
+        actor,
+        { workMode: "WFO", latitude: -6.3047, longitude: 107.3 },
+        { tx, now: AT_0800, key: `inactive-tenant-${runMarker}` },
+      );
+      const result = await runAttendanceMissingPunchJob(AT_1800, { tx });
+      expect(result.created).toBe(0);
+      expect(
+        await tx.attendanceException.count({
+          where: { tenantId, employeeId: employee1Id },
+        }),
+      ).toBe(0);
+    });
+  });
+
   it("runs the missing-punch job idempotently and notifies employee + manager", async () => {
     await withRollback(async (tx) => {
       await tx.tenant.update({
@@ -1189,6 +1207,129 @@ describe("W2.3 attendance corrections", () => {
       });
       expect(audit).not.toBeNull();
     });
+  });
+
+  it("requires hris.attendance.correction.approve on the generic workflow act path", async () => {
+    await withRollback(async (tx) => {
+      const employeeActor = ownEmployeeActor();
+      const correction = await createCorrection(
+        employeeActor,
+        {
+          workDate: WORK_DATE,
+          correctionType: "MISSING_IN",
+          proposedTime: AT_0800.toISOString(),
+          reason: "Generic permission probe",
+        },
+        { tx, now: CORRECTION_NOW },
+      );
+      const task = await tx.workflowTask.findFirstOrThrow({
+        where: {
+          instanceId: correction.workflowInstanceId ?? "",
+          status: "PENDING",
+        },
+      });
+      const zeroPermissionAssignee = makeActor({
+        userId: managerUserId,
+        permissions: new Set<string>(),
+      });
+      const denied = await captureDomainError(
+        act(zeroPermissionAssignee, task.id, "APPROVE", undefined, {
+          tx,
+          now: CORRECTION_NOW,
+        }),
+      );
+      expect(denied.code).toBe("FORBIDDEN_SCOPE");
+      expect(denied.httpStatus).toBe(403);
+      expect(
+        (
+          await tx.attendanceCorrection.findUnique({
+            where: { id: correction.id },
+          })
+        )?.status,
+      ).toBe("PENDING");
+      expect(
+        await tx.attendanceEvent.count({
+          where: { tenantId, employeeId: employee1Id, sourceType: "ADMIN" },
+        }),
+      ).toBe(0);
+      const stillPending = await tx.workflowTask.findUniqueOrThrow({
+        where: { id: task.id },
+      });
+      expect(stillPending.status).toBe("PENDING");
+    });
+  });
+
+  it("serializes concurrent generic approvals on one task", async () => {
+    const employeeActor = ownEmployeeActor();
+    const manager = managerActor();
+    const correction = await createCorrection(
+      employeeActor,
+      {
+        workDate: WORK_DATE,
+        correctionType: "MISSING_IN",
+        proposedTime: AT_0800.toISOString(),
+        reason: "Concurrent generic approval",
+      },
+      { now: CORRECTION_NOW },
+    );
+    try {
+      const task = await prisma.workflowTask.findFirstOrThrow({
+        where: {
+          instanceId: correction.workflowInstanceId ?? "",
+          status: "PENDING",
+        },
+      });
+      const settled = await Promise.allSettled([
+        act(manager, task.id, "APPROVE", undefined, { now: CORRECTION_NOW }),
+        act(manager, task.id, "APPROVE", undefined, { now: CORRECTION_NOW }),
+      ]);
+      const fulfilled = settled.filter((item) => item.status === "fulfilled");
+      const rejected = settled.filter((item) => item.status === "rejected");
+      expect(fulfilled).toHaveLength(1);
+      expect(rejected).toHaveLength(1);
+      if (rejected[0]?.status === "rejected") {
+        const reason = rejected[0].reason;
+        expect(reason).toBeInstanceOf(DomainError);
+        if (reason instanceof DomainError) {
+          expect(reason.code).toBe("CONFLICT_STATE");
+          expect(reason.httpStatus).toBe(409);
+        }
+      }
+      const instanceId = correction.workflowInstanceId ?? "";
+      expect(
+        await prisma.approvalAction.count({
+          where: { instanceId, action: "APPROVE" },
+        }),
+      ).toBe(1);
+      expect(
+        await prisma.attendanceEvent.count({
+          where: {
+            tenantId,
+            employeeId: employee1Id,
+            sourceType: "ADMIN",
+            eventType: "CLOCK_IN",
+            occurredAt: AT_0800,
+          },
+        }),
+      ).toBe(1);
+      expect(
+        await prisma.attendanceCorrection.findUnique({
+          where: { id: correction.id },
+        }),
+      ).toMatchObject({ status: "APPROVED" });
+      expect(
+        await prisma.auditEvent.count({
+          where: {
+            tenantId,
+            entityType: "WorkflowInstance",
+            entityId: instanceId,
+            action: "WORKFLOW_TRANSITIONED",
+          },
+        }),
+      ).toBe(3);
+    } finally {
+      await purgeCommittedTenantRows();
+    }
   });
 
   it("projects generic workflow cancel, reject and return onto corrections and exceptions", async () => {
