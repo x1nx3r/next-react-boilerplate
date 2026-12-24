@@ -113,3 +113,16 @@ from code:
 5. Gate the page with `requirePermission` and the actions with
    `permissionActionClient`.
 6. Add a unit test in `tests/unit/rbac.test.ts`.
+
+## Career portal candidate accounts
+
+The career portal uses Better Auth users with `accountType = CANDIDATE` and
+`status = ACTIVE`. They are created by
+`POST /api/v1/public/[tenant]/candidate/register`
+(`src/lib/hiring/candidates.ts`), which inserts the user, a `PASSWORD`
+`IdentityLink`, a credential `Account` with a Better Auth password hash and
+the `Candidate` row. Candidate accounts hold no HRIS roles, permissions or
+access scopes, so candidate portal sessions cannot call internal `/api/v1`
+endpoints (`FORBIDDEN_SCOPE`). The foundation schema has no `Candidate.userId`
+column; the candidate<->user link is stored in
+`Candidate.externalSubject = User.id`.

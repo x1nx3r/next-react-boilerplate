@@ -3,8 +3,10 @@
 ## Request lifecycle
 
 1. `/` is the public landing page. `src/proxy.ts` checks whether the session
-   cookie is present. It redirects guests away from every protected route and
-   never treats the cookie as proof of a valid session.
+   cookie is present. It redirects guests away from every protected route
+   except the documented public career portal pages and public portal API
+   routes (`docs/routes-reference.md`) and never treats the cookie as proof of
+   a valid session.
 2. The authenticated layout calls `requireSession()`. That helper reads the
    Better Auth session, loads the user and role from Postgres and redirects
    pending or suspended users to login.
@@ -23,6 +25,7 @@ src/
   app/
     (marketing)/             # public landing page
     (auth)/                  # login, register, reset, 2FA, confirm password
+    careers/                 # public career portal (list, detail/apply, candidate profile)
     (app)/                   # authenticated shell
       template.tsx           # per-route enter animation
       dashboard/page.tsx     # dashboard
@@ -31,11 +34,14 @@ src/
       settings/              # profile, password, appearance, security
     api/auth/[...all]/       # Better Auth handler
     api/health/              # Docker health check
+    api/v1/hiring/           # Hiring module routes (RBAC + idempotency)
+    api/v1/public/           # Unauthenticated career portal + candidate routes
   components/
     app-shell/               # sidebar, header, breadcrumbs, user menu
     auth/                    # auth forms and auth-only primitives
     common/                  # page header, stat card, pagination
     dashboard/               # charts
+    hiring/                  # hiring UI components (candidate apply form)
     marketing/               # landing hero, preview, theme rail
     theme/                   # shared theme cards and pills
     roles/ users/ settings/  # domain forms and tables
@@ -46,6 +52,7 @@ src/
   lib/
     auth/                    # Better Auth, session, confirm-password
     dashboard/ db/ mail/     # queries, Prisma client, mail transport
+    hiring/                  # Hiring module (vacancies, portal, candidates, applications)
     rbac/                    # roles, permissions, policies
     roles/ settings/ users/  # schemas, queries, server actions
     safe-action.ts           # auth and permission action clients
@@ -98,8 +105,10 @@ the product screens stay on Inter. Motion is deliberately limited:
   `src/lib/db/prisma.ts`, queries and actions).
 - Client components receive narrow, serializable props. Do not pass password
   hashes, session tokens or full Prisma rows to the client.
-- Route handlers are reserved for Better Auth, health checks and future
-  webhooks or downloads. The web app does not need a REST layer.
+- Route handlers are reserved for Better Auth, health checks, the internal job
+  runner and the `/api/v1/*` module routes (documents, employees, organization,
+  workflow, notifications, hiring and the public career portal). They call the
+  same module commands and queries as the pages instead of duplicating logic.
 
 ## Authorization
 

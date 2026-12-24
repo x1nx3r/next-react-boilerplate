@@ -32,14 +32,17 @@ describe("proxy internal job runner exemption", () => {
   });
 });
 describe("proxy public career portal exemption", () => {
-  it("lets documented career portal pages and public portal API paths through", () => {
+  it("lets only the documented career portal pages and public portal API routes through", () => {
     const paths = [
       "http://localhost/careers/STC",
+      "http://localhost/careers/STC/",
       "http://localhost/careers/STC/jobs/vac-1",
       "http://localhost/careers/STC/me/profile",
       "http://localhost/api/v1/public/STC/vacancies",
       "http://localhost/api/v1/public/STC/vacancies/vac-1",
       "http://localhost/api/v1/public/STC/vacancies/vac-1/apply",
+      "http://localhost/api/v1/public/STC/candidate/register",
+      "http://localhost/api/v1/public/STC/me/profile",
       "http://localhost/api/v1/public/STC/me/applications",
     ];
     for (const url of paths) {
@@ -48,19 +51,28 @@ describe("proxy public career portal exemption", () => {
       expect(response.headers.get("x-middleware-next"), url).toBe("1");
     }
   });
-  it("still redirects internal hiring API and non-documented portal shapes", () => {
+  it("still redirects internal hiring API and undocumented portal subpaths", () => {
     const paths = [
       "http://localhost/api/v1/hiring/vacancies",
       "http://localhost/api/v1/hiring/applications/app-1/stage",
       "http://localhost/careers",
       "http://localhost/careers/",
+      "http://localhost/careers/RVREV/not-documented",
+      "http://localhost/careers/RVREV/me",
+      "http://localhost/careers/RVREV/me/profile/extra",
+      "http://localhost/careers/RVREV/jobs/vac-1/extra",
       "http://localhost/api/v1/public/STC",
       "http://localhost/api/v1/public/STC/",
+      "http://localhost/api/v1/public/RVREV/not-documented/secret",
+      "http://localhost/api/v1/public/STC/vacancies/vac-1/extra",
+      "http://localhost/api/v1/public/STC/vacancies/vac-1/apply/extra",
+      "http://localhost/api/v1/public/STC/me/other",
     ];
     for (const url of paths) {
       const response = proxy(new NextRequest(url, { method: "POST" }));
       expect(response.status, url).toBe(307);
       expect(response.headers.get("location"), url).toContain("/login");
+      expect(response.headers.get("location"), url).toContain("next=");
     }
   });
 });

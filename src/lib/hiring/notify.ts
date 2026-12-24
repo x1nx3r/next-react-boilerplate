@@ -5,10 +5,11 @@ import { resolvePublicStageLabel } from "@/lib/hiring/state";
 import { notify } from "@/lib/notifications/notify";
 import { getTemplate } from "@/lib/notifications/templates";
 /**
- * Sends a generic portal message to the candidate linked to the application
- * when the tenant has an active `application.stage_changed` template and the
- * candidate has a linked portal user. Internal notes and scores are never
- * included; only the public stage label is passed.
+ * Sends a generic portal message to the candidate linked to the application.
+ * Uses the tenant's active `application.stage_changed` template (seeded in
+ * en/id) and falls back to a built-in generic template when a tenant has no
+ * template row. Internal notes and scores are never included; only the public
+ * stage label is passed.
  */
 export async function notifyCandidateStageChanged(
   tx: Prisma.TransactionClient,
@@ -53,7 +54,7 @@ export async function notifyCandidateStageChanged(
       tx,
     );
   }
-  if (!template) return;
+  const resolvedLocale = template ? locale : "en";
   const labels = await getPublicStageLabels(input.tenantId, tx);
   const stageLabel = resolvePublicStageLabel({
     stage: input.stage,
@@ -71,7 +72,12 @@ export async function notifyCandidateStageChanged(
         stage_label: stageLabel,
       },
       channels: ["IN_APP"],
-      locale,
+      locale: resolvedLocale,
+      fallbackTemplate: {
+        subject: "Application status updated",
+        body: "Your application for {{vacancy_title}} is now: {{stage_label}}.",
+        locale: resolvedLocale,
+      },
     },
     tx,
   );

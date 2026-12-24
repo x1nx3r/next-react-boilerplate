@@ -1612,6 +1612,17 @@ async function seedNotifications(tenantIds: string[]) {
       },
     },
     {
+      code: "application.stage_changed",
+      en: {
+        subject: "Application status updated",
+        body: "Your application for {{vacancy_title}} is now: {{stage_label}}.",
+      },
+      id: {
+        subject: "Status lamaran diperbarui",
+        body: "Lamaran Anda untuk {{vacancy_title}} sekarang: {{stage_label}}.",
+      },
+    },
+    {
       code: "offer.sent",
       en: {
         subject: "Offer letter sent",

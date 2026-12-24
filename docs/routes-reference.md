@@ -2,22 +2,32 @@
 
 ## Public
 
-| Method | Path                        | Purpose                       |
-| ------ | --------------------------- | ----------------------------- |
-| GET    | `/`                         | Public landing page           |
-| GET    | `/login`                    | Sign in                       |
-| GET    | `/register`                 | Self-registration             |
-| GET    | `/forgot-password`          | Request a reset link          |
-| GET    | `/reset-password?token=...` | Choose a new password         |
-| GET    | `/verify-email`             | Verification result page      |
-| GET    | `/two-factor`               | TOTP or backup-code challenge |
-| GET    | `/403`                      | Forbidden page                |
-| ANY    | `/api/auth/*`               | Better Auth handler           |
-| GET    | `/api/health`               | Database health check         |
+| Method     | Path                                           | Purpose                                           |
+| ---------- | ---------------------------------------------- | ------------------------------------------------- |
+| GET        | `/`                                            | Public landing page                               |
+| GET        | `/login`                                       | Sign in                                           |
+| GET        | `/register`                                    | Self-registration                                 |
+| GET        | `/forgot-password`                             | Request a reset link                              |
+| GET        | `/reset-password?token=...`                    | Choose a new password                             |
+| GET        | `/verify-email`                                | Verification result page                          |
+| GET        | `/two-factor`                                  | TOTP or backup-code challenge                     |
+| GET        | `/403`                                         | Forbidden page                                    |
+| ANY        | `/api/auth/*`                                  | Better Auth handler                               |
+| GET        | `/api/health`                                  | Database health check                             |
+| GET        | `/careers/[tenant]`                            | Public career portal job list                     |
+| GET        | `/careers/[tenant]/jobs/[id]`                  | Public vacancy detail and apply entry             |
+| GET        | `/careers/[tenant]/me/profile`                 | Candidate profile and own applications            |
+| GET        | `/api/v1/public/[tenant]/vacancies`            | Published vacancy list (unauthenticated)          |
+| GET        | `/api/v1/public/[tenant]/vacancies/[id]`       | Published vacancy detail (unauthenticated)        |
+| POST       | `/api/v1/public/[tenant]/vacancies/[id]/apply` | Candidate application (candidate session)         |
+| POST       | `/api/v1/public/[tenant]/candidate/register`   | Candidate account registration (unauthenticated)  |
+| GET, PATCH | `/api/v1/public/[tenant]/me/profile`           | Candidate profile read/update (candidate session) |
+| GET        | `/api/v1/public/[tenant]/me/applications`      | Candidate's own applications (candidate session)  |
 
-The proxy requires a session cookie for every other path. `/` is public and
-shows a dashboard link when a valid session exists. `/confirm-password` also
-requires a session, checked by the page itself.
+The proxy requires a session cookie for every other path except the documented
+public portal routes listed under Proxy behavior. `/` is public and shows a
+dashboard link when a valid session exists. `/confirm-password` also requires a
+session, checked by the page itself.
 
 ## Authenticated
 
@@ -39,6 +49,33 @@ requires a session, checked by the page itself.
 | GET    | `/admin/users/create`    | `manage_users` | Create user                         |
 | GET    | `/admin/users/[id]/edit` | `manage_users` | Edit user                           |
 | GET    | `/admin/roles`           | `manage_roles` | Role and permission management      |
+
+## Hiring (MOD-003)
+
+Internal hiring routes require an HRIS session with the listed permission and
+reject candidate portal sessions with `FORBIDDEN_SCOPE`. Mutating routes
+require `Idempotency-Key` or body `client_request_id`. Responses use
+`{ data, nextCursor? }` or `{ error: { code, message, requestId, fields? } }`
+with an `X-Request-Id` header.
+
+| Method | Path                                                | Permission                                                                             |
+| ------ | --------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/hiring/vacancies`                          | `hris.hiring.vacancy.read`                                                             |
+| POST   | `/api/v1/hiring/vacancies`                          | `hris.hiring.vacancy.edit`                                                             |
+| GET    | `/api/v1/hiring/vacancies/[vacancyId]`              | `hris.hiring.vacancy.read`                                                             |
+| PATCH  | `/api/v1/hiring/vacancies/[vacancyId]`              | `hris.hiring.vacancy.edit`                                                             |
+| POST   | `/api/v1/hiring/vacancies/[vacancyId]/publish`      | `hris.hiring.vacancy.edit`                                                             |
+| POST   | `/api/v1/hiring/vacancies/[vacancyId]/hold`         | `hris.hiring.vacancy.edit`                                                             |
+| POST   | `/api/v1/hiring/vacancies/[vacancyId]/close`        | `hris.hiring.vacancy.edit`                                                             |
+| POST   | `/api/v1/hiring/vacancies/[vacancyId]/archive`      | `hris.hiring.vacancy.edit`                                                             |
+| GET    | `/api/v1/hiring/vacancies/[vacancyId]/pipeline`     | `hris.hiring.vacancy.read`                                                             |
+| GET    | `/api/v1/hiring/config`                             | `hris.hiring.vacancy.read`, `hris.hiring.config.manage` or `hris.hiring.portal.manage` |
+| PATCH  | `/api/v1/hiring/config`                             | `hris.hiring.config.manage` / `hris.hiring.portal.manage` (or `hris.config.manage`)    |
+| GET    | `/api/v1/hiring/candidates`                         | `hris.hiring.candidate.read`                                                           |
+| GET    | `/api/v1/hiring/candidates/[candidateId]`           | `hris.hiring.candidate.read`                                                           |
+| GET    | `/api/v1/hiring/applications`                       | `hris.hiring.candidate.read`                                                           |
+| GET    | `/api/v1/hiring/applications/[applicationId]`       | `hris.hiring.candidate.read`                                                           |
+| POST   | `/api/v1/hiring/applications/[applicationId]/stage` | `hris.hiring.application.manage` or assigned hiring manager                            |
 
 ## Server actions
 

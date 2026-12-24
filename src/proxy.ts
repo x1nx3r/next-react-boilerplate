@@ -16,13 +16,20 @@ const PUBLIC_ROUTES = [
 // enforces x-internal-job-token itself; every other /api/internal path keeps
 // the cookie-based redirect.
 const INTERNAL_JOB_RUN_PATH = "/api/internal/jobs/run";
-// Documented career portal pages (/careers/[tenantCode]/...) and public
-// portal endpoints (/api/v1/public/[tenantCode]/...) are unauthenticated by
-// spec (docs/hris/13-module-hiring.md §1). The route handlers enforce their
-// own input validation and rate limits.
+// Exact documented career portal pages (SCR-024..026) and public portal API
+// routes (docs/hris/13-module-hiring.md §1, docs/hris/20-ui-and-navigation.md
+// §2, docs/routes-reference.md). Any other subpath keeps the cookie-based
+// redirect. The route handlers enforce their own validation and rate limits.
 const PUBLIC_PORTAL_PATTERNS = [
-  /^\/careers\/[^/]+(?:\/.*)?$/,
-  /^\/api\/v1\/public\/[^/]+\/[^/]+(?:\/.*)?$/,
+  /^\/careers\/[^/]+\/?$/,
+  /^\/careers\/[^/]+\/jobs\/[^/]+\/?$/,
+  /^\/careers\/[^/]+\/me\/profile\/?$/,
+  /^\/api\/v1\/public\/[^/]+\/vacancies\/?$/,
+  /^\/api\/v1\/public\/[^/]+\/vacancies\/[^/]+\/?$/,
+  /^\/api\/v1\/public\/[^/]+\/vacancies\/[^/]+\/apply\/?$/,
+  /^\/api\/v1\/public\/[^/]+\/candidate\/register\/?$/,
+  /^\/api\/v1\/public\/[^/]+\/me\/profile\/?$/,
+  /^\/api\/v1\/public\/[^/]+\/me\/applications\/?$/,
 ];
 function matches(pathname: string, routes: string[]) {
   return routes.some(

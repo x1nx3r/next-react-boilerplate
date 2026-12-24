@@ -1137,6 +1137,45 @@ describe("applications", () => {
       expect(audit.after).toMatchObject({ stage: "SCREENING" });
     });
   });
+  it("emits the application.stage_changed message with the built-in fallback when no template exists", async () => {
+    await withRollback(async (tx) => {
+      const recruiter = recruiterActor();
+      const vacancy = await seedVacancy(tx, { title: "Fallback Role" });
+      const { session, userId } = await seedCandidate(tx);
+      const application = await submitApplication(
+        session,
+        tenantCode,
+        vacancy.id,
+        {},
+        { tx },
+      );
+      expect(
+        await tx.notificationTemplate.count({
+          where: { tenantId, code: "application.stage_changed" },
+        }),
+      ).toBe(0);
+      const moved = await moveApplicationStage(
+        recruiter,
+        application.applicationId,
+        { stage: "SCREENING" },
+        { tx },
+      );
+      expect(moved.currentStage).toBe("SCREENING");
+      const messages = await tx.notificationMessage.findMany({
+        where: {
+          tenantId,
+          userId,
+          templateCode: "application.stage_changed",
+        },
+      });
+      expect(messages).toHaveLength(1);
+      expect(messages[0].channel).toBe("IN_APP");
+      expect(messages[0].status).toBe("SENT");
+      expect(messages[0].body).toBe(
+        "Your application for Fallback Role is now: Sedang ditinjau.",
+      );
+    });
+  });
 });
 describe("candidate and recruiter queries", () => {
   it("enforces RBAC, tenant isolation, filters and public visibility mapping", async () => {

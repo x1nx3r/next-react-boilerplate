@@ -9,6 +9,11 @@ import { getConfigValue } from "@/lib/platform/config";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { toJsonValue } from "@/lib/platform/json";
 
+export type NotifyFallbackTemplate = {
+  subject?: string | null;
+  body: string;
+  locale?: string;
+};
 export type NotifyInput = {
   tenantId: string;
   userIds: readonly string[];
@@ -17,6 +22,7 @@ export type NotifyInput = {
   channels?: readonly NotificationChannelValue[];
   mandatory?: boolean;
   locale?: string;
+  fallbackTemplate?: NotifyFallbackTemplate;
 };
 
 export type NotificationSummary = {
@@ -111,13 +117,26 @@ export async function notify(
     for (const recipient of recipients) {
       for (const channel of channels) {
         try {
-          const template = await getTemplate(
+          const rowTemplate = await getTemplate(
             input.tenantId,
             input.templateCode.trim(),
             channel,
             locale,
             tx,
           );
+          const fallbackBody =
+            typeof input.fallbackTemplate?.body === "string"
+              ? input.fallbackTemplate.body
+              : "";
+          const template =
+            rowTemplate ??
+            (fallbackBody.trim().length > 0
+              ? {
+                  subject: input.fallbackTemplate?.subject ?? null,
+                  body: fallbackBody,
+                  locale: input.fallbackTemplate?.locale ?? locale,
+                }
+              : null);
           const payload = toJsonValue(variables);
           if (!template) {
             await db.notificationMessage.create({
