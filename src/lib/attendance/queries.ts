@@ -18,7 +18,11 @@ import {
   parseDateOnly,
   requireActorIdentity,
 } from "./schemas";
-import { assertEmployeeAccessible } from "./context";
+import {
+  assertEmployeeAccessible,
+  findPunchSite,
+  resolveAttendanceTimezone,
+} from "./context";
 import {
   serializeAttendanceCorrection,
   serializeAttendanceDay,
@@ -36,9 +40,11 @@ import {
   type SiteView,
 } from "./serialize";
 import {
+  DEFAULT_ATTENDANCE_TIMEZONE,
   addDaysToDateOnly,
   dateOnlyStringFromUtcDate,
   daysBetweenDateOnly,
+  localMidnightUtc,
   parseDateOnlyString,
 } from "./time";
 
@@ -207,8 +213,50 @@ export type AttendanceRange = {
   to: string;
   fromDate: Date;
   toDate: Date;
-  toExclusive: Date;
 };
+
+function eventOccurredWindow(
+  from: string,
+  to: string,
+  timezone: string,
+): { gte: Date; lt: Date } {
+  return {
+    gte: localMidnightUtc(from, timezone),
+    lt: localMidnightUtc(addDaysToDateOnly(to, 1), timezone),
+  };
+}
+
+async function loadCompanyTimezoneMap(
+  db: Prisma.TransactionClient,
+  tenantId: string,
+): Promise<Map<string, string>> {
+  const [sites, companies] = await Promise.all([
+    db.workSite.findMany({
+      where: { tenantId, active: true },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+      select: { companyId: true, timezone: true },
+    }),
+    db.company.findMany({
+      where: { tenantId },
+      select: { id: true, timezone: true },
+    }),
+  ]);
+  const map = new Map<string, string>();
+  for (const site of sites) {
+    if (!map.has(site.companyId) && site.timezone) {
+      map.set(site.companyId, site.timezone);
+    }
+  }
+  for (const company of companies) {
+    if (!map.has(company.id)) {
+      map.set(
+        company.id,
+        company.timezone?.trim() || DEFAULT_ATTENDANCE_TIMEZONE,
+      );
+    }
+  }
+  return map;
+}
 
 function resolveAttendanceRange(
   input: { from?: string; to?: string },
@@ -238,8 +286,7 @@ function resolveAttendanceRange(
   }
   const fromDate = parseDateOnly(from, "from");
   const toDate = parseDateOnly(to, "to");
-  const toExclusive = parseDateOnly(addDaysToDateOnly(to, 1), "to");
-  return { from, to, fromDate, toDate, toExclusive };
+  return { from, to, fromDate, toDate };
 }
 
 export type AttendanceDayFilter = {
@@ -337,14 +384,45 @@ export async function listAttendanceEvents(
   const range = resolveAttendanceRange(filters);
   const and: Prisma.AttendanceEventWhereInput[] = [
     { tenantId: actor.tenantId },
-    { occurredAt: { gte: range.fromDate, lt: range.toExclusive } },
   ];
   if (filters.employeeId) {
-    await assertEmployeeAccessible(db, actor, filters.employeeId);
-    and.push({ employeeId: filters.employeeId });
+    const employee = await assertEmployeeAccessible(
+      db,
+      actor,
+      filters.employeeId,
+    );
+    const site = await findPunchSite(db, actor.tenantId, employee, null);
+    const timezone = resolveAttendanceTimezone(employee, site);
+    and.push({ employeeId: employee.id });
+    and.push({
+      occurredAt: eventOccurredWindow(range.from, range.to, timezone),
+    });
   } else {
     const scopeWhere = await employeeScopeWhere(actor, db);
     and.push({ employee: scopeWhere });
+    const timezoneByCompany = await loadCompanyTimezoneMap(db, actor.tenantId);
+    const byTimezone = new Map<string, string[]>();
+    for (const [companyId, timezone] of timezoneByCompany.entries()) {
+      const list = byTimezone.get(timezone) ?? [];
+      list.push(companyId);
+      byTimezone.set(timezone, list);
+    }
+    if (byTimezone.size > 0) {
+      and.push({
+        OR: [...byTimezone.entries()].map(([timezone, companyIds]) => ({
+          employee: { companyId: { in: companyIds } },
+          occurredAt: eventOccurredWindow(range.from, range.to, timezone),
+        })),
+      });
+    } else {
+      and.push({
+        occurredAt: eventOccurredWindow(
+          range.from,
+          range.to,
+          DEFAULT_ATTENDANCE_TIMEZONE,
+        ),
+      });
+    }
   }
   if (filters.eventType) {
     and.push({ eventType: filters.eventType });

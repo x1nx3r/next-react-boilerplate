@@ -832,6 +832,55 @@ describe("W2.2 punch events and day computation", () => {
     });
   });
 
+  it("filters attendance event history with site-timezone day boundaries", async () => {
+    await withRollback(async (tx) => {
+      const beforeDay = new Date("2026-12-23T16:59:59.000Z");
+      const localMidnight = new Date("2026-12-23T17:00:00.000Z");
+      const inDayEarly = new Date("2026-12-23T18:00:00.000Z");
+      const inDayLate = new Date("2026-12-24T01:00:00.000Z");
+      const nextDay = new Date("2026-12-24T17:00:00.000Z");
+      const rows = [
+        { occurredAt: beforeDay, eventType: "CLOCK_OUT" as const },
+        { occurredAt: localMidnight, eventType: "CLOCK_IN" as const },
+        { occurredAt: inDayEarly, eventType: "CLOCK_OUT" as const },
+        { occurredAt: inDayLate, eventType: "CLOCK_IN" as const },
+        { occurredAt: nextDay, eventType: "CLOCK_OUT" as const },
+      ];
+      for (const row of rows) {
+        await tx.attendanceEvent.create({
+          data: {
+            tenantId,
+            employeeId: employee1Id,
+            eventType: row.eventType,
+            sourceType: "IMPORT",
+            occurredAt: row.occurredAt,
+            normalizedStatus: "VALID",
+          },
+        });
+      }
+      const own = await listAttendanceEvents(
+        ownEmployeeActor(),
+        { from: WORK_DATE, to: WORK_DATE },
+        tx,
+      );
+      expect(own.data.map((row) => row.occurredAt).sort()).toEqual([
+        localMidnight.toISOString(),
+        inDayEarly.toISOString(),
+        inDayLate.toISOString(),
+      ]);
+      const scoped = await listAttendanceEvents(
+        adminActor(),
+        { from: WORK_DATE, to: WORK_DATE },
+        tx,
+      );
+      expect(scoped.data.map((row) => row.occurredAt).sort()).toEqual([
+        localMidnight.toISOString(),
+        inDayEarly.toISOString(),
+        inDayLate.toISOString(),
+      ]);
+    });
+  });
+
   it("enforces attendance history scope, cross-tenant isolation and range limits", async () => {
     await withRollback(async (tx) => {
       const actor = ownEmployeeActor();
