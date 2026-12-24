@@ -3,6 +3,7 @@ import type {
   Employment,
   EmploymentEvent,
   Prisma,
+  WorkflowInstance,
 } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
 import type { ActorContext } from "@/lib/identity/actor-core";
@@ -974,6 +975,63 @@ export async function applyEmploymentEvent(
   return updated;
 }
 
+type WorkflowOutcome = "REJECTED" | "CANCELLED";
+type SyncEmploymentEventWorkflowOutcomeInput = {
+  instance: Pick<
+    WorkflowInstance,
+    "id" | "tenantId" | "companyId" | "type" | "entityType" | "entityId"
+  >;
+  actor: ActorContext;
+  outcome: WorkflowOutcome;
+  reason?: string | null;
+};
+/**
+ * Projects a rejected or cancelled EMPLOYMENT_EVENT workflow onto its linked
+ * EmploymentEvent row in the caller's transaction. Only pending (or scheduled,
+ * for cancellation) events change state; already-applied events are left
+ * untouched.
+ */
+export async function syncEmploymentEventWorkflowOutcome(
+  tx: Prisma.TransactionClient,
+  input: SyncEmploymentEventWorkflowOutcomeInput,
+): Promise<void> {
+  const instance = input.instance;
+  if (instance.type !== "EMPLOYMENT_EVENT") return;
+  if (instance.entityType !== "EmploymentEvent") return;
+  const event = await tx.employmentEvent.findFirst({
+    where: { id: instance.entityId, tenantId: instance.tenantId },
+  });
+  if (!event) return;
+  if (input.outcome === "REJECTED") {
+    if (event.status !== "PENDING_APPROVAL") return;
+  } else if (
+    event.status !== "PENDING_APPROVAL" &&
+    event.status !== "SCHEDULED"
+  ) {
+    return;
+  }
+  const nextStatus = input.outcome === "REJECTED" ? "REJECTED" : "CANCELLED";
+  await tx.employmentEvent.update({
+    where: { id: event.id },
+    data: { status: nextStatus },
+  });
+  await writeAudit(tx, {
+    ctx: input.actor,
+    tenantId: event.tenantId,
+    companyId: instance.companyId,
+    action:
+      nextStatus === "REJECTED"
+        ? "EMPLOYMENT_EVENT_REJECTED"
+        : "EMPLOYMENT_EVENT_CANCELLED",
+    entityType: "EmploymentEvent",
+    entityId: event.id,
+    before: { status: event.status },
+    after: { status: nextStatus },
+    reason:
+      input.reason ??
+      (nextStatus === "REJECTED" ? "workflow_rejected" : "workflow_cancelled"),
+  });
+}
 /**
  * Workflow completion handler for EMPLOYMENT_EVENT. Applies immediately when
  * the effective date is due, otherwise leaves the event SCHEDULED for the

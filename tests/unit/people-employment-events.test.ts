@@ -20,7 +20,7 @@ import { PermissionError } from "@/lib/identity/authorize";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { DomainError } from "@/lib/platform/errors";
 import { getRegisteredJobNames } from "@/lib/platform/jobs";
-import { act } from "@/lib/workflow/engine";
+import { act, cancelWorkflow } from "@/lib/workflow/engine";
 import {
   getEmployeeTimeline,
   listEmploymentEvents,
@@ -105,6 +105,7 @@ let positionA2Id: string;
 let positionBId: string;
 let positionCId: string;
 let fullTimeId: string;
+let otherFullTimeId: string;
 let levelId: string;
 let gradeId: string;
 const seededAuditBaseline: { STC: number; TCN: number } = { STC: 0, TCN: 0 };
@@ -454,6 +455,27 @@ beforeAll(async () => {
     },
   });
   positionCId = positionC.id;
+  const otherFullTime = await prisma.masterValue.create({
+    data: {
+      tenantId: otherTenantId,
+      type: "EMPLOYMENT_TYPE",
+      code: "FULL_TIME",
+      name: "Full Time",
+      active: true,
+    },
+  });
+  otherFullTimeId = otherFullTime.id;
+  await prisma.employeeCodeTemplate.create({
+    data: {
+      tenantId: otherTenantId,
+      prefix: "OTH-",
+      sequenceLength: 5,
+      yearFlag: false,
+      resetPolicy: "NEVER",
+      nextSequence: 1,
+      active: true,
+    },
+  });
   await prisma.employeeCodeTemplate.create({
     data: {
       tenantId,
@@ -548,6 +570,10 @@ afterAll(async () => {
   await prisma.employment.deleteMany({ where: { tenantId: otherTenantId } });
   await prisma.employee.deleteMany({ where: { tenantId: otherTenantId } });
   await prisma.person.deleteMany({ where: { tenantId: otherTenantId } });
+  await prisma.employeeCodeTemplate.deleteMany({
+    where: { tenantId: otherTenantId },
+  });
+  await prisma.masterValue.deleteMany({ where: { tenantId: otherTenantId } });
   await prisma.position.deleteMany({ where: { tenantId: otherTenantId } });
   await prisma.organizationUnit.deleteMany({
     where: { tenantId: otherTenantId },
@@ -1646,6 +1672,179 @@ describe("employment event workflows and cancellation", () => {
           { tx, now: NOW },
         );
         expect(cancelledScheduled.status).toBe("CANCELLED");
+        const doubleCancel = await captureDomainError(
+          cancelWorkflow(
+            actor,
+            pending.workflowInstanceId ?? "",
+            "Cancel again",
+            { tx, now: NOW },
+          ),
+        );
+        expect(doubleCancel.code).toBe("CONFLICT_STATE");
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "projects workflow rejection onto the linked employment event",
+    async () => {
+      await withRollback(async (tx) => {
+        const actor = hrActor();
+        const approver = await tx.user.create({
+          data: {
+            name: "Approver",
+            email: `reject-${ulid()}@example.com`,
+            tenantId,
+            status: "ACTIVE",
+          },
+        });
+        await createStepWorkflow(tx, approver.id);
+        const approverActor: ActorContext = {
+          userId: approver.id,
+          tenantId,
+          companyIds: [companyAId],
+          permissions: new Set(),
+          scopes: [makeScope("TENANT")],
+          impersonation: null,
+          requestId: "req_reject_approver",
+        };
+        const target = await seedEmployee(tx);
+        const documentId = await createDocument(tx);
+        const created = await createEmploymentEvent(
+          actor,
+          target.employee.id,
+          {
+            eventType: "PROMOTION",
+            effectiveDate: TODAY,
+            reason: "Promotion to reject",
+            positionId: positionA2Id,
+            documentId,
+          },
+          { tx, now: NOW },
+        );
+        expect(created.status).toBe("PENDING_APPROVAL");
+        const instance = await tx.workflowInstance.findUniqueOrThrow({
+          where: { id: created.workflowInstanceId ?? "" },
+          include: { tasks: true },
+        });
+        const rejected = await act(
+          approverActor,
+          instance.tasks[0]?.id ?? "",
+          "REJECT",
+          "Not approved",
+          { tx, now: NOW },
+        );
+        expect(rejected.status).toBe("REJECTED");
+        expect(
+          (
+            await tx.workflowInstance.findUniqueOrThrow({
+              where: { id: instance.id },
+            })
+          ).status,
+        ).toBe("REJECTED");
+        const rejectedEvent = await tx.employmentEvent.findUniqueOrThrow({
+          where: { id: created.eventId },
+        });
+        expect(rejectedEvent.status).toBe("REJECTED");
+        expect(
+          await tx.auditEvent.findFirst({
+            where: {
+              tenantId,
+              action: "EMPLOYMENT_EVENT_REJECTED",
+              entityId: created.eventId,
+            },
+          }),
+        ).not.toBeNull();
+        expect(
+          await getEmployeeTimeline(actor, target.employee.id, tx),
+        ).toHaveLength(0);
+        const cancelRejected = await captureDomainError(
+          cancelEmploymentEvent(
+            actor,
+            target.employee.id,
+            created.eventId,
+            {},
+            { tx, now: NOW },
+          ),
+        );
+        expect(cancelRejected.code).toBe("CONFLICT_STATE");
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "projects workflow cancellation onto the linked employment event",
+    async () => {
+      await withRollback(async (tx) => {
+        const actor = hrActor();
+        const approver = await tx.user.create({
+          data: {
+            name: "Approver",
+            email: `cancel-${ulid()}@example.com`,
+            tenantId,
+            status: "ACTIVE",
+          },
+        });
+        await createStepWorkflow(tx, approver.id);
+        const target = await seedEmployee(tx);
+        const documentId = await createDocument(tx);
+        const created = await createEmploymentEvent(
+          actor,
+          target.employee.id,
+          {
+            eventType: "TRANSFER",
+            effectiveDate: TODAY,
+            reason: "Transfer to cancel",
+            orgUnitId: orgUnitA2Id,
+            documentId,
+          },
+          { tx, now: NOW },
+        );
+        expect(created.status).toBe("PENDING_APPROVAL");
+        const cancelled = await cancelWorkflow(
+          actor,
+          created.workflowInstanceId ?? "",
+          "No longer needed",
+          { tx, now: NOW },
+        );
+        expect(cancelled.status).toBe("CANCELLED");
+        const cancelledEvent = await tx.employmentEvent.findUniqueOrThrow({
+          where: { id: created.eventId },
+        });
+        expect(cancelledEvent.status).toBe("CANCELLED");
+        expect(
+          await tx.auditEvent.findFirst({
+            where: {
+              tenantId,
+              action: "EMPLOYMENT_EVENT_CANCELLED",
+              entityId: created.eventId,
+            },
+          }),
+        ).not.toBeNull();
+        expect(
+          await getEmployeeTimeline(actor, target.employee.id, tx),
+        ).toHaveLength(0);
+        const cancelAgain = await captureDomainError(
+          cancelEmploymentEvent(
+            actor,
+            target.employee.id,
+            created.eventId,
+            {},
+            { tx, now: NOW },
+          ),
+        );
+        expect(cancelAgain.code).toBe("CONFLICT_STATE");
+        const workflowAgain = await captureDomainError(
+          cancelWorkflow(
+            actor,
+            created.workflowInstanceId ?? "",
+            "Cancel again",
+            { tx, now: NOW },
+          ),
+        );
+        expect(workflowAgain.code).toBe("CONFLICT_STATE");
       });
     },
     DB_TEST_TIMEOUT,
@@ -1795,6 +1994,70 @@ describe("employment timeline", () => {
           getEmployeeTimeline(managerActor, nonReport.employee.id, tx),
         );
         expect(outOfScope.code).toBe("FORBIDDEN_SCOPE");
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "allows GROUP-scoped timeline reads across tenants after a COMPANY_CHANGE",
+    async () => {
+      await withRollback(async (tx) => {
+        const target = await seedEmployee(tx);
+        const documentId = await createDocument(tx);
+        const groupActor = hrActor({
+          userId: `group-timeline-${ulid()}`,
+          companyIds: [companyAId, companyBId, companyCId],
+          scopes: [makeScope("GROUP")],
+        });
+        const event = await createEmploymentEvent(
+          groupActor,
+          target.employee.id,
+          {
+            eventType: "COMPANY_CHANGE",
+            effectiveDate: TODAY,
+            reason: "Cross-tenant move",
+            companyId: companyCId,
+            orgUnitId: orgUnitCId,
+            positionId: positionCId,
+            employmentTypeId: otherFullTimeId,
+            documentId,
+          },
+          { tx, now: NOW },
+        );
+        expect(event.status).toBe("APPLIED");
+        const newEmployee = await tx.employee.findFirst({
+          where: {
+            tenantId: otherTenantId,
+            personId: target.person.id,
+          },
+          include: { employment: true, events: true },
+        });
+        expect(newEmployee).not.toBeNull();
+        expect(newEmployee?.tenantId).toBe(otherTenantId);
+        const timeline = await getEmployeeTimeline(
+          groupActor,
+          newEmployee?.id ?? "",
+          tx,
+        );
+        expect(timeline).toHaveLength(1);
+        expect(timeline[0]?.eventType).toBe("JOIN");
+        expect(timeline[0]?.status).toBe("APPLIED");
+        const listed = await listEmploymentEvents(
+          groupActor,
+          newEmployee?.id ?? "",
+          { tx },
+        );
+        expect(listed).toHaveLength(1);
+        const strictTenantActor = hrActor({
+          userId: `tenant-timeline-${ulid()}`,
+          companyIds: [companyAId, companyBId],
+          scopes: [makeScope("TENANT")],
+        });
+        const denied = await capturePermissionError(
+          getEmployeeTimeline(strictTenantActor, newEmployee?.id ?? "", tx),
+        );
+        expect(denied.code).toBe("TENANT_SCOPE_VIOLATION");
       });
     },
     DB_TEST_TIMEOUT,

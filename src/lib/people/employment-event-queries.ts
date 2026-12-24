@@ -1,7 +1,15 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
-import { assertTenant, requirePermission } from "@/lib/identity/authorize";
-import { assertEmployeeInScope, type ScopeDb } from "@/lib/identity/scope";
+import {
+  PermissionError,
+  can,
+  requirePermission,
+} from "@/lib/identity/authorize";
+import {
+  assertEmployeeInScope,
+  getAllowedTenantIds,
+  type ScopeDb,
+} from "@/lib/identity/scope";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
 import {
@@ -41,11 +49,34 @@ async function resolveScopedEmployee(
     select: { id: true, tenantId: true, companyId: true },
   });
   if (!employee) throw domainError("NOT_FOUND");
-  assertTenant(actor, employee.tenantId);
-  requirePermission(actor, "hris.timeline.read", {
-    tenantId: employee.tenantId,
-    companyId: employee.companyId,
-  });
+  if (employee.tenantId !== actor.tenantId) {
+    const allowedTenantIds = await getAllowedTenantIds(
+      actor,
+      db as unknown as ScopeDb,
+    );
+    if (!allowedTenantIds.includes(employee.tenantId)) {
+      throw new PermissionError(
+        "TENANT_SCOPE_VIOLATION",
+        "Resource belongs to another tenant",
+      );
+    }
+    if (
+      !can(actor, "hris.timeline.read", {
+        tenantId: actor.tenantId,
+        companyId: employee.companyId,
+      })
+    ) {
+      throw new PermissionError(
+        "FORBIDDEN_SCOPE",
+        "Resource is outside the actor's company scope",
+      );
+    }
+  } else {
+    requirePermission(actor, "hris.timeline.read", {
+      tenantId: employee.tenantId,
+      companyId: employee.companyId,
+    });
+  }
   await assertEmployeeInScope(actor, employee.id, db as unknown as ScopeDb);
   return employee;
 }

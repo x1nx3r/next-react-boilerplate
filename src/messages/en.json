@@ -250,7 +250,9 @@
     "CONFLICT_STATE": "This change conflicts with the current employment state.",
     "VALIDATION_FAILED": "Some fields are invalid. Check the highlighted inputs.",
     "NOT_FOUND": "The requested record was not found.",
-    "IDEMPOTENCY_CONFLICT": "This request was retried with different data. Reload and try again."
+    "IDEMPOTENCY_CONFLICT": "This request was retried with different data. Reload and try again.",
+    "EVENT_DOCUMENT_REQUIRED": "A supporting document is required for this event type.",
+    "EFFECTIVE_DATE_INVALID": "Effective date cannot be more than 30 days in the past."
   },
   "dashboard": {
     "title": "Dashboard",

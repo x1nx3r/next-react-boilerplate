@@ -250,7 +250,9 @@
     "CONFLICT_STATE": "Perubahan ini bertentangan dengan status kepegawaian saat ini.",
     "VALIDATION_FAILED": "Beberapa isian tidak valid. Periksa kolom yang ditandai.",
     "NOT_FOUND": "Data yang diminta tidak ditemukan.",
-    "IDEMPOTENCY_CONFLICT": "Permintaan ini diulang dengan data berbeda. Muat ulang lalu coba lagi."
+    "IDEMPOTENCY_CONFLICT": "Permintaan ini diulang dengan data berbeda. Muat ulang lalu coba lagi.",
+    "EVENT_DOCUMENT_REQUIRED": "Dokumen pendukung wajib untuk jenis peristiwa ini.",
+    "EFFECTIVE_DATE_INVALID": "Tanggal efektif tidak boleh lebih dari 30 hari ke belakang."
   },
   "dashboard": {
     "title": "Dasbor",
