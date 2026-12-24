@@ -1,6 +1,9 @@
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
+import { requirePermission } from "@/lib/identity/authorize";
+import { assertEmployeeInScope, type ScopeDb } from "@/lib/identity/scope";
+import { assertOnboardingActivationGate } from "@/lib/onboarding/activation";
 import { createEmploymentEvent } from "@/lib/people/employment-events";
 import type { CreateEmploymentEventInput } from "@/lib/people/employment-event-schemas";
 import { getPlatformPrisma } from "@/lib/platform/db";
@@ -107,6 +110,7 @@ export async function changeEmploymentStatus(
         id: true,
         tenantId: true,
         status: true,
+        companyId: true,
         employment: {
           select: {
             id: true,
@@ -120,7 +124,19 @@ export async function changeEmploymentStatus(
     if (employee.tenantId !== actor.tenantId) {
       throw domainError("TENANT_SCOPE_VIOLATION");
     }
+    requirePermission(actor, "hris.event.create", {
+      tenantId: employee.tenantId,
+      companyId: employee.companyId,
+    });
+    await assertEmployeeInScope(actor, employee.id, db as unknown as ScopeDb);
     const currentStatus = employee.employment?.status ?? employee.status;
+    await assertOnboardingActivationGate(db, {
+      tenantId: employee.tenantId,
+      employeeId: employee.id,
+      companyId: employee.companyId,
+      fromStatus: currentStatus,
+      toStatus: parsed.status,
+    });
     const eventType =
       currentStatus === "PROBATION" && parsed.status === "ACTIVE"
         ? "PROBATION_CONFIRM"

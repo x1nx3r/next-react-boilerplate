@@ -1014,6 +1014,97 @@ describe("onboarding activation gate", () => {
   );
 
   it(
+    "enforces the gate at command time for future-dated and workflow-configured paths",
+    async () => {
+      await withRollback(async (tx) => {
+        const actor = makeActor();
+        await createTemplate(tx, [
+          { code: "COMMAND_GATE_TASK", title: "Required", required: true },
+        ]);
+        const approver = await tx.user.create({
+          data: {
+            tenantId,
+            name: "Gate Approver",
+            email: `gate-approver-${ulid()}@example.com`,
+            status: "ACTIVE",
+          },
+        });
+        await tx.workflowDefinition.create({
+          data: {
+            tenantId,
+            type: "EMPLOYMENT_EVENT",
+            version: 1,
+            active: true,
+            config: {
+              steps: [
+                {
+                  key: "hrd",
+                  mode: "SEQUENTIAL",
+                  approverSource: "USER",
+                  userId: approver.id,
+                  assigneeStrategy: "ANY",
+                },
+              ],
+              allowSelfApproval: false,
+            },
+          },
+        });
+        const created = await createEmployee(actor, validCreate(), tx);
+        await setConfig(
+          actor,
+          {
+            area: "EMPLOYMENT",
+            key: "onboarding_gate_activation",
+            value: true,
+            companyId,
+          },
+          tx,
+        );
+        const futureBlocked = await captureError(
+          changeEmploymentStatus(
+            actor,
+            created.employeeId,
+            { status: "ACTIVE", effectiveDate: "2099-01-01" },
+            tx,
+          ),
+        );
+        expect(futureBlocked).toBeInstanceOf(DomainError);
+        expect((futureBlocked as DomainError).code).toBe(
+          "ONBOARDING_INCOMPLETE",
+        );
+        expect((futureBlocked as DomainError).httpStatus).toBe(409);
+        const workflowBlocked = await captureError(
+          changeEmploymentStatus(
+            actor,
+            created.employeeId,
+            { status: "ACTIVE", reason: "Workflow gate probe" },
+            tx,
+          ),
+        );
+        expect(workflowBlocked).toBeInstanceOf(DomainError);
+        expect((workflowBlocked as DomainError).code).toBe(
+          "ONBOARDING_INCOMPLETE",
+        );
+        expect(
+          await tx.workflowInstance.count({
+            where: { tenantId, type: "EMPLOYMENT_EVENT" },
+          }),
+        ).toBe(0);
+        expect(
+          await tx.employmentEvent.count({
+            where: {
+              tenantId,
+              employeeId: created.employeeId,
+              eventType: { in: ["STATUS_CHANGE", "PROBATION_CONFIRM"] },
+            },
+          }),
+        ).toBe(0);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
     "does not block activation when the gate config is disabled by default",
     async () => {
       await withRollback(async (tx) => {
