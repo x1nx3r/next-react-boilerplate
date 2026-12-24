@@ -236,6 +236,43 @@ export type CreateRunInput = z.input<typeof createRunSchema>;
 
 export const closePeriodSchema = z.strictObject({});
 export const calculateRunSchema = z.strictObject({});
+const nonNegativeInt = z
+  .number()
+  .int("validation.integer")
+  .min(0, "validation.min");
+const PAYMENT_ATTEMPT_OUTCOMES = ["SUCCEEDED", "FAILED", "RETURNED"] as const;
+const ADJUSTMENT_TYPES = ["EARNING", "DEDUCTION"] as const;
+export const verifyRunSchema = z.strictObject({
+  notes: optionalNullableString(500),
+});
+export type VerifyRunInput = z.input<typeof verifyRunSchema>;
+export const approveRunSchema = z.strictObject({});
+export const financeSignOffSchema = z.strictObject({});
+export const finalizeRunSchema = z.strictObject({
+  expectedVersion: nonNegativeInt,
+});
+export type FinalizeRunInput = z.input<typeof finalizeRunSchema>;
+export const recordPayoutSchema = z.strictObject({
+  paidAmount: nonNegativeMoney,
+  paymentRef: requiredString(128),
+  attemptStatus: z
+    .enum(PAYMENT_ATTEMPT_OUTCOMES, { message: "validation.invalid_status" })
+    .optional(),
+  expectedVersion: nonNegativeInt.optional(),
+  reason: optionalNullableString(500),
+});
+export type RecordPayoutInput = z.input<typeof recordPayoutSchema>;
+export const createAdjustmentSchema = z.strictObject({
+  employeeId: requiredString(64),
+  adjustmentType: z.enum(ADJUSTMENT_TYPES, {
+    message: "validation.invalid_type",
+  }),
+  amount: positiveMoney,
+  reason: requiredString(500),
+  documentId: optionalNullableString(64),
+  expectedVersion: nonNegativeInt,
+});
+export type CreateAdjustmentInput = z.input<typeof createAdjustmentSchema>;
 
 export function parsePayrollInput<T>(
   schema: z.ZodType<T>,

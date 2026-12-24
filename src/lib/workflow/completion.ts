@@ -2,6 +2,7 @@ import { WorkflowType } from "@/generated/prisma/client";
 import type { Prisma, WorkflowInstance } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
 import type { ActorContext } from "@/lib/identity/actor-core";
+import { applyPayrollAdjustmentCompletion } from "@/lib/payroll/adjustment-completion";
 import { applyEmploymentEventFromCompletion } from "@/lib/people/employment-event-apply";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { toJsonValue } from "@/lib/platform/json";
@@ -68,6 +69,10 @@ for (const type of Object.values(WorkflowType)) {
 registerCompletionHandler(
   WorkflowType.EMPLOYMENT_EVENT,
   applyEmploymentEventFromCompletion,
+);
+registerCompletionHandler(
+  WorkflowType.PAYROLL_ADJUSTMENT,
+  applyPayrollAdjustmentCompletion,
 );
 async function invokeCompletionHandler(
   tx: Prisma.TransactionClient,

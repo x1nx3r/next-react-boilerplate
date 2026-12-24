@@ -52,7 +52,7 @@ const MAX_LIMIT = 100;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const DEFAULT_WORKING_WEEK = [1, 2, 3, 4, 5] as const;
 
-async function loadRunForActor(
+export async function loadRunForActor(
   db: Prisma.TransactionClient,
   actor: ActorContext,
   runId: string,

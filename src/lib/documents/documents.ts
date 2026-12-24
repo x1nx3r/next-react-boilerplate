@@ -637,3 +637,151 @@ export async function listDocuments(
     nextCursor: hasMore ? (data[data.length - 1]?.id ?? null) : null,
   };
 }
+export type GeneratedDocumentInput = {
+  tenantId: string;
+  companyId?: string | null;
+  documentTypeCode: string;
+  entityType: string;
+  entityId: string;
+  title?: string | null;
+  fileName: string;
+  mimeType: string;
+  bytes: Uint8Array | Buffer;
+  uploadedBy: string;
+};
+/**
+ * System-generated document path (e.g. payroll payslip artifacts) that has no
+ * interactive actor permission token. Still tenant-scoped and versioned.
+ */
+export async function createGeneratedDocument(
+  input: GeneratedDocumentInput,
+  tx: Prisma.TransactionClient,
+) {
+  const documentTypeCode =
+    typeof input.documentTypeCode === "string"
+      ? input.documentTypeCode.trim()
+      : "";
+  const entityType =
+    typeof input.entityType === "string" ? input.entityType.trim() : "";
+  const entityId =
+    typeof input.entityId === "string" ? input.entityId.trim() : "";
+  if (!input.tenantId || !documentTypeCode || !entityType || !entityId) {
+    throw domainError("VALIDATION_FAILED", {
+      document: "missing_required_fields",
+    });
+  }
+  const fileName = sanitizeFileName(input.fileName ?? "");
+  const mimeType =
+    typeof input.mimeType === "string" && input.mimeType.trim().length > 0
+      ? input.mimeType.trim().toLowerCase()
+      : "application/octet-stream";
+  if (!(input.bytes instanceof Uint8Array) && !Buffer.isBuffer(input.bytes)) {
+    throw domainError("VALIDATION_FAILED", { file: "file_required" });
+  }
+  const bytes = Buffer.isBuffer(input.bytes)
+    ? new Uint8Array(input.bytes)
+    : input.bytes;
+  if (bytes.byteLength === 0) {
+    throw domainError("VALIDATION_FAILED", { file: "file_required" });
+  }
+  const checksumSha256 = createHash("sha256").update(bytes).digest("hex");
+  let documentType = await tx.documentType.findFirst({
+    where: {
+      tenantId: input.tenantId,
+      code: documentTypeCode,
+      active: true,
+    },
+    select: { id: true, retentionDays: true, code: true },
+  });
+  if (!documentType && documentTypeCode === "PAYSLIP") {
+    documentType = await tx.documentType.upsert({
+      where: {
+        tenantId_code: {
+          tenantId: input.tenantId,
+          code: documentTypeCode,
+        },
+      },
+      update: { active: true },
+      create: {
+        tenantId: input.tenantId,
+        code: documentTypeCode,
+        name: "Payslip",
+        sensitive: true,
+        active: true,
+      },
+      select: { id: true, retentionDays: true, code: true },
+    });
+  }
+  if (!documentType) {
+    throw moduleError(
+      "DOCUMENT_TYPE_NOT_ALLOWED",
+      422,
+      { documentTypeCode: "document_type_not_allowed" },
+      "Document type is not allowed.",
+    );
+  }
+  const documentId = ulid();
+  const versionId = ulid();
+  const storageKey = `tenants/${input.tenantId}/documents/${documentId}/v1-${fileName}`;
+  await getStorage().put(storageKey, bytes);
+  try {
+    await tx.document.create({
+      data: {
+        id: documentId,
+        tenantId: input.tenantId,
+        companyId: input.companyId ?? null,
+        documentTypeId: documentType.id,
+        entityType,
+        entityId,
+        title: input.title ?? null,
+        retentionDays: documentType.retentionDays ?? null,
+        createdBy: input.uploadedBy,
+      },
+    });
+    await tx.documentVersion.create({
+      data: {
+        id: versionId,
+        tenantId: input.tenantId,
+        documentId,
+        versionNumber: 1,
+        storageKey,
+        fileName,
+        mimeType,
+        sizeBytes: bytes.byteLength,
+        checksumSha256,
+        status: "CURRENT",
+        uploadedBy: input.uploadedBy,
+      },
+    });
+    const document = await tx.document.update({
+      where: { id: documentId },
+      data: { currentVersionId: versionId },
+      include: { documentType: true, currentVersion: true },
+    });
+    await writeAudit(tx, {
+      tenantId: input.tenantId,
+      companyId: input.companyId ?? null,
+      actorUserId: input.uploadedBy,
+      action: "DOCUMENT_GENERATED",
+      entityType: "Document",
+      entityId: documentId,
+      after: {
+        documentTypeCode: documentType.code,
+        entityType,
+        entityId,
+        title: input.title ?? null,
+        versionNumber: 1,
+        fileName,
+        mimeType,
+        sizeBytes: bytes.byteLength,
+        checksumSha256,
+      },
+    });
+    return document;
+  } catch (error) {
+    await getStorage()
+      .delete(storageKey)
+      .catch(() => undefined);
+    throw error;
+  }
+}
