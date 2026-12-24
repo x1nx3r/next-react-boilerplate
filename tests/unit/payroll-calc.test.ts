@@ -34,6 +34,7 @@ import {
   countWorkingDays,
   dateKey,
 } from "@/lib/payroll/calc/proration";
+import { allowancesSchema } from "@/lib/payroll/schemas";
 
 const PERIOD_START = "2026-01-01";
 const PERIOD_END = "2026-01-31";
@@ -146,6 +147,37 @@ function fullMonthInput(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+describe("payroll allowance input validation", () => {
+  it("rejects non-amount values and prototype keys including own __proto__", () => {
+    const ownProto = JSON.parse('{"__proto__":"not-a-number"}') as Record<
+      string,
+      unknown
+    >;
+    expect(allowancesSchema.safeParse(ownProto).success).toBe(false);
+    expect(
+      allowancesSchema.safeParse({ ["__proto__"]: "not-a-number" }).success,
+    ).toBe(false);
+    expect(
+      allowancesSchema.safeParse({ constructor: "not-a-number" }).success,
+    ).toBe(false);
+    expect(
+      allowancesSchema.safeParse({ prototype: "not-a-number" }).success,
+    ).toBe(false);
+    expect(
+      allowancesSchema.safeParse({ transport: "not-a-number" }).success,
+    ).toBe(false);
+    expect(allowancesSchema.safeParse({ transport: -1 }).success).toBe(false);
+    expect(allowancesSchema.safeParse({ transport: null }).success).toBe(false);
+    expect(allowancesSchema.safeParse({ "": 100 }).success).toBe(false);
+    expect(allowancesSchema.safeParse([{ amount: "abc" }]).success).toBe(false);
+    const valid = allowancesSchema.safeParse({
+      transport: 500000,
+      meal: "250000",
+    });
+    expect(valid.success).toBe(true);
+  });
+});
 
 describe("payroll money helpers", () => {
   it("rounds half-up to 2 decimals", () => {

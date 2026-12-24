@@ -157,10 +157,50 @@ const allowanceEntrySchema = z.strictObject({
   taxable: z.boolean().optional(),
 });
 const allowanceArraySchema = z.array(allowanceEntrySchema).max(100);
-export const allowancesSchema = z
-  .union([allowanceRecordSchema, allowanceArraySchema])
-  .nullable()
-  .optional();
+
+function collectRawAllowanceKeyErrors(value: unknown): string[] {
+  if (value === null || value === undefined) return [];
+  const errors: string[] = [];
+  if (Array.isArray(value)) {
+    value.forEach((entry, index) => {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return;
+      for (const key of Object.keys(entry as Record<string, unknown>)) {
+        if (FORBIDDEN_ALLOWANCE_KEYS.has(key.trim().toLowerCase())) {
+          errors.push(`${index}.${key}`);
+        }
+      }
+    });
+    return errors;
+  }
+  if (typeof value === "object") {
+    for (const key of Object.keys(value as Record<string, unknown>)) {
+      const trimmed = key.trim();
+      if (
+        trimmed.length === 0 ||
+        trimmed.length > 64 ||
+        key !== trimmed ||
+        FORBIDDEN_ALLOWANCE_KEYS.has(trimmed.toLowerCase())
+      ) {
+        errors.push(key);
+      }
+    }
+  }
+  return errors;
+}
+
+export const allowancesSchema = z.preprocess(
+  (value, ctx) => {
+    for (const key of collectRawAllowanceKeyErrors(value)) {
+      ctx.addIssue({
+        code: "custom",
+        path: [key],
+        message: "validation.invalid_allowances",
+      });
+    }
+    return value;
+  },
+  z.union([allowanceRecordSchema, allowanceArraySchema]).nullable().optional(),
+);
 
 export const createCompensationSchema = z.strictObject({
   employeeId: requiredString(64),

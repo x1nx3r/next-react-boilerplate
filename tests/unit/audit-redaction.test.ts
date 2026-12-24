@@ -88,6 +88,18 @@ describe("audit redaction", () => {
     expect(Object.keys(redacted).length).toBe(Object.keys(input).length);
   });
 
+  it("explicitly redacts payroll defaultAmount and totalEmployerCost", () => {
+    const redacted = redactSensitiveFields({
+      defaultAmount: "500000.00",
+      totalEmployerCost: "7082000.00",
+      safeNote: "keep",
+    }) as Record<string, unknown>;
+    expect(redacted.defaultAmount).toBe(REDACTED_VALUE);
+    expect(redacted.totalEmployerCost).toBe(REDACTED_VALUE);
+    expect(redacted.safeNote).toBe("keep");
+    expect(SENSITIVE_AUDIT_KEYS).toContain("defaultAmount");
+    expect(SENSITIVE_AUDIT_KEYS).toContain("totalEmployerCost");
+  });
   it("leaves non-sensitive values and dates intact", () => {
     const date = new Date("2026-01-01T00:00:00.000Z");
     const redacted = redactSensitiveFields({

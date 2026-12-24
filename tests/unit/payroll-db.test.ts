@@ -735,12 +735,20 @@ describe("payroll compensations", () => {
       await withRollback(async (tx) => {
         const actor = payrollActor();
         const { employee } = await seedEmployee(tx, {});
+        const ownProto = JSON.parse('{"__proto__":"not-a-number"}') as Record<
+          string,
+          unknown
+        >;
         for (const allowances of [
           { transport: "not-a-number" },
           { transport: -1 },
           [{ amount: "abc" }],
           { transport: null },
           { "": 100 },
+          ownProto,
+          { ["__proto__"]: "not-a-number" },
+          { constructor: "not-a-number" },
+          { prototype: "not-a-number" },
         ]) {
           const error = await captureDomainError(
             createCompensation(
@@ -1447,16 +1455,19 @@ describe("payroll runs and calculation", () => {
           startDate: "2024-01-01",
           status: "ACTIVE",
         });
-        await tx.compensation.create({
+        const compensation = await tx.compensation.create({
           data: {
             tenantId,
             employeeId: employee.id,
             effectiveDate: d("2024-01-01"),
             baseSalary: "4400000",
-            allowances: { transport: "not-a-number" },
+            allowances: { transport: 500000 },
             createdBy: actor.userId,
           },
         });
+        // Prisma's create path strips __proto__; emulate a bad persisted JSONB
+        // row written by an external importer.
+        await tx.$executeRaw`UPDATE compensations SET allowances = '{"__proto__":"not-a-number"}'::jsonb WHERE id = ${compensation.id}`;
         await closePeriod(actor, opened.body.period.id, tx);
         const run = await createRun(
           actor,
