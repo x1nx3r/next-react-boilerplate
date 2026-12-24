@@ -7,7 +7,6 @@ import type {
 } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
 import type { ActorContext } from "@/lib/identity/actor-core";
-import { getConfig } from "@/lib/platform/config";
 import { domainError } from "@/lib/platform/errors";
 import { toJsonValue } from "@/lib/platform/json";
 import { enqueueEvent } from "@/lib/platform/outbox";
@@ -21,10 +20,7 @@ import {
   type EmploymentStatusValue,
 } from "@/lib/people/employment-event-policy";
 import { employeeModuleError } from "@/lib/people/employee-errors";
-import {
-  DEFAULT_TASK_REQUIREMENT,
-  loadTaskRequirements,
-} from "@/lib/onboarding/requirements";
+import { assertOnboardingActivationGate } from "@/lib/onboarding/activation";
 import { effectiveRangesOverlap } from "@/lib/people/assignments";
 import { nextEmployeeCode } from "@/lib/people/numbering";
 import {
@@ -178,48 +174,13 @@ async function assertOnboardingGate(
     targetStatus: EmploymentStatusValue;
   },
 ): Promise<void> {
-  if (
-    input.employment.status !== "PREBOARDING" ||
-    (input.targetStatus !== "PROBATION" && input.targetStatus !== "ACTIVE")
-  ) {
-    return;
-  }
-  const gate = await getConfig<unknown>(
-    input.employment.tenantId,
-    input.employment.companyId,
-    "EMPLOYMENT",
-    "onboarding_gate_activation",
-    tx,
-  );
-  if (gate !== true) return;
-  const openTasks = await tx.onboardingTask.findMany({
-    where: {
-      tenantId: input.employment.tenantId,
-      employeeId: input.employeeId,
-      status: { notIn: ["COMPLETED", "WAIVED"] },
-    },
-    select: { taskCode: true },
-  });
-  if (openTasks.length === 0) return;
-  const requirements = await loadTaskRequirements(tx, {
+  await assertOnboardingActivationGate(tx, {
     tenantId: input.employment.tenantId,
     employeeId: input.employeeId,
-    taskCodes: openTasks.map((task) => task.taskCode),
+    companyId: input.employment.companyId,
+    fromStatus: input.employment.status,
+    toStatus: input.targetStatus,
   });
-  const blocking = openTasks
-    .map((task) => task.taskCode)
-    .filter(
-      (code) => (requirements.get(code) ?? DEFAULT_TASK_REQUIREMENT).required,
-    )
-    .sort();
-  if (blocking.length > 0) {
-    throw employeeModuleError(
-      "ONBOARDING_INCOMPLETE",
-      409,
-      { onboarding: "incomplete", openTasks: blocking.join(",") },
-      "Required onboarding tasks are still open.",
-    );
-  }
 }
 
 async function resolveCompanyChangeTarget(

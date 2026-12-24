@@ -67,7 +67,7 @@ export async function assertOnboardingActivationGate(
     throw onboardingError(
       "ONBOARDING_INCOMPLETE",
       409,
-      { openTasks: blocking.join(",") },
+      { onboarding: "incomplete", openTasks: blocking.join(",") },
       "Required onboarding tasks must be completed or waived before activation.",
     );
   }
