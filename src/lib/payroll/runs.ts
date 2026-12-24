@@ -37,7 +37,9 @@ import {
 } from "@/lib/payroll/population";
 import { loadPeriodForActor } from "@/lib/payroll/periods";
 import { getPayrollProvider } from "@/lib/payroll/provider";
+import { resolveEmploymentEndDate } from "@/lib/payroll/calc/population";
 import {
+  allowancesSchema,
   calculateRunSchema,
   createRunSchema,
   parsePayrollInput,
@@ -106,21 +108,31 @@ function buildCompensationSegments(
         left.effectiveDate.getTime() - right.effectiveDate.getTime(),
     );
   if (relevant.length === 0) return null;
-  const latest = relevant[relevant.length - 1];
   const activeAtStart = [...relevant]
     .reverse()
     .find((item) => item.effectiveDate.getTime() <= periodStart.getTime());
   const toAllowances = (value: Prisma.JsonValue): AllowanceSource | null =>
     value === null ? null : (value as unknown as AllowanceSource);
   if (!activeAtStart) {
-    return [
-      {
-        effectiveFrom: periodStart,
-        effectiveTo: periodEnd,
-        baseSalary: latest.baseSalary,
-        allowances: toAllowances(latest.allowances),
-      },
-    ];
+    const segments: CompensationSegmentInput[] = [];
+    for (let index = 0; index < relevant.length; index += 1) {
+      const current = relevant[index];
+      if (!current) continue;
+      const next = relevant[index + 1];
+      const segmentStart =
+        current.effectiveDate.getTime() > periodStart.getTime()
+          ? current.effectiveDate
+          : periodStart;
+      const segmentEnd = next ? dayBefore(next.effectiveDate) : periodEnd;
+      if (segmentEnd.getTime() < segmentStart.getTime()) continue;
+      segments.push({
+        effectiveFrom: segmentStart,
+        effectiveTo: segmentEnd,
+        baseSalary: current.baseSalary,
+        allowances: toAllowances(current.allowances),
+      });
+    }
+    return segments.length > 0 ? segments : null;
   }
   const changes = relevant.filter(
     (item) =>
@@ -454,6 +466,9 @@ export async function createRun(
         "REGULAR runs require a CLOSED payroll period.",
       );
     }
+    // Schema has no partial unique index for open runs; serialize concurrent
+    // creation for the same tenant+period inside this transaction.
+    await db.$queryRaw`SELECT 1::int AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${`payroll_run:${actor.tenantId}:${period.id}`}, 0))) AS lock`;
     const openRun = await db.payrollRun.findFirst({
       where: {
         tenantId: actor.tenantId,
@@ -636,6 +651,7 @@ export async function calculateRun(
             startDate: true,
             endDate: true,
             status: true,
+            statusEffectiveAt: true,
           },
         },
         compensations: {
@@ -669,6 +685,24 @@ export async function calculateRun(
         422,
         missingFields,
         "Missing compensation or employment inputs for one or more employees.",
+      );
+    }
+    const invalidAllowances: Record<string, string> = {};
+    for (const employee of employees) {
+      for (const compensation of employee.compensations) {
+        if (compensation.allowances === null) continue;
+        if (!allowancesSchema.safeParse(compensation.allowances).success) {
+          invalidAllowances[`${employee.id}.allowances`] =
+            "validation.invalid_allowances";
+          break;
+        }
+      }
+    }
+    if (Object.keys(invalidAllowances).length > 0) {
+      throw domainError(
+        "VALIDATION_FAILED",
+        invalidAllowances,
+        "Invalid compensation allowances for one or more employees.",
       );
     }
 
@@ -781,7 +815,11 @@ export async function calculateRun(
         employeeId: employee.id,
         eligibility: snapshot.eligibility,
         employmentStartDate: employee.employment.startDate,
-        employmentEndDate: employee.employment.endDate,
+        employmentEndDate: resolveEmploymentEndDate({
+          endDate: employee.employment.endDate,
+          status: employee.employment.status,
+          statusEffectiveAt: employee.employment.statusEffectiveAt,
+        }),
         segments,
         unpaidLeaveDays: unpaidLeaveDays.get(employee.id)?.toFixed(2) ?? "0",
         ptkpStatus: resolvePtkpStatus(employee.person),

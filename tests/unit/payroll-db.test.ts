@@ -400,6 +400,9 @@ describe("payroll salary components", () => {
         });
         expect(createAudits).toHaveLength(1);
         expect(createAudits[0]?.entityId).toBe(meal.id);
+        expect(
+          (createAudits[0]?.after as Record<string, unknown>)?.defaultAmount,
+        ).toBe("[REDACTED]");
 
         const updated = await upsertSalaryComponent(
           actor,
@@ -725,6 +728,50 @@ describe("payroll compensations", () => {
     },
     DB_TEST_TIMEOUT,
   );
+
+  it(
+    "validates compensation allowances as non-negative amount maps",
+    async () => {
+      await withRollback(async (tx) => {
+        const actor = payrollActor();
+        const { employee } = await seedEmployee(tx, {});
+        for (const allowances of [
+          { transport: "not-a-number" },
+          { transport: -1 },
+          [{ amount: "abc" }],
+          { transport: null },
+          { "": 100 },
+        ]) {
+          const error = await captureDomainError(
+            createCompensation(
+              actor,
+              {
+                employeeId: employee.id,
+                effectiveDate: "2026-01-01",
+                baseSalary: "4400000",
+                allowances,
+              } as never,
+              tx,
+            ),
+          );
+          expect(error.code).toBe("VALIDATION_FAILED");
+          expect(error.httpStatus).toBe(422);
+        }
+        const valid = await createCompensation(
+          actor,
+          {
+            employeeId: employee.id,
+            effectiveDate: "2026-01-01",
+            baseSalary: "4400000",
+            allowances: { transport: 500000, meal: "250000" },
+          },
+          tx,
+        );
+        expect(valid.status).toBe(201);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
 });
 
 describe("payroll periods", () => {
@@ -761,6 +808,22 @@ describe("payroll periods", () => {
           ),
         );
         expect(badMonth.code).toBe("VALIDATION_FAILED");
+
+        const unsupportedPeriodType = await captureDomainError(
+          openPeriod(
+            actor,
+            {
+              companyId: companyAId,
+              periodMonth: "2026-02",
+              periodType: "REGULAR",
+            },
+            tx,
+          ),
+        );
+        expect(unsupportedPeriodType.code).toBe("VALIDATION_FAILED");
+        expect(unsupportedPeriodType.fields?.periodType).toBe(
+          "validation.not_supported",
+        );
 
         const badCutoff = await captureDomainError(
           openPeriod(
@@ -1249,6 +1312,169 @@ describe("payroll runs and calculation", () => {
             }
           }
         }
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "prorates a TERMINATED employee with null endDate at statusEffectiveAt",
+    async () => {
+      await withRollback(async (tx) => {
+        const actor = payrollActor();
+        const opened = await openPeriod(
+          actor,
+          { companyId: companyAId, periodMonth: "2026-02" },
+          tx,
+        );
+        const { employee } = await seedEmployee(tx, {
+          startDate: "2024-01-01",
+          status: "TERMINATED",
+          statusEffectiveAt: "2026-02-13",
+          endDate: null,
+        });
+        await createCompensation(
+          actor,
+          {
+            employeeId: employee.id,
+            effectiveDate: "2024-01-01",
+            baseSalary: "4400000",
+            allowances: {},
+          },
+          tx,
+        );
+        await closePeriod(actor, opened.body.period.id, tx);
+        const run = await createRun(
+          actor,
+          { periodId: opened.body.period.id },
+          tx,
+        );
+        await calculateRun(actor, run.body.run.id, tx);
+        const items = await tx.payrollItem.findMany({
+          where: { tenantId, runId: run.body.run.id },
+        });
+        const base = items.find((item) => item.componentCode === "BASIC");
+        expect(base?.amount.toFixed(2)).toBe("2200000.00");
+        const inputs = (base?.trace as { inputs?: Record<string, unknown> })
+          ?.inputs;
+        expect(inputs?.workedDays).toBe("10.00");
+        expect(inputs?.periodWorkingDays).toBe("20.00");
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "uses all in-period compensation segments for a mid-period joiner",
+    async () => {
+      await withRollback(async (tx) => {
+        const actor = payrollActor();
+        const opened = await openPeriod(
+          actor,
+          { companyId: companyAId, periodMonth: "2026-03" },
+          tx,
+        );
+        const { employee } = await seedEmployee(tx, {
+          startDate: "2026-03-10",
+          status: "ACTIVE",
+        });
+        await createCompensation(
+          actor,
+          {
+            employeeId: employee.id,
+            effectiveDate: "2026-03-10",
+            baseSalary: "4400000",
+            allowances: {},
+          },
+          tx,
+        );
+        await createCompensation(
+          actor,
+          {
+            employeeId: employee.id,
+            effectiveDate: "2026-03-20",
+            baseSalary: "6600000",
+            allowances: {},
+          },
+          tx,
+        );
+        await closePeriod(actor, opened.body.period.id, tx);
+        const run = await createRun(
+          actor,
+          { periodId: opened.body.period.id },
+          tx,
+        );
+        await calculateRun(actor, run.body.run.id, tx);
+        const items = await tx.payrollItem.findMany({
+          where: { tenantId, runId: run.body.run.id },
+        });
+        const base = items.find((item) => item.componentCode === "BASIC");
+        expect(base?.amount.toFixed(2)).toBe("4000000.00");
+        const tracedSegments = (
+          base?.trace as {
+            inputs?: { segments?: Array<Record<string, string>> };
+          }
+        )?.inputs?.segments;
+        expect(tracedSegments).toHaveLength(2);
+        expect(tracedSegments?.[0]).toMatchObject({
+          effectiveFrom: "2026-03-10",
+          effectiveTo: "2026-03-19",
+          baseSalary: "4400000.00",
+          workedDays: "8.00",
+        });
+        expect(tracedSegments?.[1]).toMatchObject({
+          effectiveFrom: "2026-03-20",
+          effectiveTo: "2026-03-31",
+          baseSalary: "6600000.00",
+          workedDays: "8.00",
+        });
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "returns VALIDATION_FAILED 422 for invalid persisted allowances at calculation",
+    async () => {
+      await withRollback(async (tx) => {
+        const actor = payrollActor();
+        const opened = await openPeriod(
+          actor,
+          { companyId: companyAId, periodMonth: "2026-08" },
+          tx,
+        );
+        const { employee } = await seedEmployee(tx, {
+          startDate: "2024-01-01",
+          status: "ACTIVE",
+        });
+        await tx.compensation.create({
+          data: {
+            tenantId,
+            employeeId: employee.id,
+            effectiveDate: d("2024-01-01"),
+            baseSalary: "4400000",
+            allowances: { transport: "not-a-number" },
+            createdBy: actor.userId,
+          },
+        });
+        await closePeriod(actor, opened.body.period.id, tx);
+        const run = await createRun(
+          actor,
+          { periodId: opened.body.period.id },
+          tx,
+        );
+        const error = await captureDomainError(
+          calculateRun(actor, run.body.run.id, tx),
+        );
+        expect(error.code).toBe("VALIDATION_FAILED");
+        expect(error.httpStatus).toBe(422);
+        const draft = await tx.payrollRun.findUniqueOrThrow({
+          where: { id: run.body.run.id },
+        });
+        expect(draft.status).toBe("DRAFT");
+        expect(
+          await tx.payrollItem.count({ where: { runId: run.body.run.id } }),
+        ).toBe(0);
       });
     },
     DB_TEST_TIMEOUT,

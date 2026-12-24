@@ -21,11 +21,13 @@ export const SENSITIVE_AUDIT_KEYS = [
   "bankName",
   // Payroll / compensation
   "baseSalary",
+  "defaultAmount",
   "salary",
   "gross",
   "net",
   "totalGross",
   "totalNet",
+  "totalEmployerCost",
   "allowances",
   "deductions",
   "compensation",

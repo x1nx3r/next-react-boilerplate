@@ -29,7 +29,22 @@ function isBefore(left: Date, right: Date): boolean {
 function isAfter(left: Date, right: Date): boolean {
   return left.getTime() > right.getTime();
 }
-
+/**
+ * Effective employment end date: explicit endDate wins, otherwise a
+ * TERMINATED employment ends on statusEffectiveAt (W1.3 resignation events
+ * set statusEffectiveAt and leave endDate null).
+ */
+export function resolveEmploymentEndDate(record: {
+  endDate?: DateInput | null;
+  status: string;
+  statusEffectiveAt?: DateInput | null;
+}): Date | null {
+  if (record.endDate) return toUtcDate(record.endDate);
+  if (record.status === "TERMINATED" && record.statusEffectiveAt) {
+    return toUtcDate(record.statusEffectiveAt);
+  }
+  return null;
+}
 /**
  * Classifies one employment against the period window:
  * - excluded when preboarding/archived, started after cutOffDate, or
@@ -50,16 +65,7 @@ export function classifyPopulationEligibility(
     : periodEnd;
   const startDate = toUtcDate(record.startDate);
   if (isAfter(startDate, cutOffDate)) return null;
-  const terminationDate =
-    record.status === "TERMINATED"
-      ? record.endDate
-        ? toUtcDate(record.endDate)
-        : record.statusEffectiveAt
-          ? toUtcDate(record.statusEffectiveAt)
-          : null
-      : record.endDate
-        ? toUtcDate(record.endDate)
-        : null;
+  const terminationDate = resolveEmploymentEndDate(record);
   if (terminationDate && isBefore(terminationDate, periodStart)) return null;
   if (
     terminationDate &&

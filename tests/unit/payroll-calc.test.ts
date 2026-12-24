@@ -777,6 +777,60 @@ describe("payroll engine", () => {
     expect(unpaidRawWorked.BASIC).toBe(unpaidRawWorked.ALLOWANCE_TRANSPORT);
   });
 
+  it("drops invalid intervals and keeps raw - unpaid = worked when unpaid exceeds worked days", () => {
+    const result = calculateEmployeePay(
+      fullMonthInput({
+        employmentStartDate: "2026-01-29",
+        unpaidLeaveDays: 5,
+        baseSalary: undefined,
+        allowances: undefined,
+        segments: [
+          {
+            effectiveFrom: "2026-01-01",
+            effectiveTo: "2026-01-15",
+            baseSalary: "4400000",
+            allowances: {},
+          },
+          {
+            effectiveFrom: "2026-01-29",
+            effectiveTo: "2026-01-30",
+            baseSalary: "4400000",
+            allowances: {},
+          },
+          {
+            effectiveFrom: "2026-01-31",
+            effectiveTo: "2026-01-31",
+            baseSalary: "4400000",
+            allowances: {},
+          },
+        ],
+      }),
+    );
+    const base = result.items.find((item) => item.componentCode === "BASIC");
+    const inputs = base?.trace.inputs as Record<string, unknown>;
+    expect(base?.amount.toString()).toBe("0");
+    expect(inputs.rawWorkedDays).toBe("2.00");
+    expect(inputs.unpaidLeaveDays).toBe("2.00");
+    expect(inputs.workedDays).toBe("0.00");
+    expect(
+      toDecimal(String(inputs.rawWorkedDays))
+        .minus(toDecimal(String(inputs.unpaidLeaveDays)))
+        .toFixed(2),
+    ).toBe(toDecimal(String(inputs.workedDays)).toFixed(2));
+    const tracedSegments = inputs.segments as Array<Record<string, string>>;
+    expect(tracedSegments).toHaveLength(2);
+    for (const segment of tracedSegments) {
+      expect(
+        segment.effectiveFrom?.localeCompare(segment.effectiveTo ?? ""),
+      ).toBeLessThanOrEqual(0);
+      expect(
+        toDecimal(segment.rawWorkedDays ?? "0")
+          .minus(toDecimal(segment.unpaidLeaveDays ?? "0"))
+          .toFixed(2),
+      ).toBe(toDecimal(segment.workedDays ?? "0").toFixed(2));
+    }
+  });
+
   it("supports a mid-period compensation change using segments", () => {
     const result = calculateEmployeePay(
       fullMonthInput({

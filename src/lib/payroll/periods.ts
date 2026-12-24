@@ -158,6 +158,15 @@ export async function openPeriod(
   });
   assertPayrollWritable(actor);
   const parsed = parsePayrollInput(openPeriodSchema, input);
+  if (
+    parsed.periodType !== undefined &&
+    parsed.periodType !== null &&
+    parsed.periodType.trim().length > 0
+  ) {
+    throw domainError("VALIDATION_FAILED", {
+      periodType: "validation.not_supported",
+    });
+  }
   const { start, end } = periodBounds(parsed.periodMonth);
   const cutOffDate = parsed.cutOffDate ?? end;
   if (

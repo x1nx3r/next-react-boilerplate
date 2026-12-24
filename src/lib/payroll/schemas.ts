@@ -128,15 +128,37 @@ export type UpdateSalaryComponentInput = z.input<
   typeof updateSalaryComponentSchema
 >;
 
-const allowancesSchema = z
-  .json()
-  .refine(
-    (value) =>
-      value === null ||
-      (typeof value === "object" && !Array.isArray(value)) ||
-      Array.isArray(value),
-    "validation.invalid_allowances",
-  )
+const FORBIDDEN_ALLOWANCE_KEYS = new Set([
+  "__proto__",
+  "constructor",
+  "prototype",
+]);
+const allowanceRecordSchema = z.record(z.string(), nonNegativeMoney).refine(
+  (value) =>
+    Object.keys(value).every((key) => {
+      const trimmed = key.trim();
+      return (
+        trimmed.length > 0 &&
+        trimmed.length <= 64 &&
+        key === trimmed &&
+        !FORBIDDEN_ALLOWANCE_KEYS.has(trimmed.toLowerCase())
+      );
+    }),
+  "validation.invalid_allowances",
+);
+const allowanceEntrySchema = z.strictObject({
+  code: z
+    .string()
+    .trim()
+    .min(1, "validation.required")
+    .max(64, "validation.max")
+    .optional(),
+  amount: nonNegativeMoney,
+  taxable: z.boolean().optional(),
+});
+const allowanceArraySchema = z.array(allowanceEntrySchema).max(100);
+export const allowancesSchema = z
+  .union([allowanceRecordSchema, allowanceArraySchema])
   .nullable()
   .optional();
 

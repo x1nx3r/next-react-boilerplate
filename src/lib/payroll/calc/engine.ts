@@ -299,7 +299,17 @@ export function calculateEmployeePay(
   }
 
   const employmentLimitEnd = employmentEnd ?? periodEnd;
-  const segments = rawSegments.map((segment) => {
+  type EngineSegment = {
+    effectiveFrom: Date;
+    effectiveTo: Date;
+    baseSalary: Prisma.Decimal;
+    allowances: AllowanceSource | null | undefined;
+    rawProration: ProrationResult;
+    finalProration: ProrationResult;
+    unpaidLeaveDays: Prisma.Decimal;
+  };
+  const segments: EngineSegment[] = [];
+  for (const segment of rawSegments) {
     const rawFrom = toUtcDate(segment.effectiveFrom);
     const rawTo = segment.effectiveTo
       ? toUtcDate(segment.effectiveTo)
@@ -310,6 +320,7 @@ export function calculateEmployeePay(
       rawTo.getTime() > employmentLimitEnd.getTime()
         ? employmentLimitEnd
         : rawTo;
+    if (effectiveTo.getTime() < effectiveFrom.getTime()) continue;
     const rawProration = calculateProration({
       base: segment.baseSalary,
       startDate: effectiveFrom,
@@ -321,7 +332,7 @@ export function calculateEmployeePay(
       holidays,
       unpaidLeaveDays: 0,
     });
-    return {
+    segments.push({
       effectiveFrom,
       effectiveTo,
       baseSalary: toDecimal(segment.baseSalary),
@@ -329,8 +340,8 @@ export function calculateEmployeePay(
       rawProration,
       finalProration: rawProration,
       unpaidLeaveDays: new Prisma.Decimal(0),
-    };
-  });
+    });
+  }
 
   // Unpaid leave days reduce the newest segment first so the sum of segment
   // proration remains deterministic and each segment trace stays exact.
@@ -365,7 +376,18 @@ export function calculateEmployeePay(
   }
 
   const periodWorkingDays =
-    segments[0]?.rawProration.periodWorkingDays ?? new Prisma.Decimal(0);
+    segments[0]?.rawProration.periodWorkingDays ??
+    calculateProration({
+      base: 0,
+      startDate: periodStart,
+      endDate: periodEnd,
+      periodStart,
+      periodEnd,
+      method,
+      workingWeek,
+      holidays,
+      unpaidLeaveDays: 0,
+    }).periodWorkingDays;
   const totalWorkedRaw = segments.reduce(
     (total, segment) => total.plus(segment.rawProration.workedDays),
     new Prisma.Decimal(0),
@@ -374,15 +396,20 @@ export function calculateEmployeePay(
     (total, segment) => total.plus(segment.finalProration.workedDays),
     new Prisma.Decimal(0),
   );
+  const allocatedUnpaidTotal = segments.reduce(
+    (total, segment) => total.plus(segment.unpaidLeaveDays),
+    new Prisma.Decimal(0),
+  );
   const latestBase =
-    segments[segments.length - 1]?.baseSalary ?? new Prisma.Decimal(0);
+    segments[segments.length - 1]?.baseSalary ??
+    toDecimal(rawSegments[rawSegments.length - 1]?.baseSalary ?? 0);
   const baseAmount = roundHalfUp(
     sumDecimals(segments.map((segment) => segment.finalProration.amount)),
     2,
   );
-  const baseProrated = segments.some(
-    (segment) => segment.finalProration.prorated,
-  );
+  const baseProrated =
+    segments.length === 0 ||
+    segments.some((segment) => segment.finalProration.prorated);
 
   const items: PayrollCalcItem[] = [];
   const basicComponent =
@@ -413,11 +440,12 @@ export function calculateEmployeePay(
             periodWorkingDays: periodWorkingDays.toFixed(2),
             periodStart: dateKey(periodStart),
             periodEnd: dateKey(periodEnd),
-            unpaidLeaveDays: unpaidLeaveDays.toFixed(2),
+            unpaidLeaveDays: allocatedUnpaidTotal.toFixed(2),
             segments: segments.map((segment) => ({
               effectiveFrom: dateKey(segment.effectiveFrom),
               effectiveTo: dateKey(segment.effectiveTo),
               baseSalary: segment.baseSalary.toFixed(2),
+              rawWorkedDays: segment.rawProration.workedDays.toFixed(2),
               workedDays: segment.finalProration.workedDays.toFixed(2),
               periodWorkingDays:
                 segment.finalProration.periodWorkingDays.toFixed(2),
