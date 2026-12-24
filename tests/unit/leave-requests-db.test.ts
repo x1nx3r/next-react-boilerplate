@@ -24,6 +24,7 @@ import {
   resubmit,
   startWorkflow,
 } from "@/lib/workflow/engine";
+import { finalizeApprovedInstanceInTransaction } from "@/lib/workflow/completion";
 
 const TEST_TIMEOUT = 30_000;
 process.env.DATABASE_URL ??=
@@ -35,13 +36,16 @@ const past = new Date("2020-01-01T00:00:00.000Z");
 let groupId: string;
 let tenantId: string;
 let companyId: string;
+let secondCompanyId: string;
 let otherTenantId: string;
 let otherCompanyId: string;
 let otherGroupId: string;
 let requesterEmployeeId: string;
+let secondRequesterEmployeeId: string;
 let managerEmployeeId: string;
 let otherTenantEmployeeId: string;
 let requesterUserId: string;
+let secondRequesterUserId: string;
 let managerUserId: string;
 let hrdUserId: string;
 let delegateUserId: string;
@@ -138,6 +142,13 @@ const delegateActor = () =>
     userId: delegateUserId,
     permissions: ["hris.leave.read", "hris.leave.approve"],
     scopeType: "COMPANY",
+  });
+const secondRequesterActor = () =>
+  makeActor({
+    userId: secondRequesterUserId,
+    company: secondCompanyId,
+    permissions: ["hris.leave.read", "hris.leave.request"],
+    scopeType: "OWN",
   });
 const outsiderActor = () =>
   makeActor({
@@ -327,6 +338,17 @@ beforeAll(async () => {
     },
   });
   companyId = company.id;
+  const secondCompany = await prisma.company.create({
+    data: {
+      tenantId,
+      groupId,
+      code: `C2-${runMarker}`,
+      name: "Leave Requests Company 2",
+      status: "ACTIVE",
+      timezone: "Asia/Jakarta",
+    },
+  });
+  secondCompanyId = secondCompany.id;
   const otherGroup = await prisma.group.create({
     data: { code: `OG-${runMarker}`, name: "Other Leave Group" },
   });
@@ -420,10 +442,23 @@ beforeAll(async () => {
     email: `other-${runMarker}@example.com`,
     employmentTypeId: contract.id,
   });
+  const secondRequesterEmail = `requester2-${runMarker}@example.com`;
+  secondRequesterEmployeeId = await createEmployee(prisma, {
+    tenantId,
+    companyId: secondCompanyId,
+    code: "REQ2",
+    email: secondRequesterEmail,
+    employmentTypeId: fullTime.id,
+  });
   requesterUserId = await createUser({
     tenantId,
     email: requesterEmail,
     name: "Requester User",
+  });
+  secondRequesterUserId = await createUser({
+    tenantId,
+    email: secondRequesterEmail,
+    name: "Requester Two User",
   });
   managerUserId = await createUser({
     tenantId,
@@ -573,11 +608,29 @@ beforeAll(async () => {
     },
   });
   ineligibleTypeId = ineligible.id;
+  await prisma.reportingAssignment.create({
+    data: {
+      tenantId,
+      employeeId: secondRequesterEmployeeId,
+      managerEmployeeId,
+      type: "PRIMARY",
+      effectiveFrom: past,
+    },
+  });
   for (const periodYear of [2025, 2026]) {
     await prisma.leaveBalance.create({
       data: {
         tenantId,
         employeeId: requesterEmployeeId,
+        leaveTypeId: annualTypeId,
+        periodYear,
+        granted: "12",
+      },
+    });
+    await prisma.leaveBalance.create({
+      data: {
+        tenantId,
+        employeeId: secondRequesterEmployeeId,
         leaveTypeId: annualTypeId,
         periodYear,
         granted: "12",
@@ -1414,10 +1467,24 @@ describe("leave request workflow, decisions and cancellation", () => {
         const activeDefinitions = await tx.workflowDefinition.findMany({
           where: { tenantId, type: "LEAVE_REQUEST", active: true },
         });
-        expect(activeDefinitions).toHaveLength(1);
+        const scopedDefinition = activeDefinitions.find(
+          (row) =>
+            (row.config as { scopeCompanyId?: string }).scopeCompanyId ===
+            companyId,
+        );
+        expect(scopedDefinition).toBeDefined();
         expect(
-          (activeDefinitions[0]?.config as { steps?: unknown[] }).steps,
+          (scopedDefinition?.config as { steps?: unknown[] }).steps,
         ).toEqual([]);
+        const genericDefinition = activeDefinitions.find(
+          (row) =>
+            (row.config as { scopeCompanyId?: string }).scopeCompanyId ===
+            undefined,
+        );
+        expect(genericDefinition).toBeDefined();
+        expect(
+          (genericDefinition?.config as { steps?: unknown[] }).steps,
+        ).toHaveLength(2);
         const balance = await balanceFor(
           tx,
           requesterEmployeeId,
@@ -1434,6 +1501,56 @@ describe("leave request workflow, decisions and cancellation", () => {
           },
         });
         expect(definitionAudit).not.toBeNull();
+      });
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "keeps company-scoped approval_tiers from leaking to another company",
+    async () => {
+      await withRollback(async (tx) => {
+        await tx.configEntry.create({
+          data: {
+            tenantId,
+            companyId,
+            area: "LEAVE",
+            key: "approval_tiers",
+            value: [],
+            effectiveFrom: past,
+            createdBy: requesterUserId,
+          },
+        });
+        const createdA = await submitLeave(requesterActor(), submitInput(), {
+          tx,
+        });
+        expect(createdA.status).toBe("APPROVED");
+        expect(createdA.workflow?.status).toBe("COMPLETED");
+        const createdB = await submitLeave(
+          secondRequesterActor(),
+          submitInput(),
+          { tx },
+        );
+        expect(createdB.status).toBe("SUBMITTED");
+        expect(createdB.workflow?.status).toBe("IN_REVIEW");
+        expect(createdB.workflow?.currentStep).toBe("manager");
+        const tasksB = await tx.workflowTask.findMany({
+          where: {
+            instanceId: createdB.workflowInstanceId!,
+            status: "PENDING",
+          },
+        });
+        expect(tasksB).toHaveLength(1);
+        expect(tasksB[0]?.stepKey).toBe("manager");
+        expect(tasksB[0]?.assigneeUserId).toBe(managerUserId);
+        const balanceB = await balanceFor(
+          tx,
+          secondRequesterEmployeeId,
+          annualTypeId,
+          2026,
+        );
+        expect(toLeaveNumber(balanceB.pending)).toBe(5);
+        expect(toLeaveNumber(balanceB.used)).toBe(0);
       });
     },
     TEST_TIMEOUT,
@@ -1719,6 +1836,136 @@ describe("leave request workflow, decisions and cancellation", () => {
           ),
         );
         expectErrorCode(readOnlyImpersonation, "FORBIDDEN_SCOPE", 403);
+      });
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "forbids the HRD override requester from approving via act even when allowSelfApproval is true",
+    async () => {
+      await withRollback(async (tx) => {
+        const created = await submitLeave(
+          hrdActor(),
+          submitInput({
+            employeeId: requesterEmployeeId,
+            overrideReason: "HRD entry",
+          }),
+          { tx },
+        );
+        expect(created.status).toBe("SUBMITTED");
+        const instance = await tx.workflowInstance.findUniqueOrThrow({
+          where: { id: created.workflowInstanceId! },
+        });
+        const definition = await tx.workflowDefinition.findUniqueOrThrow({
+          where: { id: instance.definitionId! },
+        });
+        const currentConfig = definition.config as Record<string, unknown>;
+        await tx.workflowDefinition.update({
+          where: { id: definition.id },
+          data: {
+            config: { ...currentConfig, allowSelfApproval: true },
+          },
+        });
+        const task = await tx.workflowTask.findFirstOrThrow({
+          where: { instanceId: instance.id, status: "PENDING" },
+        });
+        await tx.workflowTask.update({
+          where: { id: task.id },
+          data: { assigneeUserId: hrdUserId },
+        });
+        const err = await captureError(
+          act(hrdActor(), task.id, "APPROVE", undefined, {
+            tx,
+            instanceId: instance.id,
+          }),
+        );
+        expectErrorCode(err, "SELF_APPROVAL_FORBIDDEN", 403);
+        const row = await tx.leaveRequest.findUniqueOrThrow({
+          where: { id: created.id },
+        });
+        expect(row.status).toBe("SUBMITTED");
+        const balance = await balanceFor(
+          tx,
+          requesterEmployeeId,
+          annualTypeId,
+          2026,
+        );
+        expect(toLeaveNumber(balance.pending)).toBe(5);
+        expect(toLeaveNumber(balance.used)).toBe(0);
+      });
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "blocks forged LEAVE_REQUEST workflows for non-LeaveRequest entities and owner mismatches",
+    async () => {
+      await withRollback(async (tx) => {
+        const created = await submitLeave(requesterActor(), submitInput(), {
+          tx,
+        });
+        const forgedStart = await captureError(
+          startWorkflow(
+            requesterActor(),
+            {
+              type: "LEAVE_REQUEST",
+              entityType: "NotLeaveRequest",
+              entityId: created.id,
+              companyId,
+            },
+            { tx, enforceLeaveGate: true },
+          ),
+        );
+        expectErrorCode(forgedStart, "VALIDATION_FAILED", 422);
+        const forgedEntity = await tx.workflowInstance.create({
+          data: {
+            tenantId,
+            companyId,
+            type: "LEAVE_REQUEST",
+            entityType: "NotLeaveRequest",
+            entityId: created.id,
+            status: "APPROVED",
+            requestedBy: requesterUserId,
+          },
+        });
+        await finalizeApprovedInstanceInTransaction(tx, {
+          instance: forgedEntity,
+          actor: requesterActor(),
+          completedAt: new Date(),
+        });
+        const forgedOwner = await tx.workflowInstance.create({
+          data: {
+            tenantId,
+            companyId,
+            type: "LEAVE_REQUEST",
+            entityType: "LeaveRequest",
+            entityId: created.id,
+            status: "APPROVED",
+            requestedBy: hrdUserId,
+          },
+        });
+        await finalizeApprovedInstanceInTransaction(tx, {
+          instance: forgedOwner,
+          actor: hrdActor(),
+          completedAt: new Date(),
+        });
+        const row = await tx.leaveRequest.findUniqueOrThrow({
+          where: { id: created.id },
+        });
+        expect(row.status).toBe("SUBMITTED");
+        const balance = await balanceFor(
+          tx,
+          requesterEmployeeId,
+          annualTypeId,
+          2026,
+        );
+        expect(toLeaveNumber(balance.pending)).toBe(5);
+        expect(toLeaveNumber(balance.used)).toBe(0);
+        const days = await tx.attendanceDay.count({
+          where: { employeeId: requesterEmployeeId },
+        });
+        expect(days).toBe(0);
       });
     },
     TEST_TIMEOUT,

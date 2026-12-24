@@ -53,10 +53,7 @@ import {
   type CreateLeaveRequestParsed,
   type DecideLeaveRequestInput,
 } from "@/lib/attendance/leave-request-schemas";
-import {
-  getActiveDefinition,
-  parseWorkflowDefinitionConfig,
-} from "@/lib/workflow/definitions";
+import { parseWorkflowDefinitionConfig } from "@/lib/workflow/definitions";
 import { findActiveDelegation } from "@/lib/workflow/delegation";
 import { act, cancelWorkflow, startWorkflow } from "@/lib/workflow/engine";
 import { workflowError } from "@/lib/workflow/errors";
@@ -135,6 +132,67 @@ async function runLeaveRequestMutation<T>(
   return result;
 }
 
+function definitionScopeCompany(config: unknown): string | null {
+  if (!config || typeof config !== "object" || Array.isArray(config)) {
+    return null;
+  }
+  const value = (config as Record<string, unknown>).scopeCompanyId;
+  return typeof value === "string" && value.trim().length > 0
+    ? value.trim()
+    : null;
+}
+
+type ParsedWorkflowConfig = ReturnType<typeof parseWorkflowDefinitionConfig>;
+
+function workflowConfigKey(config: ParsedWorkflowConfig): string {
+  return JSON.stringify({
+    steps: config.steps.map((step) => ({
+      key: step.key,
+      mode: step.mode,
+      approverSource: step.approverSource,
+      roleCode: step.roleCode ?? null,
+      userId: step.userId ?? null,
+      assigneeStrategy: step.assigneeStrategy,
+      slaHours: step.slaHours ?? null,
+      escalateAfterHours: step.escalateAfterHours ?? null,
+      escalationRoleCode: step.escalationRoleCode ?? null,
+    })),
+    allowSelfApproval: config.allowSelfApproval,
+    scopeCompanyId: config.scopeCompanyId ?? null,
+  });
+}
+
+async function findLeaveTierConfigRow(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  companyId: string | null,
+) {
+  const now = new Date();
+  if (companyId) {
+    const companyRow = await tx.configEntry.findFirst({
+      where: {
+        tenantId,
+        companyId,
+        area: "LEAVE",
+        key: "approval_tiers",
+        effectiveFrom: { lte: now },
+      },
+      orderBy: [{ effectiveFrom: "desc" }, { createdAt: "desc" }],
+    });
+    if (companyRow) return companyRow;
+  }
+  return tx.configEntry.findFirst({
+    where: {
+      tenantId,
+      companyId: null,
+      area: "LEAVE",
+      key: "approval_tiers",
+      effectiveFrom: { lte: now },
+    },
+    orderBy: [{ effectiveFrom: "desc" }, { createdAt: "desc" }],
+  });
+}
+
 async function ensureActiveLeaveDefinition(
   tx: Prisma.TransactionClient,
   actor: ActorContext,
@@ -148,7 +206,10 @@ async function ensureActiveLeaveDefinition(
       `leave-definition:${tenantId}`,
     );
   }
-  const active = await getActiveDefinition("LEAVE_REQUEST", tenantId, tx);
+  const activeRows = await tx.workflowDefinition.findMany({
+    where: { tenantId, type: "LEAVE_REQUEST", active: true },
+    orderBy: [{ version: "desc" }, { createdAt: "desc" }],
+  });
   const tiersValue = await getConfig<unknown>(
     tenantId,
     companyId,
@@ -156,76 +217,90 @@ async function ensureActiveLeaveDefinition(
     "approval_tiers",
     tx,
   );
-  let desiredConfig;
-  let defaultConfig;
+  const baseTiersValue =
+    companyId !== null
+      ? await getConfig<unknown>(tenantId, null, "LEAVE", "approval_tiers", tx)
+      : tiersValue;
+  let desiredConfig: ParsedWorkflowConfig;
+  let companySpecific = false;
   try {
-    desiredConfig = parseWorkflowDefinitionConfig({
-      steps: buildLeaveApprovalTierSteps(tiersValue),
+    const companySteps = buildLeaveApprovalTierSteps(tiersValue);
+    const baseSteps = buildLeaveApprovalTierSteps(baseTiersValue);
+    const companyNoScope = parseWorkflowDefinitionConfig({
+      steps: companySteps,
       allowSelfApproval: false,
     });
-    defaultConfig = parseWorkflowDefinitionConfig({
-      steps: buildLeaveApprovalTierSteps(undefined),
+    const baseNoScope = parseWorkflowDefinitionConfig({
+      steps: baseSteps,
       allowSelfApproval: false,
+    });
+    companySpecific =
+      companyId !== null &&
+      workflowConfigKey(companyNoScope) !== workflowConfigKey(baseNoScope);
+    desiredConfig = parseWorkflowDefinitionConfig({
+      steps: companySpecific ? companySteps : baseSteps,
+      allowSelfApproval: false,
+      ...(companySpecific && companyId ? { scopeCompanyId: companyId } : {}),
     });
   } catch {
     throw domainError("VALIDATION_FAILED", {
       approval_tiers: "invalid_tiers",
     });
   }
-  const desiredKey = JSON.stringify(desiredConfig.steps);
-  const defaultKey = JSON.stringify(defaultConfig.steps);
-  const tiersDifferFromDefault = desiredKey !== defaultKey;
-  if (active) {
-    let activeKey: string | null = null;
+  const targetScope = companySpecific && companyId ? companyId : null;
+  const desiredKey = workflowConfigKey(desiredConfig);
+  if (!targetScope && companyId) {
+    const staleScopedIds = activeRows
+      .filter((row) => definitionScopeCompany(row.config) === companyId)
+      .map((row) => row.id);
+    if (staleScopedIds.length > 0) {
+      await tx.workflowDefinition.updateMany({
+        where: { id: { in: staleScopedIds } },
+        data: { active: false },
+      });
+    }
+  }
+  const existing = activeRows.find(
+    (row) => definitionScopeCompany(row.config) === targetScope,
+  );
+  let existingConfig: ParsedWorkflowConfig | null = null;
+  if (existing) {
     try {
-      activeKey = JSON.stringify(
-        parseWorkflowDefinitionConfig(active.config).steps,
-      );
+      existingConfig = parseWorkflowDefinitionConfig(existing.config);
     } catch {
-      activeKey = null;
+      existingConfig = null;
     }
-    if (activeKey === desiredKey) return active;
-    const now = new Date();
-    let configRow = null;
-    if (companyId) {
-      configRow = await tx.configEntry.findFirst({
-        where: {
-          tenantId,
-          companyId,
-          area: "LEAVE",
-          key: "approval_tiers",
-          effectiveFrom: { lte: now },
-        },
-        orderBy: [{ effectiveFrom: "desc" }, { createdAt: "desc" }],
-      });
+  }
+  if (existing && existingConfig) {
+    const existingKey = workflowConfigKey(existingConfig);
+    if (
+      existingKey === desiredKey &&
+      existingConfig.allowSelfApproval === false
+    ) {
+      return existing;
     }
-    if (!configRow) {
-      configRow = await tx.configEntry.findFirst({
-        where: {
-          tenantId,
-          companyId: null,
-          area: "LEAVE",
-          key: "approval_tiers",
-          effectiveFrom: { lte: now },
-        },
-        orderBy: [{ effectiveFrom: "desc" }, { createdAt: "desc" }],
-      });
-    }
-    const configIsNewer =
-      configRow !== null &&
-      configRow.createdAt.getTime() > active.updatedAt.getTime();
-    const activeMatchesDefault = activeKey === defaultKey;
+    const configRow = await findLeaveTierConfigRow(tx, tenantId, targetScope);
     let shouldKeepActive: boolean;
-    if (!configRow) {
+    if (existingConfig.allowSelfApproval === true) {
+      shouldKeepActive = false;
+    } else if (targetScope) {
+      shouldKeepActive =
+        configRow !== null &&
+        existing.updatedAt.getTime() >= configRow.createdAt.getTime();
+    } else if (!configRow) {
       shouldKeepActive = true;
-    } else if (!tiersDifferFromDefault) {
-      shouldKeepActive = !configIsNewer;
     } else {
-      shouldKeepActive = !activeMatchesDefault && !configIsNewer;
+      shouldKeepActive =
+        existing.updatedAt.getTime() >= configRow.createdAt.getTime();
     }
-    if (shouldKeepActive && activeKey !== null) return active;
+    if (shouldKeepActive) return existing;
+  }
+  const deactivateIds = activeRows
+    .filter((row) => definitionScopeCompany(row.config) === targetScope)
+    .map((row) => row.id);
+  if (deactivateIds.length > 0) {
     await tx.workflowDefinition.updateMany({
-      where: { tenantId, type: "LEAVE_REQUEST", active: true },
+      where: { id: { in: deactivateIds } },
       data: { active: false },
     });
   }
@@ -243,18 +318,20 @@ async function ensureActiveLeaveDefinition(
       active: true,
     },
   });
-  if (active) {
+  if (existing || targetScope !== null) {
     await writeAudit(tx, {
       ctx: actor,
       tenantId,
       action: "WORKFLOW_DEFINITION_UPDATED",
       entityType: "WorkflowDefinition",
       entityId: created.id,
-      before: {
-        id: active.id,
-        version: active.version,
-        active: active.active,
-      },
+      before: existing
+        ? {
+            id: existing.id,
+            version: existing.version,
+            active: existing.active,
+          }
+        : undefined,
       after: {
         id: created.id,
         type: "LEAVE_REQUEST",

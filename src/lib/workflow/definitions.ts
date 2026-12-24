@@ -53,6 +53,7 @@ const configSchema = z
   .strictObject({
     steps: z.array(stepSchema),
     allowSelfApproval: z.boolean().default(false),
+    scopeCompanyId: z.string().trim().min(1, "must_not_be_empty").optional(),
   })
   .superRefine((config, ctx) => {
     const seen = new Map<string, number>();
@@ -94,17 +95,35 @@ export function parseWorkflowDefinitionConfig(
   }
   return result.data;
 }
+function scopeCompanyOf(config: unknown): string | null {
+  if (!config || typeof config !== "object" || Array.isArray(config)) {
+    return null;
+  }
+  const value = (config as Record<string, unknown>).scopeCompanyId;
+  return typeof value === "string" && value.trim().length > 0
+    ? value.trim()
+    : null;
+}
 export async function getActiveDefinition(
   type: string,
   tenantId: string,
   tx?: Prisma.TransactionClient,
+  companyId?: string | null,
 ) {
   if (!isWorkflowType(type)) return null;
   const db = tx ?? getPlatformPrisma();
-  return db.workflowDefinition.findFirst({
+  const rows = await db.workflowDefinition.findMany({
     where: { tenantId, type, active: true },
     orderBy: [{ version: "desc" }, { createdAt: "desc" }],
   });
+  if (rows.length === 0) return null;
+  if (companyId) {
+    const scoped = rows.find((row) => scopeCompanyOf(row.config) === companyId);
+    if (scoped) return scoped;
+  }
+  const generic = rows.find((row) => scopeCompanyOf(row.config) === null);
+  if (generic) return generic;
+  return companyId ? null : (rows[0] ?? null);
 }
 export type UpsertWorkflowDefinitionInput = {
   type: string;

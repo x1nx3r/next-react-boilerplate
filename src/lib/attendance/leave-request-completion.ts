@@ -443,6 +443,7 @@ export async function applyLeaveApproval(
   tx: Prisma.TransactionClient,
   context: CompletionHandlerContext,
 ): Promise<void> {
+  if (context.instance.entityType !== "LeaveRequest") return;
   const request = await tx.leaveRequest.findUnique({
     where: { id: context.instance.entityId },
     include: { leaveType: true },
@@ -450,6 +451,11 @@ export async function applyLeaveApproval(
   if (!request) throw domainError("NOT_FOUND");
   if (request.tenantId !== context.tenantId) {
     throw domainError("TENANT_SCOPE_VIOLATION");
+  }
+  if (request.requestedBy !== context.instance.requestedBy) {
+    throw domainError("CONFLICT_STATE", {
+      requestedBy: "workflow_owner_mismatch",
+    });
   }
   if (request.status === "APPROVED" || request.status === "COMPLETED") {
     return;

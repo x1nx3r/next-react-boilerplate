@@ -272,7 +272,12 @@ export async function startWorkflow(
   const execute = async (
     db: Prisma.TransactionClient,
   ): Promise<CompletionOutcome> => {
-    const definition = await getActiveDefinition(type, actor.tenantId, db);
+    const definition = await getActiveDefinition(
+      type,
+      actor.tenantId,
+      db,
+      companyId,
+    );
     if (!definition) {
       throw workflowError("WORKFLOW_TYPE_UNDEFINED", 422, {
         type: "undefined",
@@ -289,7 +294,13 @@ export async function startWorkflow(
         });
       }
     }
+    let hasLeaveRequestEntity = false;
     if (type === "LEAVE_REQUEST") {
+      if (entityType !== "LeaveRequest") {
+        throw domainError("VALIDATION_FAILED", {
+          entityType: "invalid_for_leave_request",
+        });
+      }
       if (entityType === "LeaveRequest") {
         const leaveRequest = await db.leaveRequest.findUnique({
           where: { id: entityId },
@@ -300,6 +311,7 @@ export async function startWorkflow(
           },
         });
         if (leaveRequest) {
+          hasLeaveRequestEntity = true;
           if (leaveRequest.tenantId !== actor.tenantId) {
             throw domainError("TENANT_SCOPE_VIOLATION");
           }
@@ -358,7 +370,11 @@ export async function startWorkflow(
         }
       }
     }
-    const config = parseWorkflowDefinitionConfig(definition.config);
+    const parsedConfig = parseWorkflowDefinitionConfig(definition.config);
+    const config: WorkflowDefinitionConfig =
+      type === "LEAVE_REQUEST" && hasLeaveRequestEntity
+        ? { ...parsedConfig, allowSelfApproval: false }
+        : parsedConfig;
     const created = await db.workflowInstance.create({
       data: {
         tenantId: actor.tenantId,
@@ -600,14 +616,33 @@ export async function act(
         "Missing permission: hris.attendance.correction.approve.",
       );
     }
+    if (
+      instance.type === "LEAVE_REQUEST" &&
+      instance.entityType !== "LeaveRequest"
+    ) {
+      throw domainError("VALIDATION_FAILED", {
+        entityType: "invalid_for_leave_request",
+      });
+    }
+    const leaveRequestRow =
+      instance.type === "LEAVE_REQUEST"
+        ? await db.leaveRequest.findFirst({
+            where: { id: instance.entityId, tenantId: instance.tenantId },
+            select: { employeeId: true },
+          })
+        : null;
     const definition = instance.definitionId
       ? await db.workflowDefinition.findUnique({
           where: { id: instance.definitionId },
         })
       : null;
-    const config: WorkflowDefinitionConfig = definition
+    const parsedConfig: WorkflowDefinitionConfig = definition
       ? parseWorkflowDefinitionConfig(definition.config)
       : { steps: [], allowSelfApproval: false };
+    const config: WorkflowDefinitionConfig =
+      instance.type === "LEAVE_REQUEST" && leaveRequestRow !== null
+        ? { ...parsedConfig, allowSelfApproval: false }
+        : parsedConfig;
     const stepConfig: WorkflowStepConfig = config.steps.find(
       (step) => step.key === task.stepKey,
     ) ?? {
@@ -646,13 +681,7 @@ export async function act(
       throw workflowError("SELF_APPROVAL_FORBIDDEN", 403);
     }
     if (instance.type === "LEAVE_REQUEST") {
-      const leaveRequest =
-        instance.entityType === "LeaveRequest"
-          ? await db.leaveRequest.findFirst({
-              where: { id: instance.entityId, tenantId: instance.tenantId },
-              select: { employeeId: true },
-            })
-          : null;
+      const leaveRequest = leaveRequestRow;
       if (leaveRequest || options.enforceLeaveGate) {
         const resource = {
           tenantId: instance.tenantId,
@@ -986,7 +1015,19 @@ export async function resubmit(
         type: "undefined",
       });
     }
-    const config = parseWorkflowDefinitionConfig(activeDefinition.config);
+    const parsedConfig = parseWorkflowDefinitionConfig(activeDefinition.config);
+    const config: WorkflowDefinitionConfig =
+      instance.type === "LEAVE_REQUEST"
+        ? { ...parsedConfig, allowSelfApproval: false }
+        : parsedConfig;
+    if (
+      instance.type === "LEAVE_REQUEST" &&
+      instance.entityType !== "LeaveRequest"
+    ) {
+      throw domainError("VALIDATION_FAILED", {
+        entityType: "invalid_for_leave_request",
+      });
+    }
     let preservesLeavePayload = false;
     if (instance.type === "LEAVE_REQUEST") {
       if (instance.entityType === "LeaveRequest") {
@@ -1171,6 +1212,14 @@ export async function cancelWorkflow(
       tenantId: actor.tenantId,
       companyId: instance.companyId,
     };
+    if (
+      instance.type === "LEAVE_REQUEST" &&
+      instance.entityType !== "LeaveRequest"
+    ) {
+      throw domainError("VALIDATION_FAILED", {
+        entityType: "invalid_for_leave_request",
+      });
+    }
     if (options.enforceLeaveGate && instance.type === "LEAVE_REQUEST") {
       const leaveRequest =
         instance.entityType === "LeaveRequest"
