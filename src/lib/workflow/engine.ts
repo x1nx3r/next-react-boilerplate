@@ -55,10 +55,14 @@ export type StartWorkflowOptions = {
   scopeKey?: string;
   tx?: Prisma.TransactionClient;
   now?: Date;
+  /** Enforced by HTTP routes so leave workflows cannot bypass leave gates. */
+  enforceLeaveGate?: boolean;
 };
 export type WorkflowCommandOptions = {
   tx?: Prisma.TransactionClient;
   now?: Date;
+  /** Enforced by HTTP routes so leave workflows cannot bypass leave gates. */
+  enforceLeaveGate?: boolean;
 };
 export type ActOptions = WorkflowCommandOptions & { instanceId?: string };
 export type SerializedWorkflowInstance = {
@@ -285,32 +289,65 @@ export async function startWorkflow(
         });
       }
     }
-    if (type === "LEAVE_REQUEST" && entityType === "LeaveRequest") {
-      const leaveRequest = await db.leaveRequest.findUnique({
-        where: { id: entityId },
-        select: {
-          tenantId: true,
-          requestedBy: true,
-          workflowInstanceId: true,
-        },
-      });
-      if (leaveRequest) {
-        if (leaveRequest.tenantId !== actor.tenantId) {
-          throw domainError("TENANT_SCOPE_VIOLATION");
+    if (type === "LEAVE_REQUEST") {
+      if (entityType === "LeaveRequest") {
+        const leaveRequest = await db.leaveRequest.findUnique({
+          where: { id: entityId },
+          select: {
+            tenantId: true,
+            requestedBy: true,
+            workflowInstanceId: true,
+          },
+        });
+        if (leaveRequest) {
+          if (leaveRequest.tenantId !== actor.tenantId) {
+            throw domainError("TENANT_SCOPE_VIOLATION");
+          }
+          if (leaveRequest.workflowInstanceId) {
+            throw workflowError(
+              "CONFLICT_STATE",
+              409,
+              { workflow: "already_started" },
+              "Leave request already has a workflow instance.",
+            );
+          }
+          const resource = { tenantId: actor.tenantId, companyId };
+          const allowed =
+            (leaveRequest.requestedBy === actor.userId &&
+              can(actor, "hris.leave.request", { tenantId: actor.tenantId })) ||
+            can(actor, "hris.leave.override", resource);
+          if (!allowed) {
+            throw workflowError(
+              "FORBIDDEN_SCOPE",
+              403,
+              undefined,
+              "Not allowed to start a leave workflow.",
+            );
+          }
+        } else if (options.enforceLeaveGate) {
+          const allowed =
+            can(actor, "hris.leave.request", { tenantId: actor.tenantId }) ||
+            can(actor, "hris.leave.override", {
+              tenantId: actor.tenantId,
+              companyId,
+            });
+          if (!allowed) {
+            throw workflowError(
+              "FORBIDDEN_SCOPE",
+              403,
+              undefined,
+              "Not allowed to start a leave workflow.",
+            );
+          }
+          throw domainError("NOT_FOUND");
         }
-        if (leaveRequest.workflowInstanceId) {
-          throw workflowError(
-            "CONFLICT_STATE",
-            409,
-            { workflow: "already_started" },
-            "Leave request already has a workflow instance.",
-          );
-        }
-        const resource = { tenantId: actor.tenantId, companyId };
+      } else if (options.enforceLeaveGate) {
         const allowed =
-          (leaveRequest.requestedBy === actor.userId &&
-            can(actor, "hris.leave.request", { tenantId: actor.tenantId })) ||
-          can(actor, "hris.leave.override", resource);
+          can(actor, "hris.leave.request", { tenantId: actor.tenantId }) ||
+          can(actor, "hris.leave.override", {
+            tenantId: actor.tenantId,
+            companyId,
+          });
         if (!allowed) {
           throw workflowError(
             "FORBIDDEN_SCOPE",
@@ -608,15 +645,15 @@ export async function act(
     if (actor.userId === instance.requestedBy && !config.allowSelfApproval) {
       throw workflowError("SELF_APPROVAL_FORBIDDEN", 403);
     }
-    if (
-      instance.type === "LEAVE_REQUEST" &&
-      instance.entityType === "LeaveRequest"
-    ) {
-      const leaveRequest = await db.leaveRequest.findFirst({
-        where: { id: instance.entityId, tenantId: instance.tenantId },
-        select: { employeeId: true },
-      });
-      if (leaveRequest) {
+    if (instance.type === "LEAVE_REQUEST") {
+      const leaveRequest =
+        instance.entityType === "LeaveRequest"
+          ? await db.leaveRequest.findFirst({
+              where: { id: instance.entityId, tenantId: instance.tenantId },
+              select: { employeeId: true },
+            })
+          : null;
+      if (leaveRequest || options.enforceLeaveGate) {
         const resource = {
           tenantId: instance.tenantId,
           companyId: instance.companyId,
@@ -629,30 +666,37 @@ export async function act(
             "Missing permission: hris.leave.approve",
           );
         }
-        const actorEmployeeId = await resolveActorEmployeeId(
-          actor,
-          db as unknown as ScopeDb,
-        );
-        if (actorEmployeeId && actorEmployeeId === leaveRequest.employeeId) {
-          throw workflowError("SELF_APPROVAL_FORBIDDEN", 403);
-        }
-        if (action === "APPROVE") {
-          const previousApproval = await db.approvalAction.findFirst({
-            where: {
-              instanceId: instance.id,
-              actorUserId: actor.userId,
-              action: "APPROVE",
-            },
-            select: { id: true },
-          });
-          if (previousApproval) {
-            throw workflowError(
-              "CONFLICT_STATE",
-              409,
-              { approver: "distinct_actor_required" },
-              "The same actor cannot approve two leave tiers.",
-            );
+        if (leaveRequest) {
+          const actorEmployeeId = await resolveActorEmployeeId(
+            actor,
+            db as unknown as ScopeDb,
+          );
+          if (actorEmployeeId && actorEmployeeId === leaveRequest.employeeId) {
+            throw workflowError("SELF_APPROVAL_FORBIDDEN", 403);
           }
+          if (action === "APPROVE") {
+            const previousApproval = await db.approvalAction.findFirst({
+              where: {
+                instanceId: instance.id,
+                actorUserId: actor.userId,
+                action: "APPROVE",
+              },
+              select: { id: true },
+            });
+            if (previousApproval) {
+              throw workflowError(
+                "CONFLICT_STATE",
+                409,
+                { approver: "distinct_actor_required" },
+                "The same actor cannot approve two leave tiers.",
+              );
+            }
+          }
+        } else if (
+          options.enforceLeaveGate &&
+          instance.entityType === "LeaveRequest"
+        ) {
+          throw domainError("NOT_FOUND");
         }
       }
     }
@@ -943,6 +987,50 @@ export async function resubmit(
       });
     }
     const config = parseWorkflowDefinitionConfig(activeDefinition.config);
+    let preservesLeavePayload = false;
+    if (instance.type === "LEAVE_REQUEST") {
+      if (instance.entityType === "LeaveRequest") {
+        const leaveRequest = await db.leaveRequest.findFirst({
+          where: { id: instance.entityId, tenantId: instance.tenantId },
+          select: { id: true },
+        });
+        preservesLeavePayload = Boolean(leaveRequest);
+        if (options.enforceLeaveGate) {
+          if (!leaveRequest) throw domainError("NOT_FOUND");
+          const resource = {
+            tenantId: actor.tenantId,
+            companyId: instance.companyId,
+          };
+          if (
+            !can(actor, "hris.leave.request", { tenantId: actor.tenantId }) &&
+            !can(actor, "hris.leave.override", resource)
+          ) {
+            throw workflowError(
+              "FORBIDDEN_SCOPE",
+              403,
+              undefined,
+              "Not allowed to resubmit a leave workflow.",
+            );
+          }
+        }
+      } else if (options.enforceLeaveGate) {
+        const resource = {
+          tenantId: actor.tenantId,
+          companyId: instance.companyId,
+        };
+        if (
+          !can(actor, "hris.leave.request", { tenantId: actor.tenantId }) &&
+          !can(actor, "hris.leave.override", resource)
+        ) {
+          throw workflowError(
+            "FORBIDDEN_SCOPE",
+            403,
+            undefined,
+            "Not allowed to resubmit a leave workflow.",
+          );
+        }
+      }
+    }
     await db.workflowTask.updateMany({
       where: { instanceId: instance.id, status: "PENDING" },
       data: { status: "CANCELLED" },
@@ -952,7 +1040,7 @@ export async function resubmit(
       where: { id: instance.id },
       data: {
         iteration: { increment: 1 },
-        ...(payloadRevision !== undefined
+        ...(payloadRevision !== undefined && !preservesLeavePayload
           ? { payload: toJsonValue(payloadRevision) }
           : {}),
         status: firstStep ? "IN_REVIEW" : "APPROVED",
@@ -1083,6 +1171,30 @@ export async function cancelWorkflow(
       tenantId: actor.tenantId,
       companyId: instance.companyId,
     };
+    if (options.enforceLeaveGate && instance.type === "LEAVE_REQUEST") {
+      const leaveRequest =
+        instance.entityType === "LeaveRequest"
+          ? await db.leaveRequest.findFirst({
+              where: { id: instance.entityId, tenantId: instance.tenantId },
+              select: { id: true },
+            })
+          : null;
+      if (instance.entityType === "LeaveRequest" && !leaveRequest) {
+        throw domainError("NOT_FOUND");
+      }
+      if (
+        !can(actor, "hris.leave.request", { tenantId: actor.tenantId }) &&
+        !can(actor, "hris.leave.override", resource) &&
+        !can(actor, "hris.workflow.cancel", resource)
+      ) {
+        throw workflowError(
+          "FORBIDDEN_SCOPE",
+          403,
+          undefined,
+          "Not allowed to cancel a leave workflow.",
+        );
+      }
+    }
     let leaveSubjectRequester = false;
     if (
       instance.type === "LEAVE_REQUEST" &&

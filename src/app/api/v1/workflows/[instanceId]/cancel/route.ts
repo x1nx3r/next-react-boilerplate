@@ -24,7 +24,11 @@ export async function POST(
       request,
       body,
       `POST /api/v1/workflows/${instanceId}/cancel`,
-      async (tx) => cancelWorkflow(actor, instanceId, reason, { tx }),
+      async (tx) =>
+        cancelWorkflow(actor, instanceId, reason, {
+          tx,
+          enforceLeaveGate: true,
+        }),
     );
     return workflowJsonResponse(
       { data: result.body },

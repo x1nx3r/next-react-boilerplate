@@ -23,7 +23,11 @@ export async function POST(
       request,
       body,
       `POST /api/v1/workflows/${instanceId}/resubmit`,
-      async (tx) => resubmit(actor, instanceId, body.payloadRevision, { tx }),
+      async (tx) =>
+        resubmit(actor, instanceId, body.payloadRevision, {
+          tx,
+          enforceLeaveGate: true,
+        }),
     );
     return workflowJsonResponse(
       { data: result.body },

@@ -32,7 +32,12 @@ export async function POST(
       request,
       body,
       `POST /api/v1/workflows/${instanceId}/tasks/${taskId}/decision`,
-      async (tx) => act(actor, taskId, action, comment, { instanceId, tx }),
+      async (tx) =>
+        act(actor, taskId, action, comment, {
+          instanceId,
+          tx,
+          enforceLeaveGate: true,
+        }),
     );
     return workflowJsonResponse(
       { data: result.body },

@@ -53,7 +53,10 @@ import {
   type CreateLeaveRequestParsed,
   type DecideLeaveRequestInput,
 } from "@/lib/attendance/leave-request-schemas";
-import { getActiveDefinition } from "@/lib/workflow/definitions";
+import {
+  getActiveDefinition,
+  parseWorkflowDefinitionConfig,
+} from "@/lib/workflow/definitions";
 import { findActiveDelegation } from "@/lib/workflow/delegation";
 import { act, cancelWorkflow, startWorkflow } from "@/lib/workflow/engine";
 import { workflowError } from "@/lib/workflow/errors";
@@ -134,11 +137,18 @@ async function runLeaveRequestMutation<T>(
 
 async function ensureActiveLeaveDefinition(
   tx: Prisma.TransactionClient,
+  actor: ActorContext,
   tenantId: string,
   companyId: string | null,
 ) {
+  const lockTx = tx as unknown as { $executeRawUnsafe?: unknown };
+  if (typeof lockTx.$executeRawUnsafe === "function") {
+    await tx.$executeRawUnsafe(
+      "SELECT pg_advisory_xact_lock(hashtext($1))",
+      `leave-definition:${tenantId}`,
+    );
+  }
   const active = await getActiveDefinition("LEAVE_REQUEST", tenantId, tx);
-  if (active) return active;
   const tiersValue = await getConfig<unknown>(
     tenantId,
     companyId,
@@ -146,12 +156,77 @@ async function ensureActiveLeaveDefinition(
     "approval_tiers",
     tx,
   );
-  let steps;
+  let desiredConfig;
+  let defaultConfig;
   try {
-    steps = buildLeaveApprovalTierSteps(tiersValue);
+    desiredConfig = parseWorkflowDefinitionConfig({
+      steps: buildLeaveApprovalTierSteps(tiersValue),
+      allowSelfApproval: false,
+    });
+    defaultConfig = parseWorkflowDefinitionConfig({
+      steps: buildLeaveApprovalTierSteps(undefined),
+      allowSelfApproval: false,
+    });
   } catch {
     throw domainError("VALIDATION_FAILED", {
       approval_tiers: "invalid_tiers",
+    });
+  }
+  const desiredKey = JSON.stringify(desiredConfig.steps);
+  const defaultKey = JSON.stringify(defaultConfig.steps);
+  const tiersDifferFromDefault = desiredKey !== defaultKey;
+  if (active) {
+    let activeKey: string | null = null;
+    try {
+      activeKey = JSON.stringify(
+        parseWorkflowDefinitionConfig(active.config).steps,
+      );
+    } catch {
+      activeKey = null;
+    }
+    if (activeKey === desiredKey) return active;
+    const now = new Date();
+    let configRow = null;
+    if (companyId) {
+      configRow = await tx.configEntry.findFirst({
+        where: {
+          tenantId,
+          companyId,
+          area: "LEAVE",
+          key: "approval_tiers",
+          effectiveFrom: { lte: now },
+        },
+        orderBy: [{ effectiveFrom: "desc" }, { createdAt: "desc" }],
+      });
+    }
+    if (!configRow) {
+      configRow = await tx.configEntry.findFirst({
+        where: {
+          tenantId,
+          companyId: null,
+          area: "LEAVE",
+          key: "approval_tiers",
+          effectiveFrom: { lte: now },
+        },
+        orderBy: [{ effectiveFrom: "desc" }, { createdAt: "desc" }],
+      });
+    }
+    const configIsNewer =
+      configRow !== null &&
+      configRow.createdAt.getTime() > active.updatedAt.getTime();
+    const activeMatchesDefault = activeKey === defaultKey;
+    let shouldKeepActive: boolean;
+    if (!configRow) {
+      shouldKeepActive = true;
+    } else if (!tiersDifferFromDefault) {
+      shouldKeepActive = !configIsNewer;
+    } else {
+      shouldKeepActive = !activeMatchesDefault && !configIsNewer;
+    }
+    if (shouldKeepActive && activeKey !== null) return active;
+    await tx.workflowDefinition.updateMany({
+      where: { tenantId, type: "LEAVE_REQUEST", active: true },
+      data: { active: false },
     });
   }
   const latest = await tx.workflowDefinition.findFirst({
@@ -159,17 +234,39 @@ async function ensureActiveLeaveDefinition(
     orderBy: [{ version: "desc" }],
     select: { version: true },
   });
-  return tx.workflowDefinition.create({
+  const created = await tx.workflowDefinition.create({
     data: {
       tenantId,
       type: "LEAVE_REQUEST",
       version: (latest?.version ?? 0) + 1,
-      config: { steps, allowSelfApproval: false },
+      config: desiredConfig,
       active: true,
     },
   });
+  if (active) {
+    await writeAudit(tx, {
+      ctx: actor,
+      tenantId,
+      action: "WORKFLOW_DEFINITION_UPDATED",
+      entityType: "WorkflowDefinition",
+      entityId: created.id,
+      before: {
+        id: active.id,
+        version: active.version,
+        active: active.active,
+      },
+      after: {
+        id: created.id,
+        type: "LEAVE_REQUEST",
+        version: created.version,
+        active: created.active,
+        config: desiredConfig,
+      },
+      reason: "leave_approval_tiers_sync",
+    });
+  }
+  return created;
 }
-
 function balanceAvailable(balance: {
   opening: unknown;
   granted: unknown;
@@ -534,7 +631,7 @@ export async function submitLeave(
       },
       select: { id: true },
     });
-    if (overlap) {
+    if (overlap && isSelf) {
       throw leaveError("LEAVE_OVERLAP", 409, {
         startDate: "overlap",
       });
@@ -599,7 +696,12 @@ export async function submitLeave(
       },
       reason: isSelf ? null : overrideReasonText,
     });
-    await ensureActiveLeaveDefinition(tx, actor.tenantId, employee.companyId);
+    await ensureActiveLeaveDefinition(
+      tx,
+      actor,
+      actor.tenantId,
+      employee.companyId,
+    );
     const started = await startWorkflow(
       actor,
       {

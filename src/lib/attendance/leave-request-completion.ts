@@ -73,84 +73,31 @@ function parseAllocations(value: unknown): LeaveRequestAllocation[] {
   return allocations;
 }
 
-function resolveAllocations(
-  payload: LeaveRequestWorkflowPayload,
-  request: LeaveRequestWithType,
-): LeaveRequestAllocation[] {
-  const daysRequested = roundLeaveAmount(toLeaveNumber(request.daysRequested));
-  const parsed = parseAllocations(payload.allocations);
-  if (parsed.length > 0) {
-    const total = roundLeaveAmount(
-      parsed.reduce((sum, entry) => sum + entry.days, 0),
-    );
-    if (Math.abs(total - daysRequested) < 0.005) return parsed;
-  }
-  return [
-    {
-      periodYear: request.startDate.getUTCFullYear(),
-      days: daysRequested,
-    },
-  ];
-}
+type ExpectedLeaveSchedule = {
+  days: number;
+  leaveDates: string[];
+  allocations: LeaveRequestAllocation[];
+};
 
-function resolveRequestCompanyId(
+async function expectedLeaveSchedule(
   tx: Prisma.TransactionClient,
   request: LeaveRequestWithType,
-  companyId: string | null | undefined,
-): Promise<string | null> {
-  if (companyId) return Promise.resolve(companyId);
-  return tx.employee
-    .findUnique({
-      where: { id: request.employeeId },
-      select: { companyId: true },
-    })
-    .then((employee) => employee?.companyId ?? null);
-}
-
-async function resolveRequestTimezone(
-  tx: Prisma.TransactionClient,
-  request: LeaveRequestWithType,
-  payload: LeaveRequestWorkflowPayload,
-): Promise<string> {
-  if (typeof payload.timezone === "string" && payload.timezone.trim()) {
-    return payload.timezone.trim();
-  }
-  const employee = await tx.employee.findUnique({
-    where: { id: request.employeeId },
-    select: {
-      company: { select: { timezone: true } },
-      tenant: { select: { defaultTimezone: true } },
-    },
-  });
-  return (
-    employee?.company?.timezone ??
-    employee?.tenant?.defaultTimezone ??
-    "Asia/Jakarta"
-  );
-}
-
-function parseLeaveDateStrings(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  const seen = new Set<string>();
-  for (const item of value) {
-    const parsed = parseCalendarDate(item);
-    if (parsed) seen.add(formatCalendarDate(parsed));
-  }
-  return [...seen].sort();
-}
-
-async function resolveLeaveDateStrings(
-  tx: Prisma.TransactionClient,
-  request: LeaveRequestWithType,
-  payload: LeaveRequestWorkflowPayload,
   companyId: string | null,
-): Promise<string[]> {
-  const fromPayload = parseLeaveDateStrings(payload.leaveDates);
-  if (fromPayload.length > 0) return fromPayload;
-  const start = request.startDate;
-  const end = request.endDate;
+): Promise<ExpectedLeaveSchedule> {
+  const daysRequested = roundLeaveAmount(toLeaveNumber(request.daysRequested));
+  const startText = formatCalendarDate(request.startDate);
+  const endText = formatCalendarDate(request.endDate);
   if (request.leaveType.unit === "HOUR") {
-    return [formatCalendarDate(start)];
+    return {
+      days: daysRequested,
+      leaveDates: [startText],
+      allocations: [
+        {
+          periodYear: request.startDate.getUTCFullYear(),
+          days: daysRequested,
+        },
+      ],
+    };
   }
   const [workingWeekValue, holidaysValue] = await Promise.all([
     getConfig<unknown>(
@@ -169,15 +116,115 @@ async function resolveLeaveDateStrings(
     ),
   ]);
   const calc = computeLeaveDateCalculation({
-    startDate: start,
-    endDate: end,
+    startDate: request.startDate,
+    endDate: request.endDate,
     workingWeek: normalizeWorkingWeek(workingWeekValue),
     holidays: normalizeLeaveHolidays(holidaysValue),
     unit: "DAY",
+    halfDay: daysRequested === 0.5 && startText === endText,
   });
-  return calc.leaveDates.map(formatCalendarDate);
+  if (calc.daysRequested > 0) {
+    return {
+      days: calc.daysRequested,
+      leaveDates: calc.leaveDates.map(formatCalendarDate),
+      allocations: calc.perYear,
+    };
+  }
+  return {
+    days: daysRequested,
+    leaveDates: [startText],
+    allocations: [
+      {
+        periodYear: request.startDate.getUTCFullYear(),
+        days: daysRequested,
+      },
+    ],
+  };
 }
 
+async function resolveAllocations(
+  tx: Prisma.TransactionClient,
+  request: LeaveRequestWithType,
+  payload: LeaveRequestWorkflowPayload,
+  companyId: string | null,
+): Promise<LeaveRequestAllocation[]> {
+  const daysRequested = roundLeaveAmount(toLeaveNumber(request.daysRequested));
+  const expected = await expectedLeaveSchedule(tx, request, companyId);
+  if (Math.abs(expected.days - daysRequested) < 0.005) {
+    return expected.allocations;
+  }
+  const parsed = parseAllocations(payload.allocations);
+  if (parsed.length > 0) {
+    const total = roundLeaveAmount(
+      parsed.reduce((sum, entry) => sum + entry.days, 0),
+    );
+    if (Math.abs(total - daysRequested) < 0.005) return parsed;
+  }
+  return [
+    {
+      periodYear: request.startDate.getUTCFullYear(),
+      days: daysRequested,
+    },
+  ];
+}
+function resolveRequestCompanyId(
+  tx: Prisma.TransactionClient,
+  request: LeaveRequestWithType,
+  companyId: string | null | undefined,
+): Promise<string | null> {
+  if (companyId) return Promise.resolve(companyId);
+  return tx.employee
+    .findUnique({
+      where: { id: request.employeeId },
+      select: { companyId: true },
+    })
+    .then((employee) => employee?.companyId ?? null);
+}
+async function resolveRequestTimezone(
+  tx: Prisma.TransactionClient,
+  request: LeaveRequestWithType,
+): Promise<string> {
+  const employee = await tx.employee.findUnique({
+    where: { id: request.employeeId },
+    select: {
+      company: { select: { timezone: true } },
+      tenant: { select: { defaultTimezone: true } },
+    },
+  });
+  return (
+    employee?.company?.timezone ??
+    employee?.tenant?.defaultTimezone ??
+    "Asia/Jakarta"
+  );
+}
+function parseLeaveDateStrings(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    const parsed = parseCalendarDate(item);
+    if (parsed) seen.add(formatCalendarDate(parsed));
+  }
+  return [...seen].sort();
+}
+async function resolveLeaveDateStrings(
+  tx: Prisma.TransactionClient,
+  request: LeaveRequestWithType,
+  payload: LeaveRequestWorkflowPayload,
+  companyId: string | null,
+): Promise<string[]> {
+  const daysRequested = roundLeaveAmount(toLeaveNumber(request.daysRequested));
+  const expected = await expectedLeaveSchedule(tx, request, companyId);
+  if (Math.abs(expected.days - daysRequested) < 0.005) {
+    return expected.leaveDates;
+  }
+  const startText = formatCalendarDate(request.startDate);
+  const endText = formatCalendarDate(request.endDate);
+  const fromPayload = parseLeaveDateStrings(payload.leaveDates).filter(
+    (dateText) => dateText >= startText && dateText <= endText,
+  );
+  if (fromPayload.length > 0) return fromPayload;
+  return expected.leaveDates;
+}
 async function findBalance(
   tx: Prisma.TransactionClient,
   request: LeaveRequestWithType,
@@ -324,8 +371,8 @@ export async function projectLeaveCancellation(
   }
   const now = input.now ?? new Date();
   const payload = parsePayload(input.payload);
-  const allocations = resolveAllocations(payload, request);
   const companyId = await resolveRequestCompanyId(tx, request, input.companyId);
+  const allocations = await resolveAllocations(tx, request, payload, companyId);
   const reason = input.reason?.trim() || "leave_request_cancelled";
   const wasApproved =
     request.status === "APPROVED" || request.status === "COMPLETED";
@@ -411,7 +458,12 @@ export async function applyLeaveApproval(
     throw domainError("CONFLICT_STATE", { status: "not_approvable" });
   }
   const payload = parsePayload(context.payload);
-  const allocations = resolveAllocations(payload, request);
+  const companyId = await resolveRequestCompanyId(
+    tx,
+    request,
+    context.companyId,
+  );
+  const allocations = await resolveAllocations(tx, request, payload, companyId);
   for (const allocation of allocations) {
     const balance = await findBalance(tx, request, allocation.periodYear);
     if (!balance) {
@@ -425,12 +477,7 @@ export async function applyLeaveApproval(
       referenceId: request.id,
     });
   }
-  const companyId = await resolveRequestCompanyId(
-    tx,
-    request,
-    context.companyId,
-  );
-  const timezone = await resolveRequestTimezone(tx, request, payload);
+  const timezone = await resolveRequestTimezone(tx, request);
   const dateStrings = await resolveLeaveDateStrings(
     tx,
     request,
@@ -581,7 +628,17 @@ export async function syncLeaveRequestWorkflowOutcome(
     return;
   }
   if (input.outcome === "REJECTED") {
-    const allocations = resolveAllocations(payload, request);
+    const companyId = await resolveRequestCompanyId(
+      tx,
+      request,
+      instance.companyId,
+    );
+    const allocations = await resolveAllocations(
+      tx,
+      request,
+      payload,
+      companyId,
+    );
     const reason = input.reason?.trim() || "leave_request_rejected";
     await releasePendingAllocations(tx, request, allocations, reason);
     await tx.leaveRequest.update({

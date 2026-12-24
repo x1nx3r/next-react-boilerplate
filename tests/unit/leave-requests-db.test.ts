@@ -18,7 +18,12 @@ import {
   submitLeave,
 } from "@/lib/attendance/leave-requests";
 import { computeAvailable, toLeaveNumber } from "@/lib/attendance/leave-calc";
-import { act, cancelWorkflow, startWorkflow } from "@/lib/workflow/engine";
+import {
+  act,
+  cancelWorkflow,
+  resubmit,
+  startWorkflow,
+} from "@/lib/workflow/engine";
 
 const TEST_TIMEOUT = 30_000;
 process.env.DATABASE_URL ??=
@@ -935,8 +940,8 @@ describe("leave request submission and validation", () => {
           submitInput({
             employeeId: requesterEmployeeId,
             overrideReason: "HRD entry",
-            startDate: "2026-02-10",
-            endDate: "2026-02-10",
+            startDate: "2026-02-03",
+            endDate: "2026-02-03",
           }),
           { tx },
         );
@@ -1387,6 +1392,115 @@ describe("leave request workflow, decisions and cancellation", () => {
   );
 
   it(
+    "derives zero-step auto-approval from LEAVE.approval_tiers over an active definition",
+    async () => {
+      await withRollback(async (tx) => {
+        await tx.configEntry.create({
+          data: {
+            tenantId,
+            companyId,
+            area: "LEAVE",
+            key: "approval_tiers",
+            value: [],
+            effectiveFrom: past,
+            createdBy: requesterUserId,
+          },
+        });
+        const created = await submitLeave(requesterActor(), submitInput(), {
+          tx,
+        });
+        expect(created.status).toBe("APPROVED");
+        expect(created.workflow?.status).toBe("COMPLETED");
+        const activeDefinitions = await tx.workflowDefinition.findMany({
+          where: { tenantId, type: "LEAVE_REQUEST", active: true },
+        });
+        expect(activeDefinitions).toHaveLength(1);
+        expect(
+          (activeDefinitions[0]?.config as { steps?: unknown[] }).steps,
+        ).toEqual([]);
+        const balance = await balanceFor(
+          tx,
+          requesterEmployeeId,
+          annualTypeId,
+          2026,
+        );
+        expect(toLeaveNumber(balance.pending)).toBe(0);
+        expect(toLeaveNumber(balance.used)).toBe(5);
+        const definitionAudit = await tx.auditEvent.findFirst({
+          where: {
+            tenantId,
+            action: "WORKFLOW_DEFINITION_UPDATED",
+            entityType: "WorkflowDefinition",
+          },
+        });
+        expect(definitionAudit).not.toBeNull();
+      });
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "ignores forged resubmit payloadRevision dates and allocations for leave workflows",
+    async () => {
+      await withRollback(async (tx) => {
+        const created = await submitLeave(requesterActor(), submitInput(), {
+          tx,
+        });
+        await decideLeave(
+          managerActor(),
+          created.id,
+          { action: "RETURN", comment: "fix dates" },
+          { tx },
+        );
+        await resubmit(
+          requesterActor(),
+          created.workflowInstanceId!,
+          {
+            employeeId: otherTenantEmployeeId,
+            leaveTypeId: sickTypeId,
+            allocations: [{ periodYear: 2030, days: 5 }],
+            leaveDates: ["2026-04-01"],
+          },
+          { tx },
+        );
+        const row = await tx.leaveRequest.findUniqueOrThrow({
+          where: { id: created.id },
+        });
+        expect(row.status).toBe("SUBMITTED");
+        await approveThroughHrd(tx, created.id);
+        const days = await tx.attendanceDay.findMany({
+          where: { employeeId: requesterEmployeeId },
+          orderBy: { workDate: "asc" },
+        });
+        expect(
+          days.map((day) => day.workDate.toISOString().slice(0, 10)),
+        ).toEqual([
+          "2026-02-02",
+          "2026-02-03",
+          "2026-02-04",
+          "2026-02-05",
+          "2026-02-06",
+        ]);
+        const balance = await balanceFor(
+          tx,
+          requesterEmployeeId,
+          annualTypeId,
+          2026,
+        );
+        expect(toLeaveNumber(balance.used)).toBe(5);
+        expect(toLeaveNumber(balance.pending)).toBe(0);
+        const instance = await tx.workflowInstance.findUniqueOrThrow({
+          where: { id: created.workflowInstanceId! },
+        });
+        expect(JSON.stringify(instance.payload ?? {})).not.toContain(
+          "2026-04-01",
+        );
+      });
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
     "auto-approves when the active LEAVE_REQUEST definition has zero steps",
     async () => {
       await withRollback(async (tx) => {
@@ -1649,6 +1763,19 @@ describe("leave request workflow, decisions and cancellation", () => {
           ),
         );
         expectErrorCode(duplicateStart, "CONFLICT_STATE", 409);
+        const fakeLeaveStart = await captureError(
+          startWorkflow(
+            auditorActor(),
+            {
+              type: "LEAVE_REQUEST",
+              entityType: "LeaveRequest",
+              entityId: `missing-${runMarker}`,
+              companyId,
+            },
+            { tx, enforceLeaveGate: true },
+          ),
+        );
+        expectErrorCode(fakeLeaveStart, "FORBIDDEN_SCOPE", 403);
       });
     },
     TEST_TIMEOUT,

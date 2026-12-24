@@ -32,6 +32,7 @@ export async function POST(request: Request) {
       {
         idempotencyKey,
         scopeKey: "POST /api/v1/workflows",
+        enforceLeaveGate: true,
       },
     );
     return workflowJsonResponse({ data: started }, requestId, 201);
