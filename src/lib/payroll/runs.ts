@@ -864,9 +864,6 @@ export async function calculateRun(
         status: updated.status,
         employeeCount: result.totals.employeeCount,
         itemCount,
-        totalGross: result.totals.totalGross.toFixed(2),
-        totalNet: result.totals.totalNet.toFixed(2),
-        totalEmployerCost: result.totals.totalEmployerCost.toFixed(2),
       },
       sensitive: true,
     });

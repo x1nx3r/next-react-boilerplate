@@ -101,12 +101,11 @@ export async function listSalaryComponents(
   if (filter.companyId) {
     await assertCompanyAccess(db, actor, filter.companyId);
   }
-  if (filter.type !== undefined) {
-    if (!(filter.type in TYPE_ORDER)) {
-      throw domainError("VALIDATION_FAILED", {
-        type: "validation.invalid_type",
-      });
-    }
+  const allowedTypes = new Set(Object.keys(TYPE_ORDER));
+  if (filter.type !== undefined && !allowedTypes.has(filter.type)) {
+    throw domainError("VALIDATION_FAILED", {
+      type: "validation.invalid_type",
+    });
   }
   const where: Prisma.SalaryComponentWhereInput = {
     tenantId: actor.tenantId,

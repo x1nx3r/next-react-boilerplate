@@ -12,6 +12,7 @@ import {
 import type { Prisma } from "@/generated/prisma/client";
 import * as calculateRoute from "@/app/api/v1/payroll/runs/[runId]/calculate/route";
 import * as periodsRoute from "@/app/api/v1/payroll/periods/route";
+import * as salaryComponentsRoute from "@/app/api/v1/payroll/salary-components/route";
 import type {
   ActorContext,
   ActorScope,
@@ -530,7 +531,43 @@ describe("payroll salary components", () => {
           ),
         );
         expect(crossTenant.code).toBe("TENANT_SCOPE_VIOLATION");
+
+        for (const badType of [
+          "BOGUS",
+          "constructor",
+          "__proto__",
+          "toString",
+        ]) {
+          const invalidType = await captureDomainError(
+            listSalaryComponents(actor, { type: badType }, tx),
+          );
+          expect(invalidType.code).toBe("VALIDATION_FAILED");
+          expect(invalidType.httpStatus).toBe(422);
+          expect(invalidType.fields?.type).toBe("validation.invalid_type");
+        }
       });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "returns 422 VALIDATION_FAILED for prototype-key enum query values",
+    async () => {
+      routeState.actor = payrollActor();
+      routeState.tx = null;
+      for (const badType of ["BOGUS", "constructor", "__proto__", "toString"]) {
+        const response = await salaryComponentsRoute.GET(
+          new Request(
+            `http://localhost/api/v1/payroll/salary-components?type=${badType}`,
+          ),
+        );
+        expect(response.status).toBe(422);
+        const body = (await response.json()) as {
+          error: { code: string; fields?: Record<string, string> };
+        };
+        expect(body.error.code).toBe("VALIDATION_FAILED");
+        expect(body.error.fields?.type).toBe("validation.invalid_type");
+      }
     },
     DB_TEST_TIMEOUT,
   );
@@ -1079,6 +1116,19 @@ describe("payroll runs and calculation", () => {
             where: { tenantId, action: "PAYROLL_RUN_CALCULATED" },
           }),
         ).toBe(1);
+        const calcAudit = await tx.auditEvent.findFirst({
+          where: { tenantId, action: "PAYROLL_RUN_CALCULATED" },
+        });
+        const calcAuditAfter = (calcAudit?.after ?? {}) as Record<
+          string,
+          unknown
+        >;
+        expect(calcAudit?.sensitive).toBe(true);
+        expect(calcAuditAfter).not.toHaveProperty("totalGross");
+        expect(calcAuditAfter).not.toHaveProperty("totalNet");
+        expect(calcAuditAfter).not.toHaveProperty("totalEmployerCost");
+        expect(JSON.stringify(calcAuditAfter)).not.toContain("14250000");
+        expect(JSON.stringify(calcAuditAfter)).not.toContain("13506250");
 
         const detail = await getRun(actor, run.id, tx);
         expect(detail.snapshots).toHaveLength(3);
@@ -1119,6 +1169,86 @@ describe("payroll runs and calculation", () => {
           tx,
         );
         expect(runs.data.map((row) => row.id)).toContain(run.id);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "persists segment-based traces that explain mid-period compensation changes",
+    async () => {
+      await withRollback(async (tx) => {
+        const actor = payrollActor();
+        const opened = await openPeriod(
+          actor,
+          { companyId: companyAId, periodMonth: "2026-07" },
+          tx,
+        );
+        const { employee } = await seedEmployee(tx, {
+          startDate: "2024-01-01",
+          status: "ACTIVE",
+        });
+        await createCompensation(
+          actor,
+          {
+            employeeId: employee.id,
+            effectiveDate: "2024-01-01",
+            baseSalary: "4400000",
+            allowances: { transport: 500000 },
+          },
+          tx,
+        );
+        await createCompensation(
+          actor,
+          {
+            employeeId: employee.id,
+            effectiveDate: "2026-07-16",
+            baseSalary: "6600000",
+            allowances: { transport: 750000 },
+          },
+          tx,
+        );
+        await closePeriod(actor, opened.body.period.id, tx);
+        const run = await createRun(
+          actor,
+          { periodId: opened.body.period.id },
+          tx,
+        );
+        await calculateRun(actor, run.body.run.id, tx);
+        const items = await tx.payrollItem.findMany({
+          where: { tenantId, runId: run.body.run.id },
+        });
+        for (const code of ["BASIC", "ALLOWANCE_TRANSPORT"]) {
+          const item = items.find((entry) => entry.componentCode === code);
+          const trace = item?.trace as {
+            inputs?: {
+              segments?: Array<{
+                allowance?: string;
+                baseSalary?: string;
+                workedDays: string;
+                periodWorkingDays: string;
+                amount: string;
+              }>;
+            };
+          };
+          const tracedSegments = trace.inputs?.segments ?? [];
+          expect(tracedSegments).toHaveLength(2);
+          const segmentSum = tracedSegments.reduce(
+            (total, segment) => total + Number(segment.amount),
+            0,
+          );
+          expect(segmentSum.toFixed(2)).toBe(item?.amount.toFixed(2));
+          if (code === "ALLOWANCE_TRANSPORT") {
+            for (const segment of tracedSegments) {
+              const expected =
+                (Number(segment.allowance) * Number(segment.workedDays)) /
+                Number(segment.periodWorkingDays);
+              expect(Number(segment.amount).toFixed(2)).toBe(
+                expected.toFixed(2),
+              );
+            }
+          }
+        }
       });
     },
     DB_TEST_TIMEOUT,

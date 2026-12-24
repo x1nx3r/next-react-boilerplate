@@ -713,6 +713,59 @@ describe("payroll engine", () => {
     ).toBe(false);
   });
 
+  it("explains single-segment base and allowance traces with the shared proration inputs", () => {
+    const joiner = calculateEmployeePay(
+      fullMonthInput({
+        employmentStartDate: "2026-01-19",
+        baseSalary: "4400000",
+        allowances: { transport: "500000" },
+      }),
+    );
+    const base = joiner.items.find((item) => item.componentCode === "BASIC");
+    const baseInputs = base?.trace.inputs as Record<string, string>;
+    expect(base?.trace.formula).toBe("base * workedDays / periodWorkingDays");
+    expect(base?.amount.toFixed(2)).toBe(
+      divideHalfUp(
+        toDecimal(baseInputs.base ?? "0").mul(
+          toDecimal(baseInputs.workedDays ?? "0"),
+        ),
+        toDecimal(baseInputs.periodWorkingDays ?? "1"),
+      ).toFixed(2),
+    );
+    const allowance = joiner.items.find(
+      (item) => item.componentCode === "ALLOWANCE_TRANSPORT",
+    );
+    const allowanceInputs = allowance?.trace.inputs as Record<string, string>;
+    expect(allowance?.trace.formula).toBe(
+      "allowance * workedDays / periodWorkingDays",
+    );
+    expect(allowance?.amount.toFixed(2)).toBe(
+      divideHalfUp(
+        toDecimal(allowanceInputs.allowance ?? "0").mul(
+          toDecimal(allowanceInputs.workedDays ?? "0"),
+        ),
+        toDecimal(allowanceInputs.periodWorkingDays ?? "1"),
+      ).toFixed(2),
+    );
+
+    const unpaid = calculateEmployeePay(
+      fullMonthInput({ baseSalary: "4400000", unpaidLeaveDays: 2 }),
+    );
+    for (const code of ["BASIC", "ALLOWANCE_TRANSPORT"]) {
+      const item = unpaid.items.find((entry) => entry.componentCode === code);
+      const inputs = item?.trace.inputs as Record<string, string>;
+      const variable = code === "BASIC" ? "base" : "allowance";
+      expect(item?.amount.toFixed(2)).toBe(
+        divideHalfUp(
+          toDecimal(inputs[variable] ?? "0").mul(
+            toDecimal(inputs.workedDays ?? "0"),
+          ),
+          toDecimal(inputs.periodWorkingDays ?? "1"),
+        ).toFixed(2),
+      );
+    }
+  });
+
   it("supports a mid-period compensation change using segments", () => {
     const result = calculateEmployeePay(
       fullMonthInput({
@@ -740,7 +793,42 @@ describe("payroll engine", () => {
     expect(byCode.BASIC.amount.toFixed(2)).toBe("5500000.00");
     expect(byCode.ALLOWANCE_TRANSPORT.amount.toFixed(2)).toBe("625000.00");
     expect(byCode.BASIC.prorationFlag).toBe(true);
-    expect(byCode.BASIC.trace.formula).toContain("sum(base * workedDays)");
+    expect(byCode.BASIC.trace.formula).toContain("sum(base_i * workedDays_i");
+    expect(byCode.ALLOWANCE_TRANSPORT.trace.formula).toBe(
+      "sum(allowance_i * workedDays_i / periodWorkingDays)",
+    );
+    for (const item of [byCode.BASIC, byCode.ALLOWANCE_TRANSPORT]) {
+      const segments = (
+        item.trace.inputs as {
+          segments?: Array<{ amount?: string }>;
+        }
+      ).segments;
+      expect(segments).toHaveLength(2);
+      const sum = segments?.reduce(
+        (total, segment) => total.plus(toDecimal(segment.amount ?? "0")),
+        toDecimal(0),
+      );
+      expect(sum?.toFixed(2)).toBe(item.amount.toFixed(2));
+    }
+    const allowanceSegments =
+      (
+        byCode.ALLOWANCE_TRANSPORT.trace.inputs as {
+          segments?: Array<{
+            allowance: string;
+            workedDays: string;
+            periodWorkingDays: string;
+            amount: string;
+          }>;
+        }
+      ).segments ?? [];
+    for (const segment of allowanceSegments) {
+      expect(segment.amount).toBe(
+        divideHalfUp(
+          toDecimal(segment.allowance).mul(toDecimal(segment.workedDays)),
+          toDecimal(segment.periodWorkingDays),
+        ).toFixed(2),
+      );
+    }
   });
 
   it("uses annualized tax when configured", () => {
