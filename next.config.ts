@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   typedRoutes: true,
   reactCompiler: true,
   devIndicators: false,
+  experimental: {
+    turbopackFileSystemCacheForBuild: false,
+  },
   allowedDevOrigins: publicBase ? [`*.${publicBase}`] : [],
   turbopack: {
     rules: {
