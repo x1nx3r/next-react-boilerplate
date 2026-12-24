@@ -149,20 +149,24 @@ async function resolveAllocations(
   companyId: string | null,
 ): Promise<LeaveRequestAllocation[]> {
   const daysRequested = roundLeaveAmount(toLeaveNumber(request.daysRequested));
-  const expected = await expectedLeaveSchedule(tx, request, companyId);
-  if (Math.abs(expected.days - daysRequested) < 0.005) {
-    return expected.allocations;
-  }
-  const parsed = parseAllocations(payload.allocations);
+  const startYear = request.startDate.getUTCFullYear();
+  const endYear = request.endDate.getUTCFullYear();
+  const parsed = parseAllocations(payload.allocations).filter(
+    (entry) => entry.periodYear >= startYear && entry.periodYear <= endYear,
+  );
   if (parsed.length > 0) {
     const total = roundLeaveAmount(
       parsed.reduce((sum, entry) => sum + entry.days, 0),
     );
     if (Math.abs(total - daysRequested) < 0.005) return parsed;
   }
+  const expected = await expectedLeaveSchedule(tx, request, companyId);
+  if (Math.abs(expected.days - daysRequested) < 0.005) {
+    return expected.allocations;
+  }
   return [
     {
-      periodYear: request.startDate.getUTCFullYear(),
+      periodYear: startYear,
       days: daysRequested,
     },
   ];
@@ -212,17 +216,13 @@ async function resolveLeaveDateStrings(
   payload: LeaveRequestWorkflowPayload,
   companyId: string | null,
 ): Promise<string[]> {
-  const daysRequested = roundLeaveAmount(toLeaveNumber(request.daysRequested));
-  const expected = await expectedLeaveSchedule(tx, request, companyId);
-  if (Math.abs(expected.days - daysRequested) < 0.005) {
-    return expected.leaveDates;
-  }
   const startText = formatCalendarDate(request.startDate);
   const endText = formatCalendarDate(request.endDate);
   const fromPayload = parseLeaveDateStrings(payload.leaveDates).filter(
     (dateText) => dateText >= startText && dateText <= endText,
   );
   if (fromPayload.length > 0) return fromPayload;
+  const expected = await expectedLeaveSchedule(tx, request, companyId);
   return expected.leaveDates;
 }
 async function findBalance(

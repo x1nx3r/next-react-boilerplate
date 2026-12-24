@@ -708,7 +708,7 @@ export async function submitLeave(
       },
       select: { id: true },
     });
-    if (overlap && isSelf) {
+    if (overlap) {
       throw leaveError("LEAVE_OVERLAP", 409, {
         startDate: "overlap",
       });
@@ -1128,7 +1128,15 @@ export async function listLeaveRequests(
   const db = (tx ?? getPlatformPrisma()) as unknown as Prisma.TransactionClient;
   const scopeDb = db as unknown as ScopeDb;
   const where: Prisma.LeaveRequestWhereInput = { tenantId: actor.tenantId };
-  if (typeof filter.employeeId === "string" && filter.employeeId.trim()) {
+  if (filter.employeeId !== undefined) {
+    if (
+      typeof filter.employeeId !== "string" ||
+      filter.employeeId.trim().length === 0
+    ) {
+      throw domainError("VALIDATION_FAILED", {
+        employeeId: "must_not_be_empty",
+      });
+    }
     const employee = await db.employee.findUnique({
       where: { id: filter.employeeId.trim() },
       select: { id: true, tenantId: true },

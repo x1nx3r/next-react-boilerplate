@@ -434,6 +434,14 @@ describe("leave request routes", () => {
       jsonRequest("http://localhost/api/v1/leave/requests?limit=abc"),
     );
     expect(badLimit.status).toBe(422);
+    const blankEmployee = await requestsRoute.GET(
+      jsonRequest("http://localhost/api/v1/leave/requests?employeeId=%20%20"),
+    );
+    expect(blankEmployee.status).toBe(422);
+    const blankType = await requestsRoute.GET(
+      jsonRequest("http://localhost/api/v1/leave/requests?leaveTypeId=%20%20"),
+    );
+    expect(blankType.status).toBe(422);
   });
 
   it("requires idempotency on submit, accepts body client_request_id and validates input", async () => {

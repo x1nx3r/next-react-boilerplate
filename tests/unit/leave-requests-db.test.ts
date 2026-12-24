@@ -988,13 +988,26 @@ describe("leave request submission and validation", () => {
           ),
         );
         expectErrorCode(crossTenant, "TENANT_SCOPE_VIOLATION", 403);
+        const overrideOverlap = await captureError(
+          submitLeave(
+            hrdActor(),
+            submitInput({
+              employeeId: requesterEmployeeId,
+              overrideReason: "HRD entry",
+              startDate: "2026-02-03",
+              endDate: "2026-02-03",
+            }),
+            { tx },
+          ),
+        );
+        expectErrorCode(overrideOverlap, "LEAVE_OVERLAP", 409);
         const overridden = await submitLeave(
           hrdActor(),
           submitInput({
             employeeId: requesterEmployeeId,
             overrideReason: "HRD entry",
-            startDate: "2026-02-03",
-            endDate: "2026-02-03",
+            startDate: "2026-02-10",
+            endDate: "2026-02-10",
           }),
           { tx },
         );
@@ -1405,6 +1418,116 @@ describe("leave request workflow, decisions and cancellation", () => {
         expect(actions.filter((row) => row.action === "APPROVE")).toHaveLength(
           2,
         );
+      });
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "uses recorded allocations and dates when cancelling after holiday config changes",
+    async () => {
+      await withRollback(async (tx) => {
+        const holidayRow = await tx.configEntry.create({
+          data: {
+            tenantId,
+            companyId,
+            area: "ATTENDANCE",
+            key: "holidays",
+            value: ["2026-01-01"],
+            effectiveFrom: past,
+            createdBy: requesterUserId,
+          },
+        });
+        const created = await submitLeave(
+          requesterActor(),
+          submitInput({
+            startDate: "2025-12-30",
+            endDate: "2026-01-02",
+          }),
+          { tx },
+        );
+        expect(created.daysRequested).toBe(3);
+        await approveThroughHrd(tx, created.id);
+        const projected = await tx.attendanceDay.findMany({
+          where: { employeeId: requesterEmployeeId },
+          orderBy: { workDate: "asc" },
+        });
+        expect(
+          projected.map((day) => day.workDate.toISOString().slice(0, 10)),
+        ).toEqual(["2025-12-30", "2025-12-31", "2026-01-02"]);
+        const used2025 = await balanceFor(
+          tx,
+          requesterEmployeeId,
+          annualTypeId,
+          2025,
+        );
+        const used2026 = await balanceFor(
+          tx,
+          requesterEmployeeId,
+          annualTypeId,
+          2026,
+        );
+        expect(toLeaveNumber(used2025.used)).toBe(2);
+        expect(toLeaveNumber(used2026.used)).toBe(1);
+        await tx.configEntry.update({
+          where: { id: holidayRow.id },
+          data: { value: ["2025-12-31"] },
+        });
+        const cancelled = await cancelLeave(
+          requesterActor(),
+          created.id,
+          { reason: "Plans changed" },
+          { tx },
+        );
+        expect(cancelled.status).toBe("CANCELLED");
+        const after2025 = await balanceFor(
+          tx,
+          requesterEmployeeId,
+          annualTypeId,
+          2025,
+        );
+        const after2026 = await balanceFor(
+          tx,
+          requesterEmployeeId,
+          annualTypeId,
+          2026,
+        );
+        expect(toLeaveNumber(after2025.used)).toBe(0);
+        expect(toLeaveNumber(after2025.pending)).toBe(0);
+        expect(availableOf(after2025)).toBe(12);
+        expect(toLeaveNumber(after2026.used)).toBe(0);
+        expect(toLeaveNumber(after2026.pending)).toBe(0);
+        expect(availableOf(after2026)).toBe(12);
+        const releases = await tx.leaveBalanceLedger.findMany({
+          where: { referenceId: created.id, bucket: "RELEASE" },
+          include: { balance: { select: { periodYear: true } } },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        });
+        expect(
+          releases.map((row) => [
+            row.balance.periodYear,
+            toLeaveNumber(row.delta),
+          ]),
+        ).toEqual([
+          [2025, -2],
+          [2026, -1],
+        ]);
+        const remainingDays = await tx.attendanceDay.findMany({
+          where: { employeeId: requesterEmployeeId },
+          orderBy: { workDate: "asc" },
+        });
+        expect(remainingDays.some((day) => day.dayStatus === "LEAVE")).toBe(
+          false,
+        );
+        expect(
+          remainingDays.some(
+            (day) => day.workDate.toISOString().slice(0, 10) === "2026-01-01",
+          ),
+        ).toBe(false);
+        const dec31 = remainingDays.find(
+          (day) => day.workDate.toISOString().slice(0, 10) === "2025-12-31",
+        );
+        if (dec31) expect(dec31.dayStatus).toBe("HOLIDAY");
       });
     },
     TEST_TIMEOUT,
@@ -2083,6 +2206,14 @@ describe("leave request workflow, decisions and cancellation", () => {
           listLeaveRequests(requesterActor(), { from: "bad-date" }, tx),
         );
         expectErrorCode(invalidDate, "VALIDATION_FAILED", 422);
+        const blankEmployee = await captureError(
+          listLeaveRequests(requesterActor(), { employeeId: "   " }, tx),
+        );
+        expectErrorCode(blankEmployee, "VALIDATION_FAILED", 422);
+        const blankType = await captureError(
+          listLeaveRequests(requesterActor(), { leaveTypeId: "   " }, tx),
+        );
+        expectErrorCode(blankType, "VALIDATION_FAILED", 422);
       });
     },
     TEST_TIMEOUT,
