@@ -807,6 +807,7 @@ export const SYSTEM_ROLE_SEEDS: readonly SystemRoleSeed[] = [
       "hris.statutory.view",
       "hris.report.view",
       "hris.report.export",
+      "hris.hiring.convert",
       "hris.workflow.config",
       "hris.audit.read",
       "hris.export",

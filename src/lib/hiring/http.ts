@@ -108,6 +108,26 @@ export function stripClientRequestId(
 const TRUSTED_PROXY_IP_HEADER_ENV = "RATE_LIMIT_TRUSTED_PROXY_HEADER";
 const UNATTRIBUTED_CLIENT_KEY = "unattributed";
 /**
+ * Canonical tenant code for public portal rate-limit scope keys. Trims
+ * surrounding whitespace and upper-cases so whitespace-padded or differently
+ * cased path segments cannot create fresh bucket budgets for the same tenant.
+ */
+export function canonicalizePortalTenantCode(tenantCode: string): string {
+  return typeof tenantCode === "string" ? tenantCode.trim().toUpperCase() : "";
+}
+/**
+ * Builds a canonical rate-limit scope key for a public portal route so every
+ * route handler scopes buckets by the normalized tenant code.
+ */
+export function publicPortalRateLimitScope(
+  routeScope: string,
+  tenantCode: string,
+): string {
+  const normalizedScope =
+    typeof routeScope === "string" ? routeScope.trim() : "";
+  return `${normalizedScope}:${canonicalizePortalTenantCode(tenantCode)}`;
+}
+/**
  * Returns a rate-limit bucket key that clients cannot rotate. App Router
  * route handlers do not expose the socket remote address, so by default all
  * unauthenticated callers share one bucket per scope and arbitrary client

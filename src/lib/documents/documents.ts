@@ -712,6 +712,25 @@ export async function createGeneratedDocument(
       select: { id: true, retentionDays: true, code: true },
     });
   }
+  if (!documentType && documentTypeCode === "OFFER_LETTER") {
+    documentType = await tx.documentType.upsert({
+      where: {
+        tenantId_code: {
+          tenantId: input.tenantId,
+          code: documentTypeCode,
+        },
+      },
+      update: { active: true },
+      create: {
+        tenantId: input.tenantId,
+        code: documentTypeCode,
+        name: "Offer Letter",
+        sensitive: false,
+        active: true,
+      },
+      select: { id: true, retentionDays: true, code: true },
+    });
+  }
   if (!documentType) {
     throw moduleError(
       "DOCUMENT_TYPE_NOT_ALLOWED",
@@ -784,4 +803,117 @@ export async function createGeneratedDocument(
       .catch(() => undefined);
     throw error;
   }
+}
+export type ReuseDocumentInput = {
+  tenantId: string;
+  companyId?: string | null;
+  sourceDocumentId: string;
+  entityType: string;
+  entityId: string;
+  uploadedBy: string;
+};
+
+export type ReusedDocumentResult = {
+  documentId: string;
+  created: boolean;
+};
+
+/**
+ * Links an existing candidate document to a new owning entity (for example
+ * an Employee created from a hired Application) without copying file bytes.
+ * A new registry row + version pointing at the same storage key is created
+ * once; repeat calls for the same target and storage key return the existing
+ * link so documents are never copied twice.
+ */
+export async function reuseDocumentForEntity(
+  input: ReuseDocumentInput,
+  tx: Prisma.TransactionClient,
+): Promise<ReusedDocumentResult | null> {
+  const tenantId =
+    typeof input.tenantId === "string" ? input.tenantId.trim() : "";
+  const entityType =
+    typeof input.entityType === "string" ? input.entityType.trim() : "";
+  const entityId =
+    typeof input.entityId === "string" ? input.entityId.trim() : "";
+  if (!tenantId || !entityType || !entityId || !input.sourceDocumentId) {
+    throw domainError("VALIDATION_FAILED", {
+      document: "missing_required_fields",
+    });
+  }
+  const source = await tx.document.findFirst({
+    where: {
+      id: input.sourceDocumentId.trim(),
+      tenantId,
+      archivedAt: null,
+    },
+    include: { currentVersion: true, documentType: true },
+  });
+  if (!source || !source.currentVersion) return null;
+  const existing = await tx.document.findFirst({
+    where: {
+      tenantId,
+      entityType,
+      entityId,
+      archivedAt: null,
+      currentVersion: {
+        is: { storageKey: source.currentVersion.storageKey },
+      },
+    },
+    select: { id: true },
+  });
+  if (existing) {
+    return { documentId: existing.id, created: false };
+  }
+  const documentId = ulid();
+  const versionId = ulid();
+  const document = await tx.document.create({
+    data: {
+      id: documentId,
+      tenantId,
+      companyId: input.companyId ?? source.companyId ?? null,
+      documentTypeId: source.documentTypeId,
+      entityType,
+      entityId,
+      title: source.title,
+      retentionDays: source.retentionDays,
+      legalHold: source.legalHold,
+      createdBy: input.uploadedBy,
+    },
+  });
+  await tx.documentVersion.create({
+    data: {
+      id: versionId,
+      tenantId,
+      documentId: document.id,
+      versionNumber: 1,
+      storageKey: source.currentVersion.storageKey,
+      fileName: source.currentVersion.fileName,
+      mimeType: source.currentVersion.mimeType,
+      sizeBytes: source.currentVersion.sizeBytes,
+      checksumSha256: source.currentVersion.checksumSha256,
+      status: "CURRENT",
+      uploadedBy: input.uploadedBy,
+      uploadedAt: new Date(),
+    },
+  });
+  await tx.document.update({
+    where: { id: document.id },
+    data: { currentVersionId: versionId },
+  });
+  await writeAudit(tx, {
+    tenantId,
+    companyId: input.companyId ?? source.companyId ?? null,
+    actorUserId: input.uploadedBy,
+    action: "DOCUMENT_REUSED",
+    entityType: "Document",
+    entityId: document.id,
+    after: {
+      sourceDocumentId: source.id,
+      documentTypeCode: source.documentType.code,
+      entityType,
+      entityId,
+      storageKey: source.currentVersion.storageKey,
+    },
+  });
+  return { documentId: document.id, created: true };
 }

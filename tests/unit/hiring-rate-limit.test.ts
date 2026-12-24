@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { consumeRateLimit, resetRateLimitStore } from "@/lib/hiring/rate-limit";
 import {
+  canonicalizePortalTenantCode,
   enforcePublicRateLimit,
+  publicPortalRateLimitScope,
   PUBLIC_READ_RATE_LIMIT,
 } from "@/lib/hiring/http";
 import { DomainError } from "@/lib/platform/errors";
@@ -160,5 +162,49 @@ describe("hiring rate limiter", () => {
       }
       resetRateLimitStore();
     }
+  });
+});
+describe("public portal tenant code rate-limit canonicalization", () => {
+  it("trims and upper-cases tenant codes", () => {
+    expect(canonicalizePortalTenantCode("  stc  ")).toBe("STC");
+    expect(publicPortalRateLimitScope("vacancies", "  stc ")).toBe(
+      publicPortalRateLimitScope("vacancies", "STC"),
+    );
+  });
+
+  it("shares one bucket for whitespace-padded variants of the same tenant", () => {
+    resetRateLimitStore();
+    const rule = { limit: 2, windowMs: 60_000 };
+    const clean = publicPortalRateLimitScope("vacancies", "STC");
+    const padded = publicPortalRateLimitScope("vacancies", "  STC  ");
+    const mixedCase = publicPortalRateLimitScope("vacancies", " stc ");
+    const request = new Request("http://localhost/api/v1/public/STC/vacancies");
+    expect(enforcePublicRateLimit(request, clean, rule).allowed).toBe(true);
+    expect(enforcePublicRateLimit(request, padded, rule).allowed).toBe(true);
+    const failed = captureRateLimited(() =>
+      enforcePublicRateLimit(request, mixedCase, rule),
+    );
+    expect(failed.code).toBe("RATE_LIMITED");
+    expect(failed.httpStatus).toBe(429);
+  });
+
+  it("keeps distinct tenants in separate buckets", () => {
+    resetRateLimitStore();
+    const rule = { limit: 1, windowMs: 60_000 };
+    const request = new Request("http://localhost/api/v1/public/STC/vacancies");
+    expect(
+      enforcePublicRateLimit(
+        request,
+        publicPortalRateLimitScope("vacancies", "STC"),
+        rule,
+      ).allowed,
+    ).toBe(true);
+    expect(
+      enforcePublicRateLimit(
+        request,
+        publicPortalRateLimitScope("vacancies", "TCN"),
+        rule,
+      ).allowed,
+    ).toBe(true);
   });
 });

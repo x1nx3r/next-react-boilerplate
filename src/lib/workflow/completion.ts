@@ -7,6 +7,7 @@ import { applyLeaveApproval } from "@/lib/attendance/leave-request-completion";
 import { applyDevelopmentPlanFromCompletion } from "@/lib/performance/development";
 import { applyPayrollAdjustmentCompletion } from "@/lib/payroll/adjustment-completion";
 import { applyEmploymentEventFromCompletion } from "@/lib/people/employment-event-apply";
+import { applyVacancyPublishFromCompletion } from "@/lib/hiring/workflow-completion";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { toJsonValue } from "@/lib/platform/json";
 export type CompletionHandlerContext = {
@@ -86,6 +87,10 @@ registerCompletionHandler(
   handleAttendanceCorrectionCompletion,
 );
 registerCompletionHandler(WorkflowType.LEAVE_REQUEST, applyLeaveApproval);
+registerCompletionHandler(
+  WorkflowType.VACANCY_PUBLISH,
+  applyVacancyPublishFromCompletion,
+);
 async function invokeCompletionHandler(
   tx: Prisma.TransactionClient,
   instance: WorkflowInstance,

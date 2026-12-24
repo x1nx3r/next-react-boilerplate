@@ -1710,6 +1710,61 @@ async function seedNotifications(tenantIds: string[]) {
         body: "Rencana pengembangan {{plan_id}} telah ditutup.",
       },
     },
+    {
+      code: "interview.rescheduled",
+      en: {
+        subject: "Interview rescheduled",
+        body: "Your interview has been rescheduled to {{scheduled_at}}.",
+      },
+      id: {
+        subject: "Wawancara dijadwalkan ulang",
+        body: "Wawancara Anda dijadwalkan ulang pada {{scheduled_at}}.",
+      },
+    },
+    {
+      code: "interview.cancelled",
+      en: {
+        subject: "Interview cancelled",
+        body: "Your interview for {{vacancy_title}} was cancelled.",
+      },
+      id: {
+        subject: "Wawancara dibatalkan",
+        body: "Wawancara Anda untuk {{vacancy_title}} dibatalkan.",
+      },
+    },
+    {
+      code: "interview.reminder",
+      en: {
+        subject: "Interview reminder",
+        body: "Reminder: your interview for {{vacancy_title}} is scheduled for {{scheduled_at}}.",
+      },
+      id: {
+        subject: "Pengingat wawancara",
+        body: "Pengingat: wawancara Anda untuk {{vacancy_title}} dijadwalkan pada {{scheduled_at}}.",
+      },
+    },
+    {
+      code: "offer.expired",
+      en: {
+        subject: "Offer expired",
+        body: "Offer {{offer_id}} for {{vacancy_title}} has expired.",
+      },
+      id: {
+        subject: "Penawaran kedaluwarsa",
+        body: "Penawaran {{offer_id}} untuk {{vacancy_title}} telah kedaluwarsa.",
+      },
+    },
+    {
+      code: "application.converted",
+      en: {
+        subject: "Candidate converted",
+        body: "Application {{application_id}} was converted to employee {{employee_code}}.",
+      },
+      id: {
+        subject: "Kandidat dikonversi",
+        body: "Lamaran {{application_id}} telah dikonversi menjadi karyawan {{employee_code}}.",
+      },
+    },
   ];
   const locales = ["en", "id"] as const;
   for (const tenantId of tenantIds) {

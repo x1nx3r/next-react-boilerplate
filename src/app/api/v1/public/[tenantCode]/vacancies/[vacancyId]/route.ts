@@ -1,6 +1,7 @@
 import { getRequestId } from "@/lib/platform/errors";
 import {
   enforcePublicRateLimit,
+  publicPortalRateLimitScope,
   hiringErrorResponse,
   hiringJsonResponse,
   PUBLIC_READ_RATE_LIMIT,
@@ -16,7 +17,7 @@ export async function GET(
     const { tenantCode, vacancyId } = await context.params;
     enforcePublicRateLimit(
       request,
-      `vacancy-detail:${tenantCode}`,
+      publicPortalRateLimitScope("vacancy-detail", tenantCode),
       PUBLIC_READ_RATE_LIMIT,
     );
     const vacancy = await getPublicVacancy(tenantCode, vacancyId);

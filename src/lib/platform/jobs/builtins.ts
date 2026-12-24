@@ -42,4 +42,10 @@ export function registerBuiltInJobs(): void {
       await import("@/lib/attendance/missing-punch")
     ).runAttendanceMissingPunchJob(now),
   );
+  registerJob("hiring.expireOffers", async (now) =>
+    (await import("@/lib/hiring/offers")).expireOffers(now),
+  );
+  registerJob("hiring.interviewReminders", async (now) =>
+    (await import("@/lib/hiring/interviews")).runInterviewReminders(now),
+  );
 }

@@ -1,6 +1,7 @@
 import { getRequestId } from "@/lib/platform/errors";
 import {
   enforcePublicRateLimit,
+  publicPortalRateLimitScope,
   hiringErrorResponse,
   hiringJsonResponse,
   PUBLIC_MUTATION_RATE_LIMIT,
@@ -19,7 +20,7 @@ export async function POST(
     const { tenantCode } = await context.params;
     enforcePublicRateLimit(
       request,
-      `candidate-register:${tenantCode}`,
+      publicPortalRateLimitScope("candidate-register", tenantCode),
       PUBLIC_MUTATION_RATE_LIMIT,
     );
     const body = await readHiringJsonBody(request);

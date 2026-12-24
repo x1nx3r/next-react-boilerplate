@@ -1,6 +1,7 @@
 import { getRequestId } from "@/lib/platform/errors";
 import {
   enforcePublicRateLimit,
+  publicPortalRateLimitScope,
   hiringErrorResponse,
   hiringJsonResponse,
   PUBLIC_MUTATION_RATE_LIMIT,
@@ -24,7 +25,7 @@ export async function GET(
     const { tenantCode } = await context.params;
     enforcePublicRateLimit(
       request,
-      `profile:${tenantCode}`,
+      publicPortalRateLimitScope("profile", tenantCode),
       PUBLIC_READ_RATE_LIMIT,
     );
     const session = await requirePortalCandidateSession();
@@ -43,7 +44,7 @@ export async function PATCH(
     const { tenantCode } = await context.params;
     enforcePublicRateLimit(
       request,
-      `profile-update:${tenantCode}`,
+      publicPortalRateLimitScope("profile-update", tenantCode),
       PUBLIC_MUTATION_RATE_LIMIT,
     );
     const session = await requirePortalCandidateSession();

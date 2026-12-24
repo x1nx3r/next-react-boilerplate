@@ -380,6 +380,7 @@ async function createEmployeeInTx(
   tx: Prisma.TransactionClient,
   actor: ActorContext,
   input: CreateEmployeeParsed,
+  existingPersonId?: string,
 ): Promise<EmployeeMutationResult> {
   const assignment = await resolveAssignment(
     tx,
@@ -387,11 +388,40 @@ async function createEmployeeInTx(
     "hris.employee.create",
     input,
   );
-  await assertNoDuplicatePerson(tx, actor.tenantId, input);
+  let person: Person;
+  if (existingPersonId) {
+    const existing = await tx.person.findFirst({
+      where: {
+        id: existingPersonId,
+        tenantId: actor.tenantId,
+        status: "ACTIVE",
+      },
+    });
+    if (!existing) throw domainError("NOT_FOUND");
+    const activeEmployees = await tx.employee.findMany({
+      where: {
+        tenantId: actor.tenantId,
+        personId: existing.id,
+        status: { notIn: ["TERMINATED", "ARCHIVED"] },
+      },
+      select: { id: true },
+    });
+    if (activeEmployees.length > 0) {
+      throw employeeModuleError(
+        "IDENTITY_ALREADY_REGISTERED",
+        409,
+        { personId: "active_employment_exists" },
+        "This person already has an active employment.",
+      );
+    }
+    person = existing;
+  } else {
+    await assertNoDuplicatePerson(tx, actor.tenantId, input);
+    person = await tx.person.create({
+      data: personCreateData(actor.tenantId, input),
+    });
+  }
   const employeeCode = await nextEmployeeCode(tx, actor.tenantId);
-  const person = await tx.person.create({
-    data: personCreateData(actor.tenantId, input),
-  });
   let employee;
   try {
     employee = await tx.employee.create({
@@ -526,6 +556,37 @@ export async function createEmployee(
     input,
     txOrOptions,
     (tx) => createEmployeeInTx(tx, actor, parsed),
+  );
+}
+
+/**
+ * Creates a new Employee + Employment(PREBOARDING) under an existing active
+ * Person in the actor's tenant, reusing the same creation path, code
+ * allocation, audit and outbox event as createEmployee. Fails closed when the
+ * Person is missing, outside the tenant or already has an active employment.
+ */
+export async function createEmployeeForExistingPerson(
+  actor: ActorContext,
+  personId: string,
+  input: CreateEmployeeInput,
+  txOrOptions?: Prisma.TransactionClient | CreateEmployeeOptions,
+): Promise<EmployeeMutationResult> {
+  requirePermission(actor, "hris.employee.create", {
+    tenantId: actor?.tenantId ?? undefined,
+  });
+  assertWritable(actor);
+  if (typeof personId !== "string" || personId.trim().length === 0) {
+    throw domainError("VALIDATION_FAILED", {
+      personId: "must_not_be_empty",
+    });
+  }
+  const parsed = parseCreateInput(input);
+  return runMutation(
+    actor,
+    "POST /api/v1/employees/reuse-person",
+    input,
+    txOrOptions,
+    (tx) => createEmployeeInTx(tx, actor, parsed, personId.trim()),
   );
 }
 

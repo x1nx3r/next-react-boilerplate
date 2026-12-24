@@ -1,6 +1,7 @@
 import { getRequestId } from "@/lib/platform/errors";
 import {
   enforcePublicRateLimit,
+  publicPortalRateLimitScope,
   hiringErrorResponse,
   hiringJsonResponse,
   PUBLIC_MUTATION_RATE_LIMIT,
@@ -20,7 +21,7 @@ export async function POST(
     const { tenantCode, vacancyId } = await context.params;
     enforcePublicRateLimit(
       request,
-      `apply:${tenantCode}`,
+      publicPortalRateLimitScope("apply", tenantCode),
       PUBLIC_MUTATION_RATE_LIMIT,
     );
     const session = await requirePortalCandidateSession();

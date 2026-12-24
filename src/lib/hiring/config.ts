@@ -22,6 +22,53 @@ import {
   resolveDefaultPipeline,
   type PipelineStageConfig,
 } from "@/lib/hiring/state";
+const DEFAULT_OFFER_EXPIRY_DAYS = 7;
+const DEFAULT_REUSABLE_DOCUMENT_TYPES = [
+  "CV",
+  "CERTIFICATE",
+  "OFFER_LETTER",
+] as const;
+
+export async function getOfferExpiryDays(
+  tenantId: string,
+  companyId: string | null,
+  tx?: Prisma.TransactionClient,
+): Promise<number> {
+  const value = await getConfig<unknown>(
+    tenantId,
+    companyId,
+    "HIRING",
+    "offer_expiry_days",
+    tx,
+  );
+  const parsed = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(parsed) && parsed >= 1
+    ? Math.trunc(parsed)
+    : DEFAULT_OFFER_EXPIRY_DAYS;
+}
+
+export async function getReusableDocumentTypes(
+  tenantId: string,
+  companyId: string | null,
+  tx?: Prisma.TransactionClient,
+): Promise<string[]> {
+  const value = await getConfig<unknown>(
+    tenantId,
+    companyId,
+    "DOCUMENTS",
+    "reusable_document_types",
+    tx,
+  );
+  if (value === null || value === undefined || !Array.isArray(value)) {
+    return [...DEFAULT_REUSABLE_DOCUMENT_TYPES];
+  }
+  const normalized = value
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim().toUpperCase())
+    .filter((item) => item.length > 0);
+  return [...new Set(normalized)];
+}
+
 export type HiringConfigView = {
   sources: string[];
   defaultPipeline: PipelineStageConfig[];

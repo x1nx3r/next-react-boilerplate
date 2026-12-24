@@ -4,6 +4,10 @@ const HIRING_ERROR_HTTP: Record<string, number> = {
   VACANCY_CLOSED: 409,
   DUPLICATE_APPLICATION: 409,
   STAGE_TRANSITION_INVALID: 409,
+  SCORECARD_INCOMPLETE: 422,
+  TEMPLATE_NOT_FOUND: 404,
+  CHANNEL_DISABLED: 422,
+  IDENTITY_AMBIGUOUS: 409,
 };
 const HIRING_ERROR_MESSAGES: Record<string, string> = {
   PIPELINE_CONFIG_INVALID:
@@ -12,6 +16,11 @@ const HIRING_ERROR_MESSAGES: Record<string, string> = {
   DUPLICATE_APPLICATION:
     "An active application already exists for this vacancy.",
   STAGE_TRANSITION_INVALID: "Application stage transition is not allowed.",
+  SCORECARD_INCOMPLETE: "All scorecard criteria must be scored.",
+  TEMPLATE_NOT_FOUND: "Offer template was not found.",
+  CHANNEL_DISABLED: "Delivery channel is not enabled.",
+  IDENTITY_AMBIGUOUS:
+    "The candidate matches multiple or conflicting existing identities.",
 };
 /**
  * Builds a hiring DomainError with its module HTTP status. The platform error
