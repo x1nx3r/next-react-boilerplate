@@ -17,6 +17,7 @@ export function getPlatformPrisma(): PrismaClient {
     }
     platformPrisma = new PrismaClient({
       adapter: new PrismaPg({ connectionString }),
+      transactionOptions: { maxWait: 10_000, timeout: 20_000 },
     });
   }
   return platformPrisma;
