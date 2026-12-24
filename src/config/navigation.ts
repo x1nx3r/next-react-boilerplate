@@ -104,6 +104,7 @@ export const peopleNavItems: NavItem[] = [
     href: "/attendance",
     icon: Attendance,
     permissions: [
+      "hris.attendance.read",
       "hris.attendance.schedule.manage",
       "hris.attendance.site.manage",
     ],

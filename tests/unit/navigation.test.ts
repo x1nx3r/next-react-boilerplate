@@ -328,12 +328,13 @@ describe("navigation configuration", () => {
       filterNavItems(payrollNavItems, runOnly).map((item) => item.href),
     ).toEqual(["/payroll"]);
   });
-  it("shows the attendance item in the people group only with attendance manage tokens", () => {
+  it("shows the attendance item in the people group for attendance read/manage tokens", () => {
     const attendanceItem = peopleNavItems.find(
       (item) => item.href === "/attendance",
     );
     expect(attendanceItem?.titleKey).toBe("attendance");
     expect(attendanceItem?.permissions).toEqual([
+      "hris.attendance.read",
       "hris.attendance.schedule.manage",
       "hris.attendance.site.manage",
     ]);
@@ -360,6 +361,8 @@ describe("navigation configuration", () => {
     const readerOnly: NavUser = {
       permissions: ["hris.attendance.read"],
     };
-    expect(filterNavItems(peopleNavItems, readerOnly)).toEqual([]);
+    expect(
+      filterNavItems(peopleNavItems, readerOnly).map((item) => item.href),
+    ).toEqual(["/attendance"]);
   });
 });

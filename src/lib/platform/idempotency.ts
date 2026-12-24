@@ -15,7 +15,9 @@ function canonicalize(value: unknown): unknown {
   if (typeof maybeToJson.toJSON === "function") {
     return canonicalize(maybeToJson.toJSON());
   }
-  const result: Record<string, unknown> = {};
+  // Null-prototype avoids `__proto__` assignment mutating the prototype and
+  // silently dropping that own key from the canonical request hash.
+  const result = Object.create(null) as Record<string, unknown>;
   for (const key of Object.keys(value as Record<string, unknown>).sort()) {
     const item = (value as Record<string, unknown>)[key];
     if (item === undefined) continue;

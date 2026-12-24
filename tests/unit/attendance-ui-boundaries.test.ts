@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -12,6 +12,15 @@ describe("attendance UI status validation and route boundaries", () => {
     expect(isCorrectionStatus("BOGUS")).toBe(false);
     expect(isAttendanceDayStatus("EXCEPTION")).toBe(true);
     expect(isAttendanceDayStatus("BOGUS")).toBe(false);
+  });
+
+  it("links /attendance to the days and corrections routes", () => {
+    const source = readFileSync(
+      path.join(process.cwd(), "src/app/(app)/attendance/page.tsx"),
+      "utf8",
+    );
+    expect(source).toContain("/attendance/days");
+    expect(source).toContain("/attendance/corrections");
   });
 
   it("ships loading and error boundaries for correction decision and bulk routes", () => {

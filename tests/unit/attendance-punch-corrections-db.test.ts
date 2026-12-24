@@ -1574,6 +1574,90 @@ describe("W2.3 attendance corrections", () => {
     });
   });
 
+  it("rejects duplicate manual events with a clean conflict", async () => {
+    await withRollback(async (tx) => {
+      const admin = adminActor();
+      const input = {
+        employeeId: employee1Id,
+        eventType: "CLOCK_IN" as const,
+        occurredAt: AT_0800.toISOString(),
+        workMode: "WFO" as const,
+        reason: "Manual punch",
+      };
+      await manualEvent(admin, input, {
+        tx,
+        now: AT_0800,
+        key: `manual-dup-1-${runMarker}`,
+      });
+      const duplicate = await captureDomainError(
+        manualEvent(admin, input, {
+          tx,
+          now: AT_0800,
+          key: `manual-dup-2-${runMarker}`,
+        }),
+      );
+      expect(duplicate.code).toBe("CONFLICT_STATE");
+      expect(duplicate.httpStatus).toBe(409);
+      expect(
+        await tx.attendanceEvent.count({
+          where: {
+            tenantId,
+            employeeId: employee1Id,
+            sourceType: "ADMIN",
+            eventType: "CLOCK_IN",
+            occurredAt: AT_0800,
+          },
+        }),
+      ).toBe(1);
+    });
+  });
+
+  it("handles concurrent ingestion of the same event tuple without 500s", async () => {
+    const admin = adminActor();
+    const inputFor = (eventId: string) => ({
+      events: [
+        {
+          event_id: eventId,
+          employeeId: employee1Id,
+          eventType: "CLOCK_IN",
+          sourceType: "IMPORT",
+          occurredAt: AT_0800.toISOString(),
+        },
+      ],
+    });
+    try {
+      const settled = await Promise.allSettled([
+        ingestAttendanceEvents(admin, inputFor(`race-a-${runMarker}`), {
+          now: AT_0800,
+        }),
+        ingestAttendanceEvents(admin, inputFor(`race-b-${runMarker}`), {
+          now: AT_0800,
+        }),
+      ]);
+      const results = settled.map((item) =>
+        item.status === "fulfilled" ? item.value : null,
+      );
+      expect(results.every((result) => result !== null)).toBe(true);
+      for (const result of results) {
+        expect(result?.accepted).toBeGreaterThanOrEqual(1);
+        expect(result?.quarantined).toHaveLength(0);
+      }
+      expect(
+        await prisma.attendanceEvent.count({
+          where: {
+            tenantId,
+            employeeId: employee1Id,
+            eventType: "CLOCK_IN",
+            occurredAt: AT_0800,
+            sourceType: "IMPORT",
+          },
+        }),
+      ).toBe(1);
+    } finally {
+      await purgeCommittedTenantRows();
+    }
+  });
+
   it("supports manual events, cross-tenant protection and list/detail queries", async () => {
     await withRollback(async (tx) => {
       const admin = adminActor();

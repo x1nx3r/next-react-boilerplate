@@ -1,3 +1,5 @@
+import Link from "next/link";
+import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { AttendanceArchiveButton } from "@/components/attendance/archive-dialogs";
@@ -16,6 +18,7 @@ import { ShiftDialog } from "@/components/attendance/shift-dialog";
 import { SiteDialog } from "@/components/attendance/site-dialog";
 import type { AttendanceTab } from "@/components/attendance/types";
 import { PageHeader } from "@/components/common/page-header";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Empty,
@@ -58,7 +61,24 @@ export default async function AttendancePage({
   ];
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href={"/attendance/days" as Route}>
+                {t("daysPage.title")}
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href={"/attendance/corrections" as Route}>
+                {t("correctionsPage.title")}
+              </Link>
+            </Button>
+          </div>
+        }
+      />
       <AttendanceTabs tab={tab} tabs={tabs} />
       {tab === "sites" ? <SitesTab canManageSites={canManageSites} /> : null}
       {tab === "shifts" ? (

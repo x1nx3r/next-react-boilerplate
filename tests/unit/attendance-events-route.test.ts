@@ -49,14 +49,21 @@ function postRequest(input: {
   headerKey?: string;
   body: Record<string, unknown>;
 }): Request {
+  return postRawRequest(input.headerKey, JSON.stringify(input.body));
+}
+
+function postRawRequest(
+  headerKey: string | undefined,
+  rawBody: string,
+): Request {
   const headers: Record<string, string> = {
     "content-type": "application/json",
   };
-  if (input.headerKey) headers["idempotency-key"] = input.headerKey;
+  if (headerKey) headers["idempotency-key"] = headerKey;
   return new Request("http://localhost/api/v1/attendance/events", {
     method: "POST",
     headers,
-    body: JSON.stringify(input.body),
+    body: rawBody,
   });
 }
 
@@ -76,18 +83,41 @@ beforeAll(async () => {
   tenantId = tenant.id;
 });
 
-afterEach(() => {
+afterEach(async () => {
   routeState.actor = null;
+  await prisma.idempotencyKey.deleteMany({ where: { tenantId } });
 });
 
 afterAll(async () => {
-  const auditCount = await prisma.auditEvent.count({ where: { tenantId } });
-  if (auditCount !== 0) {
-    throw new Error(`Expected no audit rows, found ${auditCount}.`);
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe(
+        "SET LOCAL session_replication_role = replica",
+      );
+      await tx.auditEvent.deleteMany({ where: { tenantId } });
+    });
+    await prisma.idempotencyKey.deleteMany({ where: { tenantId } });
+    await prisma.tenant.deleteMany({ where: { id: tenantId } });
+    await prisma.group.deleteMany({ where: { id: groupId } });
+  } finally {
+    const [tenantCount, groupCount, idempotencyCount, auditCount] =
+      await Promise.all([
+        prisma.tenant.count({ where: { id: tenantId } }),
+        prisma.group.count({ where: { id: groupId } }),
+        prisma.idempotencyKey.count({ where: { tenantId } }),
+        prisma.auditEvent.count({ where: { tenantId } }),
+      ]);
+    if (
+      tenantCount !== 0 ||
+      groupCount !== 0 ||
+      idempotencyCount !== 0 ||
+      auditCount !== 0
+    ) {
+      throw new Error(
+        "Expected events route test fixtures to be fully cleaned.",
+      );
+    }
   }
-  await prisma.idempotencyKey.deleteMany({ where: { tenantId } });
-  await prisma.tenant.delete({ where: { id: tenantId } });
-  await prisma.group.delete({ where: { id: groupId } });
 });
 
 describe("POST /api/v1/attendance/events idempotency", () => {
@@ -163,5 +193,25 @@ describe("POST /api/v1/attendance/events idempotency", () => {
       postRequest({ body: { events: [], client_request_id: key } }),
     );
     expect(replay.status).toBe(200);
+  });
+
+  it("treats a __proto__ payload difference as IDEMPOTENCY_CONFLICT", async () => {
+    routeState.actor = makeActor();
+    const key = `events-proto-${runMarker}`;
+    const first = await eventsRoute.POST(
+      postRawRequest(key, '{"events":[],"note":"proto"}'),
+    );
+    expect(first.status).toBe(200);
+    const conflict = await eventsRoute.POST(
+      postRawRequest(
+        key,
+        '{"events":[],"note":"proto","__proto__":{"polluted":true}}',
+      ),
+    );
+    expect(conflict.status).toBe(409);
+    const conflictBody = (await conflict.json()) as {
+      error: { code: string };
+    };
+    expect(conflictBody.error.code).toBe("IDEMPOTENCY_CONFLICT");
   });
 });

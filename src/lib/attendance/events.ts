@@ -651,28 +651,47 @@ export async function ingestAttendanceEvents(
           siteId: item.siteId ?? null,
           tenantId: actor.tenantId,
         });
-        await db.attendanceEvent.create({
-          data: {
-            tenantId: employee.tenantId,
-            employeeId: employee.id,
-            eventType: item.eventType,
-            sourceType,
-            occurredAt,
-            receivedAt: now,
-            workMode: item.workMode ?? null,
-            latitude: typeof item.latitude === "number" ? item.latitude : null,
-            longitude:
-              typeof item.longitude === "number" ? item.longitude : null,
-            accuracyM: item.accuracyM ?? null,
-            siteId: item.siteId ?? null,
-            deviceId: item.deviceId ?? null,
-            rawPayloadRef: item.rawPayloadRef ?? null,
-            normalizedStatus: "VALID",
-            capturedOffline: item.capturedOffline ?? false,
-            idempotencyKey: ingestKey,
-            createdBy: actor.userId,
-          },
-        });
+        await db.$executeRawUnsafe("SAVEPOINT attendance_ingest_event");
+        try {
+          await db.attendanceEvent.create({
+            data: {
+              tenantId: employee.tenantId,
+              employeeId: employee.id,
+              eventType: item.eventType,
+              sourceType,
+              occurredAt,
+              receivedAt: now,
+              workMode: item.workMode ?? null,
+              latitude:
+                typeof item.latitude === "number" ? item.latitude : null,
+              longitude:
+                typeof item.longitude === "number" ? item.longitude : null,
+              accuracyM: item.accuracyM ?? null,
+              siteId: item.siteId ?? null,
+              deviceId: item.deviceId ?? null,
+              rawPayloadRef: item.rawPayloadRef ?? null,
+              normalizedStatus: "VALID",
+              capturedOffline: item.capturedOffline ?? false,
+              idempotencyKey: ingestKey,
+              createdBy: actor.userId,
+            },
+          });
+          await db.$executeRawUnsafe(
+            "RELEASE SAVEPOINT attendance_ingest_event",
+          );
+        } catch (error) {
+          await db.$executeRawUnsafe(
+            "ROLLBACK TO SAVEPOINT attendance_ingest_event",
+          );
+          await db.$executeRawUnsafe(
+            "RELEASE SAVEPOINT attendance_ingest_event",
+          );
+          if (isUniqueViolation(error)) {
+            accepted += 1;
+            continue;
+          }
+          throw error;
+        }
         const dayKey = `${employee.id}|${context.workDate}`;
         if (!affectedDays.has(dayKey)) {
           affectedDays.set(dayKey, {
@@ -682,10 +701,6 @@ export async function ingestAttendanceEvents(
         }
         accepted += 1;
       } catch (error) {
-        if (isUniqueViolation(error)) {
-          accepted += 1;
-          continue;
-        }
         quarantined.push(quarantineFromError(item.event_id, error));
       }
     }
@@ -782,22 +797,57 @@ export async function manualEvent(
         return { event: serializeAttendanceEvent(existing), day };
       }
     }
-    const created = await db.attendanceEvent.create({
-      data: {
-        tenantId: employee.tenantId,
+    const duplicate = await db.attendanceEvent.findFirst({
+      where: {
         employeeId: employee.id,
         eventType: input.eventType,
-        sourceType: "ADMIN",
         occurredAt,
-        receivedAt: now,
-        workMode: input.workMode ?? null,
-        siteId: input.siteId ?? context.site?.id ?? null,
-        normalizedStatus: "VALID",
-        correctsEventId,
-        idempotencyKey: key,
-        createdBy: actor.userId,
+        sourceType: "ADMIN",
       },
+      select: { id: true },
     });
+    if (duplicate) {
+      throw attendanceErrorWithStatus("CONFLICT_STATE", 409, {
+        event: "duplicate",
+      });
+    }
+    let created: AttendanceEvent | null = null;
+    await db.$executeRawUnsafe("SAVEPOINT attendance_manual_event");
+    try {
+      created = await db.attendanceEvent.create({
+        data: {
+          tenantId: employee.tenantId,
+          employeeId: employee.id,
+          eventType: input.eventType,
+          sourceType: "ADMIN",
+          occurredAt,
+          receivedAt: now,
+          workMode: input.workMode ?? null,
+          siteId: input.siteId ?? context.site?.id ?? null,
+          normalizedStatus: "VALID",
+          correctsEventId,
+          idempotencyKey: key,
+          createdBy: actor.userId,
+        },
+      });
+      await db.$executeRawUnsafe("RELEASE SAVEPOINT attendance_manual_event");
+    } catch (error) {
+      await db.$executeRawUnsafe(
+        "ROLLBACK TO SAVEPOINT attendance_manual_event",
+      );
+      await db.$executeRawUnsafe("RELEASE SAVEPOINT attendance_manual_event");
+      if (isUniqueViolation(error)) {
+        throw attendanceErrorWithStatus("CONFLICT_STATE", 409, {
+          event: "duplicate",
+        });
+      }
+      throw error;
+    }
+    if (!created) {
+      throw attendanceErrorWithStatus("CONFLICT_STATE", 409, {
+        event: "duplicate",
+      });
+    }
     await writeAudit(db, {
       ctx: actor,
       tenantId: employee.tenantId,
