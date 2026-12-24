@@ -1,7 +1,6 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 import { proxy } from "@/proxy";
-
 describe("proxy internal job runner exemption", () => {
   it("lets only the exact /api/internal/jobs/run path skip the login redirect", () => {
     const response = proxy(
@@ -12,7 +11,6 @@ describe("proxy internal job runner exemption", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("x-middleware-next")).toBe("1");
   });
-
   it("still redirects other internal paths and app routes to login", () => {
     const otherInternal = proxy(
       new NextRequest("http://localhost/api/internal/jobs/other", {
@@ -21,7 +19,6 @@ describe("proxy internal job runner exemption", () => {
     );
     expect(otherInternal.status).toBe(307);
     expect(otherInternal.headers.get("location")).toContain("/login");
-
     const nested = proxy(
       new NextRequest("http://localhost/api/internal/jobs/run/extra", {
         method: "POST",
@@ -29,9 +26,41 @@ describe("proxy internal job runner exemption", () => {
     );
     expect(nested.status).toBe(307);
     expect(nested.headers.get("location")).toContain("/login");
-
     const dashboard = proxy(new NextRequest("http://localhost/dashboard"));
     expect(dashboard.status).toBe(307);
     expect(dashboard.headers.get("location")).toContain("/login");
+  });
+});
+describe("proxy public career portal exemption", () => {
+  it("lets documented career portal pages and public portal API paths through", () => {
+    const paths = [
+      "http://localhost/careers/STC",
+      "http://localhost/careers/STC/jobs/vac-1",
+      "http://localhost/careers/STC/me/profile",
+      "http://localhost/api/v1/public/STC/vacancies",
+      "http://localhost/api/v1/public/STC/vacancies/vac-1",
+      "http://localhost/api/v1/public/STC/vacancies/vac-1/apply",
+      "http://localhost/api/v1/public/STC/me/applications",
+    ];
+    for (const url of paths) {
+      const response = proxy(new NextRequest(url));
+      expect(response.status, url).toBe(200);
+      expect(response.headers.get("x-middleware-next"), url).toBe("1");
+    }
+  });
+  it("still redirects internal hiring API and non-documented portal shapes", () => {
+    const paths = [
+      "http://localhost/api/v1/hiring/vacancies",
+      "http://localhost/api/v1/hiring/applications/app-1/stage",
+      "http://localhost/careers",
+      "http://localhost/careers/",
+      "http://localhost/api/v1/public/STC",
+      "http://localhost/api/v1/public/STC/",
+    ];
+    for (const url of paths) {
+      const response = proxy(new NextRequest(url, { method: "POST" }));
+      expect(response.status, url).toBe(307);
+      expect(response.headers.get("location"), url).toContain("/login");
+    }
   });
 });

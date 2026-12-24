@@ -16,6 +16,14 @@ const PUBLIC_ROUTES = [
 // enforces x-internal-job-token itself; every other /api/internal path keeps
 // the cookie-based redirect.
 const INTERNAL_JOB_RUN_PATH = "/api/internal/jobs/run";
+// Documented career portal pages (/careers/[tenantCode]/...) and public
+// portal endpoints (/api/v1/public/[tenantCode]/...) are unauthenticated by
+// spec (docs/hris/13-module-hiring.md §1). The route handlers enforce their
+// own input validation and rate limits.
+const PUBLIC_PORTAL_PATTERNS = [
+  /^\/careers\/[^/]+(?:\/.*)?$/,
+  /^\/api\/v1\/public\/[^/]+\/[^/]+(?:\/.*)?$/,
+];
 function matches(pathname: string, routes: string[]) {
   return routes.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`),
@@ -25,6 +33,9 @@ function matches(pathname: string, routes: string[]) {
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   if (pathname === INTERNAL_JOB_RUN_PATH) {
+    return NextResponse.next();
+  }
+  if (PUBLIC_PORTAL_PATTERNS.some((pattern) => pattern.test(pathname))) {
     return NextResponse.next();
   }
   const sessionCookie = getSessionCookie(request, {

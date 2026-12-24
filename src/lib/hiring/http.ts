@@ -1,0 +1,187 @@
+import { NextResponse } from "next/server";
+import type { Prisma } from "@/generated/prisma/client";
+import type { ActorContext } from "@/lib/identity/actor-core";
+import { PermissionError } from "@/lib/identity/authorize";
+import { getPlatformPrisma } from "@/lib/platform/db";
+import { domainError, toErrorResponse } from "@/lib/platform/errors";
+import { hashRequest, withIdempotency } from "@/lib/platform/idempotency";
+import { dispatchEvents } from "@/lib/platform/outbox";
+import {
+  consumeRateLimit,
+  type RateLimitResult,
+  type RateLimitRule,
+} from "@/lib/hiring/rate-limit";
+export const PUBLIC_READ_RATE_LIMIT: RateLimitRule = {
+  limit: 120,
+  windowMs: 60_000,
+};
+export const PUBLIC_MUTATION_RATE_LIMIT: RateLimitRule = {
+  limit: 30,
+  windowMs: 60_000,
+};
+export type HiringMutationOptions = {
+  tx?: Prisma.TransactionClient;
+  idempotencyKey?: string;
+  scopeKey?: string;
+  requestId?: string;
+};
+export type HiringMutationIdentity = {
+  tenantId: string;
+  userId: string;
+  requestId?: string;
+};
+export function requireHiringActor(
+  actor: ActorContext | null,
+  requestId: string,
+): ActorContext {
+  if (!actor) throw domainError("UNAUTHORIZED");
+  return { ...actor, requestId };
+}
+export function hiringErrorResponse(
+  error: unknown,
+  requestId: string,
+): NextResponse {
+  const mapped =
+    error instanceof PermissionError
+      ? domainError(error.code, undefined, error.message)
+      : error;
+  return toErrorResponse(mapped, requestId);
+}
+export function hiringJsonResponse(
+  body: unknown,
+  requestId: string,
+  status = 200,
+): NextResponse {
+  return NextResponse.json(body, {
+    status,
+    headers: { "X-Request-Id": requestId },
+  });
+}
+export async function readHiringJsonBody(
+  request: Request,
+  options: { allowEmpty?: boolean } = {},
+): Promise<Record<string, unknown>> {
+  const text = await request.text();
+  if (text.trim().length === 0) {
+    if (options.allowEmpty) return {};
+    throw domainError("VALIDATION_FAILED", { body: "required" });
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw domainError("VALIDATION_FAILED", { body: "invalid_json" });
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw domainError("VALIDATION_FAILED", { body: "invalid_json" });
+  }
+  return parsed as Record<string, unknown>;
+}
+export function requireHiringIdempotencyKey(
+  request: Request,
+  body: Record<string, unknown>,
+): string {
+  const header = request.headers.get("idempotency-key")?.trim();
+  const bodyKey =
+    typeof body.client_request_id === "string"
+      ? body.client_request_id.trim()
+      : "";
+  const key = header && header.length > 0 ? header : bodyKey;
+  if (!key) {
+    throw domainError("VALIDATION_FAILED", {
+      idempotencyKey: "required",
+      client_request_id: "required",
+    });
+  }
+  return key;
+}
+export function stripClientRequestId(
+  body: Record<string, unknown>,
+): Record<string, unknown> {
+  if (!Object.prototype.hasOwnProperty.call(body, "client_request_id")) {
+    return body;
+  }
+  const rest = { ...body };
+  delete rest.client_request_id;
+  return rest;
+}
+function clientIpForRateLimit(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0]?.trim();
+    if (first && first.length > 0) return first;
+  }
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  return realIp && realIp.length > 0 ? realIp : "unknown";
+}
+/**
+ * Applies a fixed-window rate limit to unauthenticated public portal routes.
+ * The scope key should include the tenant code and route so one tenant's
+ * traffic cannot exhaust another's budget.
+ */
+export function enforcePublicRateLimit(
+  request: Request,
+  scopeKey: string,
+  rule: RateLimitRule = PUBLIC_READ_RATE_LIMIT,
+): RateLimitResult {
+  const ip = clientIpForRateLimit(request);
+  const result = consumeRateLimit(`public:${scopeKey}:${ip}`, rule);
+  if (!result.allowed) {
+    throw domainError(
+      "RATE_LIMITED",
+      {
+        retryAfterSeconds: String(
+          Math.max(1, Math.ceil((result.resetAt - Date.now()) / 1000)),
+        ),
+      },
+      "Too many requests.",
+    );
+  }
+  return result;
+}
+async function dispatchEventsBestEffort(): Promise<void> {
+  try {
+    await dispatchEvents();
+  } catch (error) {
+    console.error("[hiring] outbox dispatch failed", error);
+  }
+}
+/**
+ * Runs a hiring command either inside a caller-supplied transaction (DB tests)
+ * or inside withIdempotency. Mutating hiring commands require an idempotency
+ * key; a missing key outside a transaction is VALIDATION_FAILED.
+ */
+export async function runHiringMutation<T>(
+  identity: HiringMutationIdentity,
+  defaultScopeKey: string,
+  payload: unknown,
+  options: HiringMutationOptions | undefined,
+  run: (tx: Prisma.TransactionClient) => Promise<T>,
+  successStatus = 200,
+): Promise<T> {
+  if (options?.tx) return run(options.tx);
+  if (options?.idempotencyKey !== undefined) {
+    const key = options.idempotencyKey.trim();
+    if (key.length === 0) {
+      throw domainError("VALIDATION_FAILED", {
+        idempotencyKey: "must_not_be_empty",
+      });
+    }
+    const result = await withIdempotency(
+      getPlatformPrisma(),
+      {
+        tenantId: identity.tenantId,
+        scopeKey: options.scopeKey ?? defaultScopeKey,
+        key,
+        requestHash: hashRequest({ actorUserId: identity.userId, payload }),
+      },
+      async (tx) => ({ status: successStatus, body: await run(tx) }),
+    );
+    await dispatchEventsBestEffort();
+    return result.body;
+  }
+  throw domainError("VALIDATION_FAILED", {
+    idempotencyKey: "required",
+    client_request_id: "required",
+  });
+}

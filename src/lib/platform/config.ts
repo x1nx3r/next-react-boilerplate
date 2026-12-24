@@ -83,6 +83,15 @@ export const DEFAULT_CONFIG: Partial<
       "HIRED",
     ],
     offer_expiry_days: 7,
+    public_stage_labels: {
+      applied: "Diterima",
+      screening: "Sedang ditinjau",
+      interview: "Wawancara",
+      offer: "Penawaran",
+      hired: "Diterima kerja",
+      rejected: "Belum sesuai",
+      withdrawn: "Dibatalkan",
+    },
   },
   PERFORMANCE: {
     rating_scale: 5,
