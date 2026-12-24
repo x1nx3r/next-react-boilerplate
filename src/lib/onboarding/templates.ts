@@ -15,7 +15,7 @@ type TemplateWithTasks = Prisma.OnboardingTemplateGetPayload<{
   include: { tasks: true };
 }>;
 
-export type ListOnboardingTemplatesFilter = {
+type ListOnboardingTemplatesFilter = {
   companyId?: string;
   employmentTypeId?: string;
   active?: boolean;

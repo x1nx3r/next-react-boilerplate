@@ -23,6 +23,7 @@ import {
 import { assertOnboardingActivationGate } from "@/lib/onboarding/activation";
 import { createEmployee } from "@/lib/people/employees";
 import { changeEmploymentStatus } from "@/lib/people/employment-status";
+import { act } from "@/lib/workflow/engine";
 import type { CreateEmployeeInput } from "@/lib/people/employee-schemas";
 import { invalidateConfigCache, setConfig } from "@/lib/platform/config";
 
@@ -709,6 +710,27 @@ describe("onboarding task completion and waiver", () => {
         expect(completed.evidenceDocumentId).toBe(document.id);
         expect(completed.completedAt).not.toBeNull();
 
+        const clearedEvidence = await captureError(
+          updateOnboardingTask(
+            actor,
+            created.employeeId,
+            evidenceTask.id,
+            { evidenceDocumentId: null },
+            tx,
+          ),
+        );
+        expect(clearedEvidence).toBeInstanceOf(DomainError);
+        expect((clearedEvidence as DomainError).code).toBe("VALIDATION_FAILED");
+        expect(
+          (clearedEvidence as DomainError).fields?.evidenceDocumentId,
+        ).toBe("required");
+        const persistedEvidenceTask = await tx.onboardingTask.findUniqueOrThrow(
+          {
+            where: { id: evidenceTask.id },
+          },
+        );
+        expect(persistedEvidenceTask.evidenceDocumentId).toBe(document.id);
+
         const updatedOwned = await updateOnboardingTask(
           actor,
           created.employeeId,
@@ -927,6 +949,149 @@ describe("onboarding activation gate", () => {
           },
         });
         expect(open).toBe(1);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+});
+
+describe("employment status workflow and scheduling semantics", () => {
+  it(
+    "keeps future-dated transitions PREBOARDING and SCHEDULED until the apply job",
+    async () => {
+      await withRollback(async (tx) => {
+        const actor = makeActor();
+        const created = await createEmployee(actor, validCreate(), tx);
+        const result = await changeEmploymentStatus(
+          actor,
+          created.employeeId,
+          { status: "ACTIVE", effectiveDate: "2099-01-01" },
+          tx,
+        );
+        expect(result.eventStatus).toBe("SCHEDULED");
+        expect(result.workflowInstanceId).toBeNull();
+        const employee = await tx.employee.findUniqueOrThrow({
+          where: { id: created.employeeId },
+          include: { employment: true },
+        });
+        expect(employee.status).toBe("PREBOARDING");
+        expect(employee.employment?.status).toBe("PREBOARDING");
+        const event = await tx.employmentEvent.findUniqueOrThrow({
+          where: { id: result.eventId },
+        });
+        expect(event.status).toBe("SCHEDULED");
+        expect(event.appliedAt).toBeNull();
+        expect(event.effectiveDate.toISOString()).toBe(
+          "2099-01-01T00:00:00.000Z",
+        );
+        expect(
+          await tx.auditEvent.count({
+            where: { tenantId, action: "EMPLOYMENT_EVENT_APPLIED" },
+          }),
+        ).toBe(0);
+        expect(
+          await tx.domainEvent.count({
+            where: { tenantId, eventType: "employment.status.changed" },
+          }),
+        ).toBe(0);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "starts the EMPLOYMENT_EVENT workflow and applies the event after approval",
+    async () => {
+      await withRollback(async (tx) => {
+        const actor = makeActor();
+        const approver = await tx.user.create({
+          data: {
+            tenantId,
+            name: "HR Approver",
+            email: `approver-${ulid()}@example.com`,
+            status: "ACTIVE",
+          },
+        });
+        await tx.workflowDefinition.create({
+          data: {
+            tenantId,
+            type: "EMPLOYMENT_EVENT",
+            version: 1,
+            active: true,
+            config: {
+              steps: [
+                {
+                  key: "hrd",
+                  mode: "SEQUENTIAL",
+                  approverSource: "USER",
+                  userId: approver.id,
+                  assigneeStrategy: "ANY",
+                },
+              ],
+              allowSelfApproval: false,
+            },
+          },
+        });
+        const created = await createEmployee(actor, validCreate(), tx);
+        const result = await changeEmploymentStatus(
+          actor,
+          created.employeeId,
+          { status: "ACTIVE", reason: "Approved join" },
+          tx,
+        );
+        expect(result.eventStatus).toBe("PENDING_APPROVAL");
+        expect(result.workflowInstanceId).toBeTruthy();
+        const pendingEmployee = await tx.employee.findUniqueOrThrow({
+          where: { id: created.employeeId },
+          include: { employment: true },
+        });
+        expect(pendingEmployee.status).toBe("PREBOARDING");
+        expect(pendingEmployee.employment?.status).toBe("PREBOARDING");
+        const instances = await tx.workflowInstance.findMany({
+          where: { tenantId, type: "EMPLOYMENT_EVENT" },
+          include: { tasks: true },
+        });
+        expect(instances).toHaveLength(1);
+        expect(instances[0]?.entityId).toBe(result.eventId);
+        expect(instances[0]?.status).toBe("IN_REVIEW");
+        expect(instances[0]?.tasks).toHaveLength(1);
+        const pendingEvent = await tx.employmentEvent.findUniqueOrThrow({
+          where: { id: result.eventId },
+        });
+        expect(pendingEvent.status).toBe("PENDING_APPROVAL");
+        expect(pendingEvent.workflowInstanceId).toBe(instances[0]?.id);
+
+        const taskId = instances[0]?.tasks[0]?.id;
+        if (!taskId) throw new Error("Expected a workflow task.");
+        const acted = await act(
+          makeActor({ userId: approver.id }),
+          taskId,
+          "APPROVE",
+          "Approved",
+          { tx },
+        );
+        expect(acted.status).toBe("COMPLETED");
+        const appliedEmployee = await tx.employee.findUniqueOrThrow({
+          where: { id: created.employeeId },
+          include: { employment: true },
+        });
+        expect(appliedEmployee.status).toBe("ACTIVE");
+        expect(appliedEmployee.employment?.status).toBe("ACTIVE");
+        const appliedEvent = await tx.employmentEvent.findUniqueOrThrow({
+          where: { id: result.eventId },
+        });
+        expect(appliedEvent.status).toBe("APPLIED");
+        expect(appliedEvent.appliedAt).not.toBeNull();
+        expect(
+          await tx.auditEvent.count({
+            where: { tenantId, action: "EMPLOYMENT_EVENT_APPLIED" },
+          }),
+        ).toBe(1);
+        expect(
+          await tx.domainEvent.count({
+            where: { tenantId, eventType: "employment.status.changed" },
+          }),
+        ).toBe(1);
       });
     },
     DB_TEST_TIMEOUT,

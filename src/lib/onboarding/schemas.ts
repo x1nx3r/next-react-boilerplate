@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { domainError } from "@/lib/platform/errors";
 
-export const ONBOARDING_TASK_STATUSES = [
+const ONBOARDING_TASK_STATUSES = [
   "NOT_STARTED",
   "ASSIGNED",
   "IN_PROGRESS",

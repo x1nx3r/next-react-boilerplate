@@ -697,3 +697,5 @@ export async function runApplyScheduledEventsJob(
   }
   return stats;
 }
+
+export { applyEmploymentEvent };

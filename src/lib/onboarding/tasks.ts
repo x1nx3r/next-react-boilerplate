@@ -35,7 +35,7 @@ const STATUS_RANK: Record<string, number> = {
 
 const TERMINAL_STATUSES = new Set(["COMPLETED", "WAIVED"]);
 
-export type GenerateOnboardingTasksForEmployeeInput = {
+type GenerateOnboardingTasksForEmployeeInput = {
   tenantId: string;
   employeeId: string;
   companyId?: string | null;
@@ -45,7 +45,7 @@ export type GenerateOnboardingTasksForEmployeeInput = {
   requestId?: string | null;
 };
 
-export type GenerateOnboardingTasksResult = {
+type GenerateOnboardingTasksResult = {
   employeeId: string;
   created: number;
   tasks: Array<ReturnType<typeof serializeTask>>;
@@ -658,8 +658,7 @@ export async function updateOnboardingTask(
         : (parsed.reason ?? null);
     const nextStatus = requestedStatus ?? task.status;
     if (
-      requestedStatus === "COMPLETED" &&
-      task.status !== "COMPLETED" &&
+      nextStatus === "COMPLETED" &&
       requirement.requiresEvidence &&
       !evidenceProvided
     ) {

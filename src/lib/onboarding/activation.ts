@@ -6,7 +6,7 @@ import {
 import { onboardingError } from "@/lib/onboarding/errors";
 import { getConfig } from "@/lib/platform/config";
 
-export type OnboardingActivationGateInput = {
+type OnboardingActivationGateInput = {
   tenantId: string;
   employeeId: string;
   companyId?: string | null;
