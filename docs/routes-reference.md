@@ -103,5 +103,16 @@ imports them.
 
 - redirects guests to `/login?next=<path>` for protected paths,
 - lets public auth pages and `/403` through,
+- exempts the token-protected internal job runner `/api/internal/jobs/run`
+  (the route handler enforces `x-internal-job-token` itself),
+- exempts exactly the documented public portal pages and API routes listed
+  under Public: `/careers/[tenant]`, `/careers/[tenant]/jobs/[id]`,
+  `/careers/[tenant]/me/profile`, `/api/v1/public/[tenant]/vacancies`,
+  `/api/v1/public/[tenant]/vacancies/[id]`,
+  `/api/v1/public/[tenant]/vacancies/[id]/apply`,
+  `/api/v1/public/[tenant]/candidate/register`,
+  `/api/v1/public/[tenant]/me/profile` and
+  `/api/v1/public/[tenant]/me/applications`; every other subpath still
+  redirects,
 - never validates the session against the database,
 - skips `/api/auth`, `/api/health`, Next.js assets and static files.
