@@ -1,4 +1,19 @@
-import { can } from "@/lib/identity/authorize";
+import { can, PermissionError } from "@/lib/identity/authorize";
+/**
+ * Rejects portal-only candidate accounts from every internal endpoint. Called
+ * by getActor() for all internal routes/actions and by token-only internal
+ * routes that do not resolve an ActorContext.
+ */
+export function assertInternalAccountType(
+  accountType: string | null | undefined,
+): void {
+  if (accountType === "CANDIDATE") {
+    throw new PermissionError(
+      "FORBIDDEN_SCOPE",
+      "Candidate accounts cannot access internal endpoints.",
+    );
+  }
+}
 export type ScopeTypeValue =
   "OWN" | "DIRECT_REPORTS" | "DEPARTMENT" | "COMPANY" | "TENANT" | "GROUP";
 

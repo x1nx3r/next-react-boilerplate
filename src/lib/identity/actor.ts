@@ -5,12 +5,14 @@ import { redirect } from "next/navigation";
 import { ulid } from "ulid";
 import { prisma } from "@/lib/db/prisma";
 import {
+  assertInternalAccountType,
   resolveCompanyIds,
   resolvePermissionSet,
   type ActorContext,
   type ImpersonationModeValue,
   type ScopeTypeValue,
 } from "@/lib/identity/actor-core";
+import { PermissionError } from "@/lib/identity/authorize";
 import { getSession } from "@/lib/identity/session";
 
 async function resolveRequestId(): Promise<string> {
@@ -22,6 +24,11 @@ async function resolveRequestId(): Promise<string> {
 export const getActor = cache(async (): Promise<ActorContext | null> => {
   const session = await getSession();
   if (!session) return null;
+  // Candidate accounts are portal-only and hold no HRIS permissions. Reject
+  // them centrally here so no internal route or action can be reached even if
+  // it does not call requirePermission. Public career portal routes resolve
+  // the candidate session through requirePortalCandidateSession instead.
+  assertInternalAccountType(session.user.accountType);
   const now = new Date();
   const userId = session.user.id;
   const tenantId = session.user.tenantId ?? "";
@@ -130,9 +137,16 @@ export const getActor = cache(async (): Promise<ActorContext | null> => {
 });
 
 export async function requireActor(): Promise<ActorContext> {
-  const actor = await getActor();
-  if (!actor) {
-    redirect("/login");
+  try {
+    const actor = await getActor();
+    if (!actor) {
+      redirect("/login");
+    }
+    return actor;
+  } catch (error) {
+    if (error instanceof PermissionError && error.code === "FORBIDDEN_SCOPE") {
+      redirect("/403");
+    }
+    throw error;
   }
-  return actor;
 }

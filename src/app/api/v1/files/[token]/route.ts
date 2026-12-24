@@ -2,6 +2,8 @@ import { authorizeDownloadFile } from "@/lib/documents/download";
 import { sanitizeFileName } from "@/lib/documents/documents";
 import { errorResponse } from "@/lib/documents/http";
 import { getStorage } from "@/lib/documents/storage";
+import { assertInternalAccountType } from "@/lib/identity/actor-core";
+import { getSession } from "@/lib/identity/session";
 import { getRequestId } from "@/lib/platform/errors";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +14,8 @@ export async function GET(
 ) {
   const requestId = getRequestId(request);
   try {
+    const session = await getSession();
+    assertInternalAccountType(session?.user.accountType);
     const { token } = await context.params;
     const { version } = await authorizeDownloadFile(token, requestId);
     const bytes = await getStorage().get(version.storageKey);

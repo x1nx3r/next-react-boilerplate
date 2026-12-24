@@ -28,11 +28,18 @@ export const actionClient = createSafeActionClient({
 
 /** Resolves an ActorContext; rejects any request without an active session. */
 export const authActionClient = actionClient.use(async ({ next }) => {
-  const actor = await getActor();
-  if (!actor) {
-    throw new ActionError("errors.unauthorized");
+  try {
+    const actor = await getActor();
+    if (!actor) {
+      throw new ActionError("errors.unauthorized");
+    }
+    return next({ ctx: { actor } });
+  } catch (error) {
+    if (error instanceof PermissionError && error.code === "FORBIDDEN_SCOPE") {
+      throw new ActionError("errors.forbidden");
+    }
+    throw error;
   }
-  return next({ ctx: { actor } });
 });
 
 /** Permission gate backed by the shared authorization engine. */

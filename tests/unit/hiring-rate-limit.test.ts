@@ -1,10 +1,23 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { consumeRateLimit, resetRateLimitStore } from "@/lib/hiring/rate-limit";
 import {
   enforcePublicRateLimit,
   PUBLIC_READ_RATE_LIMIT,
 } from "@/lib/hiring/http";
 import { DomainError } from "@/lib/platform/errors";
+const RATE_LIMIT_ENV = "RATE_LIMIT_TRUSTED_PROXY_HEADER";
+function captureRateLimited(fn: () => unknown): DomainError {
+  try {
+    fn();
+  } catch (error) {
+    if (error instanceof DomainError) return error;
+    throw error;
+  }
+  throw new Error("Expected RATE_LIMITED DomainError");
+}
+afterEach(() => {
+  resetRateLimitStore();
+});
 describe("hiring rate limiter", () => {
   it("allows requests up to the limit and blocks the next one", () => {
     resetRateLimitStore();
@@ -46,16 +59,106 @@ describe("hiring rate limiter", () => {
     for (let i = 0; i < PUBLIC_READ_RATE_LIMIT.limit; i += 1) {
       enforcePublicRateLimit(request, "test-read", PUBLIC_READ_RATE_LIMIT);
     }
+    const failed = captureRateLimited(() =>
+      enforcePublicRateLimit(request, "test-read", PUBLIC_READ_RATE_LIMIT),
+    );
+    expect(failed.code).toBe("RATE_LIMITED");
+    expect(failed.httpStatus).toBe(429);
+    expect(failed.fields?.retryAfterSeconds).toBeDefined();
+  });
+  it("rotating client-supplied X-Forwarded-For and X-Real-IP cannot bypass the limit", () => {
+    resetRateLimitStore();
+    const previous = process.env[RATE_LIMIT_ENV];
+    delete process.env[RATE_LIMIT_ENV];
     try {
-      enforcePublicRateLimit(request, "test-read", PUBLIC_READ_RATE_LIMIT);
-      throw new Error("Expected rate limit failure");
-    } catch (error) {
-      expect(error).toBeInstanceOf(DomainError);
-      const failed = error as DomainError;
+      const rule = { limit: 30, windowMs: 60_000 };
+      for (let i = 0; i < 30; i += 1) {
+        const request = new Request(
+          "http://localhost/api/v1/public/STC/vacancies/vac-1/apply",
+          {
+            method: "POST",
+            headers: {
+              "x-forwarded-for": `198.51.100.${i}`,
+              "x-real-ip": `203.0.113.${i}`,
+            },
+          },
+        );
+        expect(
+          enforcePublicRateLimit(request, "rotation-probe", rule).allowed,
+        ).toBe(true);
+      }
+      const rotated = new Request(
+        "http://localhost/api/v1/public/STC/vacancies/vac-1/apply",
+        {
+          method: "POST",
+          headers: {
+            "x-forwarded-for": "198.51.100.77",
+            "x-real-ip": "203.0.113.77",
+          },
+        },
+      );
+      const failed = captureRateLimited(() =>
+        enforcePublicRateLimit(rotated, "rotation-probe", rule),
+      );
       expect(failed.code).toBe("RATE_LIMITED");
       expect(failed.httpStatus).toBe(429);
-      expect(failed.fields?.retryAfterSeconds).toBeDefined();
+    } finally {
+      if (previous === undefined) {
+        delete process.env[RATE_LIMIT_ENV];
+      } else {
+        process.env[RATE_LIMIT_ENV] = previous;
+      }
+      resetRateLimitStore();
     }
+  });
+  it("uses only a server-configured trusted proxy header and its right-most hop", () => {
     resetRateLimitStore();
+    const previous = process.env[RATE_LIMIT_ENV];
+    process.env[RATE_LIMIT_ENV] = "x-forwarded-for";
+    try {
+      const rule = { limit: 1, windowMs: 60_000 };
+      const first = new Request(
+        "http://localhost/api/v1/public/STC/vacancies",
+        {
+          headers: {
+            "x-forwarded-for": "198.51.100.1, 203.0.113.9",
+            "x-real-ip": "203.0.113.1",
+          },
+        },
+      );
+      expect(enforcePublicRateLimit(first, "trusted-proxy", rule).allowed).toBe(
+        true,
+      );
+      const spoofedFirstHop = new Request(
+        "http://localhost/api/v1/public/STC/vacancies",
+        {
+          headers: {
+            "x-forwarded-for": "198.51.100.2, 203.0.113.9",
+            "x-real-ip": "203.0.113.2",
+          },
+        },
+      );
+      expect(
+        captureRateLimited(() =>
+          enforcePublicRateLimit(spoofedFirstHop, "trusted-proxy", rule),
+        ).code,
+      ).toBe("RATE_LIMITED");
+      const newProxyHop = new Request(
+        "http://localhost/api/v1/public/STC/vacancies",
+        {
+          headers: { "x-forwarded-for": "198.51.100.2, 203.0.113.10" },
+        },
+      );
+      expect(
+        enforcePublicRateLimit(newProxyHop, "trusted-proxy", rule).allowed,
+      ).toBe(true);
+    } finally {
+      if (previous === undefined) {
+        delete process.env[RATE_LIMIT_ENV];
+      } else {
+        process.env[RATE_LIMIT_ENV] = previous;
+      }
+      resetRateLimitStore();
+    }
   });
 });
