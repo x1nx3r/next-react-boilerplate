@@ -152,9 +152,19 @@ export async function applyApprovedCorrection(
   const eventType =
     payload.eventType ??
     deriveCorrectionEventType(current.correctionType, originalEventType);
-  const created = await (async (): Promise<AttendanceEvent> => {
+  const uniqueWhere = {
+    employeeId: current.employeeId,
+    eventType,
+    occurredAt: proposedTime,
+    sourceType: "ADMIN" as const,
+  };
+  let created: AttendanceEvent | null = await db.attendanceEvent.findFirst({
+    where: uniqueWhere,
+  });
+  if (!created) {
+    await db.$executeRawUnsafe("SAVEPOINT attendance_correction_event");
     try {
-      return await db.attendanceEvent.create({
+      created = await db.attendanceEvent.create({
         data: {
           tenantId: current.tenantId,
           employeeId: current.employeeId,
@@ -169,21 +179,33 @@ export async function applyApprovedCorrection(
           createdBy: input.actor.userId,
         },
       });
+      await db.$executeRawUnsafe(
+        "RELEASE SAVEPOINT attendance_correction_event",
+      );
     } catch (error) {
+      await db.$executeRawUnsafe(
+        "ROLLBACK TO SAVEPOINT attendance_correction_event",
+      );
+      await db.$executeRawUnsafe(
+        "RELEASE SAVEPOINT attendance_correction_event",
+      );
       if (isUniqueViolation(error)) {
-        const existing = await db.attendanceEvent.findFirst({
-          where: {
-            employeeId: current.employeeId,
-            eventType,
-            occurredAt: proposedTime,
-            sourceType: "ADMIN",
-          },
+        created = await db.attendanceEvent.findFirst({
+          where: uniqueWhere,
         });
-        if (existing) return existing;
+        if (!created) {
+          throw attendanceError("CONFLICT_STATE", 409, {
+            event: "duplicate",
+          });
+        }
+      } else {
+        throw error;
       }
-      throw error;
     }
-  })();
+  }
+  if (!created) {
+    throw attendanceError("CONFLICT_STATE", 409, { event: "duplicate" });
+  }
   const updated = await db.attendanceCorrection.update({
     where: { id: current.id },
     data: {

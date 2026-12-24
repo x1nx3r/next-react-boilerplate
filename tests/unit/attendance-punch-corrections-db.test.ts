@@ -18,6 +18,7 @@ import {
   decideCorrection,
 } from "@/lib/attendance/corrections";
 import { runAttendanceMissingPunchJob } from "@/lib/attendance/missing-punch";
+import { act, cancelWorkflow } from "@/lib/workflow/engine";
 import {
   getAttendanceCorrection,
   listAttendanceDays,
@@ -138,6 +139,25 @@ async function withRollback<T>(
     if (!(error instanceof RollbackSignal)) throw error;
   }
   return result as T;
+}
+
+async function purgeCommittedTenantRows(): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    await tx.$executeRawUnsafe("SET LOCAL session_replication_role = replica");
+    await tx.auditEvent.deleteMany({ where: { tenantId } });
+  });
+  await prisma.eventDelivery.deleteMany({
+    where: { event: { tenantId } },
+  });
+  await prisma.domainEvent.deleteMany({ where: { tenantId } });
+  await prisma.notificationMessage.deleteMany({ where: { tenantId } });
+  await prisma.attendanceCorrection.deleteMany({ where: { tenantId } });
+  await prisma.attendanceException.deleteMany({ where: { tenantId } });
+  await prisma.attendanceDay.deleteMany({ where: { tenantId } });
+  await prisma.attendanceEvent.deleteMany({ where: { tenantId } });
+  await prisma.approvalAction.deleteMany({ where: { tenantId } });
+  await prisma.workflowTask.deleteMany({ where: { tenantId } });
+  await prisma.workflowInstance.deleteMany({ where: { tenantId } });
 }
 
 async function captureDomainError(
@@ -800,6 +820,30 @@ describe("W2.2 punch events and day computation", () => {
     });
   });
 
+  it("quarantines device events when device_registry config is absent", async () => {
+    await withRollback(async (tx) => {
+      const result = await ingestAttendanceEvents(
+        adminActor(),
+        {
+          events: [
+            {
+              event_id: `evt-nodevcfg-${runMarker}`,
+              employeeId: employee1Id,
+              eventType: "CLOCK_IN",
+              sourceType: "BIOMETRIC",
+              occurredAt: AT_0800.toISOString(),
+              deviceId: "some-device",
+            },
+          ],
+        },
+        { tx },
+      );
+      expect(result.accepted).toBe(0);
+      expect(result.quarantined).toHaveLength(1);
+      expect(result.quarantined[0].code).toBe("DEVICE_NOT_REGISTERED");
+    });
+  });
+
   it("runs the missing-punch job idempotently and notifies employee + manager", async () => {
     await withRollback(async (tx) => {
       const actor = ownEmployeeActor();
@@ -819,6 +863,15 @@ describe("W2.2 punch events and day computation", () => {
       expect(exceptions).toHaveLength(1);
       expect(exceptions[0].type).toBe("MISSING_OUT");
       expect(exceptions[0].status).toBe("OPEN");
+      const day = await tx.attendanceDay.findUnique({
+        where: {
+          employeeId_workDate: {
+            employeeId: employee1Id,
+            workDate: new Date(`${WORK_DATE}T00:00:00.000Z`),
+          },
+        },
+      });
+      expect(day?.dayStatus).toBe("EXCEPTION");
       const messages = await tx.notificationMessage.findMany({
         where: {
           tenantId,
@@ -878,6 +931,27 @@ describe("W2.2 punch events and day computation", () => {
         inDayEarly.toISOString(),
         inDayLate.toISOString(),
       ]);
+    });
+  });
+
+  it("defaults attendance history end date to site-local today", async () => {
+    await withRollback(async (tx) => {
+      const event = await tx.attendanceEvent.create({
+        data: {
+          tenantId,
+          employeeId: employee1Id,
+          eventType: "CLOCK_IN",
+          sourceType: "IMPORT",
+          occurredAt: new Date("2026-12-24T17:30:00.000Z"),
+          normalizedStatus: "VALID",
+        },
+      });
+      const listed = await listAttendanceEvents(
+        ownEmployeeActor(),
+        { now: new Date("2026-12-24T18:00:00.000Z") },
+        tx,
+      );
+      expect(listed.data.map((row) => row.id)).toContain(event.id);
     });
   });
 
@@ -1103,6 +1177,246 @@ describe("W2.3 attendance corrections", () => {
         },
       });
       expect(audit).not.toBeNull();
+    });
+  });
+
+  it("projects generic workflow cancel, reject and return onto corrections and exceptions", async () => {
+    await withRollback(async (tx) => {
+      const employeeActor = ownEmployeeActor();
+      const manager = managerActor();
+      const workDateValue = new Date(`${WORK_DATE}T00:00:00.000Z`);
+
+      const exc1 = await tx.attendanceException.create({
+        data: {
+          tenantId,
+          employeeId: employee1Id,
+          workDate: workDateValue,
+          type: "MISSING_IN",
+          status: "OPEN",
+        },
+      });
+      const c1 = await createCorrection(
+        employeeActor,
+        {
+          workDate: WORK_DATE,
+          correctionType: "MISSING_IN",
+          proposedTime: AT_0800.toISOString(),
+          reason: "Cancel me",
+        },
+        { tx, now: CORRECTION_NOW },
+      );
+      expect(c1.exceptionId).toBe(exc1.id);
+      const cancelled = await cancelWorkflow(
+        employeeActor,
+        c1.workflowInstanceId ?? "",
+        "No longer needed",
+        { tx },
+      );
+      expect(cancelled.status).toBe("CANCELLED");
+      expect(
+        (await tx.attendanceCorrection.findUnique({ where: { id: c1.id } }))
+          ?.status,
+      ).toBe("CANCELLED");
+      expect(
+        (await tx.attendanceException.findUnique({ where: { id: exc1.id } }))
+          ?.status,
+      ).toBe("CANCELLED");
+
+      const exc2 = await tx.attendanceException.create({
+        data: {
+          tenantId,
+          employeeId: employee1Id,
+          workDate: workDateValue,
+          type: "MISSING_IN",
+          status: "OPEN",
+        },
+      });
+      const c2 = await createCorrection(
+        employeeActor,
+        {
+          workDate: WORK_DATE,
+          correctionType: "MISSING_IN",
+          proposedTime: AT_0800.toISOString(),
+          reason: "Reject me",
+        },
+        { tx, now: CORRECTION_NOW },
+      );
+      expect(c2.exceptionId).toBe(exc2.id);
+      const rejectedTask = await tx.workflowTask.findFirst({
+        where: { instanceId: c2.workflowInstanceId ?? "", status: "PENDING" },
+      });
+      const rejected = await act(
+        manager,
+        rejectedTask?.id ?? "",
+        "REJECT",
+        "Invalid",
+        { tx },
+      );
+      expect(rejected.status).toBe("REJECTED");
+      expect(
+        (await tx.attendanceCorrection.findUnique({ where: { id: c2.id } }))
+          ?.status,
+      ).toBe("REJECTED");
+      expect(
+        (await tx.attendanceException.findUnique({ where: { id: exc2.id } }))
+          ?.status,
+      ).toBe("REJECTED");
+
+      const exc3 = await tx.attendanceException.create({
+        data: {
+          tenantId,
+          employeeId: employee1Id,
+          workDate: workDateValue,
+          type: "MISSING_OUT",
+          status: "OPEN",
+        },
+      });
+      const c3 = await createCorrection(
+        employeeActor,
+        {
+          workDate: WORK_DATE,
+          correctionType: "MISSING_OUT",
+          proposedTime: AT_1700.toISOString(),
+          reason: "Return me",
+        },
+        { tx, now: CORRECTION_NOW },
+      );
+      expect(c3.exceptionId).toBe(exc3.id);
+      const returnedTask = await tx.workflowTask.findFirst({
+        where: { instanceId: c3.workflowInstanceId ?? "", status: "PENDING" },
+      });
+      const returned = await act(
+        manager,
+        returnedTask?.id ?? "",
+        "RETURN",
+        "Add detail",
+        { tx },
+      );
+      expect(returned.status).toBe("RETURNED");
+      expect(
+        (await tx.attendanceCorrection.findUnique({ where: { id: c3.id } }))
+          ?.status,
+      ).toBe("RETURNED");
+      expect(
+        (await tx.attendanceException.findUnique({ where: { id: exc3.id } }))
+          ?.status,
+      ).toBe("OPEN");
+    });
+  });
+
+  it("serializes concurrent duplicate corrections with an advisory lock", async () => {
+    const employeeActor = ownEmployeeActor();
+    const input = {
+      workDate: WORK_DATE,
+      correctionType: "MISSING_OUT" as const,
+      proposedTime: AT_1700.toISOString(),
+      reason: "Concurrent duplicate",
+    };
+    try {
+      const settled = await Promise.allSettled([
+        createCorrection(employeeActor, input, { now: CORRECTION_NOW }),
+        createCorrection(employeeActor, input, { now: CORRECTION_NOW }),
+      ]);
+      const fulfilled = settled.filter((item) => item.status === "fulfilled");
+      const rejected = settled.filter((item) => item.status === "rejected");
+      expect(fulfilled).toHaveLength(1);
+      expect(rejected).toHaveLength(1);
+      if (rejected[0]?.status === "rejected") {
+        const reason = rejected[0].reason;
+        expect(reason).toBeInstanceOf(DomainError);
+        if (reason instanceof DomainError) {
+          expect(reason.code).toBe("CORRECTION_ALREADY_EXISTS");
+          expect(reason.httpStatus).toBe(409);
+        }
+      }
+      expect(
+        await prisma.attendanceCorrection.count({
+          where: {
+            tenantId,
+            employeeId: employee1Id,
+            workDate: new Date(`${WORK_DATE}T00:00:00.000Z`),
+            correctionType: "MISSING_OUT",
+            status: "PENDING",
+          },
+        }),
+      ).toBe(1);
+      expect(
+        await prisma.workflowInstance.count({
+          where: { tenantId, type: "ATTENDANCE_CORRECTION" },
+        }),
+      ).toBe(1);
+    } finally {
+      await purgeCommittedTenantRows();
+    }
+  });
+
+  it("handles duplicate ADMIN correction events idempotently in approval and bulk", async () => {
+    await withRollback(async (tx) => {
+      const admin = adminActor();
+      await manualEvent(
+        admin,
+        {
+          employeeId: employee1Id,
+          eventType: "CLOCK_IN",
+          occurredAt: AT_0800.toISOString(),
+          workMode: "WFO",
+          reason: "Seed admin event",
+        },
+        { tx, now: AT_0800 },
+      );
+      const correction = await createCorrection(
+        ownEmployeeActor(),
+        {
+          workDate: WORK_DATE,
+          correctionType: "MISSING_IN",
+          proposedTime: AT_0800.toISOString(),
+          reason: "Duplicate admin event",
+        },
+        { tx, now: CORRECTION_NOW },
+      );
+      const approved = await decideCorrection(
+        managerActor(),
+        correction.id,
+        { action: "APPROVE" },
+        { tx, now: CORRECTION_NOW },
+      );
+      expect(approved.status).toBe("APPROVED");
+      expect(
+        await tx.attendanceEvent.count({
+          where: {
+            tenantId,
+            employeeId: employee1Id,
+            sourceType: "ADMIN",
+            eventType: "CLOCK_IN",
+            occurredAt: AT_0800,
+          },
+        }),
+      ).toBe(1);
+
+      const row = {
+        employeeId: employee1Id,
+        workDate: WORK_DATE,
+        correctionType: "MISSING_OUT",
+        proposedTime: AT_1700.toISOString(),
+      };
+      const bulk = await bulkAdminCorrection(
+        admin,
+        { reason: "Duplicate rows", rows: [row, row] },
+        { tx, now: CORRECTION_NOW },
+      );
+      expect(bulk.applied).toBe(2);
+      expect(bulk.failed).toBe(0);
+      expect(
+        await tx.attendanceEvent.count({
+          where: {
+            tenantId,
+            employeeId: employee1Id,
+            sourceType: "ADMIN",
+            eventType: "CLOCK_OUT",
+            occurredAt: AT_1700,
+          },
+        }),
+      ).toBe(1);
     });
   });
 

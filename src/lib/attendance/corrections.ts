@@ -155,6 +155,15 @@ export async function createCorrection(
       actor,
       input.employeeId,
     );
+    // Transaction-scoped advisory lock serializes concurrent submissions for
+    // the same employee/date/type so the pending-correction uniqueness rule
+    // holds under races without a schema change.
+    const lockKey = `${employee.id}:${workDate}:${input.correctionType}`;
+    await db.$queryRawUnsafe(
+      "SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))::text",
+      employee.tenantId,
+      lockKey,
+    );
     const site = await findPunchSite(db, actor.tenantId, employee, null);
     const timezone = resolveAttendanceTimezone(employee, site);
     const windowDays =
@@ -345,65 +354,11 @@ export async function decideCorrection(
     const task =
       tasks.find((candidate) => candidate.assigneeUserId === actor.userId) ??
       tasks[0];
-    const instance = await act(actor, task.id, input.action, input.comment, {
+    await act(actor, task.id, input.action, input.comment, {
       instanceId: correction.workflowInstanceId,
       tx: db,
       now,
     });
-    if (input.action === "REJECT") {
-      const updated = await db.attendanceCorrection.update({
-        where: { id: correction.id },
-        data: {
-          status: "REJECTED",
-          decidedBy: actor.userId,
-          decidedAt: now,
-        },
-      });
-      if (correction.exceptionId) {
-        await db.attendanceException.updateMany({
-          where: {
-            id: correction.exceptionId,
-            tenantId: correction.tenantId,
-            status: { in: ["OPEN", "PENDING"] },
-          },
-          data: { status: "REJECTED" },
-        });
-      }
-      await writeAudit(db, {
-        ctx: actor,
-        tenantId: correction.tenantId,
-        companyId: employee.companyId,
-        action: "ATTENDANCE_CORRECTION_REJECTED",
-        entityType: "AttendanceCorrection",
-        entityId: correction.id,
-        before: { status: correction.status },
-        after: { status: "REJECTED", workflowStatus: instance.status },
-        reason: input.comment ?? null,
-      });
-      return serializeAttendanceCorrection(updated);
-    }
-    if (input.action === "RETURN") {
-      const updated = await db.attendanceCorrection.update({
-        where: { id: correction.id },
-        data: {
-          status: "RETURNED",
-          decidedBy: actor.userId,
-          decidedAt: now,
-        },
-      });
-      await writeAudit(db, {
-        ctx: actor,
-        tenantId: correction.tenantId,
-        companyId: employee.companyId,
-        action: "ATTENDANCE_CORRECTION_RETURNED",
-        entityType: "AttendanceCorrection",
-        entityId: correction.id,
-        before: { status: correction.status },
-        after: { status: "RETURNED", workflowStatus: instance.status },
-        reason: input.comment ?? null,
-      });
-      return serializeAttendanceCorrection(updated);
-    }
     const current = await db.attendanceCorrection.findUnique({
       where: { id: correction.id },
     });

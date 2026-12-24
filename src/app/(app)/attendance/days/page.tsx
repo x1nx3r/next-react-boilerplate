@@ -17,6 +17,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  ATTENDANCE_DAY_STATUS_VALUES,
+  isAttendanceDayStatus,
+} from "@/components/attendance/helpers";
 import { listAttendanceDays } from "@/lib/attendance/queries";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
@@ -44,38 +48,26 @@ export default async function AttendanceDaysPage({
   const from = param(params, "from") || undefined;
   const to = param(params, "to") || undefined;
   const status = param(params, "status") || undefined;
+  const statuses = ATTENDANCE_DAY_STATUS_VALUES;
   let rows: Awaited<ReturnType<typeof listAttendanceDays>> = {
     data: [],
     nextCursor: null,
   };
   let errorCode: string | null = null;
-  try {
-    rows = await listAttendanceDays(actor, {
-      employeeId,
-      from,
-      to,
-      status: status as
-        | "PRESENT"
-        | "LATE"
-        | "ABSENT"
-        | "LEAVE"
-        | "HOLIDAY"
-        | "EXCEPTION"
-        | "PENDING"
-        | undefined,
-    });
-  } catch (error) {
-    errorCode = error instanceof DomainError ? error.code : "INTERNAL_ERROR";
+  if (status && !isAttendanceDayStatus(status)) {
+    errorCode = "VALIDATION_FAILED";
+  } else {
+    try {
+      rows = await listAttendanceDays(actor, {
+        employeeId,
+        from,
+        to,
+        status: status && isAttendanceDayStatus(status) ? status : undefined,
+      });
+    } catch (error) {
+      errorCode = error instanceof DomainError ? error.code : "INTERNAL_ERROR";
+    }
   }
-  const statuses = [
-    "PRESENT",
-    "LATE",
-    "ABSENT",
-    "LEAVE",
-    "HOLIDAY",
-    "EXCEPTION",
-    "PENDING",
-  ] as const;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader

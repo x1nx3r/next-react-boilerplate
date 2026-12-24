@@ -8,6 +8,7 @@ import {
   type AttendanceDb,
   type AttendanceEmployee,
 } from "./context";
+import { recomputeAttendanceDayForEmployee } from "./day";
 import { serializeAttendanceException } from "./serialize";
 import {
   addDaysToDateOnly,
@@ -139,6 +140,12 @@ async function ensureExceptionForDay(
       detectedAt: input.now,
     },
   });
+  await recomputeAttendanceDayForEmployee(
+    db,
+    employee,
+    workDateDate,
+    input.now,
+  );
   await writeAudit(db, {
     ctx: {
       userId: "system",

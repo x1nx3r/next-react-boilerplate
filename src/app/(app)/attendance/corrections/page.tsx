@@ -19,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { isCorrectionStatus } from "@/components/attendance/helpers";
 import { createCorrection } from "@/lib/attendance/corrections";
 import { listAttendanceCorrections } from "@/lib/attendance/queries";
 import { requireActor } from "@/lib/identity/actor";
@@ -65,30 +66,28 @@ export default async function AttendanceCorrectionsPage({
     redirect("/403");
   }
   const t = await getTranslations("attendance.correctionsPage");
-  const errorCode = param(params, "error") || null;
+  let errorCode = param(params, "error") || null;
   const submitted = param(params, "submitted") === "1";
   const status = param(params, "status") || undefined;
   let rows: Awaited<ReturnType<typeof listAttendanceCorrections>> = {
     data: [],
     nextCursor: null,
   };
-  try {
-    rows = await listAttendanceCorrections(actor, {
-      status: status as
-        | "PENDING"
-        | "APPROVED"
-        | "REJECTED"
-        | "RETURNED"
-        | "CANCELLED"
-        | undefined,
-    });
-  } catch (error) {
-    if (error instanceof DomainError) {
-      redirect(
-        `/attendance/corrections?error=${encodeURIComponent(error.code)}`,
-      );
+  if (status && !isCorrectionStatus(status)) {
+    errorCode = errorCode ?? "VALIDATION_FAILED";
+  } else {
+    try {
+      rows = await listAttendanceCorrections(actor, {
+        status: status && isCorrectionStatus(status) ? status : undefined,
+      });
+    } catch (error) {
+      if (error instanceof DomainError) {
+        redirect(
+          `/attendance/corrections?error=${encodeURIComponent(error.code)}`,
+        );
+      }
+      throw error;
     }
-    throw error;
   }
   const canAdmin = can(actor, "hris.attendance.correction.admin");
   return (

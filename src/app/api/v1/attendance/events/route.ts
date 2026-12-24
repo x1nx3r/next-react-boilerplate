@@ -7,13 +7,16 @@ import {
 } from "@/lib/attendance/http";
 import { ingestAttendanceEvents } from "@/lib/attendance/events";
 import { listAttendanceEvents } from "@/lib/attendance/queries";
+import { requireIdempotencyKey } from "@/lib/attendance/schemas";
 import {
   errorResponse,
   jsonResponse,
   readJsonBody,
   requireRouteActor,
 } from "@/lib/documents/http";
+import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError, getRequestId } from "@/lib/platform/errors";
+import { hashRequest, withIdempotency } from "@/lib/platform/idempotency";
 export const dynamic = "force-dynamic";
 const EVENT_TYPES = ["CLOCK_IN", "CLOCK_OUT"] as const;
 export async function GET(request: Request) {
@@ -51,14 +54,29 @@ export async function POST(request: Request) {
       tenantId: actor.tenantId,
     });
     const body = await readJsonBody(request);
+    const key = requireIdempotencyKey(request, body);
     const events = (body as { events?: unknown }).events;
     if (!Array.isArray(events)) {
       throw domainError("VALIDATION_FAILED", {
         events: "must_be_an_array",
       });
     }
-    const result = await ingestAttendanceEvents(actor, { events });
-    return jsonResponse({ data: result }, requestId);
+    const result = await withIdempotency(
+      getPlatformPrisma(),
+      {
+        tenantId: actor.tenantId,
+        scopeKey: "POST /api/v1/attendance/events",
+        key,
+        requestHash: hashRequest({ actorUserId: actor.userId, body }),
+      },
+      async (tx) => ({
+        status: 200,
+        body: {
+          data: await ingestAttendanceEvents(actor, { events }, { tx }),
+        },
+      }),
+    );
+    return jsonResponse(result.body, requestId, result.status);
   } catch (error) {
     return errorResponse(error, requestId);
   }

@@ -22,6 +22,7 @@ import {
   assertEmployeeAccessible,
   findPunchSite,
   resolveAttendanceTimezone,
+  type AttendanceEmployee,
 } from "./context";
 import {
   serializeAttendanceCorrection,
@@ -44,6 +45,7 @@ import {
   addDaysToDateOnly,
   dateOnlyStringFromUtcDate,
   daysBetweenDateOnly,
+  localDateString,
   localMidnightUtc,
   parseDateOnlyString,
 } from "./time";
@@ -261,10 +263,14 @@ async function loadCompanyTimezoneMap(
 function resolveAttendanceRange(
   input: { from?: string; to?: string },
   now: Date = new Date(),
+  defaultTo?: string,
 ): AttendanceRange {
   const toRaw = input.to?.trim();
   const fromRaw = input.from?.trim();
-  const to = toRaw && toRaw.length > 0 ? toRaw : dateOnlyStringFromUtcDate(now);
+  const to =
+    toRaw && toRaw.length > 0
+      ? toRaw
+      : defaultTo?.trim() || dateOnlyStringFromUtcDate(now);
   const from =
     fromRaw && fromRaw.length > 0
       ? fromRaw
@@ -289,6 +295,41 @@ function resolveAttendanceRange(
   return { from, to, fromDate, toDate };
 }
 
+async function defaultToForEmployee(
+  db: Prisma.TransactionClient,
+  actor: ActorContext,
+  employee: AttendanceEmployee,
+  now: Date,
+): Promise<string> {
+  const site = await findPunchSite(db, actor.tenantId, employee, null);
+  const timezone = resolveAttendanceTimezone(employee, site);
+  return localDateString(now, timezone);
+}
+
+async function defaultToForActor(
+  db: Prisma.TransactionClient,
+  actor: ActorContext,
+  now: Date,
+): Promise<string> {
+  const timezoneByCompany = await loadCompanyTimezoneMap(db, actor.tenantId);
+  const companyIds = [...(actor.companyIds ?? [])].sort();
+  let timezone: string | undefined;
+  for (const companyId of companyIds) {
+    const candidate = timezoneByCompany.get(companyId);
+    if (candidate) {
+      timezone = candidate;
+      break;
+    }
+  }
+  if (!timezone) {
+    const first = [...timezoneByCompany.entries()].sort(([a], [b]) =>
+      a.localeCompare(b),
+    )[0];
+    timezone = first?.[1];
+  }
+  return localDateString(now, timezone ?? DEFAULT_ATTENDANCE_TIMEZONE);
+}
+
 export type AttendanceDayFilter = {
   employeeId?: string;
   from?: string;
@@ -296,6 +337,7 @@ export type AttendanceDayFilter = {
   status?: AttendanceDayStatus;
   limit?: number;
   cursor?: string;
+  now?: Date;
 };
 
 export async function listAttendanceDays(
@@ -308,14 +350,20 @@ export async function listAttendanceDays(
     tenantId: actor.tenantId,
   });
   const db = readDb(tx);
-  const range = resolveAttendanceRange(filters);
+  const now = filters.now ?? new Date();
+  const employee = filters.employeeId
+    ? await assertEmployeeAccessible(db, actor, filters.employeeId)
+    : null;
+  const defaultTo = employee
+    ? await defaultToForEmployee(db, actor, employee, now)
+    : await defaultToForActor(db, actor, now);
+  const range = resolveAttendanceRange(filters, now, defaultTo);
   const and: Prisma.AttendanceDayWhereInput[] = [
     { tenantId: actor.tenantId },
     { workDate: { gte: range.fromDate, lte: range.toDate } },
   ];
-  if (filters.employeeId) {
-    await assertEmployeeAccessible(db, actor, filters.employeeId);
-    and.push({ employeeId: filters.employeeId });
+  if (employee) {
+    and.push({ employeeId: employee.id });
   } else {
     const scopeWhere = await employeeScopeWhere(actor, db);
     and.push({ employee: scopeWhere });
@@ -369,6 +417,7 @@ export type AttendanceEventFilter = {
   eventType?: AttendanceEventType;
   limit?: number;
   cursor?: string;
+  now?: Date;
 };
 
 export async function listAttendanceEvents(
@@ -381,16 +430,18 @@ export async function listAttendanceEvents(
     tenantId: actor.tenantId,
   });
   const db = readDb(tx);
-  const range = resolveAttendanceRange(filters);
+  const now = filters.now ?? new Date();
+  const employee = filters.employeeId
+    ? await assertEmployeeAccessible(db, actor, filters.employeeId)
+    : null;
+  const defaultTo = employee
+    ? await defaultToForEmployee(db, actor, employee, now)
+    : await defaultToForActor(db, actor, now);
+  const range = resolveAttendanceRange(filters, now, defaultTo);
   const and: Prisma.AttendanceEventWhereInput[] = [
     { tenantId: actor.tenantId },
   ];
-  if (filters.employeeId) {
-    const employee = await assertEmployeeAccessible(
-      db,
-      actor,
-      filters.employeeId,
-    );
+  if (employee) {
     const site = await findPunchSite(db, actor.tenantId, employee, null);
     const timezone = resolveAttendanceTimezone(employee, site);
     and.push({ employeeId: employee.id });
@@ -449,6 +500,7 @@ export type AttendanceCorrectionFilter = {
   status?: CorrectionStatus;
   limit?: number;
   cursor?: string;
+  now?: Date;
 };
 
 export async function listAttendanceCorrections(
@@ -461,14 +513,20 @@ export async function listAttendanceCorrections(
     tenantId: actor.tenantId,
   });
   const db = readDb(tx);
-  const range = resolveAttendanceRange(filters);
+  const now = filters.now ?? new Date();
+  const employee = filters.employeeId
+    ? await assertEmployeeAccessible(db, actor, filters.employeeId)
+    : null;
+  const defaultTo = employee
+    ? await defaultToForEmployee(db, actor, employee, now)
+    : await defaultToForActor(db, actor, now);
+  const range = resolveAttendanceRange(filters, now, defaultTo);
   const and: Prisma.AttendanceCorrectionWhereInput[] = [
     { tenantId: actor.tenantId },
     { workDate: { gte: range.fromDate, lte: range.toDate } },
   ];
-  if (filters.employeeId) {
-    await assertEmployeeAccessible(db, actor, filters.employeeId);
-    and.push({ employeeId: filters.employeeId });
+  if (employee) {
+    and.push({ employeeId: employee.id });
   } else {
     const scopeWhere = await employeeScopeWhere(actor, db);
     and.push({ employee: scopeWhere });

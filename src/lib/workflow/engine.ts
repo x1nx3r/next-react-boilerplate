@@ -11,6 +11,7 @@ import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
 import { hashRequest, withIdempotency } from "@/lib/platform/idempotency";
 import { toJsonValue } from "@/lib/platform/json";
+import { syncAttendanceCorrectionWorkflowOutcome } from "@/lib/attendance/correction-workflow-sync";
 import { syncPayrollAdjustmentWorkflowOutcome } from "@/lib/payroll/adjustment-completion";
 import { syncDevelopmentPlanWorkflowOutcome } from "@/lib/performance/development";
 import { syncEmploymentEventWorkflowOutcome } from "@/lib/people/employment-event-apply";
@@ -588,6 +589,13 @@ export async function act(
         outcome: "REJECTED",
         reason: commentText,
       });
+      await syncAttendanceCorrectionWorkflowOutcome(db, {
+        instance: rejected,
+        actor,
+        outcome: "REJECTED",
+        reason: commentText,
+        decidedAt: now,
+      });
       return { instance: rejected, needsCompletion: false };
     }
     if (action === "RETURN") {
@@ -612,6 +620,13 @@ export async function act(
           delegatedFromUserId,
         },
       );
+      await syncAttendanceCorrectionWorkflowOutcome(db, {
+        instance: returned,
+        actor,
+        outcome: "RETURNED",
+        reason: commentText,
+        decidedAt: now,
+      });
       return { instance: returned, needsCompletion: false };
     }
     if (stepConfig.mode === "SEQUENTIAL") {
@@ -977,6 +992,13 @@ export async function cancelWorkflow(
       actor,
       outcome: "CANCELLED",
       reason: reasonText,
+    });
+    await syncAttendanceCorrectionWorkflowOutcome(db, {
+      instance: cancelled,
+      actor,
+      outcome: "CANCELLED",
+      reason: reasonText,
+      decidedAt: now,
     });
     return serializeInstance(cancelled);
   };

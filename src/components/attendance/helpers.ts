@@ -1,6 +1,35 @@
 import { minutesToTime } from "@/lib/attendance/rules";
 import type { AttendanceTab, ShiftView } from "./types";
 
+export const ATTENDANCE_DAY_STATUS_VALUES = [
+  "PRESENT",
+  "LATE",
+  "ABSENT",
+  "LEAVE",
+  "HOLIDAY",
+  "EXCEPTION",
+  "PENDING",
+] as const;
+export type AttendanceDayStatusValue =
+  (typeof ATTENDANCE_DAY_STATUS_VALUES)[number];
+export function isAttendanceDayStatus(
+  value: string,
+): value is AttendanceDayStatusValue {
+  return (ATTENDANCE_DAY_STATUS_VALUES as readonly string[]).includes(value);
+}
+export const CORRECTION_STATUS_VALUES = [
+  "PENDING",
+  "APPROVED",
+  "REJECTED",
+  "RETURNED",
+  "CANCELLED",
+] as const;
+export type CorrectionStatusValue = (typeof CORRECTION_STATUS_VALUES)[number];
+export function isCorrectionStatus(
+  value: string,
+): value is CorrectionStatusValue {
+  return (CORRECTION_STATUS_VALUES as readonly string[]).includes(value);
+}
 export function parseAttendanceTab(
   value: string | string[] | undefined,
 ): AttendanceTab {

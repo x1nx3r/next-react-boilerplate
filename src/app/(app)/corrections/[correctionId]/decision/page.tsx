@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { decideCorrection } from "@/lib/attendance/corrections";
 import { getAttendanceCorrection } from "@/lib/attendance/queries";
 import { requireActor } from "@/lib/identity/actor";
-import { can } from "@/lib/identity/authorize";
+import { can, PermissionError } from "@/lib/identity/authorize";
 import { DomainError } from "@/lib/platform/errors";
 type SearchParams = Record<string, string | string[] | undefined>;
 function param(params: SearchParams, key: string): string {
@@ -32,6 +32,9 @@ async function decide(formData: FormData) {
       comment: rawComment.length > 0 ? rawComment : undefined,
     });
   } catch (error) {
+    if (error instanceof PermissionError) {
+      redirect("/403");
+    }
     const code = error instanceof DomainError ? error.code : "INTERNAL_ERROR";
     redirect(
       `/corrections/${correctionId}/decision?error=${encodeURIComponent(code)}`,
@@ -60,6 +63,14 @@ export default async function CorrectionDecisionPage({
   try {
     correction = await getAttendanceCorrection(actor, routeParams.correctionId);
   } catch (error) {
+    if (
+      error instanceof PermissionError ||
+      (error instanceof DomainError &&
+        (error.code === "FORBIDDEN_SCOPE" ||
+          error.code === "TENANT_SCOPE_VIOLATION"))
+    ) {
+      redirect("/403");
+    }
     if (error instanceof DomainError && error.code === "NOT_FOUND") {
       notFound();
     }

@@ -542,13 +542,13 @@ export async function ingestAttendanceEvents(
       "device_registry",
       db,
     );
-    const registeredDevices = Array.isArray(registryValue)
-      ? new Set(
-          registryValue.filter(
+    const registeredDevices = new Set(
+      Array.isArray(registryValue)
+        ? registryValue.filter(
             (item): item is string => typeof item === "string",
-          ),
-        )
-      : null;
+          )
+        : [],
+    );
     const affectedDays = new Map<
       string,
       { employee: AttendanceEmployee; workDateDate: Date }
@@ -578,11 +578,7 @@ export async function ingestAttendanceEvents(
       try {
         const sourceType =
           item.sourceType ?? (item.deviceId ? "BIOMETRIC" : "IMPORT");
-        if (
-          registeredDevices &&
-          item.deviceId &&
-          !registeredDevices.has(item.deviceId)
-        ) {
+        if (item.deviceId && !registeredDevices.has(item.deviceId)) {
           quarantined.push({
             eventId: item.event_id,
             code: "DEVICE_NOT_REGISTERED",
