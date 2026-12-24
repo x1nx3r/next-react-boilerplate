@@ -372,7 +372,7 @@ export async function createEmploymentEvent(
         employeeId: employee.id,
         employment: employee.employment,
         request,
-        checkOnboardingGate: false,
+        checkOnboardingGate: true,
       });
       const definition = await getActiveDefinition(
         "EMPLOYMENT_EVENT",

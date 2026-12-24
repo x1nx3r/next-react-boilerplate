@@ -57,7 +57,6 @@ export async function loadTaskRequirements(
   const employmentTypeId = employee?.employment?.employmentTypeId ?? null;
   for (const code of codes) {
     const matching = rows.filter((row) => row.code === code);
-    if (matching.length === 0) continue;
     const compatible = matching.filter(
       (row) =>
         (row.template.companyId === null ||
@@ -65,8 +64,13 @@ export async function loadTaskRequirements(
         (row.template.employmentTypeId === null ||
           row.template.employmentTypeId === employmentTypeId),
     );
-    const pool = compatible.length > 0 ? compatible : matching;
-    const scored = pool
+    if (compatible.length === 0) {
+      // Fail closed: never borrow metadata from another company/employment
+      // type; missing or incompatible rows keep the task required.
+      result.set(code, DEFAULT_TASK_REQUIREMENT);
+      continue;
+    }
+    const scored = compatible
       .map((row) => ({
         row,
         score:
@@ -88,13 +92,15 @@ export async function loadTaskRequirements(
         return b.row.template.id.localeCompare(a.row.template.id);
       });
     const chosen = scored[0]?.row;
-    if (chosen) {
-      result.set(code, {
-        required: chosen.required,
-        requiresEvidence: chosen.requiresEvidence,
-        ownerRole: chosen.ownerRole,
-      });
+    if (!chosen) {
+      result.set(code, DEFAULT_TASK_REQUIREMENT);
+      continue;
     }
+    result.set(code, {
+      required: chosen.required,
+      requiresEvidence: chosen.requiresEvidence,
+      ownerRole: chosen.ownerRole,
+    });
   }
   return result;
 }

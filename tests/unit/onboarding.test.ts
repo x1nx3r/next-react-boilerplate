@@ -23,7 +23,10 @@ import {
 import { assertOnboardingActivationGate } from "@/lib/onboarding/activation";
 import { createEmployee } from "@/lib/people/employees";
 import { changeEmploymentStatus } from "@/lib/people/employment-status";
-import { applyEmploymentEvent } from "@/lib/people/employment-events";
+import {
+  applyEmploymentEvent,
+  createEmploymentEvent,
+} from "@/lib/people/employment-events";
 import { act } from "@/lib/workflow/engine";
 import type { CreateEmployeeInput } from "@/lib/people/employee-schemas";
 import { invalidateConfigCache, setConfig } from "@/lib/platform/config";
@@ -1097,6 +1100,196 @@ describe("onboarding activation gate", () => {
               employeeId: created.employeeId,
               eventType: { in: ["STATUS_CHANGE", "PROBATION_CONFIRM"] },
             },
+          }),
+        ).toBe(0);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "fails closed when only an unrelated company template matches an open required task",
+    async () => {
+      await withRollback(async (tx) => {
+        const companyB = await tx.company.create({
+          data: {
+            tenantId,
+            groupId,
+            code: `ONB-B-${ulid()}`,
+            name: "Company B",
+          },
+        });
+        const bothActor = makeActor({
+          companyIds: [companyId, companyB.id],
+        });
+        const templateA = await upsertOnboardingTemplate(
+          bothActor,
+          {
+            name: "Company A template",
+            companyId,
+            tasks: [
+              { code: "CROSS_CODE", title: "Required on A", required: true },
+            ],
+          },
+          tx,
+        );
+        await upsertOnboardingTemplate(
+          bothActor,
+          {
+            name: "Company B template",
+            companyId: companyB.id,
+            tasks: [
+              {
+                code: "CROSS_CODE",
+                title: "Optional on B",
+                required: false,
+              },
+            ],
+          },
+          tx,
+        );
+        const created = await createEmployee(makeActor(), validCreate(), tx);
+        await upsertOnboardingTemplate(
+          bothActor,
+          { templateId: templateA.id, tasks: [] },
+          tx,
+        );
+        await setConfig(
+          makeActor(),
+          {
+            area: "EMPLOYMENT",
+            key: "onboarding_gate_activation",
+            value: true,
+            companyId,
+          },
+          tx,
+        );
+        const blocked = await captureError(
+          changeEmploymentStatus(
+            makeActor(),
+            created.employeeId,
+            { status: "ACTIVE" },
+            tx,
+          ),
+        );
+        expect(blocked).toBeInstanceOf(DomainError);
+        expect((blocked as DomainError).code).toBe("ONBOARDING_INCOMPLETE");
+        expect((blocked as DomainError).httpStatus).toBe(409);
+        const employee = await tx.employee.findUniqueOrThrow({
+          where: { id: created.employeeId },
+        });
+        expect(employee.status).toBe("PREBOARDING");
+        const task = await tx.onboardingTask.findFirstOrThrow({
+          where: {
+            tenantId,
+            employeeId: created.employeeId,
+            taskCode: "CROSS_CODE",
+          },
+        });
+        expect(task.status).toBe("NOT_STARTED");
+        expect(
+          await tx.employmentEvent.count({
+            where: {
+              tenantId,
+              employeeId: created.employeeId,
+              eventType: { in: ["STATUS_CHANGE", "PROBATION_CONFIRM"] },
+            },
+          }),
+        ).toBe(0);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "enforces the gate for direct createEmploymentEvent future and workflow STATUS_CHANGE",
+    async () => {
+      await withRollback(async (tx) => {
+        const actor = makeActor();
+        await createTemplate(tx, [
+          { code: "DIRECT_GATE_TASK", title: "Required", required: true },
+        ]);
+        const created = await createEmployee(actor, validCreate(), tx);
+        await setConfig(
+          actor,
+          {
+            area: "EMPLOYMENT",
+            key: "onboarding_gate_activation",
+            value: true,
+            companyId,
+          },
+          tx,
+        );
+        const now = new Date();
+        const futureBlocked = await captureError(
+          createEmploymentEvent(
+            actor,
+            created.employeeId,
+            {
+              eventType: "STATUS_CHANGE",
+              effectiveDate: "2099-01-01",
+              reason: "Future activation",
+              status: "ACTIVE",
+            },
+            { tx, now },
+          ),
+        );
+        expect(futureBlocked).toBeInstanceOf(DomainError);
+        expect((futureBlocked as DomainError).code).toBe(
+          "ONBOARDING_INCOMPLETE",
+        );
+        expect((futureBlocked as DomainError).httpStatus).toBe(409);
+
+        await tx.workflowDefinition.create({
+          data: {
+            tenantId,
+            type: "EMPLOYMENT_EVENT",
+            version: 1,
+            active: true,
+            config: {
+              steps: [
+                {
+                  key: "hrd",
+                  mode: "SEQUENTIAL",
+                  approverSource: "USER",
+                  userId: `approver-${runMarker}`,
+                  assigneeStrategy: "ANY",
+                },
+              ],
+              allowSelfApproval: false,
+            },
+          },
+        });
+        const workflowBlocked = await captureError(
+          createEmploymentEvent(
+            actor,
+            created.employeeId,
+            {
+              eventType: "STATUS_CHANGE",
+              effectiveDate: now.toISOString().slice(0, 10),
+              reason: "Workflow activation",
+              status: "ACTIVE",
+            },
+            { tx, now },
+          ),
+        );
+        expect(workflowBlocked).toBeInstanceOf(DomainError);
+        expect((workflowBlocked as DomainError).code).toBe(
+          "ONBOARDING_INCOMPLETE",
+        );
+        expect((workflowBlocked as DomainError).httpStatus).toBe(409);
+        expect(
+          await tx.employmentEvent.count({
+            where: {
+              tenantId,
+              employeeId: created.employeeId,
+              eventType: { in: ["STATUS_CHANGE", "PROBATION_CONFIRM"] },
+            },
+          }),
+        ).toBe(0);
+        expect(
+          await tx.workflowInstance.count({
+            where: { tenantId, type: "EMPLOYMENT_EVENT" },
           }),
         ).toBe(0);
       });
