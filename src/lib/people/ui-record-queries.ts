@@ -118,9 +118,7 @@ export async function listEmploymentEventOptions(
   ];
   const [positionRows, orgUnitRows, managers, employmentTypeRows] =
     await Promise.all([
-      can(actor, "hris.position.read") &&
-      actor.companyIds.length > 0 &&
-      tenantIds.length > 0
+      actor.companyIds.length > 0 && tenantIds.length > 0
         ? db.position.findMany({
             where: {
               tenantId: { in: tenantIds },
@@ -139,9 +137,7 @@ export async function listEmploymentEventOptions(
             orderBy: [{ title: "asc" }, { id: "asc" }],
           })
         : Promise.resolve([]),
-      can(actor, "hris.org.read") &&
-      actor.companyIds.length > 0 &&
-      tenantIds.length > 0
+      actor.companyIds.length > 0 && tenantIds.length > 0
         ? db.organizationUnit.findMany({
             where: {
               tenantId: { in: tenantIds },
@@ -163,7 +159,7 @@ export async function listEmploymentEventOptions(
                 })),
           )
         : Promise.resolve([]),
-      can(actor, "hris.master.read") && tenantIds.length > 0
+      tenantIds.length > 0
         ? db.masterValue.findMany({
             where: {
               tenantId: { in: tenantIds },

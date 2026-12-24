@@ -118,6 +118,7 @@ export function EventCreateDialog({
 }) {
   const t = useTranslations("people.detail.events");
   const tAll = useTranslations();
+  const tStatuses = useTranslations("people.statuses");
   const tValidation = useTranslations("validation");
   const translate = tAll as unknown as Translate;
   const router = useRouter();
@@ -442,7 +443,7 @@ export function EventCreateDialog({
                 }
                 options={statusOptions.map((value) => ({
                   id: value,
-                  label: tAll(`people.statuses.${value}`),
+                  label: tStatuses(value),
                 }))}
                 placeholder={t("statusPlaceholder")}
                 error={fieldError(form.formState.errors.status?.message)}

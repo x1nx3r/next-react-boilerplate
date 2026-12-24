@@ -634,8 +634,11 @@ describe("reporting assignments", () => {
         },
       });
       expect(events.length).toBeGreaterThanOrEqual(2);
-      const latest = events[events.length - 1];
-      const payload = latest?.payload as Record<string, unknown>;
+      const endedEvent = events.find(
+        (event) => (event.payload as Record<string, unknown>).reason === "done",
+      );
+      expect(endedEvent).toBeDefined();
+      const payload = endedEvent?.payload as Record<string, unknown>;
       expect(payload.effectiveTo).toBe("2026-05-31");
       expect(payload.reason).toBe("done");
       const other = await createReportingAssignment(

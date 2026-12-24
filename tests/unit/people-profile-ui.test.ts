@@ -470,20 +470,51 @@ describe("profile display helpers and error keys", () => {
     const idKeys = new Set(flatten(id));
     expect([...enKeys].filter((key) => !idKeys.has(key))).toEqual([]);
     expect([...idKeys].filter((key) => !enKeys.has(key))).toEqual([]);
-    for (const key of [
+    const catalogues = { en, id };
+    function messageAt(messages: unknown, key: string): unknown {
+      return key.split(".").reduce<unknown>((current, part) => {
+        if (!current || typeof current !== "object") return undefined;
+        return (current as Record<string, unknown>)[part];
+      }, messages);
+    }
+    const localizedLabelKeys = [
       "people.detail.events.types.JOIN",
       "people.detail.events.types.REHIRE",
       "people.detail.events.types.PROMOTION",
       "people.detail.events.types.COMPANY_CHANGE",
+      "people.detail.events.statuses.PENDING_APPROVAL",
+      "people.detail.events.statuses.SCHEDULED",
+      "people.detail.events.statuses.APPLIED",
+      "people.detail.events.statuses.REJECTED",
+      "people.detail.events.statuses.CANCELLED",
       "people.detail.onboarding.gate.notApplicable",
       "people.detail.onboarding.gate.statuses.not_applicable",
+      "people.detail.onboarding.statuses.NOT_STARTED",
+      "people.detail.onboarding.statuses.ASSIGNED",
+      "people.detail.onboarding.statuses.IN_PROGRESS",
+      "people.detail.onboarding.statuses.COMPLETED",
+      "people.detail.onboarding.statuses.WAIVED",
+      "people.statuses.PREBOARDING",
+      "people.statuses.PROBATION",
+      "people.statuses.ACTIVE",
+      "people.statuses.NOTICE_PERIOD",
+      "people.statuses.TERMINATED",
+      "people.statuses.ARCHIVED",
       "people.detail.timeline.title",
       "people.detail.documents.uploadTitle",
       "people.detail.onboarding.gate.title",
-      "people.detail.onboarding.statuses.WAIVED",
-    ]) {
-      expect(enKeys.has(key)).toBe(true);
-      expect(idKeys.has(key)).toBe(true);
+    ];
+    for (const key of localizedLabelKeys) {
+      expect(enKeys.has(key), `en missing ${key}`).toBe(true);
+      expect(idKeys.has(key), `id missing ${key}`).toBe(true);
+      expect(typeof messageAt(catalogues.en, key), `en non-string ${key}`).toBe(
+        "string",
+      );
+      expect(typeof messageAt(catalogues.id, key), `id non-string ${key}`).toBe(
+        "string",
+      );
     }
+    expect(messageAt(catalogues.en, "people.statuses.ACTIVE")).toBe("Active");
+    expect(messageAt(catalogues.id, "people.statuses.ACTIVE")).toBe("Aktif");
   });
 });
