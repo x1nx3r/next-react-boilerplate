@@ -28,7 +28,7 @@ import {
   parseWithSchema,
   submitApplicationSchema,
 } from "@/lib/hiring/schemas";
-import { evaluateStageMove, normalizePipelineConfig } from "@/lib/hiring/state";
+import { evaluateStageMove, firstStageKey } from "@/lib/hiring/state";
 import { resolvePublicTenant } from "@/lib/hiring/vacancy-queries";
 export type ApplicationView = {
   applicationId: string;
@@ -129,8 +129,7 @@ export async function submitApplication(
           vacancyId: "duplicate_application",
         });
       }
-      const pipeline = normalizePipelineConfig(vacancy.pipelineConfig);
-      const firstStage = pipeline[0].key;
+      const firstStage = firstStageKey(vacancy.pipelineConfig);
       const snapshot = {
         fullName: candidate.fullName,
         email: candidate.email,

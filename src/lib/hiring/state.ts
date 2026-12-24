@@ -319,6 +319,9 @@ export function evaluateStageMove(input: StageMoveInput): StageMoveDecision {
     });
   }
   if (targetStage.terminal) {
+    if (!reason) {
+      throw hiringError("STAGE_TRANSITION_INVALID", { reason: "required" });
+    }
     return {
       nextStage: targetStage.key,
       nextStatus: "HIRED",

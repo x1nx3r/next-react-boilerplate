@@ -957,11 +957,21 @@ describe("applications", () => {
         where: { id: hireApplication.applicationId },
         data: { currentStage: "OFFER" },
       });
-      const withoutOffer = await captureError(
+      const withoutReason = await captureError(
         moveApplicationStage(
           recruiter,
           hireApplication.applicationId,
           { stage: "HIRED" },
+          { tx },
+        ),
+      );
+      expect(withoutReason.code).toBe("STAGE_TRANSITION_INVALID");
+      expect(withoutReason.fields).toEqual({ reason: "required" });
+      const withoutOffer = await captureError(
+        moveApplicationStage(
+          recruiter,
+          hireApplication.applicationId,
+          { stage: "HIRED", reason: "Offer accepted" },
           { tx },
         ),
       );
@@ -983,7 +993,7 @@ describe("applications", () => {
       const hired = await moveApplicationStage(
         recruiter,
         hireApplication.applicationId,
-        { stage: "HIRED" },
+        { stage: "HIRED", reason: "Offer accepted" },
         { tx },
       );
       expect(hired.status).toBe("HIRED");

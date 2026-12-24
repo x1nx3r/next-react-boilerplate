@@ -273,7 +273,17 @@ describe("application stage machine", () => {
     });
     expect(withdrawn.nextStatus).toBe("WITHDRAWN");
   });
-  it("flags HIRED moves as requiring an accepted offer and enqueuing candidate.hired", () => {
+  it("requires a reason for HIRED moves and flags the offer guard and candidate.hired", () => {
+    expect(
+      captureError(() =>
+        evaluateStageMove({
+          pipeline,
+          currentStage: "OFFER",
+          currentStatus: "IN_PROGRESS",
+          target: "HIRED",
+        }),
+      ).fields,
+    ).toEqual({ reason: "required" });
     const decision = evaluateStageMove({
       pipeline,
       currentStage: "OFFER",
