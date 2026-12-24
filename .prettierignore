@@ -14,3 +14,5 @@ playwright-report
 coverage
 package-lock.json
 .opencode
+# master-owned doc pending upstream formatting fix
+docs/hris/32-qa-preflight-checklist.md
