@@ -728,6 +728,9 @@ export async function applyEmploymentEvent(
   }
   const employment = employee.employment;
   const request = readEventRequest(event);
+  // Apply-time gate evaluation is deliberately shared with creation-time
+  // checks (defense-in-depth for scheduled/workflow paths), not a duplicate
+  // defect; it reuses assertOnboardingActivationGate and fails closed.
   await validateEmploymentEventRequest(tx, {
     eventType: event.eventType,
     employeeId: employee.id,

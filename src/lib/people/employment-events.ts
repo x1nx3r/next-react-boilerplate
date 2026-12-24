@@ -367,6 +367,9 @@ export async function createEmploymentEvent(
           });
         }
       }
+      // Defense-in-depth per the W1.4 ruling: creation-time gate checks are
+      // intentionally repeated at apply time using the same shared
+      // assertOnboardingActivationGate helper; every path fails closed.
       await validateEmploymentEventRequest(tx, {
         eventType: parsed.eventType,
         employeeId: employee.id,
