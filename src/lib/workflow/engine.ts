@@ -5,8 +5,10 @@ import type {
   WorkflowType,
 } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
+import { syncLeaveRequestWorkflowOutcome } from "@/lib/attendance/leave-request-completion";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { can } from "@/lib/identity/authorize";
+import { resolveActorEmployeeId, type ScopeDb } from "@/lib/identity/scope";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
 import { hashRequest, withIdempotency } from "@/lib/platform/idempotency";
@@ -45,6 +47,8 @@ export type StartWorkflowInput = {
   entityId: string;
   payload?: unknown;
   companyId?: string | null;
+  /** Employee the workflow is about when it differs from the actor. */
+  requesterEmployeeId?: string | null;
 };
 export type StartWorkflowOptions = {
   idempotencyKey?: string;
@@ -78,6 +82,15 @@ type CompletionOutcome = {
   instance: WorkflowInstance;
   needsCompletion: boolean;
 };
+function payloadEmployeeId(payload: unknown): string | null {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return null;
+  }
+  const value = (payload as Record<string, unknown>).employeeId;
+  return typeof value === "string" && value.trim().length > 0
+    ? value.trim()
+    : null;
+}
 function serializeInstance(row: WorkflowInstance): SerializedWorkflowInstance {
   return {
     id: row.id,
@@ -272,6 +285,42 @@ export async function startWorkflow(
         });
       }
     }
+    if (type === "LEAVE_REQUEST" && entityType === "LeaveRequest") {
+      const leaveRequest = await db.leaveRequest.findUnique({
+        where: { id: entityId },
+        select: {
+          tenantId: true,
+          requestedBy: true,
+          workflowInstanceId: true,
+        },
+      });
+      if (leaveRequest) {
+        if (leaveRequest.tenantId !== actor.tenantId) {
+          throw domainError("TENANT_SCOPE_VIOLATION");
+        }
+        if (leaveRequest.workflowInstanceId) {
+          throw workflowError(
+            "CONFLICT_STATE",
+            409,
+            { workflow: "already_started" },
+            "Leave request already has a workflow instance.",
+          );
+        }
+        const resource = { tenantId: actor.tenantId, companyId };
+        const allowed =
+          (leaveRequest.requestedBy === actor.userId &&
+            can(actor, "hris.leave.request", { tenantId: actor.tenantId })) ||
+          can(actor, "hris.leave.override", resource);
+        if (!allowed) {
+          throw workflowError(
+            "FORBIDDEN_SCOPE",
+            403,
+            undefined,
+            "Not allowed to start a leave workflow.",
+          );
+        }
+      }
+    }
     const config = parseWorkflowDefinitionConfig(definition.config);
     const created = await db.workflowInstance.create({
       data: {
@@ -344,6 +393,8 @@ export async function startWorkflow(
     const approvers = await resolveStepApprovers(db, {
       tenantId: actor.tenantId,
       requesterUserId: actor.userId,
+      requesterEmployeeId:
+        input.requesterEmployeeId ?? payloadEmployeeId(input.payload),
       companyId,
       step: firstStep,
       allowSelfApproval: config.allowSelfApproval,
@@ -557,6 +608,54 @@ export async function act(
     if (actor.userId === instance.requestedBy && !config.allowSelfApproval) {
       throw workflowError("SELF_APPROVAL_FORBIDDEN", 403);
     }
+    if (
+      instance.type === "LEAVE_REQUEST" &&
+      instance.entityType === "LeaveRequest"
+    ) {
+      const leaveRequest = await db.leaveRequest.findFirst({
+        where: { id: instance.entityId, tenantId: instance.tenantId },
+        select: { employeeId: true },
+      });
+      if (leaveRequest) {
+        const resource = {
+          tenantId: instance.tenantId,
+          companyId: instance.companyId,
+        };
+        if (!can(actor, "hris.leave.approve", resource)) {
+          throw workflowError(
+            "FORBIDDEN_SCOPE",
+            403,
+            undefined,
+            "Missing permission: hris.leave.approve",
+          );
+        }
+        const actorEmployeeId = await resolveActorEmployeeId(
+          actor,
+          db as unknown as ScopeDb,
+        );
+        if (actorEmployeeId && actorEmployeeId === leaveRequest.employeeId) {
+          throw workflowError("SELF_APPROVAL_FORBIDDEN", 403);
+        }
+        if (action === "APPROVE") {
+          const previousApproval = await db.approvalAction.findFirst({
+            where: {
+              instanceId: instance.id,
+              actorUserId: actor.userId,
+              action: "APPROVE",
+            },
+            select: { id: true },
+          });
+          if (previousApproval) {
+            throw workflowError(
+              "CONFLICT_STATE",
+              409,
+              { approver: "distinct_actor_required" },
+              "The same actor cannot approve two leave tiers.",
+            );
+          }
+        }
+      }
+    }
     const claim = await db.workflowTask.updateMany({
       where: { id: task.id, status: "PENDING" },
       data: {
@@ -633,6 +732,12 @@ export async function act(
         reason: commentText,
         decidedAt: now,
       });
+      await syncLeaveRequestWorkflowOutcome(db, {
+        instance: rejected,
+        actor,
+        outcome: "REJECTED",
+        reason: commentText,
+      });
       return { instance: rejected, needsCompletion: false };
     }
     if (action === "RETURN") {
@@ -663,6 +768,12 @@ export async function act(
         outcome: "RETURNED",
         reason: commentText,
         decidedAt: now,
+      });
+      await syncLeaveRequestWorkflowOutcome(db, {
+        instance: returned,
+        actor,
+        outcome: "RETURNED",
+        reason: commentText,
       });
       return { instance: returned, needsCompletion: false };
     }
@@ -712,6 +823,7 @@ export async function act(
       const approvers = await resolveStepApprovers(db, {
         tenantId: actor.tenantId,
         requesterUserId: instance.requestedBy,
+        requesterEmployeeId: payloadEmployeeId(instance.payload),
         companyId: instance.companyId,
         step: nextStep,
         allowSelfApproval: config.allowSelfApproval,
@@ -867,10 +979,17 @@ export async function resubmit(
         }),
       },
     });
+    await syncLeaveRequestWorkflowOutcome(db, {
+      instance: updated,
+      actor,
+      outcome: "RESUBMITTED",
+      reason: null,
+    });
     if (firstStep) {
       const approvers = await resolveStepApprovers(db, {
         tenantId: actor.tenantId,
         requesterUserId: instance.requestedBy,
+        requesterEmployeeId: payloadEmployeeId(updated.payload),
         companyId: instance.companyId,
         step: firstStep,
         allowSelfApproval: config.allowSelfApproval,
@@ -960,10 +1079,36 @@ export async function cancelWorkflow(
       throw domainError("CONFLICT_STATE");
     }
     const isRequester = instance.requestedBy === actor.userId;
-    const hasCancelPermission = can(actor, "hris.workflow.cancel", {
+    const resource = {
       tenantId: actor.tenantId,
       companyId: instance.companyId,
-    });
+    };
+    let leaveSubjectRequester = false;
+    if (
+      instance.type === "LEAVE_REQUEST" &&
+      instance.entityType === "LeaveRequest"
+    ) {
+      const leaveRequest = await db.leaveRequest.findFirst({
+        where: { id: instance.entityId, tenantId: instance.tenantId },
+        select: { employeeId: true },
+      });
+      if (
+        leaveRequest &&
+        can(actor, "hris.leave.request", { tenantId: actor.tenantId })
+      ) {
+        const actorEmployeeId = await resolveActorEmployeeId(
+          actor,
+          db as unknown as ScopeDb,
+        );
+        leaveSubjectRequester =
+          actorEmployeeId !== null &&
+          actorEmployeeId === leaveRequest.employeeId;
+      }
+    }
+    const hasCancelPermission =
+      can(actor, "hris.workflow.cancel", resource) ||
+      (instance.type === "LEAVE_REQUEST" &&
+        (can(actor, "hris.leave.override", resource) || leaveSubjectRequester));
     const postApproved =
       instance.status === "COMPLETED" || instance.status === "APPROVED";
     if (postApproved) {
@@ -1041,6 +1186,12 @@ export async function cancelWorkflow(
       outcome: "CANCELLED",
       reason: reasonText,
       decidedAt: now,
+    });
+    await syncLeaveRequestWorkflowOutcome(db, {
+      instance: cancelled,
+      actor,
+      outcome: "CANCELLED",
+      reason: reasonText,
     });
     return serializeInstance(cancelled);
   };

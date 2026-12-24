@@ -446,6 +446,7 @@ function formatLeaveBalance(
     granted: amounts.granted,
     used: amounts.used,
     pending: amounts.pending,
+    reserved: amounts.pending,
     carriedForward: amounts.carriedForward,
     expired: amounts.expired,
     expiring,

@@ -112,10 +112,15 @@ export function zodValidationFields(
       issue.path.length > 0
         ? issue.path.map((part) => String(part)).join(".")
         : fallbackKey;
-    if (fields[key]) continue;
-    fields[key] = issue.message.startsWith("validation.")
-      ? issue.message
-      : "validation.invalid";
+    if (Object.prototype.hasOwnProperty.call(fields, key)) continue;
+    Object.defineProperty(fields, key, {
+      value: issue.message.startsWith("validation.")
+        ? issue.message
+        : "validation.invalid",
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    });
   }
   return fields;
 }

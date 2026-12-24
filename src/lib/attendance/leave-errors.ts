@@ -9,6 +9,14 @@ const LEAVE_MESSAGES: Record<string, string> = {
   DUPLICATE_LEAVE_TYPE: "A leave type with this code already exists.",
   REASON_REQUIRED: "A reason is required for this leave balance change.",
   INSUFFICIENT_LEAVE_BALANCE: "Available leave balance is insufficient.",
+  LEAVE_OVERLAP: "An existing leave request overlaps these dates.",
+  OVERRIDE_FORBIDDEN: "Leave override permission and a reason are required.",
+  ATTACHMENT_REQUIRED: "An attachment is required for this leave request.",
+  LEAVE_TYPE_INACTIVE: "The leave type is inactive.",
+  LEAVE_TYPE_NOT_ELIGIBLE:
+    "The leave type is not eligible for the employment type.",
+  NO_WORKING_DAYS: "The selected range contains no working days.",
+  BACKDATING_NOT_ALLOWED: "Backdated leave requests are not allowed.",
 };
 /** Builds a leave DomainError with its module-specific HTTP status. */
 export function leaveError(

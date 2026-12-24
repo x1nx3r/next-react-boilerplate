@@ -213,6 +213,13 @@ export async function withIdempotency<T>(
 
   try {
     return await prismaClient.$transaction(async (tx) => {
+      const lockTx = tx as unknown as { $executeRawUnsafe?: unknown };
+      if (typeof lockTx.$executeRawUnsafe === "function") {
+        await tx.$executeRawUnsafe(
+          "SELECT pg_advisory_xact_lock(hashtext($1))",
+          `idempotency:${params.tenantId}:${params.scopeKey}:${params.key}`,
+        );
+      }
       const current = await tx.idempotencyKey.findUnique({ where });
       if (current) {
         if (current.expiresAt.getTime() > now.getTime()) {
