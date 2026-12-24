@@ -664,8 +664,7 @@ beforeAll(async () => {
       },
     },
   });
-});
-
+}, 60_000);
 afterAll(async () => {
   const auditCount = await prisma.auditEvent.count({
     where: { tenantId: { in: [tenantId, otherTenantId] } },
@@ -744,8 +743,7 @@ afterAll(async () => {
   await prisma.group.deleteMany({
     where: { id: { in: [groupId, otherGroupId] } },
   });
-});
-
+}, 60_000);
 describe("leave request submission and validation", () => {
   it(
     "submits a request, reserves balance, starts manager workflow and audits",
