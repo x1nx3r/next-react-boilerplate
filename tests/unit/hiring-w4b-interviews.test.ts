@@ -369,7 +369,7 @@ describe("W4.B interviews, scorecards, reminders and workflow completion", () =>
       const cancelled = await cancelInterview(
         actor,
         first.interviewId,
-        { reason: "candidate requested" },
+        { reason: "Candidate One withdrew" },
         { tx },
       );
       expect(cancelled.status).toBe("CANCELLED");
@@ -382,6 +382,19 @@ describe("W4.B interviews, scorecards, reminders and workflow completion", () =>
           },
         }),
       ).toBe(1);
+      const cancelAudit = await tx.auditEvent.findFirstOrThrow({
+        where: {
+          tenantId: fixture.tenantId,
+          entityId: first.interviewId,
+          action: "INTERVIEW_CANCELLED",
+        },
+      });
+      expect(cancelAudit.reason).toBe("[REDACTED] withdrew");
+      const conflictAuditText = JSON.stringify(
+        await tx.auditEvent.findMany({ where: { tenantId: fixture.tenantId } }),
+      );
+      expect(conflictAuditText).not.toContain("Candidate One");
+      expect(conflictAuditText).not.toContain(fixture.candidateEmail);
       const secondCancel = await captureError(
         cancelInterview(actor, first.interviewId, {}, { tx }),
       );

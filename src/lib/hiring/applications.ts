@@ -10,6 +10,7 @@ import { enqueueEvent } from "@/lib/platform/outbox";
 import {
   assertActorWritable,
   loadApplicationForActor,
+  redactIdentityText,
   requireActorIdentity,
   resolveHiringScope,
 } from "@/lib/hiring/access";
@@ -366,10 +367,15 @@ export async function moveApplicationStage(
           status: decision.nextStatus,
         },
       });
-      const reason =
-        typeof input.reason === "string" && input.reason.trim().length > 0
-          ? input.reason.trim()
-          : null;
+      const candidateIdentity = await tx.candidate.findFirst({
+        where: { id: application.candidateId, tenantId: actor.tenantId },
+        select: { fullName: true, email: true, phone: true },
+      });
+      const reason = redactIdentityText(input.reason, [
+        candidateIdentity?.fullName,
+        candidateIdentity?.email,
+        candidateIdentity?.phone,
+      ]);
       await writeAudit(tx, {
         ctx: actor,
         companyId: vacancy.companyId,

@@ -17,6 +17,7 @@ import { resolveActorEmployeeId, type ScopeDb } from "@/lib/identity/scope";
 import {
   assertActorWritable,
   loadApplicationForActor,
+  redactIdentityText,
   requireActorIdentity,
 } from "@/lib/hiring/access";
 import { hiringError } from "@/lib/hiring/errors";
@@ -193,6 +194,8 @@ interface InterviewContext {
   application: Application;
   vacancy: Vacancy;
   candidateName: string;
+  candidateEmail: string | null;
+  candidatePhone: string | null;
 }
 
 async function loadInterviewContext(
@@ -228,13 +231,15 @@ async function loadInterviewContext(
   }
   const candidate = await tx.candidate.findFirst({
     where: { id: application.candidateId, tenantId: actor.tenantId },
-    select: { fullName: true },
+    select: { fullName: true, email: true, phone: true },
   });
   return {
     interview,
     application,
     vacancy,
     candidateName: candidate?.fullName ?? "",
+    candidateEmail: candidate?.email ?? null,
+    candidatePhone: candidate?.phone ?? null,
   };
 }
 
@@ -663,10 +668,11 @@ export async function cancelInterview(
         entityId: interview.id,
         before: { status: interview.status },
         after: { status: updated.status },
-        reason:
-          input.reason && input.reason.trim().length > 0
-            ? input.reason.trim()
-            : null,
+        reason: redactIdentityText(input.reason, [
+          context.candidateName,
+          context.candidateEmail,
+          context.candidatePhone,
+        ]),
       });
       const interviewerEmployeeIds = updated.interviewers.map(
         (row) => row.employeeId,

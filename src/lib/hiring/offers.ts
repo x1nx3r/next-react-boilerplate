@@ -14,6 +14,7 @@ import { domainError } from "@/lib/platform/errors";
 import {
   assertActorWritable,
   loadApplicationForActor,
+  redactIdentityText,
   requireActorIdentity,
 } from "@/lib/hiring/access";
 import {
@@ -592,8 +593,11 @@ export async function respondOffer(
           },
         },
       });
-      const note =
-        input.note && input.note.trim().length > 0 ? input.note.trim() : null;
+      const note = redactIdentityText(input.note, [
+        candidate.fullName,
+        candidate.email,
+        candidate.phone,
+      ]);
       await writeAudit(tx, {
         tenantId: tenant.id,
         companyId: offer.application.vacancy.companyId,

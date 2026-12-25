@@ -784,7 +784,10 @@ describe("W4.B offer templates, offers, send/respond, expiry and conversion", ()
               "content-type": "application/json",
               "idempotency-key": `resp-${fixture.runMarker}`,
             },
-            body: JSON.stringify({ response: "ACCEPTED" }),
+            body: JSON.stringify({
+              response: "ACCEPTED",
+              note: "Candidate One accepted the offer",
+            }),
           },
         ),
         {
@@ -809,6 +812,20 @@ describe("W4.B offer templates, offers, send/respond, expiry and conversion", ()
           },
         }),
       ).toBe(1);
+      const respondedAudit = await tx.auditEvent.findFirstOrThrow({
+        where: {
+          tenantId: fixture.tenantId,
+          entityId: offer.offerId,
+          action: "OFFER_RESPONDED",
+        },
+      });
+      expect(respondedAudit.reason).toBe("[REDACTED] accepted the offer");
+      const respondAuditText = JSON.stringify(
+        await tx.auditEvent.findMany({ where: { tenantId: fixture.tenantId } }),
+      );
+      expect(respondAuditText).not.toContain("Candidate One");
+      expect(respondAuditText).not.toContain(fixture.candidateEmail);
+      expect(respondAuditText).not.toContain("0812000001");
       const events = await tx.domainEvent.findMany({
         where: { tenantId: fixture.tenantId, eventType: "candidate.hired" },
       });
@@ -827,7 +844,10 @@ describe("W4.B offer templates, offers, send/respond, expiry and conversion", ()
               "content-type": "application/json",
               "idempotency-key": `resp-${fixture.runMarker}`,
             },
-            body: JSON.stringify({ response: "ACCEPTED" }),
+            body: JSON.stringify({
+              response: "ACCEPTED",
+              note: "Candidate One accepted the offer",
+            }),
           },
         ),
         {

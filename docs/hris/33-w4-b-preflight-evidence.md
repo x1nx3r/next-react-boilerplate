@@ -128,10 +128,12 @@ CANCELLED`, `SCORECARD_SUBMITTED/RESUBMITTED`, `OFFER_TEMPLATE_CREATED/UPDATED`,
      interview audit snapshots omit candidate names/vacancy titles entirely.
      Offer documents use the neutral title `Offer letter`, and document
      generation/upload/reuse audit snapshots omit title, fileName and
-     storageKey so candidate or original filename identity cannot leak. Tests
-     scan every audit row produced by offer creation, interview flow and
-     conversion/document reuse and assert candidate name, email, phone and
-     filename never appear. Replay/no-op paths produce no duplicate audit rows;
+     storageKey so candidate or original filename identity cannot leak.
+     Free-text audit reasons are scrubbed of the candidate's name, email and
+     phone (interview cancel, offer respond, application stage move, vacancy
+     close reject). Tests scan every audit row produced by offer creation,
+     interview flow and conversion/document reuse and assert candidate name,
+     email, phone and filename never appear (including the reason column). Replay/no-op paths produce no duplicate audit rows;
      the append-only trigger remains unchanged.
 
 9. **Calculation & invariants**

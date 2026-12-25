@@ -162,3 +162,23 @@ export async function loadApplicationForActor<
   }
   return application;
 }
+/**
+ * Replaces known identity values (candidate name/email/phone) inside free-text
+ * audit reasons with "[REDACTED]" so audit rows never carry candidate PII in
+ * the reason column. Non-identity text is preserved.
+ */
+export function redactIdentityText(
+  value: string | null | undefined,
+  identityValues: ReadonlyArray<string | null | undefined>,
+): string | null {
+  if (typeof value !== "string") return null;
+  let output = value;
+  for (const raw of identityValues) {
+    const identity = typeof raw === "string" ? raw.trim() : "";
+    if (identity.length === 0) continue;
+    const escaped = identity.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    output = output.replace(new RegExp(escaped, "gi"), "[REDACTED]");
+  }
+  const trimmed = output.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}

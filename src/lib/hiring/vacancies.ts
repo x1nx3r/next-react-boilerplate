@@ -7,6 +7,7 @@ import { toJsonValue } from "@/lib/platform/json";
 import {
   assertActorWritable,
   loadVacancyForActor,
+  redactIdentityText,
   requireActorIdentity,
 } from "@/lib/hiring/access";
 import { getDefaultPipeline } from "@/lib/hiring/config";
@@ -522,6 +523,10 @@ export async function closeVacancy(
       let rejectedApplications = 0;
       if (mode === "REJECT") {
         for (const application of activeApplications) {
+          const candidateIdentity = await tx.candidate.findFirst({
+            where: { id: application.candidateId, tenantId: vacancy.tenantId },
+            select: { fullName: true, email: true, phone: true },
+          });
           const updatedApplication = await tx.application.update({
             where: { id: application.id },
             data: { status: "REJECTED" },
@@ -541,7 +546,11 @@ export async function closeVacancy(
               stage: updatedApplication.currentStage,
               status: updatedApplication.status,
             },
-            reason: input.reason,
+            reason: redactIdentityText(input.reason, [
+              candidateIdentity?.fullName,
+              candidateIdentity?.email,
+              candidateIdentity?.phone,
+            ]),
           });
           await notifyCandidateStageChanged(tx, {
             tenantId: vacancy.tenantId,
