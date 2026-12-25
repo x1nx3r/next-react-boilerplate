@@ -4,7 +4,13 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/auth";
 import { prisma } from "@/lib/db/prisma";
-import { canHoldSession, isEffective } from "@/lib/identity/actor-core";
+import {
+  canHoldSession,
+  isEffective,
+  isLiveSessionRecord,
+} from "@/lib/identity/actor-core";
+import { PermissionError } from "@/lib/platform/errors";
+import { isTrustedRequestOrigin } from "@/lib/platform/request-origin";
 
 export type CurrentRole = {
   id: string;
@@ -44,29 +50,43 @@ export type CurrentSession = {
 };
 
 export const getSession = cache(async (): Promise<CurrentSession | null> => {
+  const requestHeaders = await headers();
+  if (!isTrustedRequestOrigin(requestHeaders)) {
+    throw new PermissionError(
+      "FORBIDDEN_SCOPE",
+      "Cross-origin request is not allowed.",
+    );
+  }
   const authSession = await auth.api.getSession({
-    headers: await headers(),
+    headers: requestHeaders,
   });
   if (!authSession) return null;
   const now = new Date();
-  const user = await prisma.user.findUnique({
-    where: { id: authSession.user.id },
-    include: {
-      userRoles: {
-        include: {
-          role: {
-            include: {
-              permissions: {
-                include: { permission: true },
+  const [user, sessionRow] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: authSession.user.id },
+      include: {
+        userRoles: {
+          include: {
+            role: {
+              include: {
+                permissions: {
+                  include: { permission: true },
+                },
               },
             },
           },
         },
       },
-    },
-  });
+    }),
+    prisma.session.findUnique({
+      where: { id: authSession.session.id },
+      select: { userId: true, expiresAt: true },
+    }),
+  ]);
   if (!user) return null;
   if (!canHoldSession(user.status)) return null;
+  if (!isLiveSessionRecord(sessionRow, user.id, now)) return null;
 
   const activeRoles = user.userRoles
     .filter((assignment) => isEffective(assignment, now))

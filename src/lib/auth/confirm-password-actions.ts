@@ -4,27 +4,40 @@ import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth/auth";
 import { setPasswordConfirmed } from "@/lib/auth/confirm-password";
+import { safeNextPath } from "@/lib/auth/safe-next-path";
 import { getSession } from "@/lib/auth/session";
-
-function safeNextPath(next: string | undefined) {
-  if (!next) return "/settings/profile";
-  if (!next.startsWith("/") || next.startsWith("//")) {
-    return "/settings/profile";
-  }
-  return next;
-}
+import { DomainError } from "@/lib/platform/errors";
+import { enforceRateLimit } from "@/lib/platform/rate-limit";
 
 export async function confirmPasswordAction(
   password: string,
   next?: string,
 ): Promise<
   | { ok: true; next: string }
-  | { ok: false; error: "errors.unauthorized" | "errors.incorrectPassword" }
+  | {
+      ok: false;
+      error:
+        | "errors.unauthorized"
+        | "errors.incorrectPassword"
+        | "errors.RATE_LIMITED";
+    }
 > {
   const session = await getSession();
 
   if (!session) {
     return { ok: false, error: "errors.unauthorized" };
+  }
+
+  try {
+    enforceRateLimit(`auth:confirm-password:${session.user.id}`, {
+      limit: 5,
+      windowMs: 60_000,
+    });
+  } catch (error) {
+    if (error instanceof DomainError && error.code === "RATE_LIMITED") {
+      return { ok: false, error: "errors.RATE_LIMITED" };
+    }
+    throw error;
   }
 
   try {

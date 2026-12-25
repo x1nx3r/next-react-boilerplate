@@ -7,6 +7,7 @@ import { getSession } from "@/lib/identity/session";
 import { getRequestId } from "@/lib/platform/errors";
 import { isExportDownloadTokenCandidate } from "@/lib/reporting/download";
 import { downloadExportArtifactByToken } from "@/lib/reporting/export";
+import { enforceClientRateLimit } from "@/lib/platform/rate-limit";
 export const dynamic = "force-dynamic";
 export async function GET(
   request: Request,
@@ -14,6 +15,7 @@ export async function GET(
 ) {
   const requestId = getRequestId(request);
   try {
+    enforceClientRateLimit(request, "files:download");
     const { token } = await context.params;
     if (isExportDownloadTokenCandidate(token)) {
       const download = await downloadExportArtifactByToken(token);

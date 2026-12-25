@@ -6,6 +6,7 @@ import {
 } from "@/lib/platform/errors";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { PermissionError } from "@/lib/identity/authorize";
+import { assertSafeJsonObjectKeys } from "@/lib/platform/request-body";
 
 /**
  * Builds a DomainError with a module-specific HTTP status. The shared
@@ -54,6 +55,7 @@ export function jsonResponse(
 
 export async function readJsonBody(
   request: Request,
+  options: { allowPrototypeKeys?: boolean } = {},
 ): Promise<Record<string, unknown>> {
   let parsed: unknown;
   try {
@@ -64,5 +66,7 @@ export async function readJsonBody(
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw domainError("VALIDATION_FAILED", { body: "invalid_json" });
   }
-  return parsed as Record<string, unknown>;
+  const record = parsed as Record<string, unknown>;
+  if (!options.allowPrototypeKeys) assertSafeJsonObjectKeys(record);
+  return record;
 }

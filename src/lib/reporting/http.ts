@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { PermissionError } from "@/lib/identity/authorize";
 import { domainError, toErrorResponse } from "@/lib/platform/errors";
+import { assertSafeJsonObjectKeys } from "@/lib/platform/request-body";
+import { assertSameOriginRequest } from "@/lib/platform/request-origin";
 export function requireReportingRouteActor(
   actor: ActorContext | null,
   requestId: string,
@@ -48,17 +50,14 @@ export async function readReportingJsonBody(
     throw domainError("VALIDATION_FAILED", { body: "invalid_json" });
   }
   const record = parsed as Record<string, unknown>;
-  for (const key of Object.keys(record)) {
-    if (key === "__proto__" || key === "constructor" || key === "prototype") {
-      throw domainError("VALIDATION_FAILED", { [key]: "invalid_key" });
-    }
-  }
+  assertSafeJsonObjectKeys(record);
   return record;
 }
 export function requireReportingIdempotencyKey(
   request: Request,
   body: Record<string, unknown>,
 ): string {
+  assertSameOriginRequest(request);
   const header = request.headers.get("idempotency-key")?.trim();
   const bodyKey =
     typeof body.client_request_id === "string"

@@ -108,6 +108,17 @@ export function canHoldSession(status: string): boolean {
   return status === "ACTIVE";
 }
 
+/** A Better Auth cookie cache is only valid while the DB session row lives. */
+export function isLiveSessionRecord(
+  record: { userId: string; expiresAt: Date } | null | undefined,
+  userId: string,
+  now: Date,
+): boolean {
+  if (!record) return false;
+  if (record.userId !== userId) return false;
+  return record.expiresAt.getTime() > now.getTime();
+}
+
 export type SessionDenialReason =
   | "ACCOUNT_PENDING"
   | "ACCOUNT_SUSPENDED"

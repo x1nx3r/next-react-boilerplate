@@ -415,9 +415,11 @@ export function toDomainError(error: unknown): DomainError | null {
   return null;
 }
 
+const SAFE_REQUEST_ID = /^[A-Za-z0-9._:-]{1,128}$/;
+
 export function getRequestId(request?: Request): string {
   const header = request?.headers.get("x-request-id")?.trim();
-  if (header) return header;
+  if (header && SAFE_REQUEST_ID.test(header)) return header;
   return `req_${ulid()}`;
 }
 

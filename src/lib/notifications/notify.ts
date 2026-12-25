@@ -34,8 +34,13 @@ export type NotificationSummary = {
 };
 
 function errorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  return message.slice(0, 500);
+  if (error instanceof Error) {
+    const message = error.message.trim();
+    // Only persist short machine codes; SMTP/transport messages can contain
+    // recipient addresses or provider internals.
+    if (/^[a-z][a-z0-9_]{0,63}$/.test(message)) return message;
+  }
+  return "delivery_failed";
 }
 
 function resolveLocale(

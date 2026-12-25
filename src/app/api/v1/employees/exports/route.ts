@@ -10,6 +10,7 @@ import {
 } from "@/lib/people/employee-http";
 import { listExportJobs, requestEmployeeExport } from "@/lib/people/export";
 import { domainError, getRequestId } from "@/lib/platform/errors";
+import { enforceActorRateLimit } from "@/lib/platform/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,7 @@ export async function POST(request: Request) {
     requirePermission(actor, "hris.bulk.export", {
       tenantId: actor.tenantId,
     });
+    enforceActorRateLimit(actor, "employees:exports");
     const body = await readEmployeeJsonBody(request);
     const idempotencyKey = requireEmployeeIdempotencyKey(request, body);
     const input = stripClientRequestId(body);

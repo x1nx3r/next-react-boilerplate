@@ -1,5 +1,6 @@
 import { getActor } from "@/lib/identity/actor";
 import { getRequestId } from "@/lib/platform/errors";
+import { enforceClientRateLimit } from "@/lib/platform/rate-limit";
 import {
   reportingErrorResponse,
   reportingJsonResponse,
@@ -17,11 +18,14 @@ export async function GET(
 ) {
   const requestId = getRequestId(request);
   try {
+    enforceClientRateLimit(request, "exports:download");
     const { id } = await context.params;
     const url = new URL(request.url);
     const token = url.searchParams.get("token");
     if (token) {
-      const download = await downloadExportArtifactByToken(token);
+      const download = await downloadExportArtifactByToken(token, {
+        expectedJobId: id,
+      });
       const disposition = `attachment; filename="${download.fileName}"; filename*=UTF-8''${encodeURIComponent(download.fileName)}`;
       return new Response(download.bytes as unknown as BodyInit, {
         status: 200,

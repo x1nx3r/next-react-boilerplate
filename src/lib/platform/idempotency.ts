@@ -3,6 +3,31 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
 import { toJsonValue } from "@/lib/platform/json";
+import { assertSameOriginRequest } from "@/lib/platform/request-origin";
+
+/**
+ * Reads Idempotency-Key header or body client_request_id for a mutating route.
+ * Enforces same-origin first; a missing key is VALIDATION_FAILED.
+ */
+export function requireMutationIdempotencyKey(
+  request: Request,
+  body: Record<string, unknown>,
+): string {
+  assertSameOriginRequest(request);
+  const header = request.headers.get("idempotency-key")?.trim();
+  const bodyKey =
+    typeof body.client_request_id === "string"
+      ? body.client_request_id.trim()
+      : "";
+  const key = header && header.length > 0 ? header : bodyKey;
+  if (!key) {
+    throw domainError("VALIDATION_FAILED", {
+      idempotencyKey: "required",
+      client_request_id: "required",
+    });
+  }
+  return key;
+}
 
 function canonicalize(value: unknown): unknown {
   if (value === null || typeof value !== "object") {

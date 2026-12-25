@@ -4,6 +4,7 @@ import { writeAudit } from "@/lib/audit/write";
 import { getDocument } from "@/lib/documents/documents";
 import { moduleError } from "@/lib/documents/http";
 import {
+  assertInternalAccountType,
   resolveCompanyIds,
   resolvePermissionSet,
   type ActorContext,
@@ -155,7 +156,7 @@ async function resolveTokenActor(
 ): Promise<ActorContext> {
   const user = await db.user.findUnique({
     where: { id: payload.userId },
-    select: { id: true, tenantId: true, status: true },
+    select: { id: true, tenantId: true, status: true, accountType: true },
   });
   if (!user || user.status !== "ACTIVE" || user.tenantId !== payload.tenantId) {
     throw moduleError(
@@ -165,6 +166,7 @@ async function resolveTokenActor(
       "Download token principal is not active.",
     );
   }
+  assertInternalAccountType(user.accountType);
   const [userRoles, scopeRows, tenant] = await Promise.all([
     db.userRole.findMany({
       where: { userId: user.id },

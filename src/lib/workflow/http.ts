@@ -3,6 +3,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError, toErrorResponse } from "@/lib/platform/errors";
+import { assertSafeJsonObjectKeys } from "@/lib/platform/request-body";
+import { assertSameOriginRequest } from "@/lib/platform/request-origin";
 import { hashRequest, withIdempotency } from "@/lib/platform/idempotency";
 export function requireWorkflowRouteActor(
   actor: ActorContext | null,
@@ -41,12 +43,15 @@ export async function readWorkflowJsonBody(
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw domainError("VALIDATION_FAILED", { body: "invalid_json" });
   }
-  return parsed as Record<string, unknown>;
+  const record = parsed as Record<string, unknown>;
+  assertSafeJsonObjectKeys(record);
+  return record;
 }
 export function requireWorkflowIdempotencyKey(
   request: Request,
   body: Record<string, unknown>,
 ): string {
+  assertSameOriginRequest(request);
   const header = request.headers.get("idempotency-key")?.trim();
   const bodyKey =
     typeof body.client_request_id === "string"

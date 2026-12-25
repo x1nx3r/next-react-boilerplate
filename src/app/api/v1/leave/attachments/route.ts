@@ -9,6 +9,8 @@ import {
 import { domainError, getRequestId } from "@/lib/platform/errors";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { hashRequest, withIdempotency } from "@/lib/platform/idempotency";
+import { assertSameOriginRequest } from "@/lib/platform/request-origin";
+import { enforceActorRateLimit } from "@/lib/platform/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +24,7 @@ function requireAttachmentIdempotencyKey(
   request: Request,
   body: Record<string, unknown>,
 ): string {
+  assertSameOriginRequest(request);
   const header = request.headers.get("idempotency-key")?.trim();
   const bodyKey =
     typeof body.client_request_id === "string"
@@ -41,6 +44,7 @@ export async function POST(request: Request) {
   const requestId = getRequestId(request);
   try {
     const actor = requireLeaveRouteActor(await getActor(), requestId);
+    enforceActorRateLimit(actor, "leave:attachments");
     const contentLength = Number(request.headers.get("content-length") ?? "");
     if (
       Number.isFinite(contentLength) &&

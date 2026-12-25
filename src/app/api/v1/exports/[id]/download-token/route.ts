@@ -1,6 +1,7 @@
 import { getActor } from "@/lib/identity/actor";
 import type { Prisma } from "@/generated/prisma/client";
 import { getRequestId } from "@/lib/platform/errors";
+import { enforceActorRateLimit } from "@/lib/platform/rate-limit";
 import {
   readReportingJsonBody,
   reportingErrorResponse,
@@ -19,6 +20,7 @@ export async function POST(
   const requestId = getRequestId(request);
   try {
     const actor = requireReportingRouteActor(await getActor(), requestId);
+    enforceActorRateLimit(actor, "exports:download-token");
     const { id } = await context.params;
     const body = await readReportingJsonBody(request, { allowEmpty: true });
     const idempotencyKey = requireReportingIdempotencyKey(request, body);

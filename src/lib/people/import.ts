@@ -566,19 +566,12 @@ function toRowError(row: number, error: unknown): ImportRowError {
     }
     return { row, code: error.code, message };
   }
-  if (
-    error &&
-    typeof error === "object" &&
-    typeof (error as { code?: unknown }).code === "string" &&
-    typeof (error as { message?: unknown }).message === "string"
-  ) {
-    const typed = error as { code: string; message: string };
-    return { row, code: typed.code, message: typed.message };
-  }
+  // Never persist raw driver/Prisma messages (SQL, paths, parameters) in a
+  // job record that is returned by the import status API.
   return {
     row,
     code: "INTERNAL_ERROR",
-    message: error instanceof Error ? error.message : String(error),
+    message: "Internal server error.",
   };
 }
 
@@ -723,11 +716,8 @@ async function processImportJob(
   let bytes: Buffer;
   try {
     bytes = await storage.get(storageKey);
-  } catch (error) {
-    return failFile(
-      "IMPORT_FILE_UNAVAILABLE",
-      error instanceof Error ? error.message : "Import file is unavailable.",
-    );
+  } catch {
+    return failFile("IMPORT_FILE_UNAVAILABLE", "Import file is unavailable.");
   }
 
   let parsed;

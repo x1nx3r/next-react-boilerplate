@@ -6,6 +6,7 @@ import {
   toErrorResponse,
 } from "@/lib/platform/errors";
 import { runDueJobs } from "@/lib/platform/jobs";
+import { enforceClientRateLimit } from "@/lib/platform/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,11 @@ function tokensMatch(provided: string, expected: string): boolean {
 
 export async function POST(request: Request) {
   const requestId = getRequestId(request);
+  try {
+    enforceClientRateLimit(request, "internal:jobs:run");
+  } catch (error) {
+    return toErrorResponse(error, requestId);
+  }
   const expected = process.env.INTERNAL_JOB_TOKEN;
 
   if (!expected) {

@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError, moduleError } from "@/lib/platform/errors";
+import { assertSameOriginRequest } from "@/lib/platform/request-origin";
 
 const dateOnlyPattern = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -98,6 +99,7 @@ export function requireIdempotencyKey(
   request: Request,
   body: Record<string, unknown>,
 ): string {
+  assertSameOriginRequest(request);
   const header = request.headers.get("idempotency-key")?.trim();
   const bodyKey =
     typeof body.client_request_id === "string"

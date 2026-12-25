@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { getActor } from "@/lib/identity/actor";
 import { createDocument, listDocuments } from "@/lib/documents/documents";
 import {
@@ -6,7 +7,14 @@ import {
   requireRouteActor,
 } from "@/lib/documents/http";
 import { parseUploadRequest } from "@/lib/documents/upload-request";
+import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError, getRequestId } from "@/lib/platform/errors";
+import {
+  hashRequest,
+  requireMutationIdempotencyKey,
+  withIdempotency,
+} from "@/lib/platform/idempotency";
+import { enforceActorRateLimit } from "@/lib/platform/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +59,11 @@ export async function POST(request: Request) {
       ...requireRouteActor(await getActor()),
       requestId,
     };
+    enforceActorRateLimit(actor, "documents:upload");
     const upload = await parseUploadRequest(request);
+    const key = requireMutationIdempotencyKey(request, {
+      client_request_id: upload.clientRequestId,
+    });
     const uploadFields: Record<string, string> = {};
     if (!upload.documentTypeCode) {
       uploadFields.documentTypeCode = "must_not_be_empty";
@@ -64,17 +76,51 @@ export async function POST(request: Request) {
     const documentTypeCode = upload.documentTypeCode as string;
     const entityType = upload.entityType as string;
     const entityId = upload.entityId as string;
-    const document = await createDocument(actor, {
-      documentTypeCode,
-      entityType,
-      entityId,
-      title: upload.title ?? null,
-      companyId: upload.companyId ?? null,
-      fileName: upload.fileName,
-      mimeType: upload.mimeType,
-      bytes: upload.bytes,
-    });
-    return jsonResponse({ data: document }, requestId, 201);
+    const checksumSha256 = createHash("sha256")
+      .update(upload.bytes)
+      .digest("hex");
+    const result = await withIdempotency(
+      getPlatformPrisma(),
+      {
+        tenantId: actor.tenantId,
+        scopeKey: "POST /api/v1/documents",
+        key,
+        requestHash: hashRequest({
+          actorUserId: actor.userId,
+          payload: {
+            documentTypeCode,
+            entityType,
+            entityId,
+            title: upload.title ?? null,
+            companyId: upload.companyId ?? null,
+            fileName: upload.fileName,
+            mimeType: upload.mimeType,
+            sizeBytes: upload.bytes.byteLength,
+            checksumSha256,
+          },
+        }),
+      },
+      async (tx) => ({
+        status: 201,
+        body: {
+          data: await createDocument(
+            actor,
+            {
+              documentTypeCode,
+              entityType,
+              entityId,
+              title: upload.title ?? null,
+              companyId: upload.companyId ?? null,
+              fileName: upload.fileName,
+              mimeType: upload.mimeType,
+              bytes: upload.bytes,
+            },
+            tx,
+          ),
+        },
+      }),
+    );
+    return jsonResponse(result.body, requestId, result.status);
   } catch (error) {
     return errorResponse(error, requestId);
   }

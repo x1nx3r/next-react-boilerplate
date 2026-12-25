@@ -7,6 +7,8 @@ import {
 } from "@/lib/people/employee-http";
 import { listImportJobs, startEmployeeImport } from "@/lib/people/import";
 import { domainError, getRequestId } from "@/lib/platform/errors";
+import { assertSameOriginRequest } from "@/lib/platform/request-origin";
+import { enforceActorRateLimit } from "@/lib/platform/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +52,8 @@ export async function POST(request: Request) {
     requirePermission(actor, "hris.bulk.import", {
       tenantId: actor.tenantId,
     });
+    enforceActorRateLimit(actor, "employees:import");
+    assertSameOriginRequest(request);
     const contentType = (
       request.headers.get("content-type") ?? ""
     ).toLowerCase();

@@ -6,7 +6,13 @@ import {
   listConfig,
   setConfig,
 } from "@/lib/platform/config";
+import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError, getRequestId } from "@/lib/platform/errors";
+import {
+  hashRequest,
+  requireMutationIdempotencyKey,
+  withIdempotency,
+} from "@/lib/platform/idempotency";
 import {
   errorResponse,
   jsonResponse,
@@ -77,34 +83,62 @@ export async function POST(request: Request) {
       requestId,
     };
     const body = await readJsonBody(request);
-    if (!("value" in body)) {
+    const idempotencyKey = requireMutationIdempotencyKey(request, body);
+    const payload = { ...body };
+    delete payload.client_request_id;
+    if (!("value" in payload)) {
       throw domainError("VALIDATION_FAILED", { value: "must_not_be_empty" });
     }
     const configFields: Record<string, string> = {};
-    if (typeof body.area !== "string" || body.area.length === 0) {
+    if (typeof payload.area !== "string" || payload.area.length === 0) {
       configFields.area = "must_not_be_empty";
     }
-    if (typeof body.key !== "string" || body.key.length === 0) {
+    if (typeof payload.key !== "string" || payload.key.length === 0) {
       configFields.key = "must_not_be_empty";
     }
     if (Object.keys(configFields).length > 0) {
       throw domainError("VALIDATION_FAILED", configFields);
     }
-    const areaInput = body.area as string;
-    const keyInput = body.key as string;
-    const entry = await setConfig(actor, {
-      area: areaInput,
-      key: keyInput,
-      value: body.value,
-      companyId:
-        typeof body.companyId === "string" && body.companyId.length > 0
-          ? body.companyId
-          : null,
-      effectiveFrom:
-        typeof body.effectiveFrom === "string" ? body.effectiveFrom : undefined,
-      reason: typeof body.reason === "string" ? body.reason : null,
-    });
-    return jsonResponse({ data: entry }, requestId, 201);
+    const areaInput = payload.area as string;
+    const keyInput = payload.key as string;
+    const result = await withIdempotency(
+      getPlatformPrisma(),
+      {
+        tenantId: actor.tenantId,
+        scopeKey: "POST /api/v1/config",
+        key: idempotencyKey,
+        requestHash: hashRequest({
+          actorUserId: actor.userId,
+          payload,
+        }),
+      },
+      async (tx) => ({
+        status: 201,
+        body: {
+          data: await setConfig(
+            actor,
+            {
+              area: areaInput,
+              key: keyInput,
+              value: payload.value,
+              companyId:
+                typeof payload.companyId === "string" &&
+                payload.companyId.length > 0
+                  ? payload.companyId
+                  : null,
+              effectiveFrom:
+                typeof payload.effectiveFrom === "string"
+                  ? payload.effectiveFrom
+                  : undefined,
+              reason:
+                typeof payload.reason === "string" ? payload.reason : null,
+            },
+            tx,
+          ),
+        },
+      }),
+    );
+    return jsonResponse(result.body, requestId, result.status);
   } catch (error) {
     return errorResponse(error, requestId);
   }

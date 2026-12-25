@@ -33,20 +33,31 @@ export function buildContentSecurityPolicy(
     "form-action 'self'",
     "frame-ancestors 'self'",
   ];
+  if (!isDev) directives.push("upgrade-insecure-requests");
   return directives.join("; ");
 }
 
 export function securityHeaders(
   options: SecurityHeaderOptions = {},
 ): Array<{ key: string; value: string }> {
-  return [
+  const headers = [
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "X-Frame-Options", value: "SAMEORIGIN" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     { key: "Permissions-Policy", value: PERMISSIONS_POLICY },
+    { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+    { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+    { key: "X-DNS-Prefetch-Control", value: "off" },
     {
       key: "Content-Security-Policy",
       value: buildContentSecurityPolicy(options),
     },
   ];
+  if (!options.isDev) {
+    headers.push({
+      key: "Strict-Transport-Security",
+      value: "max-age=63072000; includeSubDomains; preload",
+    });
+  }
+  return headers;
 }

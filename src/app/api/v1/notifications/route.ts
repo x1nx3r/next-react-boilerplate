@@ -8,7 +8,14 @@ import {
   readJsonBody,
   requireRouteActor,
 } from "@/lib/documents/http";
+import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError, getRequestId } from "@/lib/platform/errors";
+import {
+  hashRequest,
+  requireMutationIdempotencyKey,
+  withIdempotency,
+} from "@/lib/platform/idempotency";
+import { enforceActorRateLimit } from "@/lib/platform/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -57,34 +64,40 @@ export async function POST(request: Request) {
     requirePermission(actor, "hris.notification.template.manage", {
       tenantId: actor.tenantId,
     });
+    enforceActorRateLimit(actor, "notifications:send");
     const body = await readJsonBody(request);
+    const idempotencyKey = requireMutationIdempotencyKey(request, body);
+    const payload = { ...body };
+    delete payload.client_request_id;
     const templateCode =
-      typeof body.templateCode === "string" ? body.templateCode.trim() : "";
+      typeof payload.templateCode === "string"
+        ? payload.templateCode.trim()
+        : "";
     if (!templateCode) {
       throw domainError("VALIDATION_FAILED", {
         templateCode: "must_not_be_empty",
       });
     }
     if (
-      !Array.isArray(body.userIds) ||
-      body.userIds.length === 0 ||
-      body.userIds.some((id) => typeof id !== "string" || id.length === 0)
+      !Array.isArray(payload.userIds) ||
+      payload.userIds.length === 0 ||
+      payload.userIds.some((id) => typeof id !== "string" || id.length === 0)
     ) {
       throw domainError("VALIDATION_FAILED", {
         userIds: "must_not_be_empty",
       });
     }
     if (
-      body.variables !== undefined &&
-      (body.variables === null ||
-        typeof body.variables !== "object" ||
-        Array.isArray(body.variables))
+      payload.variables !== undefined &&
+      (payload.variables === null ||
+        typeof payload.variables !== "object" ||
+        Array.isArray(payload.variables))
     ) {
       throw domainError("VALIDATION_FAILED", {
         variables: "must_be_an_object",
       });
     }
-    const rawChannels = body.channels;
+    const rawChannels = payload.channels;
     if (rawChannels !== undefined && !Array.isArray(rawChannels)) {
       throw domainError("VALIDATION_FAILED", {
         channels: "must_be_an_array",
@@ -103,18 +116,31 @@ export async function POST(request: Request) {
     ) {
       throw domainError("VALIDATION_FAILED", { channels: "not_allowed" });
     }
-    const summary = await notify({
+    const notifyInput = {
       tenantId: actor.tenantId,
-      userIds: body.userIds as string[],
+      userIds: payload.userIds as string[],
       templateCode,
       variables:
-        body.variables && typeof body.variables === "object"
-          ? (body.variables as Record<string, unknown>)
+        payload.variables && typeof payload.variables === "object"
+          ? (payload.variables as Record<string, unknown>)
           : {},
       channels,
-      locale: typeof body.locale === "string" ? body.locale : undefined,
-    });
-    return jsonResponse({ data: summary }, requestId);
+      locale: typeof payload.locale === "string" ? payload.locale : undefined,
+    };
+    const result = await withIdempotency(
+      getPlatformPrisma(),
+      {
+        tenantId: actor.tenantId,
+        scopeKey: "POST /api/v1/notifications",
+        key: idempotencyKey,
+        requestHash: hashRequest({ actorUserId: actor.userId, payload }),
+      },
+      async (tx) => ({
+        status: 200,
+        body: { data: await notify(notifyInput, tx) },
+      }),
+    );
+    return jsonResponse(result.body, requestId, result.status);
   } catch (error) {
     return errorResponse(error, requestId);
   }

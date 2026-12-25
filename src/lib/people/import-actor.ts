@@ -29,9 +29,14 @@ export async function resolveRequesterActor(
   const now = input.now ?? new Date();
   const user = await db.user.findUnique({
     where: { id: input.userId },
-    select: { id: true, tenantId: true, status: true },
+    select: { id: true, tenantId: true, status: true, accountType: true },
   });
-  if (!user || user.status !== "ACTIVE" || user.tenantId !== input.tenantId) {
+  if (
+    !user ||
+    user.status !== "ACTIVE" ||
+    user.tenantId !== input.tenantId ||
+    user.accountType === "CANDIDATE"
+  ) {
     return null;
   }
   const userRoles = await db.userRole.findMany({

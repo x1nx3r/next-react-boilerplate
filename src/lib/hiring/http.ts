@@ -6,11 +6,14 @@ import { domainError, toErrorResponse } from "@/lib/platform/errors";
 import { logUnexpectedError } from "@/lib/platform/logging";
 import { hashRequest, withIdempotency } from "@/lib/platform/idempotency";
 import { dispatchEvents } from "@/lib/platform/outbox";
+import { assertSafeJsonObjectKeys } from "@/lib/platform/request-body";
+import { assertSameOriginRequest } from "@/lib/platform/request-origin";
 import {
   consumeRateLimit,
+  rateLimitClientKey,
   type RateLimitResult,
   type RateLimitRule,
-} from "@/lib/hiring/rate-limit";
+} from "@/lib/platform/rate-limit";
 export const PUBLIC_READ_RATE_LIMIT: RateLimitRule = {
   limit: 120,
   windowMs: 60_000,
@@ -71,12 +74,15 @@ export async function readHiringJsonBody(
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw domainError("VALIDATION_FAILED", { body: "invalid_json" });
   }
-  return parsed as Record<string, unknown>;
+  const record = parsed as Record<string, unknown>;
+  assertSafeJsonObjectKeys(record);
+  return record;
 }
 export function requireHiringIdempotencyKey(
   request: Request,
   body: Record<string, unknown>,
 ): string {
+  assertSameOriginRequest(request);
   const header = request.headers.get("idempotency-key")?.trim();
   const bodyKey =
     typeof body.client_request_id === "string"
@@ -101,8 +107,6 @@ export function stripClientRequestId(
   delete rest.client_request_id;
   return rest;
 }
-const TRUSTED_PROXY_IP_HEADER_ENV = "RATE_LIMIT_TRUSTED_PROXY_HEADER";
-const UNATTRIBUTED_CLIENT_KEY = "unattributed";
 /**
  * Canonical tenant code for public portal rate-limit scope keys. Trims
  * surrounding whitespace and upper-cases so whitespace-padded or differently
@@ -122,31 +126,6 @@ export function publicPortalRateLimitScope(
   const normalizedScope =
     typeof routeScope === "string" ? routeScope.trim() : "";
   return `${normalizedScope}:${canonicalizePortalTenantCode(tenantCode)}`;
-}
-/**
- * Returns a rate-limit bucket key that clients cannot rotate. App Router
- * route handlers do not expose the socket remote address, so by default all
- * unauthenticated callers share one bucket per scope and arbitrary client
- * X-Forwarded-For / X-Real-IP headers are ignored. A deployment behind a
- * trusted reverse proxy may set RATE_LIMIT_TRUSTED_PROXY_HEADER (for example
- * "x-real-ip") to that header; for x-forwarded-for only the right-most
- * (proxy-appended) hop is used.
- */
-function rateLimitClientKey(request: Request): string {
-  const headerName = (process.env[TRUSTED_PROXY_IP_HEADER_ENV] ?? "")
-    .trim()
-    .toLowerCase();
-  if (/^[a-z0-9-]{1,64}$/.test(headerName)) {
-    const raw = request.headers.get(headerName)?.trim();
-    if (raw && raw.length > 0) {
-      const hop =
-        headerName === "x-forwarded-for"
-          ? (raw.split(",").pop()?.trim() ?? "")
-          : raw;
-      if (hop.length > 0 && hop.length <= 255) return hop;
-    }
-  }
-  return UNATTRIBUTED_CLIENT_KEY;
 }
 /**
  * Applies a fixed-window rate limit to unauthenticated public portal routes.

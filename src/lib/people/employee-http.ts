@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { domainError, toErrorResponse } from "@/lib/platform/errors";
+import { assertSafeJsonObjectKeys } from "@/lib/platform/request-body";
+import { assertSameOriginRequest } from "@/lib/platform/request-origin";
 
 export function requireEmployeeRouteActor(
   actor: ActorContext | null,
@@ -22,13 +24,16 @@ export async function readEmployeeJsonBody(
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw domainError("VALIDATION_FAILED", { body: "invalid_json" });
   }
-  return parsed as Record<string, unknown>;
+  const record = parsed as Record<string, unknown>;
+  assertSafeJsonObjectKeys(record);
+  return record;
 }
 
 export function requireEmployeeIdempotencyKey(
   request: Request,
   body: Record<string, unknown>,
 ): string {
+  assertSameOriginRequest(request);
   const header = request.headers.get("idempotency-key")?.trim();
   const bodyKey =
     typeof body.client_request_id === "string"

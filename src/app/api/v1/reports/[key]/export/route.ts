@@ -1,5 +1,6 @@
 import { getActor } from "@/lib/identity/actor";
 import { getRequestId } from "@/lib/platform/errors";
+import { enforceActorRateLimit } from "@/lib/platform/rate-limit";
 import {
   readReportingJsonBody,
   reportingErrorResponse,
@@ -17,6 +18,7 @@ export async function POST(
   const requestId = getRequestId(request);
   try {
     const actor = requireReportingRouteActor(await getActor(), requestId);
+    enforceActorRateLimit(actor, "reports:export");
     const { key } = await context.params;
     const body = await readReportingJsonBody(request);
     const idempotencyKey = requireReportingIdempotencyKey(request, body);

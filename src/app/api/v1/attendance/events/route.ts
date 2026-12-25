@@ -53,7 +53,10 @@ export async function POST(request: Request) {
     requirePermission(actor, "hris.attendance.event.ingest", {
       tenantId: actor.tenantId,
     });
-    const body = await readJsonBody(request);
+    // Attendance ingestion hashes the full payload including any own
+    // __proto__ key so a changed payload conflicts instead of replaying; the
+    // command only reads `events` and never merges the body object.
+    const body = await readJsonBody(request, { allowPrototypeKeys: true });
     const key = requireIdempotencyKey(request, body);
     const events = (body as { events?: unknown }).events;
     if (!Array.isArray(events)) {

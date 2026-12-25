@@ -366,10 +366,27 @@ export async function listExports(
 }
 async function assertJobAccess(
   actor: ActorContext,
-  job: { tenantId: string; requestedBy: string },
+  job: {
+    tenantId: string;
+    requestedBy: string;
+    reportKey: string;
+    origin: string;
+  },
   db: DbClient,
 ): Promise<void> {
-  if (job.requestedBy === actor.userId) return;
+  if (job.requestedBy === actor.userId) {
+    // Re-check the requester's present permissions so a revoked role or
+    // narrowed field/export grant cannot keep using a previously issued job
+    // or signed download token.
+    if (job.origin === "PEOPLE_EXPORT") {
+      requirePermission(actor, "hris.bulk.export", {
+        tenantId: actor.tenantId,
+      });
+    } else {
+      requireExportPermissions(actor, job.reportKey);
+    }
+    return;
+  }
   const isAuditAdmin = can(actor, "hris.audit.read", {
     tenantId: job.tenantId,
   });
@@ -399,6 +416,7 @@ async function loadAuthorizedJob(
   tenantId: string;
   requestedBy: string;
   reportKey: string;
+  origin: string;
   format: string;
   filters: Prisma.JsonValue;
   status: string;
@@ -473,6 +491,7 @@ export async function downloadExportArtifactByToken(
     now?: Date;
     storage?: StorageAdapter;
     tx?: Prisma.TransactionClient;
+    expectedJobId?: string;
   } = {},
 ): Promise<{
   jobId: string;
@@ -481,6 +500,10 @@ export async function downloadExportArtifactByToken(
   contentType: string;
 }> {
   const payload = verifyExportDownloadToken(token, options.now ?? new Date());
+  const expectedJobId = options.expectedJobId?.trim();
+  if (expectedJobId && payload.exportJobId !== expectedJobId) {
+    throw domainError("NOT_FOUND");
+  }
   const db = options.tx ?? getPlatformPrisma();
   const now = options.now ?? new Date();
   const job = await db.reportExportJob.findUnique({

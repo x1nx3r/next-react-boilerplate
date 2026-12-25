@@ -63,6 +63,32 @@ describe("security headers", () => {
     expect(byKey["Permissions-Policy"]).toContain("geolocation=(self)");
   });
 
+  it("hardens additional browser isolation headers and prod HSTS", () => {
+    const prod = Object.fromEntries(
+      securityHeaders({ isDev: false }).map((header) => [
+        header.key,
+        header.value,
+      ]),
+    );
+    expect(prod["Strict-Transport-Security"]).toContain("max-age=63072000");
+    expect(prod["Strict-Transport-Security"]).toContain("includeSubDomains");
+    expect(prod["Cross-Origin-Opener-Policy"]).toBe("same-origin");
+    expect(prod["Cross-Origin-Resource-Policy"]).toBe("same-origin");
+    expect(prod["X-DNS-Prefetch-Control"]).toBe("off");
+    expect(prod["Content-Security-Policy"]).toContain(
+      "upgrade-insecure-requests",
+    );
+    const dev = Object.fromEntries(
+      securityHeaders({ isDev: true }).map((header) => [
+        header.key,
+        header.value,
+      ]),
+    );
+    expect(dev["Strict-Transport-Security"]).toBeUndefined();
+    expect(dev["Content-Security-Policy"]).not.toContain(
+      "upgrade-insecure-requests",
+    );
+  });
   it("keeps build-time TypeScript checking enabled", () => {
     expect(nextConfig.typescript?.ignoreBuildErrors).not.toBe(true);
   });

@@ -1,4 +1,5 @@
 import { domainError } from "@/lib/platform/errors";
+import { assertSafeJsonObjectKeys } from "@/lib/platform/request-body";
 
 export function parseActiveParam(url: URL): boolean | undefined {
   const value = url.searchParams.get("active");
@@ -130,5 +131,7 @@ export async function readOptionalJsonBody(
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw domainError("VALIDATION_FAILED", { body: "invalid_json" });
   }
-  return parsed as Record<string, unknown>;
+  const record = parsed as Record<string, unknown>;
+  assertSafeJsonObjectKeys(record);
+  return record;
 }

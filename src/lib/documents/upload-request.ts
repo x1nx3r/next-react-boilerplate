@@ -10,6 +10,7 @@ export type ParsedUploadRequest = {
   entityId?: string;
   title?: string;
   companyId?: string;
+  clientRequestId?: string;
 };
 
 function optionalString(value: unknown): string | undefined {
@@ -62,6 +63,7 @@ export async function parseUploadRequest(
       entityId: optionalString(form.get("entityId")),
       title: optionalString(form.get("title")),
       companyId: optionalString(form.get("companyId")),
+      clientRequestId: optionalString(form.get("client_request_id")),
     };
   }
   const body = await readJsonBody(request);
@@ -85,5 +87,6 @@ export async function parseUploadRequest(
     entityId: optionalString(body.entityId),
     title: optionalString(body.title),
     companyId: optionalString(body.companyId),
+    clientRequestId: optionalString(body.client_request_id),
   };
 }

@@ -142,6 +142,7 @@ export function DocumentUploadDialog({
       if (title.trim().length > 0) body.append("title", title.trim());
       const response = await fetch("/api/v1/documents", {
         method: "POST",
+        headers: { "Idempotency-Key": crypto.randomUUID() },
         body,
       });
       let json: ApiErrorBody = {};
@@ -309,7 +310,10 @@ export function DocumentDownloadButton({ documentId }: { documentId: string }) {
     try {
       const response = await fetch(
         `/api/v1/documents/${encodeURIComponent(documentId)}/download-token`,
-        { method: "POST" },
+        {
+          method: "POST",
+          headers: { "Idempotency-Key": crypto.randomUUID() },
+        },
       );
       let json: ApiErrorBody & { data?: { url?: unknown } } = {};
       try {

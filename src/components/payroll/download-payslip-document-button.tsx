@@ -20,7 +20,10 @@ export function DownloadPayslipDocumentButton({
     try {
       const response = await fetch(
         `/api/v1/documents/${encodeURIComponent(documentId)}/download-token`,
-        { method: "POST" },
+        {
+          method: "POST",
+          headers: { "Idempotency-Key": crypto.randomUUID() },
+        },
       );
       if (!response.ok) throw new Error("download_token_failed");
       const payload = (await response.json()) as {

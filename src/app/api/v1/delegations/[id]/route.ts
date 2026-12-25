@@ -2,6 +2,7 @@ import { getActor } from "@/lib/identity/actor";
 import { getRequestId } from "@/lib/platform/errors";
 import { endDelegation } from "@/lib/workflow";
 import {
+  readWorkflowJsonBody,
   requireWorkflowRouteActor,
   runIdempotentWorkflowRoute,
   workflowErrorResponse,
@@ -16,10 +17,11 @@ export async function DELETE(
   try {
     const actor = requireWorkflowRouteActor(await getActor(), requestId);
     const { id } = await context.params;
+    const body = await readWorkflowJsonBody(request);
     const result = await runIdempotentWorkflowRoute(
       actor,
       request,
-      {},
+      body,
       `DELETE /api/v1/delegations/${id}`,
       async (tx) => endDelegation(actor, id, tx),
     );
