@@ -232,7 +232,8 @@ Results:
 - `make db-start && make db-migrate && make db-seed && make lint && make test && npm run build`
   — exit 0; migrations/seed complete (100 permissions, 12 roles, 12 demo
   users), ESLint/i18n parity/Prettier/TypeScript clean (i18n parity: 2110 keys
-  across en/id, preserving all 2064 main keys plus W7.1 error keys), 92 test
+  across en/id with no duplicate JSON keys, preserving all 2064 main keys
+  plus W7.1 error keys), 92 test
   files / 846 tests passed on the rebased tree, production build completed
   with build-time TypeScript checking enabled.
 - `make test` (second, separate stability run) — exit 0; 92 test files, 846
