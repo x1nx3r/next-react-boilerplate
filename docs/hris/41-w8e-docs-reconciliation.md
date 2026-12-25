@@ -73,28 +73,24 @@ All checks were run from the repository root during this slice:
 
 ## 3. Verification record
 
-- `make lint`: **exit 0** (ESLint, i18n parity 3005 keys, Prettier, TypeScript).
 - Gate command
   `make db-start && make db-migrate && make db-seed && make lint && make test && npm run build`:
-  stops at `make test` with **exit 2** — 1 failed / 1023 passed across 113 test
-  files. The only failure is the pre-existing date-bomb fixture in
-  `tests/unit/attendance-navigation-w2-6.test.ts` (documented in §4); this
-  documentation-only slice leaves that test file identical to main.
-- Separate second `make test`: same result — 1 failed / 1023 passed, only the
-  same date-bomb test; dev database counts remain identical
-  (`users=12`, `roles=12`, `permissions=100`, `employees=12`,
-  `employments=12`, `attendance_events=0`, `attendance_days=0`,
-  `leave_requests=0`, `payroll_runs=0`, `vacancies=0`, `audit_events=0`).
+  **exit 0** in 178s on final tree after W8.A merge (i18n 3005 keys, 121 test
+  files / 1065 tests passed, production build compiled successfully).
+- Separate second `make test`: **exit 0** — 121 files / 1065 tests passed; dev
+  database counts identical before/after (`users=12`, `roles=12`,
+  `permissions=100`, `employees=12`, `employments=12`, `attendance_days=0`,
+  `leave_requests=0`, `payroll_runs=0`).
 - `make test-e2e`: **exit 0** — 10 Playwright tests passed on
   `next_boilerplate_test` (port 3100).
 - `git diff origin/main -- docs/hris/32-qa-preflight-checklist.md` — empty
   (protected checklist untouched).
-- `git diff origin/main -- tests/unit/attendance-navigation-w2-6.test.ts` —
-  empty (test file reverted; docs-only boundary preserved).
-- Tooling configuration diff vs main (`next.config.ts`, `package.json`,
-  `tsconfig.json`, `eslint.config.mjs`, `vitest.config.ts`,
-  `playwright.config.ts`, `prisma7.config.ts`) — empty; only the pre-existing
-  W2.6 `proxyClientMaxBodySize` setting from main remains.
+- `git diff origin/main -- docs/hris/38-w8a-security-hardening.md` — empty
+  (W8.A evidence preserved).
+- `git diff origin/main -- tests next.config.ts package.json package-lock.json
+tsconfig.json eslint.config.mjs vitest.config.ts playwright.config.ts
+prisma7.config.ts` — empty (docs-only boundary; tooling identical to main;
+  W2.6 `proxyClientMaxBodySize` remains the pre-existing main setting).
 - Committed clean on `w8-e-docs-reconciliation`; head SHA reported in the
   delivery handoff.
 
