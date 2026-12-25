@@ -1,8 +1,11 @@
 # W2.6 Attendance and leave UI — QA pre-flight evidence
 
 This document records how Slice W2.6 (`w2-6-attendance-leave-ui`, rebased onto
-`02ba2dae`) satisfies the eleven items in
+base `02ba2dae725d65417b31b4d4b420892575d96fef`) satisfies the eleven items in
 `docs/hris/32-qa-preflight-checklist.md`. `docs/hris/32` itself is untouched.
+
+Verified slice head SHA: `6cb62907b5ec661ff6e2524a70c47ecbaa22d74` (this
+evidence sync commit sits directly on top of that verified head).
 
 ## Scope delivered
 
@@ -121,7 +124,8 @@ requestId, fields } }` envelope: missing file/missing key/invalid form
       permissions → no Me group) and adds gate cases.
     - `next.config.ts` retains existing CSP/security headers, named
       `nextConfig` export, typed build and no `ignoreBuildErrors`; the only
-      change is `experimental.proxyClientMaxBodySize` (see below).
+      change is the authorized minimal `experimental.proxyClientMaxBodySize`
+      addition (see below), and all other tooling configs match main.
     - Repeated `make test` leaves dev DB row counts identical; seeded
       STC/TCN rows remain untouched.
 
@@ -154,6 +158,13 @@ Boundary probes on the built app:
 ## Gate evidence
 
 - Exact command `make db-start && make db-migrate && make db-seed && make lint
-&& make test && npm run build`: exit 0 (PENDING_FINAL_GATE).
-- Second `make test`: exit 0, dev DB row counts identical (PENDING_SECOND_TEST).
-- `make test-e2e`: exit 0 (PENDING_E2E).
+&& make test && npm run build`: exit 0, 77s (lint, i18n parity 3005 keys,
+  Prettier, typecheck, 112 test files / 1023 tests, production build green).
+- Second `make test`: exit 0, 36s (112 files / 1023 tests); dev DB row counts
+  identical before/after and seeded STC/TCN rows untouched.
+- `make test-e2e`: exit 0, 26s (10 passed).
+- Base commit: `02ba2dae725d65417b31b4d4b420892575d96fef`.
+- Attachment boundary probes: exact 10MB file → 201 with `documentId`;
+  10MB+1 → 422 `VALIDATION_FAILED` `fields.file=file_too_large`; 10500KB →
+  422 `file_too_large`; 12MB beyond proxy cap → 422 `file_too_large` (no raw
+  413 / `invalid_form_data`).
