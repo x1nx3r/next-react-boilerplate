@@ -50,10 +50,16 @@ test-e2e: db-create-postgres
 	npm run test:e2e
 
 lint:
-	npm run lint:check
-	npm run check:i18n
-	npm run format:check
-	npm run typecheck
+	@status=0; \
+	npm run lint:check & p1=$$!; \
+	npm run check:i18n & p2=$$!; \
+	npm run format:check & p3=$$!; \
+	npm run typecheck & p4=$$!; \
+	wait $$p1 || status=1; \
+	wait $$p2 || status=1; \
+	wait $$p3 || status=1; \
+	wait $$p4 || status=1; \
+	exit $$status
 
 format:
 	npm run format

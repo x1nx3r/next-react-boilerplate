@@ -195,7 +195,11 @@ acceptance baseline without editing it.
    calculation tests pass unchanged.
 10. **Hygiene** — `tests/e2e` untouched; DB tests use throwaway tenants and
     `withRollback`; full verification command below exits 0 and `make test`
-    is run twice; work committed on the slice branch.
+    is run twice; work committed on the slice branch. Verification budget:
+    `tests/unit/setup.ts` jest-dom import is scoped to the two UI test files
+    that use its matchers, Vitest uses `maxWorkers: 8`, `make lint` runs its
+    four independent checks concurrently, and ESLint/Prettier use local
+    caches (git-ignored). All checks are unchanged in coverage.
 
 ## Verification commands run
 
