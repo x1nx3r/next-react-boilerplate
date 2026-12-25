@@ -261,7 +261,8 @@ Verification command (run from repository root):
   `report_export_origin`), `make db-seed`,
   `make lint` (ESLint, i18n parity 2568 keys across `en`/`id`, Prettier,
   TypeScript), `make test` (106 test files, 978 tests passed) and
-  `npm run build` (Next.js production build compiled 40 routes) all succeeded.
+  `npm run build` (Next.js production build compiled 240 app routes — 183 API
+  and 57 non-API — and generated 45 static pages) all succeeded.
 - Separate second `make test`: **exit 0** — 106 files, 978 tests passed. Dev DB
   row counts before/after were identical (`groups=1`, `tenants=3`,
   `companies=3`, `users=12`, `employees=12`, `audit_events=0`,
