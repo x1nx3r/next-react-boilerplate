@@ -4,10 +4,15 @@ This document records how Slice W2.6 (`w2-6-attendance-leave-ui`, rebased onto
 base `02ba2dae725d65417b31b4d4b420892575d96fef`) satisfies the eleven items in
 `docs/hris/32-qa-preflight-checklist.md`. `docs/hris/32` itself is untouched.
 
-Verified slice code commit: `6cb62907b5ec661ff6e2524a70c47ecbaa228d74`
-(full 40-char SHA; the evidence addendum commits are direct children of this
-verified slice commit). The final delivered branch tip SHA and clean-tree
-status are reported with the delivery handoff.
+Verified slice code commit: `6cb62907b5ec661ff6e2524a70c47ecbaa228d74`.
+Evidence addendum chain to this document: `6cb62907b5ec661ff6e2524a70c47ecbaa228d74`
+→ `8c3926198151767e784c14521a8e34c1dd1e7081` →
+`3ac8fc90a73b056e4c71917d8df68c398d68a718` → the final evidence commit
+containing this document. All listed hashes are valid git commit objects.
+Because a Git commit SHA is computed over its tree, which contains this
+document, the final delivered tip SHA cannot be embedded inside itself
+(SHA-1 fixed-point); the tip SHA and clean-tree status are reported in the
+delivery handoff, matching the W6.A/W6.B evidence convention.
 
 ## Scope delivered
 
