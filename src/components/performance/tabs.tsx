@@ -6,18 +6,16 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 export function PerformanceTabs<T extends string>({
   tab,
   tabs,
-  hrefFor,
 }: {
   tab: T;
-  tabs: Array<{ value: T; label: string }>;
-  hrefFor: (value: T) => string;
+  tabs: Array<{ value: T; label: string; href: string }>;
 }) {
   return (
     <Tabs value={tab}>
       <TabsList>
         {tabs.map((item) => (
           <TabsTrigger key={item.value} value={item.value} asChild>
-            <Link href={hrefFor(item.value) as Route} scroll={false}>
+            <Link href={item.href as Route} scroll={false}>
               {item.label}
             </Link>
           </TabsTrigger>

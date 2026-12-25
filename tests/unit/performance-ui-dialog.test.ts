@@ -55,6 +55,7 @@ vi.mock("@/lib/performance/ui-actions", () => ({
 }));
 import { AssessmentDialog } from "@/components/performance/assessment-dialog";
 import { CycleDialog } from "@/components/performance/cycle-dialog";
+import { PerformanceTabs } from "@/components/performance/tabs";
 import type {
   CompanyOption,
   PerformanceCycleView,
@@ -251,5 +252,23 @@ describe("assessment dialog runtime state", () => {
       (document.getElementById("assessment-MANAGER-0") as HTMLInputElement)
         .value,
     ).toBe("1");
+  });
+});
+
+describe("performance tabs runtime props", () => {
+  it("renders serializable href entries without function props", () => {
+    render(
+      createElement(PerformanceTabs, {
+        tab: "goals",
+        tabs: [
+          { value: "goals", label: "Goals", href: "/performance/my?tab=goals" },
+          { value: "peers", label: "Peers", href: "/performance/my?tab=peers" },
+        ],
+      }),
+    );
+    const goals = screen.getByRole("tab", { name: "Goals" });
+    const peers = screen.getByRole("tab", { name: "Peers" });
+    expect(goals.getAttribute("href")).toBe("/performance/my?tab=goals");
+    expect(peers.getAttribute("href")).toBe("/performance/my?tab=peers");
   });
 });

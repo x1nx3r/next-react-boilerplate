@@ -52,6 +52,10 @@ import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import { ratingBand, resolveFinalRating } from "@/lib/performance/calc";
 import { listGoals, listReviews } from "@/lib/performance/queries";
+import {
+  isAssessmentWindowOpen,
+  type CycleState,
+} from "@/lib/performance/state";
 import { redirectPerformancePageError } from "@/lib/performance/ui-page";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -84,13 +88,15 @@ export default async function PerformanceMyPage({
   const requestedCycleId = firstSearchParam(params.cycleId);
   const selectedCycle = requestedCycleId
     ? cycles.find((cycle) => cycle.id === requestedCycleId)
-    : (cycles.find(
-        (cycle) =>
-          cycle.status === "IN_PROGRESS" || cycle.status === "PUBLISHED",
-      ) ?? cycles[0]);
+    : (cycles.find((cycle) => cycle.status === "IN_PROGRESS") ??
+      cycles.find((cycle) => cycle.status === "PUBLISHED") ??
+      cycles[0]);
   if (requestedCycleId && !selectedCycle) {
     redirect("/403");
   }
+  const assessmentWindowOpen = selectedCycle
+    ? isAssessmentWindowOpen(selectedCycle.status as CycleState)
+    : false;
   const goals =
     selectedCycle && self
       ? (
@@ -223,13 +229,11 @@ export default async function PerformanceMyPage({
             tabs={availableTabs.map((value) => ({
               value,
               label: tabLabels[value],
-            }))}
-            hrefFor={(value) =>
-              buildPerformanceHref("/performance/my", {
+              href: buildPerformanceHref("/performance/my", {
                 cycleId: selectedCycle.id,
                 tab: value,
-              })
-            }
+              }),
+            }))}
           />
           {!self ? (
             <Empty className="border border-border">
@@ -356,6 +360,15 @@ export default async function PerformanceMyPage({
                       </p>
                     ) : null}
                   </div>
+                ) : !assessmentWindowOpen ? (
+                  <Empty className="border border-border">
+                    <EmptyHeader>
+                      <EmptyTitle>{t("my.windowClosed")}</EmptyTitle>
+                      <EmptyDescription>
+                        {t("my.windowClosedHelper")}
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
                 ) : (
                   <div className="flex flex-col gap-3">
                     <p className="text-sm text-muted-foreground">
@@ -427,7 +440,9 @@ export default async function PerformanceMyPage({
                               {t("peers.noCriteria")}
                             </p>
                           ) : assignment.status === "DRAFT" &&
-                            assignment.cycleStatus === "IN_PROGRESS" ? (
+                            isAssessmentWindowOpen(
+                              assignment.cycleStatus as CycleState,
+                            ) ? (
                             <div>
                               <AssessmentDialog
                                 reviewType="PEER"

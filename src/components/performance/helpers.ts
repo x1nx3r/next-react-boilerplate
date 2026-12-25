@@ -371,15 +371,16 @@ export function criterionLabelKey(criterion: string): string {
     minTenureYears: "criteria.minTenureYears",
     maxOpenDevelopmentPlans: "criteria.maxOpenDevelopmentPlans",
   };
-  return known[criterion] ?? criterion;
+  return known[criterion] ?? "career.unknown";
 }
 
 export function missingDataLabelKey(missing: string): string {
   const known: Record<string, string> = {
     performanceRating: "missing.performanceRating",
     tenureYears: "missing.tenureYears",
+    competencyGaps: "missing.competencyGaps",
   };
-  return known[missing] ?? missing;
+  return known[missing] ?? "career.unknown";
 }
 
 export type NextRoleFormRow = {

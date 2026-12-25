@@ -196,10 +196,8 @@ export default async function PerformanceCompetencyPage({
         tabs={allowedTabs.map((value) => ({
           value,
           label: tabLabels[value],
+          href: buildPerformanceHref("/performance/competency", { tab: value }),
         }))}
-        hrefFor={(value) =>
-          buildPerformanceHref("/performance/competency", { tab: value })
-        }
       />
       {tab === "gaps" ? (
         <Card>

@@ -49,6 +49,10 @@ import {
 import { requireActor } from "@/lib/identity/actor";
 import { can, hasAny } from "@/lib/identity/authorize";
 import { listGoals, listReviews } from "@/lib/performance/queries";
+import {
+  isAssessmentWindowOpen,
+  type CycleState,
+} from "@/lib/performance/state";
 import { redirectPerformancePageError } from "@/lib/performance/ui-page";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -121,7 +125,9 @@ export default async function PerformanceTeamPage({
       .map((id) => ({ id, label: labelById.get(id) ?? id }))
       .sort((left, right) => left.label.localeCompare(right.label));
   }
-  const windowOpen = selectedCycle?.status === "IN_PROGRESS";
+  const windowOpen = selectedCycle
+    ? isAssessmentWindowOpen(selectedCycle.status as CycleState)
+    : false;
   const goalsEditable =
     selectedCycle?.status === "PUBLISHED" ||
     selectedCycle?.status === "IN_PROGRESS";

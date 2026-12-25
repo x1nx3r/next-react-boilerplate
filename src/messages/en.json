@@ -2333,7 +2333,9 @@
       "managerStatus": "Manager assessment",
       "peerCount": "Peer reviews",
       "notSubmitted": "Not submitted",
-      "managerScoresMasked": "Manager scores are hidden from your view; the aggregate rating is shown."
+      "managerScoresMasked": "Manager scores are hidden from your view; the aggregate rating is shown.",
+      "windowClosed": "Assessment window is closed",
+      "windowClosedHelper": "This cycle is not open for assessment submissions right now."
     },
     "peers": {
       "assign": "Assign peers",
@@ -2539,7 +2541,8 @@
       "pathsTitle": "Career paths",
       "pathsDescription": "Configured next roles and readiness criteria.",
       "submitCreate": "Create career path",
-      "submitSave": "Save changes"
+      "submitSave": "Save changes",
+      "unknown": "Not available"
     },
     "criteria": {
       "minPerformanceRating": "Minimum performance rating",
@@ -2549,7 +2552,8 @@
     },
     "missing": {
       "performanceRating": "Performance rating",
-      "tenureYears": "Tenure"
+      "tenureYears": "Tenure",
+      "competencyGaps": "Competency gaps"
     },
     "validation": {
       "targetDateRequired": "At least one development item needs a target date."

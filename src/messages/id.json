@@ -2333,7 +2333,9 @@
       "managerStatus": "Penilaian atasan",
       "peerCount": "Tinjauan sejawat",
       "notSubmitted": "Belum dikirim",
-      "managerScoresMasked": "Skor atasan disembunyikan dari tampilan Anda; nilai agregat ditampilkan."
+      "managerScoresMasked": "Skor atasan disembunyikan dari tampilan Anda; nilai agregat ditampilkan.",
+      "windowClosed": "Jendela penilaian ditutup",
+      "windowClosedHelper": "Siklus ini tidak dibuka untuk pengiriman penilaian saat ini."
     },
     "peers": {
       "assign": "Tetapkan sejawat",
@@ -2539,7 +2541,8 @@
       "pathsTitle": "Jalur karier",
       "pathsDescription": "Peran berikutnya dan kriteria kesiapan yang dikonfigurasi.",
       "submitCreate": "Buat jalur karier",
-      "submitSave": "Simpan perubahan"
+      "submitSave": "Simpan perubahan",
+      "unknown": "Tidak tersedia"
     },
     "criteria": {
       "minPerformanceRating": "Nilai kinerja minimum",
@@ -2549,7 +2552,8 @@
     },
     "missing": {
       "performanceRating": "Nilai kinerja",
-      "tenureYears": "Masa jabatan"
+      "tenureYears": "Masa jabatan",
+      "competencyGaps": "Kesenjangan kompetensi"
     },
     "validation": {
       "targetDateRequired": "Minimal satu item pengembangan memerlukan tanggal target."

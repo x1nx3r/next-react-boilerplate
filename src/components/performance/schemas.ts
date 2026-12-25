@@ -687,6 +687,19 @@ export function buildCycleActionPayload(values: CycleFormValues) {
   };
 }
 
+export function buildCycleUpdateActionPayload(values: CycleFormValues) {
+  return {
+    name: values.name,
+    periodStart: values.periodStart,
+    periodEnd: values.periodEnd,
+    frequency: values.frequency,
+    weights: { kpi: values.kpiWeight, competency: values.competencyWeight },
+    ratingScale: values.ratingScale,
+    enable360: values.enable360,
+    enableCalibration: values.enableCalibration,
+  };
+}
+
 export function parseCompetencyLevelsJson(
   value: string,
 ): Array<{ level: number; label: string; description?: string }> | null {

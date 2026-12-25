@@ -32,6 +32,7 @@ import {
   assessmentFormSchemaFor,
   assessmentActionSchema,
   buildCycleActionPayload,
+  buildCycleUpdateActionPayload,
   buildDevelopmentPlanItems,
   buildGoalActionPayload,
   careerPathFormSchema,
@@ -45,6 +46,7 @@ import {
   parseCompetencyLevelsJson,
   resolvePerformanceActionError as resolveFromSchemas,
   setGoalsFormSchemaFor,
+  updateCycleActionSchema,
   upsertCareerPathActionSchema,
   upsertFrameworkActionSchema,
 } from "@/components/performance/schemas";
@@ -309,8 +311,12 @@ describe("performance UI navigation and query helpers", () => {
     expect(readinessBadgeKey("NOT_READY")).toBe("notReady");
     expect(readinessBadgeKey("OTHER")).toBe("insufficientData");
     expect(criterionLabelKey("minTenureYears")).toBe("criteria.minTenureYears");
-    expect(criterionLabelKey("custom")).toBe("custom");
+    expect(criterionLabelKey("custom")).toBe("career.unknown");
     expect(missingDataLabelKey("tenureYears")).toBe("missing.tenureYears");
+    expect(missingDataLabelKey("competencyGaps")).toBe(
+      "missing.competencyGaps",
+    );
+    expect(missingDataLabelKey("unknown")).toBe("career.unknown");
   });
   it("parses development plan items and generates request ids", () => {
     expect(
@@ -399,6 +405,17 @@ describe("performance form and action schemas", () => {
       enable360: true,
       enableCalibration: false,
     });
+    const updatePayload = buildCycleUpdateActionPayload(
+      cycleFormSchema.parse(validCycle),
+    );
+    expect(updatePayload).not.toHaveProperty("companyId");
+    expect(
+      updateCycleActionSchema.safeParse({
+        cycleId: "cycle-1",
+        ...updatePayload,
+        client_request_id: "req-update",
+      }).success,
+    ).toBe(true);
   });
   it("requires an idempotent client_request_id on cycle and meta actions", () => {
     expect(

@@ -48,6 +48,7 @@ import {
 } from "./helpers";
 import {
   buildCycleActionPayload,
+  buildCycleUpdateActionPayload,
   cycleFormSchema,
   FREQUENCY_VALUES,
   resolvePerformanceActionError,
@@ -149,19 +150,19 @@ export function CycleDialog({
     mode === "create" ? createHook.isPending : updateHook.isPending;
   function onSubmit(values: CycleFormValues) {
     setFormError(null);
-    const payload = buildCycleActionPayload(values);
-    const signature = JSON.stringify(payload);
     if (mode === "edit" && cycle) {
+      const updatePayload = buildCycleUpdateActionPayload(values);
       updateHook.execute({
         cycleId: cycle.id,
-        ...payload,
-        client_request_id: keyFor(signature),
+        ...updatePayload,
+        client_request_id: keyFor(JSON.stringify(updatePayload)),
       });
       return;
     }
+    const createPayload = buildCycleActionPayload(values);
     createHook.execute({
-      ...payload,
-      client_request_id: keyFor(signature),
+      ...createPayload,
+      client_request_id: keyFor(JSON.stringify(createPayload)),
     });
   }
   const title =
@@ -219,6 +220,7 @@ export function CycleDialog({
                 </FieldLabel>
                 <Select
                   value={companyId ?? ""}
+                  disabled={mode === "edit"}
                   onValueChange={(value) =>
                     form.setValue("companyId", value, { shouldValidate: true })
                   }
