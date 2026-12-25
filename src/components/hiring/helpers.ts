@@ -1,3 +1,7 @@
+import {
+  encodeCursorHistory,
+  parseCursorHistory,
+} from "@/lib/identity/schemas";
 import type { VacancyView } from "@/lib/hiring/vacancies";
 import type { InterviewView } from "@/lib/hiring/interviews";
 import type {
@@ -139,16 +143,11 @@ export function buildHiringHref(
 export function parseHistoryParam(
   value: string | string[] | undefined,
 ): string[] {
-  const raw = firstSearchParam(value);
-  if (!raw) return [];
-  return raw
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter((entry) => entry.length > 0);
+  return parseCursorHistory(firstSearchParam(value));
 }
 
 export function serializeHistoryParam(history: readonly string[]): string {
-  return history.filter((entry) => entry.length > 0).join(",");
+  return encodeCursorHistory(history);
 }
 
 export function humanizeStageKey(key: string): string {

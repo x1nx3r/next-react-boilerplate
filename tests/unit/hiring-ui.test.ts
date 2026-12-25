@@ -109,7 +109,12 @@ describe("hiring UI helpers", () => {
     expect(buildHiringHref("/hiring/offers")).toBe("/hiring/offers");
     expect(parseHistoryParam("a,b")).toEqual(["a", "b"]);
     expect(parseHistoryParam(undefined)).toEqual([]);
-    expect(serializeHistoryParam(["a", "", "b"])).toBe("a,b");
+    expect(parseHistoryParam("_,b")).toEqual(["", "b"]);
+    expect(serializeHistoryParam(["a", "", "b"])).toBe("a,_,b");
+    expect(parseHistoryParam(serializeHistoryParam(["", "b"]))).toEqual([
+      "",
+      "b",
+    ]);
   });
 
   it("formats dates, money and masked fields for both locales", () => {
