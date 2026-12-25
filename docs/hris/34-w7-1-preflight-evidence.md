@@ -2,12 +2,13 @@
 
 - **Slice:** W7.1 Hardening (security & consistency)
 - **Branch:** `w7-1-hardening-security-consistency`
-- **Base commit:** `8001fa38259612b91014c85bd0b8939746241bdb` (main)
+- **Base commit:** `8a0e142b23cd6a690af5ef73294889c8c31f57fc` (origin/main,
+  including W1.8 and W5.C; rebased onto main)
 - **Scope:** audit redaction unification, error/status registry and mapping,
   redacted error logging, CSP/Permissions-Policy hardening, employee export
   masking alignment.
 - **Protected file:** `docs/hris/32-qa-preflight-checklist.md` is untouched
-  (`git diff --name-only 8001fa38259612b91014c85bd0b8939746241bdb -- 'docs/hris/32*'` is empty).
+  (`git diff --name-only 8a0e142b23cd6a690af5ef73294889c8c31f57fc -- 'docs/hris/32*'` is empty).
 
 This document records the pre-flight evidence for the W7.1 hardening slice.
 The QA checklist in `docs/hris/32-qa-preflight-checklist.md` was used as the
@@ -213,8 +214,8 @@ acceptance baseline without editing it.
 10. **Hygiene** — `tests/e2e` untouched; DB tests use throwaway tenants and
     `withRollback`; full verification command below exits 0 and `make test`
     is run twice; work committed on the slice branch. Verification budget:
-    `tests/unit/setup.ts` jest-dom import is scoped to the two UI test files
-    that use its matchers, Vitest uses `maxWorkers: 8`, `make lint` runs its
+    the jest-dom matcher import is scoped to the four UI test files that use
+    its matchers (global setup file removed), Vitest uses `maxWorkers: 8`, `make lint` runs its
     four independent checks concurrently, ESLint/Prettier use local caches
     (git-ignored). All checks are unchanged in coverage; `next build` keeps
     its full TypeScript check enabled.
@@ -222,26 +223,24 @@ acceptance baseline without editing it.
 ## Verification commands run
 
 ```sh
-make db-start && make db-migrate && make db-seed
-make lint
-make test
-make test
-npm run build
+make db-start && make db-migrate && make db-seed && make lint && make test && npm run build
+make test  # separate second stability run
 ```
 
 Results:
 
-- `make db-start && make db-migrate && make db-seed` — exit 0; migrations
-  applied, seed complete (100 permissions, 12 roles, 12 demo users).
-- `make lint` — exit 0 (ESLint, i18n parity, Prettier check, TypeScript).
-- `make test` (run 1) — exit 0; 86 test files, 792 tests passed.
-- `make test` (run 2) — exit 0; 86 test files, 792 tests passed.
-- `npm run build` — exit 0; Next.js 16.4.6 production build completed with
-  build-time TypeScript checking enabled, routes compiled.
+- `make db-start && make db-migrate && make db-seed && make lint && make test && npm run build`
+  — exit 0; migrations/seed complete (100 permissions, 12 roles, 12 demo
+  users), ESLint/i18n parity/Prettier/TypeScript clean (i18n parity: 2110 keys
+  across en/id, preserving all 2064 main keys plus W7.1 error keys), 92 test
+  files / 846 tests passed on the rebased tree, production build completed
+  with build-time TypeScript checking enabled.
+- `make test` (second, separate stability run) — exit 0; 92 test files, 846
+  tests passed on the rebased tree.
 - Runtime CSP/API check — `GET /login` 200, `GET /api/health` 200
   `{"status":"ok"}`, both with `Content-Security-Policy` and
   `Permissions-Policy: camera=(self), geolocation=(self), microphone=()`.
 - `docs/hris/32-qa-preflight-checklist.md` — unchanged versus
-  `8001fa38259612b91014c85bd0b8939746241bdb`.
+  `8a0e142b23cd6a690af5ef73294889c8c31f57fc`.
 - Final head SHA is reported in the delivery report after committing the
   slice branch.
