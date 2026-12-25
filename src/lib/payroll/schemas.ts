@@ -265,7 +265,7 @@ export const recordPayoutSchema = z.strictObject({
   attemptStatus: z
     .enum(PAYMENT_ATTEMPT_OUTCOMES, { message: "validation.invalid_status" })
     .optional(),
-  expectedVersion: nonNegativeInt.optional(),
+  expectedVersion: nonNegativeInt,
   reason: optionalNullableString(500),
 });
 export type RecordPayoutInput = z.input<typeof recordPayoutSchema>;

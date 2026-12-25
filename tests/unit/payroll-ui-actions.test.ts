@@ -339,9 +339,18 @@ describe("payroll ui actions idempotency and options", () => {
         clientRequestId: "req-missing-version",
       }),
     ).rejects.toThrow();
+    await expect(
+      runAction(recordPayoutAction, {
+        runId: "run-1",
+        paidAmount: "8300000.00",
+        paymentRef: "TRX-MISSING",
+        clientRequestId: "req-missing-version",
+      }),
+    ).rejects.toThrow();
     expect(mocks.services.verifyRun).not.toHaveBeenCalled();
     expect(mocks.services.approveRun).not.toHaveBeenCalled();
     expect(mocks.services.financeSignOff).not.toHaveBeenCalled();
+    expect(mocks.services.recordPayout).not.toHaveBeenCalled();
   });
 });
 

@@ -42,6 +42,7 @@ import { calculateRun, createRun } from "@/lib/payroll/runs";
 import type {
   ApproveRunInput,
   FinanceSignOffInput,
+  RecordPayoutInput,
   VerifyRunInput,
 } from "@/lib/payroll/schemas";
 import { getPayslip, listPayslips } from "@/lib/payroll/payslips";
@@ -1091,6 +1092,209 @@ describe("payroll run verification, finalize and payout", () => {
       expect(after.status).toBe("REVIEW");
       expect(after.version).toBe(before.version);
       expect(after.verifiedBy).toBeNull();
+    });
+  });
+  it("checks finalizeRun expectedVersion before state, finance and SoD guards", async () => {
+    await withRollback(async (tx) => {
+      const setup = await setupCalculatedRun(tx, {
+        periodMonth: "2026-06",
+      });
+      const verifier = actorWith(`verifier-${ulid()}`, VERIFY_PERMISSIONS);
+      const approver = actorWith(
+        `approver-${ulid()}`,
+        APPROVE_FINALIZE_PERMISSIONS,
+      );
+      const finalizer = actorWith(`finalizer-${ulid()}`, [
+        "hris.payroll.run.read",
+        "hris.payroll.finalize",
+        "hris.salary.view",
+      ]);
+      const before = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: setup.run.id },
+      });
+      const staleReview = await captureDomainError(
+        finalizeRun(
+          finalizer,
+          setup.run.id,
+          { expectedVersion: before.version + 1 },
+          tx,
+        ),
+      );
+      expect(staleReview.code).toBe("CONFLICT_STATE");
+      expect(staleReview.httpStatus).toBe(409);
+      expect(staleReview.fields?.expectedVersion).toBe("stale_version");
+      let current = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: setup.run.id },
+      });
+      expect(current.status).toBe("REVIEW");
+      expect(current.version).toBe(before.version);
+
+      const verified = await verifyRun(
+        verifier,
+        setup.run.id,
+        { expectedVersion: before.version },
+        tx,
+      );
+      await approveRun(
+        approver,
+        setup.run.id,
+        { expectedVersion: verified.body.run.version },
+        tx,
+      );
+      const approved = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: setup.run.id },
+      });
+      expect(approved.status).toBe("APPROVED");
+      expect(approved.financeSignOffAt).toBeNull();
+
+      const staleApproved = await captureDomainError(
+        finalizeRun(
+          finalizer,
+          setup.run.id,
+          { expectedVersion: before.version },
+          tx,
+        ),
+      );
+      expect(staleApproved.code).toBe("CONFLICT_STATE");
+      expect(staleApproved.httpStatus).toBe(409);
+      expect(staleApproved.fields?.expectedVersion).toBe("stale_version");
+      current = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: setup.run.id },
+      });
+      expect(current.status).toBe("APPROVED");
+      expect(current.version).toBe(approved.version);
+      expect(current.financeSignOffAt).toBeNull();
+
+      const currentVersionUnsigned = await captureDomainError(
+        finalizeRun(
+          finalizer,
+          setup.run.id,
+          { expectedVersion: approved.version },
+          tx,
+        ),
+      );
+      expect(currentVersionUnsigned.code).toBe("FINANCE_APPROVAL_REQUIRED");
+      expect(currentVersionUnsigned.httpStatus).toBe(422);
+    });
+  });
+
+  it("requires recordPayout expectedVersion and checks it before the FINALIZED guard", async () => {
+    await withRollback(async (tx) => {
+      const setup = await setupCalculatedRun(tx, {
+        periodMonth: "2026-07",
+      });
+      const verifier = actorWith(`verifier-${ulid()}`, VERIFY_PERMISSIONS);
+      const approver = actorWith(
+        `approver-${ulid()}`,
+        APPROVE_FINALIZE_PERMISSIONS,
+      );
+      const finance = actorWith(`finance-${ulid()}`, FINANCE_PERMISSIONS);
+      const finalizer = actorWith(`finalizer-${ulid()}`, [
+        "hris.payroll.run.read",
+        "hris.payroll.finalize",
+        "hris.salary.view",
+      ]);
+      const verified = await verifyRun(
+        verifier,
+        setup.run.id,
+        { expectedVersion: setup.run.version },
+        tx,
+      );
+      await approveRun(
+        approver,
+        setup.run.id,
+        { expectedVersion: verified.body.run.version },
+        tx,
+      );
+      const approved = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: setup.run.id },
+      });
+      expect(approved.status).toBe("APPROVED");
+      const amount = approved.totalNet?.toFixed(2) ?? "0.00";
+      const staleApproved = await captureDomainError(
+        recordPayout(
+          finance,
+          setup.run.id,
+          {
+            paidAmount: amount,
+            paymentRef: "PAY-STALE-APPROVED",
+            expectedVersion: approved.version - 1,
+          },
+          tx,
+        ),
+      );
+      expect(staleApproved.code).toBe("CONFLICT_STATE");
+      expect(staleApproved.httpStatus).toBe(409);
+      expect(staleApproved.fields?.expectedVersion).toBe("stale_version");
+      let current = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: setup.run.id },
+      });
+      expect(current.status).toBe("APPROVED");
+      expect(current.version).toBe(approved.version);
+
+      const signed = await financeSignOff(
+        finance,
+        setup.run.id,
+        { expectedVersion: approved.version },
+        tx,
+      );
+      const finalized = await finalizeRun(
+        finalizer,
+        setup.run.id,
+        { expectedVersion: signed.body.run.version },
+        tx,
+      );
+      const finalizedRun = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: setup.run.id },
+      });
+      expect(finalized.body.run.status).toBe("FINALIZED");
+      expect(finalizedRun.status).toBe("FINALIZED");
+
+      const missing = await captureDomainError(
+        recordPayout(
+          finance,
+          setup.run.id,
+          {
+            paidAmount: finalizedRun.totalNet?.toFixed(2) ?? "0.00",
+            paymentRef: "PAY-MISSING-VERSION",
+          } as unknown as RecordPayoutInput,
+          tx,
+        ),
+      );
+      expect(missing.code).toBe("VALIDATION_FAILED");
+      expect(missing.httpStatus).toBe(422);
+      expect(missing.fields?.expectedVersion).toBeTruthy();
+      current = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: setup.run.id },
+      });
+      expect(current.status).toBe("FINALIZED");
+      expect(current.version).toBe(finalizedRun.version);
+      expect(
+        await tx.paymentAttempt.count({
+          where: { tenantId, runId: setup.run.id },
+        }),
+      ).toBe(0);
+
+      const staleFinalized = await captureDomainError(
+        recordPayout(
+          finance,
+          setup.run.id,
+          {
+            paidAmount: finalizedRun.totalNet?.toFixed(2) ?? "0.00",
+            paymentRef: "PAY-STALE-FINALIZED",
+            expectedVersion: finalizedRun.version + 1,
+          },
+          tx,
+        ),
+      );
+      expect(staleFinalized.code).toBe("CONFLICT_STATE");
+      expect(staleFinalized.httpStatus).toBe(409);
+      expect(staleFinalized.fields?.expectedVersion).toBe("stale_version");
+      current = await tx.payrollRun.findUniqueOrThrow({
+        where: { id: setup.run.id },
+      });
+      expect(current.status).toBe("FINALIZED");
+      expect(current.version).toBe(finalizedRun.version);
     });
   });
 });

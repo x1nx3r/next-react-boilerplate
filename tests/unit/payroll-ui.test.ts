@@ -436,6 +436,9 @@ describe("payroll dialog schemas and idempotency fields", () => {
     expect(
       payoutFormSchema.safeParse({ ...base, expectedVersion: -1 }).success,
     ).toBe(false);
+    const missingVersion = { ...base } as Record<string, unknown>;
+    delete missingVersion.expectedVersion;
+    expect(payoutFormSchema.safeParse(missingVersion).success).toBe(false);
   });
 
   it("requires expectedVersion on verify, approve and finance sign-off forms", () => {

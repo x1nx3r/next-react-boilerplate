@@ -329,6 +329,13 @@ export async function finalizeRun(
     body: { run: PayrollRun; payslips: unknown[]; payslipCount: number };
   }> => {
     const run = await loadRunForActor(db, actor, runId);
+    if (run.version !== parsed.expectedVersion) {
+      throw domainError(
+        "CONFLICT_STATE",
+        { expectedVersion: "stale_version" },
+        "Payroll run was modified by another request.",
+      );
+    }
     assertTransition(run.status, "FINALIZED");
     if (!run.financeSignOffAt) {
       throw payrollModuleError(
@@ -339,13 +346,6 @@ export async function finalizeRun(
       );
     }
     assertSeparationOfDuties(run, "FINALIZE", actor);
-    if (run.version !== parsed.expectedVersion) {
-      throw domainError(
-        "CONFLICT_STATE",
-        { expectedVersion: "stale_version" },
-        "Payroll run was modified by another request.",
-      );
-    }
     const now = new Date();
     const updated = await db.payrollRun.updateMany({
       where: {
@@ -492,16 +492,13 @@ export async function recordPayout(
     };
   }> => {
     const run = await loadRunForActor(db, actor, runId);
-    if (run.status !== "FINALIZED") {
-      throw domainError("CONFLICT_STATE", { runId: "run_not_finalized" });
-    }
-    if (
-      parsed.expectedVersion !== undefined &&
-      run.version !== parsed.expectedVersion
-    ) {
+    if (run.version !== parsed.expectedVersion) {
       throw domainError("CONFLICT_STATE", {
         expectedVersion: "stale_version",
       });
+    }
+    if (run.status !== "FINALIZED") {
+      throw domainError("CONFLICT_STATE", { runId: "run_not_finalized" });
     }
     if (!run.totalNet || !paidAmount.equals(run.totalNet)) {
       throw payrollModuleError(
@@ -518,7 +515,7 @@ export async function recordPayout(
           id: run.id,
           tenantId: actor.tenantId,
           status: "FINALIZED",
-          version: run.version,
+          version: parsed.expectedVersion,
         },
         data: {
           status: "PAID",
@@ -592,7 +589,7 @@ export async function recordPayout(
         id: run.id,
         tenantId: actor.tenantId,
         status: "FINALIZED",
-        version: run.version,
+        version: parsed.expectedVersion,
       },
       data: { updatedAt: now },
     });
@@ -641,7 +638,7 @@ export async function recordPayout(
       paidAmount: parsed.paidAmount,
       paymentRef: parsed.paymentRef,
       attemptStatus,
-      expectedVersion: parsed.expectedVersion ?? null,
+      expectedVersion: parsed.expectedVersion,
     },
     options,
     execute,
