@@ -61,13 +61,16 @@ acceptance baseline without editing it.
 - `src/lib/safe-action.ts` maps every `PermissionError` code to
   `errors.forbidden` in `authActionClient` and `permissionActionClient`, and
   `normalizeActionError`/`actionKeyForDomainCode` map `DomainError` codes
-  consistently (`UNAUTHORIZED`/`SESSION_REVOKED` -> `errors.unauthorized`,
-  `FORBIDDEN_SCOPE`/`TENANT_SCOPE_VIOLATION`/`FIELD_RESTRICTED` ->
-  `errors.forbidden`, `SELF_APPROVAL_FORBIDDEN` ->
-  `errors.SELF_APPROVAL_FORBIDDEN`, `CONFLICT_STATE` with fields preserved,
-  other registered codes -> `errors.<CODE>`). Module UI action rethrow helpers
-  keep their namespace-specific translations and fall back to the shared
-  mapping instead of `errors.unexpected`.
+  consistently through `src/lib/platform/error-message-keys.ts`:
+  `UNAUTHORIZED`/`SESSION_REVOKED` -> `errors.unauthorized`,
+  `FORBIDDEN_SCOPE`/`TENANT_SCOPE_VIOLATION` -> `errors.forbidden`,
+  `FIELD_RESTRICTED` -> `errors.FIELD_RESTRICTED`, `RATE_LIMITED`,
+  `EXPORT_EXPIRED`, `AUDIT_UNAVAILABLE` -> their `errors.<CODE>` keys,
+  `SELF_APPROVAL_FORBIDDEN` -> `errors.SELF_APPROVAL_FORBIDDEN`,
+  `CONFLICT_STATE` with fields preserved, and other registered codes ->
+  `errors.<CODE>`. Module UI action rethrow helpers use the same shared
+  mapping for global codes and keep their namespace-specific translations for
+  module codes instead of falling through to `errors.unexpected`.
 - Evidence tests:
   - `tests/unit/error-mapping.test.ts` — `PermissionError` both codes and
     `DomainError` `SELF_APPROVAL_FORBIDDEN`, plus stale-version fields, are
@@ -213,9 +216,8 @@ acceptance baseline without editing it.
     `tests/unit/setup.ts` jest-dom import is scoped to the two UI test files
     that use its matchers, Vitest uses `maxWorkers: 8`, `make lint` runs its
     four independent checks concurrently, ESLint/Prettier use local caches
-    (git-ignored), and `next build` skips its duplicate TypeScript pass because
-    `make lint` (`tsc --noEmit`) enforces type checking in the same gate and CI.
-    All checks are unchanged in coverage.
+    (git-ignored). All checks are unchanged in coverage; `next build` keeps
+    its full TypeScript check enabled.
 
 ## Verification commands run
 
@@ -232,10 +234,10 @@ Results:
 - `make db-start && make db-migrate && make db-seed` — exit 0; migrations
   applied, seed complete (100 permissions, 12 roles, 12 demo users).
 - `make lint` — exit 0 (ESLint, i18n parity, Prettier check, TypeScript).
-- `make test` (run 1) — exit 0; 84 test files, 785 tests passed.
-- `make test` (run 2) — exit 0; 84 test files, 785 tests passed.
-- `npm run build` — exit 0; Next.js 16.4.6 production build completed,
-  routes compiled.
+- `make test` (run 1) — exit 0; 86 test files, 791 tests passed.
+- `make test` (run 2) — exit 0; 86 test files, 791 tests passed.
+- `npm run build` — exit 0; Next.js 16.4.6 production build completed with
+  build-time TypeScript checking enabled, routes compiled.
 - Runtime CSP/API check — `GET /login` 200, `GET /api/health` 200
   `{"status":"ok"}`, both with `Content-Security-Policy` and
   `Permissions-Policy: camera=(self), geolocation=(self), microphone=()`.

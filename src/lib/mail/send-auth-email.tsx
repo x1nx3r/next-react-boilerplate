@@ -64,7 +64,7 @@ export async function sendAuthEmail({
   const transport = getTransporter();
 
   if (!transport) {
-    console.info(`[mail:${type}] ${to} -> ${url}`);
+    console.info(`[mail:${type}] skipped: SMTP is not configured`);
     return;
   }
 
@@ -79,6 +79,6 @@ export async function sendAuthEmail({
   } catch (error) {
     // A missing local mail server must not block sign-up or password reset.
     logUnexpectedError("mail", error, { type });
-    console.info(`[mail:${type}] fallback link: ${url}`);
+    console.info(`[mail:${type}] delivery failed; email was not sent`);
   }
 }

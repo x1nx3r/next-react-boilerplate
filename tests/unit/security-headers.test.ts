@@ -62,4 +62,8 @@ describe("security headers", () => {
     expect(byKey["Permissions-Policy"]).toContain("camera=(self)");
     expect(byKey["Permissions-Policy"]).toContain("geolocation=(self)");
   });
+
+  it("keeps build-time TypeScript checking enabled", () => {
+    expect(nextConfig.typescript?.ignoreBuildErrors).not.toBe(true);
+  });
 });
