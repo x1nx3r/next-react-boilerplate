@@ -11,6 +11,6 @@ export default defineConfig({
     globals: true,
     hookTimeout: 60_000,
     testTimeout: 30_000,
-    maxWorkers: 4,
+    maxWorkers: 6,
   },
 });
