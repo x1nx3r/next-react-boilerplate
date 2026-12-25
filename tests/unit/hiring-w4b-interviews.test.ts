@@ -33,6 +33,7 @@ import {
 import { listMyApplications } from "@/lib/hiring/application-queries";
 import { DEFAULT_PIPELINE_STAGES } from "@/lib/hiring/state";
 import { startWorkflow } from "@/lib/workflow/engine";
+import { runWorkflowCompletionRetryJob } from "@/lib/workflow/completionRetryJob";
 import {
   assertSeededBaselineUnchanged,
   captureSeededBaseline,
@@ -1069,6 +1070,134 @@ describe("W4.B interviews, scorecards, reminders and workflow completion", () =>
         (
           await tx.vacancy.findUniqueOrThrow({
             where: { id: otherTenantVacancy.id },
+          })
+        ).status,
+      ).toBe("DRAFT");
+    });
+  });
+
+  it("retries a failed VACANCY_PUBLISH completion via workflow.retryCompletions and publishes the linked vacancy", async () => {
+    await withRollback(async (tx) => {
+      const fixture = await createFixture(tx, "WFRETRY");
+      const vacancy = await createVacancyForFixture(tx, fixture, {
+        status: "DRAFT",
+      });
+      await tx.workflowDefinition.create({
+        data: {
+          tenantId: fixture.tenantId,
+          type: "VACANCY_PUBLISH",
+          version: 1,
+          config: toJsonValue({ steps: [], allowSelfApproval: false }),
+          active: true,
+        },
+      });
+      const noPermissions = recruiterActor(fixture, {
+        permissions: new Set(),
+      });
+      const started = await startWorkflow(
+        noPermissions,
+        {
+          type: "VACANCY_PUBLISH",
+          entityType: "Vacancy",
+          entityId: vacancy.id,
+          payload: { vacancyId: vacancy.id },
+          companyId: fixture.companyId,
+        },
+        { tx },
+      );
+      expect(started.status).toBe("APPROVED");
+      expect(
+        (await tx.vacancy.findUniqueOrThrow({ where: { id: vacancy.id } }))
+          .status,
+      ).toBe("DRAFT");
+      expect(
+        await tx.auditEvent.count({
+          where: {
+            tenantId: fixture.tenantId,
+            entityId: started.id,
+            action: "WORKFLOW_COMPLETION_FAILED",
+          },
+        }),
+      ).toBe(1);
+
+      const retry = await runWorkflowCompletionRetryJob(new Date(), {
+        tx,
+        tenantId: fixture.tenantId,
+      });
+      expect(retry).toEqual({ checked: 1, completed: 1, failed: 0 });
+      const completed = await tx.workflowInstance.findUniqueOrThrow({
+        where: { id: started.id },
+      });
+      expect(completed.status).toBe("COMPLETED");
+      expect(completed.completedAt).not.toBeNull();
+      const published = await tx.vacancy.findUniqueOrThrow({
+        where: { id: vacancy.id },
+      });
+      expect(published.status).toBe("OPEN");
+      expect(
+        await tx.auditEvent.count({
+          where: {
+            tenantId: fixture.tenantId,
+            entityId: vacancy.id,
+            action: "VACANCY_PUBLISHED",
+          },
+        }),
+      ).toBe(1);
+      const secondRetry = await runWorkflowCompletionRetryJob(new Date(), {
+        tx,
+        tenantId: fixture.tenantId,
+      });
+      expect(secondRetry.checked).toBe(0);
+    });
+  });
+
+  it("still fails closed on retry when the linked vacancy is cross-company", async () => {
+    await withRollback(async (tx) => {
+      const fixture = await createFixture(tx, "WFRETRYX");
+      const companyBVacancy = await tx.vacancy.create({
+        data: {
+          tenantId: fixture.tenantId,
+          companyId: fixture.companyBId,
+          title: `Company B Retry Role ${fixture.runMarker}`,
+          description: "Company B description",
+          pipelineConfig: toJsonValue([...DEFAULT_PIPELINE_STAGES]),
+          scorecardConfig: toJsonValue([
+            { key: "fit", label: "Fit", weight: 100, maxScore: 5 },
+          ]),
+          status: "DRAFT",
+          createdBy: fixture.recruiterUserId,
+        },
+      });
+      await tx.workflowDefinition.create({
+        data: {
+          tenantId: fixture.tenantId,
+          type: "VACANCY_PUBLISH",
+          version: 1,
+          config: toJsonValue({ steps: [], allowSelfApproval: false }),
+          active: true,
+        },
+      });
+      const started = await startWorkflow(
+        recruiterActor(fixture),
+        {
+          type: "VACANCY_PUBLISH",
+          entityType: "Vacancy",
+          entityId: companyBVacancy.id,
+          payload: { vacancyId: companyBVacancy.id },
+          companyId: fixture.companyId,
+        },
+        { tx },
+      );
+      expect(started.status).toBe("APPROVED");
+      const retry = await runWorkflowCompletionRetryJob(new Date(), {
+        tx,
+        tenantId: fixture.tenantId,
+      });
+      expect(retry).toEqual({ checked: 1, completed: 0, failed: 1 });
+      expect(
+        (
+          await tx.vacancy.findUniqueOrThrow({
+            where: { id: companyBVacancy.id },
           })
         ).status,
       ).toBe("DRAFT");

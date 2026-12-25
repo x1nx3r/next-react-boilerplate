@@ -17,6 +17,8 @@ export type CompletionHandlerContext = {
   companyId: string | null;
   payload: unknown;
   completedAt: Date;
+  /** True only for the trusted internal retry job path. */
+  trustedSystem: boolean;
 };
 export type CompletionHandler = (
   tx: Prisma.TransactionClient,
@@ -96,6 +98,7 @@ async function invokeCompletionHandler(
   instance: WorkflowInstance,
   actor: ActorContext,
   completedAt: Date,
+  trustedSystem: boolean,
 ): Promise<boolean> {
   const handler = getCompletionHandler(instance.type);
   if (!handler) return false;
@@ -106,6 +109,7 @@ async function invokeCompletionHandler(
     companyId: instance.companyId,
     payload: instance.payload ?? null,
     completedAt,
+    trustedSystem,
   };
   await handler(tx, context);
   return true;
@@ -137,8 +141,15 @@ async function runCompletionAndComplete(
   actor: ActorContext,
   instance: WorkflowInstance,
   completedAt: Date,
+  trustedSystem: boolean,
 ): Promise<WorkflowInstance> {
-  await invokeCompletionHandler(db, instance, actor, completedAt);
+  await invokeCompletionHandler(
+    db,
+    instance,
+    actor,
+    completedAt,
+    trustedSystem,
+  );
   const completed = await db.workflowInstance.update({
     where: { id: instance.id },
     data: { status: "COMPLETED", completedAt },
@@ -180,7 +191,12 @@ async function runCompletionAndComplete(
  */
 export async function finalizeApprovedInstanceInTransaction(
   db: Prisma.TransactionClient,
-  input: { instance: WorkflowInstance; actor: ActorContext; completedAt: Date },
+  input: {
+    instance: WorkflowInstance;
+    actor: ActorContext;
+    completedAt: Date;
+    trustedSystem?: boolean;
+  },
 ): Promise<WorkflowInstance> {
   await db.$executeRawUnsafe("SAVEPOINT workflow_completion");
   try {
@@ -189,6 +205,7 @@ export async function finalizeApprovedInstanceInTransaction(
       input.actor,
       input.instance,
       input.completedAt,
+      input.trustedSystem ?? false,
     );
     await db.$executeRawUnsafe("RELEASE SAVEPOINT workflow_completion");
     return completed;
@@ -207,11 +224,12 @@ export async function finalizeApprovedInstanceInNewTransaction(
   actor: ActorContext,
   instance: WorkflowInstance,
   completedAt: Date = new Date(),
+  trustedSystem = false,
 ): Promise<WorkflowInstance> {
   const prisma = getPlatformPrisma();
   try {
     return await prisma.$transaction(async (tx) =>
-      runCompletionAndComplete(tx, actor, instance, completedAt),
+      runCompletionAndComplete(tx, actor, instance, completedAt, trustedSystem),
     );
   } catch (error) {
     await prisma.$transaction(async (tx) => {

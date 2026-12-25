@@ -9,9 +9,11 @@ import type { CompletionHandlerContext } from "@/lib/workflow/completion";
 /**
  * Workflow completion projection for VACANCY_PUBLISH: publishes the vacancy
  * linked by the workflow instance (`instance.entityId`), never a payload-
- * supplied id. Enforces the same actor/permission/company-scope checks as the
- * direct publish command and fails closed on cross-company or cross-tenant
- * links. Idempotent when the linked vacancy is already OPEN.
+ * supplied id. Direct callers enforce the same actor/permission/company-scope
+ * checks as the publish command and fail closed on cross-company or
+ * cross-tenant links; the trusted internal retry job skips only the human
+ * permission check while still enforcing tenant/company scope. Idempotent
+ * when the linked vacancy is already OPEN.
  */
 export async function applyVacancyPublishFromCompletion(
   tx: Prisma.TransactionClient,
@@ -54,10 +56,12 @@ export async function applyVacancyPublishFromCompletion(
       companyId: "workflow_company_mismatch",
     });
   }
-  requirePermission(context.actor, "hris.hiring.vacancy.edit", {
-    tenantId: vacancy.tenantId,
-    companyId: vacancy.companyId,
-  });
+  if (!context.trustedSystem) {
+    requirePermission(context.actor, "hris.hiring.vacancy.edit", {
+      tenantId: vacancy.tenantId,
+      companyId: vacancy.companyId,
+    });
+  }
   if (vacancy.status === "OPEN") return;
   if (vacancy.status !== "DRAFT" && vacancy.status !== "ON_HOLD") {
     throw domainError("CONFLICT_STATE", {

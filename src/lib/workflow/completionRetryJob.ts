@@ -54,8 +54,14 @@ export async function runWorkflowCompletionRetryJob(
           instance,
           actor,
           completedAt: now,
+          trustedSystem: true,
         })
-      : await finalizeApprovedInstanceInNewTransaction(actor, instance, now);
+      : await finalizeApprovedInstanceInNewTransaction(
+          actor,
+          instance,
+          now,
+          true,
+        );
     if (result.status === "COMPLETED") stats.completed += 1;
     else stats.failed += 1;
   }

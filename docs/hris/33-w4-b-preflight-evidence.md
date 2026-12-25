@@ -148,10 +148,10 @@ CANCELLED`, `SCORECARD_SUBMITTED/RESUBMITTED`, `OFFER_TEMPLATE_CREATED/UPDATED`,
 
 - **Interview reminder cadence**: `docs/hris/13-module-hiring.md` requires
   reminders to be queued as notifications but specifies no cadence. W4.B uses
-  the documented default of **one reminder 24 hours before interview start**,
-  queued once per interview (idempotent via existing reminder messages) and
-  skipped when the interview is already in the past. See
-  `runInterviewReminders` in `src/lib/hiring/interviews.ts`.
+  the master-authorized documented default of **one reminder 24 hours before
+  interview start**, queued once per interview (idempotent via existing
+  reminder messages) and skipped when the interview is already in the past.
+  See `runInterviewReminders` in `src/lib/hiring/interviews.ts`.
 
 ## Verification
 
