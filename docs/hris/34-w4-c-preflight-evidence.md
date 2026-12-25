@@ -2,8 +2,8 @@
 
 This document records how Slice W4.C (`w4-c-hiring-ui`) satisfies the eleven
 pre-flight checklist items in `docs/hris/32-qa-preflight-checklist.md` for the
-Hiring UI slice built on merged main `c3c59a3e` (W4.A + W4.B + W2.5 + earlier
-waves). The slice adds UI only: it reuses the W4.A/W4.B domain commands, queries
+Hiring UI slice built on merged main `cbfabdd1` (W4.A + W4.B + W2.5 + W7.1 +
+earlier waves; rebased from the original `c3c59a3e` base). The slice adds UI only: it reuses the W4.A/W4.B domain commands, queries
 and API routes and adds minimal, permission-gated server actions in
 `src/lib/hiring/ui-actions.ts`.
 
@@ -170,7 +170,8 @@ and API routes and adds minimal, permission-gated server actions in
       untouched; `next.config.ts` and tooling configs are identical to main.
     - No dead exports: `npm run lint` (ESLint, i18n parity, Prettier, `tsc
 --noEmit`) and `npm run build` pass; `npm run check:i18n` reports parity
-      across en/id (2,388+ keys).
+      across en/id (2,438 keys; all 2,121 main/W7.1 keys preserved with no
+      duplicate keys).
     - DB-touching unit tests use throwaway tenants with `withRollback`; running
       `make test` twice leaves dev DB row counts and seeded STC/TCN rows
       unchanged (verified in the slice report).
