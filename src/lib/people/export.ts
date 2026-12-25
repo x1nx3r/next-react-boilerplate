@@ -220,6 +220,7 @@ export async function requestEmployeeExport(
         reportKey: EMPLOYEE_DIRECTORY_REPORT_KEY,
         format: "CSV",
         filters: toJsonValue(normalizedFilters),
+        origin: "PEOPLE_EXPORT",
         status: "QUEUED",
       },
     });

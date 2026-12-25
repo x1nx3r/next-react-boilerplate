@@ -250,6 +250,7 @@ export async function requestExport(
         reportKey,
         format,
         filters: toJsonValue(normalizedFilters),
+        origin: "REPORTING",
         status: "QUEUED",
       },
     });
@@ -363,6 +364,32 @@ export async function listExports(
         : null,
   };
 }
+async function assertJobAccess(
+  actor: ActorContext,
+  job: { tenantId: string; requestedBy: string },
+  db: DbClient,
+): Promise<void> {
+  if (job.requestedBy === actor.userId) return;
+  const isAuditAdmin = can(actor, "hris.audit.read", {
+    tenantId: job.tenantId,
+  });
+  if (!isAuditAdmin) {
+    throw new PermissionError(
+      "FORBIDDEN_SCOPE",
+      "Export job belongs to another user.",
+    );
+  }
+  const scopedIds = await listUserIdsInActorScope(
+    actor,
+    db as Prisma.TransactionClient,
+  );
+  if (scopedIds !== null && !scopedIds.includes(job.requestedBy)) {
+    throw new PermissionError(
+      "FORBIDDEN_SCOPE",
+      "Export job requester is outside the actor's company scope.",
+    );
+  }
+}
 async function loadAuthorizedJob(
   actor: ActorContext,
   jobId: string,
@@ -393,16 +420,7 @@ async function loadAuthorizedJob(
   if (job.tenantId !== actor.tenantId) {
     throw domainError("TENANT_SCOPE_VIOLATION");
   }
-  const isRequester = job.requestedBy === actor.userId;
-  const isAuditAdmin = can(actor, "hris.audit.read", {
-    tenantId: job.tenantId,
-  });
-  if (!isRequester && !isAuditAdmin) {
-    throw new PermissionError(
-      "FORBIDDEN_SCOPE",
-      "Export job belongs to another user.",
-    );
-  }
+  await assertJobAccess(actor, job, db);
   return job;
 }
 export async function getExportJob(
@@ -484,16 +502,7 @@ export async function downloadExportArtifactByToken(
       "Export token principal is not active.",
     );
   }
-  const isRequester = job.requestedBy === actor.userId;
-  const isAuditAdmin = can(actor, "hris.audit.read", {
-    tenantId: job.tenantId,
-  });
-  if (!isRequester && !isAuditAdmin) {
-    throw new PermissionError(
-      "FORBIDDEN_SCOPE",
-      "Export job is outside the caller's scope.",
-    );
-  }
+  await assertJobAccess(actor, job, db);
   if (
     job.artifactExpiresAt &&
     job.artifactExpiresAt.getTime() <= now.getTime()
@@ -776,42 +785,23 @@ async function processExportJob(
   });
   return false;
 }
-async function isLegacyPeopleExportJob(
-  db: DbClient,
-  job: {
-    id: string;
-    tenantId: string;
-    requestedBy: string;
-    reportKey: string;
-    format: string;
-    filters: Prisma.JsonValue;
-  },
-  now: Date,
-): Promise<boolean> {
+function isLegacyPeopleExportJob(job: {
+  reportKey: string;
+  origin?: string | null;
+  filters: Prisma.JsonValue;
+}): boolean {
   if (job.reportKey !== "employee.directory") return false;
+  if (job.origin === "PEOPLE_EXPORT") return true;
   const filters =
     job.filters &&
     typeof job.filters === "object" &&
     !Array.isArray(job.filters)
       ? (job.filters as FilterInput)
       : {};
-  if (Object.prototype.hasOwnProperty.call(filters, "contractExpiringBefore")) {
-    return true;
-  }
-  const actor = await resolveRequesterActor(db as PrismaClient, {
-    userId: job.requestedBy,
-    tenantId: job.tenantId,
-    requestId: `job_export_legacy_check_${job.id}`,
-    now,
-  });
-  if (!actor) return false;
-  const hasReportingExport =
-    can(actor, "hris.report.export", { tenantId: job.tenantId }) &&
-    can(actor, "hris.export", { tenantId: job.tenantId });
-  const hasLegacyExport = can(actor, "hris.bulk.export", {
-    tenantId: job.tenantId,
-  });
-  return !hasReportingExport && hasLegacyExport;
+  return Object.prototype.hasOwnProperty.call(
+    filters,
+    "contractExpiringBefore",
+  );
 }
 /**
  * export.process job: picks QUEUED ReportExportJobs, re-evaluates the
@@ -843,12 +833,13 @@ export async function runExportProcessJob(
       reportKey: true,
       format: true,
       filters: true,
+      origin: true,
     },
   });
   const results: Array<{ jobId: string; status: string }> = [];
   const legacyJobIds: string[] = [];
   for (const job of jobs) {
-    if (await isLegacyPeopleExportJob(db, job, now)) {
+    if (isLegacyPeopleExportJob(job)) {
       legacyJobIds.push(job.id);
       continue;
     }

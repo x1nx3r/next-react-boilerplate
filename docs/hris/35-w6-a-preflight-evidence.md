@@ -42,11 +42,13 @@ untouched.
     for sensitive reports), stores artifacts, sets `rowCount`,
     `artifactExpiresAt = now + DOCUMENTS.export_retention_hours`, audits
     `EXPORT_COMPLETED`; failures retry once, then store `FAILED` error code and
-    audit `EXPORT_FAILED`. Legacy `employee.directory` jobs created by
-    `src/lib/people/export.ts` (contract-expiring filter or `hris.bulk.export`
-    requester) are delegated to the people export processor with the same
-    transaction/storage, so the shared `export.process` built-in supports both
-    pipelines.
+    audit `EXPORT_FAILED`. `ReportExportJob.origin` distinguishes legacy
+    `employee.directory` jobs created by `src/lib/people/export.ts`
+    (`PEOPLE_EXPORT`) from reporting jobs (`REPORTING`); legacy jobs (or direct
+    legacy rows carrying `contractExpiringBefore`) are delegated to the people
+    export processor with the same transaction/storage, so the shared
+    `export.process` built-in supports both pipelines and never rewrites a
+    reporting HTML job as CSV.
   - `runExportExpireJob` / `export.expire`: deletes artifacts and clears
     `artifactStorageKey`, audits `EXPORT_EXPIRED`.
   - Signed export download tokens use the same HMAC secret/mechanism as
@@ -74,8 +76,10 @@ untouched.
   - flat aliases `GET/POST /api/v1/report-views`,
     `PATCH/DELETE /api/v1/report-views/{viewId}`
   - `/api/v1/files/{token}` now also serves signed export tokens.
-- Schema/migration: `ExportFormat` gains `HTML`
-  (`prisma/migrations/20261225000000_reporting_html_format`).
+  - Schema/migrations: `ExportFormat` gains `HTML`
+    (`prisma/migrations/20261225000000_reporting_html_format`) and
+    `ReportExportJob.origin` records the producing pipeline
+    (`prisma/migrations/20261225000001_report_export_origin`).
 - Platform: reporting error codes/statuses added to `src/lib/platform/errors.ts`;
   built-in `export.process` and `export.expire` jobs registered to the reporting
   pipeline; `en`/`id` error and report label translations kept at parity.
@@ -93,11 +97,17 @@ untouched.
      `createExportDownloadToken`, `runExportExpireJob`, saved-view commands) and
      proves the same permission/scope gates apply as routes; `runDueJobs`
      built-ins call the same exported job functions.
-   - Legacy people export reachability: `reporting-db.test.ts` creates an
-     `employee.directory` job via `requestEmployeeExport` with
-     `contractExpiringBefore` and `hris.bulk.export`, then runs the reporting
-     `export.process` entrypoint and asserts `DONE`, no error and a non-null
-     artifact key (delegated to the people export processor).
+   - Legacy people export reachability: `reporting-db.test.ts` creates
+     `employee.directory` jobs via `requestEmployeeExport` (including one with
+     `contractExpiringBefore` and `hris.bulk.export`, and one where the actor
+     also holds reporting permissions), runs the reporting `export.process`
+     entrypoint, and asserts legacy CSV output/audit shape and a non-null `.csv`
+     artifact key.
+   - Company-scoped export job access: `reporting-db.test.ts` asserts a
+     company-A `hris.audit.read` admin gets `FORBIDDEN_SCOPE` for metadata,
+     token issuance and download of a company-B requester's job, while a
+     TENANT-scoped admin can read it; `listExports` uses the same requester
+     scope filter.
    - Direct commands and routes share `runReport` / `normalizeReportFilters`
      and `runReportingMutation`, so neither path bypasses filters, masking,
      scope or idempotency.
@@ -238,11 +248,12 @@ Verification command (run from repository root):
 ### Results
 
 - Verification command: **exit 0**. `make db-start`, `make db-migrate`
-  (all 4 migrations including `reporting_html_format`), `make db-seed`,
+  (all 5 migrations including `reporting_html_format` and
+  `report_export_origin`), `make db-seed`,
   `make lint` (ESLint, i18n parity 2197 keys across `en`/`id`, Prettier,
-  TypeScript), `make test` (94 test files, 903 tests passed) and
+  TypeScript), `make test` (94 test files, 906 tests passed) and
   `npm run build` (Next.js production build compiled 40 routes) all succeeded.
-- Separate second `make test`: **exit 0** — 94 files, 903 tests passed. Dev DB
+- Separate second `make test`: **exit 0** — 94 files, 906 tests passed. Dev DB
   row counts before/after were identical (`groups=1`, `tenants=3`,
   `companies=3`, `users=12`, `employees=12`, `audit_events=0`,
   `report_export_jobs=0`, `saved_report_views=0`, `idempotency_keys=0`,

@@ -18,6 +18,7 @@ import {
   createExportDownloadToken,
   downloadExportArtifactByToken,
   downloadExportJob,
+  getExportJob,
   requestExport,
   runExportExpireJob,
   runExportProcessJob,
@@ -1142,6 +1143,176 @@ describe("W6.A export pipeline", () => {
         expect(stored.error).toBeNull();
         expect(stored.artifactStorageKey).toBeTruthy();
         expect(fixture.managerActor).toBeTruthy();
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "blocks a company-scoped audit admin from another company's export job metadata, token and download",
+    async () => {
+      await withRollback(async (tx) => {
+        const fixture = await seedReportingFixture(tx);
+        const otherCompany = await tx.company.create({
+          data: {
+            tenantId,
+            groupId,
+            code: `RPT-C3-${runMarker}`,
+            name: "Reporting Test Company C",
+            status: "ACTIVE",
+          },
+        });
+        const otherUser = await tx.user.create({
+          data: {
+            name: "Other Company Requester",
+            email: `other-company-requester-${runMarker}@example.com`,
+            tenantId,
+            status: "ACTIVE",
+            accountType: "HRD",
+          },
+        });
+        await tx.accessScope.create({
+          data: {
+            userId: otherUser.id,
+            scopeType: "COMPANY",
+            companyId: otherCompany.id,
+            effectiveFrom: PAST,
+            effectiveTo: null,
+          },
+        });
+        const job = await tx.reportExportJob.create({
+          data: {
+            tenantId,
+            requestedBy: otherUser.id,
+            reportKey: "employee.directory",
+            format: "CSV",
+            filters: {},
+            origin: "REPORTING",
+            status: "DONE",
+            rowCount: 0,
+            artifactStorageKey: `tenants/${tenantId}/exports/${runMarker}.csv`,
+            artifactExpiresAt: new Date(NOW.getTime() + 60 * 60 * 1000),
+          },
+        });
+        const admin = await seedActor(tx, {
+          permissions: ["hris.audit.read"],
+          scopeType: "COMPANY",
+        });
+        const metadataError = await capturePermissionError(
+          getExportJob(admin, job.id, { tx }),
+        );
+        expect(metadataError.code).toBe("FORBIDDEN_SCOPE");
+        const tokenError = await capturePermissionError(
+          createExportDownloadToken(admin, job.id, { tx, now: NOW }),
+        );
+        expect(tokenError.code).toBe("FORBIDDEN_SCOPE");
+        const downloadError = await capturePermissionError(
+          downloadExportJob(admin, job.id, { tx, now: NOW }),
+        );
+        expect(downloadError.code).toBe("FORBIDDEN_SCOPE");
+        const tenantAdmin = await seedActor(tx, {
+          permissions: ["hris.audit.read"],
+          scopeType: "TENANT",
+        });
+        const visible = await getExportJob(tenantAdmin, job.id, { tx });
+        expect(visible.id).toBe(job.id);
+        expect(fixture.limitedActor).toBeTruthy();
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "fails a revoked reporting HTML job instead of delegating it as a legacy CSV job",
+    async () => {
+      await withRollback(async (tx) => {
+        await seedReportingFixture(tx);
+        const storage = getStorage();
+        const actor = await seedActor(tx, {
+          permissions: [
+            "hris.employee.read",
+            "hris.employee.update",
+            "hris.report.view",
+            "hris.report.export",
+            "hris.export",
+            "hris.bulk.export",
+          ],
+          scopeType: "COMPANY",
+        });
+        const job = await requestExport(
+          actor,
+          {
+            reportKey: "employee.directory",
+            format: "HTML",
+            filters: {},
+            clientRequestId: `html-revoke-${runMarker}`,
+          },
+          { tx, now: NOW },
+        );
+        const assignment = await tx.userRole.findFirstOrThrow({
+          where: { userId: actor.userId },
+        });
+        const revoked = await tx.permission.findMany({
+          where: { key: { in: ["hris.report.export", "hris.export"] } },
+          select: { id: true },
+        });
+        await tx.rolePermission.deleteMany({
+          where: {
+            roleId: assignment.roleId,
+            permissionId: { in: revoked.map((permission) => permission.id) },
+          },
+        });
+        await runExportProcessJob(NOW, { tx, storage });
+        const stored = await tx.reportExportJob.findUniqueOrThrow({
+          where: { id: job.id },
+        });
+        expect(stored.format).toBe("HTML");
+        expect(stored.status).toBe("FAILED");
+        expect(stored.error).toBe("FORBIDDEN_SCOPE");
+        expect(stored.artifactStorageKey).toBeNull();
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "keeps requestEmployeeExport jobs on the legacy people export processor even when the actor also has reporting permissions",
+    async () => {
+      await withRollback(async (tx) => {
+        await seedReportingFixture(tx);
+        const storage = getStorage();
+        const actor = await seedActor(tx, {
+          permissions: [
+            "hris.employee.read",
+            "hris.employee.update",
+            "hris.report.view",
+            "hris.report.export",
+            "hris.export",
+            "hris.bulk.export",
+            "hris.statutory.view",
+            "hris.salary.view",
+          ],
+          scopeType: "COMPANY",
+        });
+        const jobId = await requestEmployeeExport(actor, { q: "x" }, "CSV", {
+          tx,
+        });
+        const result = await runExportProcessJob(NOW, { tx, storage });
+        expect(result.failed).toBe(0);
+        const stored = await tx.reportExportJob.findUniqueOrThrow({
+          where: { id: jobId },
+        });
+        expect(stored.origin).toBe("PEOPLE_EXPORT");
+        expect(stored.status).toBe("DONE");
+        expect(stored.error).toBeNull();
+        expect(stored.artifactStorageKey?.endsWith(".csv")).toBe(true);
+        const download = await downloadExportJob(actor, jobId, {
+          tx,
+          now: NOW,
+          storage,
+        });
+        const text = Buffer.from(download.bytes).toString("utf8");
+        expect(download.contentType).toContain("text/csv");
+        expect(text.charCodeAt(0)).toBe(0xfeff);
+        expect(text).toContain("employeeCode,legalName");
+        expect(text.slice(1)).not.toMatch(/^employeeId,/);
       });
     },
     DB_TEST_TIMEOUT,

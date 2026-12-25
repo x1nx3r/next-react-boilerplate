@@ -2561,6 +2561,7 @@ model ReportExportJob {
   reportKey          String         @map("report_key")
   format             ExportFormat
   filters            Json
+  origin             String         @default("REPORTING")
   status             ExportJobStatus @default(QUEUED)
   rowCount           Int?           @map("row_count")
   artifactStorageKey String?        @map("artifact_storage_key")
