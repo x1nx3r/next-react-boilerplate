@@ -133,6 +133,34 @@ describe("W8.D heading, dialog, boundary and token hygiene", () => {
     expect(outsideH1).toEqual([]);
   });
 
+  it("keeps heading levels sequential with no skips across app pages and components", () => {
+    for (const file of [...appFiles, ...componentFiles]) {
+      const source = read(file);
+      expect(source, `${file} heading depth`).not.toMatch(/<h[3-6][\s>]/);
+      const events: Array<{ pos: number; level: number }> = [];
+      for (const match of source.matchAll(/<PageHeader\b/g)) {
+        events.push({ pos: match.index ?? 0, level: 1 });
+      }
+      for (const match of source.matchAll(/<h([1-6])\b/g)) {
+        events.push({ pos: match.index ?? 0, level: Number(match[1]) });
+      }
+      events.sort((left, right) => left.pos - right.pos);
+      if (file.startsWith("src/app/(app)/") && events.length > 0) {
+        expect(events[0].level, `${file} first heading`).toBe(1);
+      }
+      let previous = 1;
+      for (const event of events) {
+        expect(event.level, `${file} heading skip`).toBeLessThanOrEqual(
+          previous + 1,
+        );
+        previous = event.level;
+      }
+    }
+    const candidate = read("src/app/(app)/hiring/candidates/[id]/page.tsx");
+    expect(candidate).toContain('{t("candidateDetail.timelineTitle")}');
+    expect(candidate).not.toMatch(/<h3[\s>]/);
+  });
+
   it("keeps Radix dialog primitives with titles, descriptions and focus traps", () => {
     const dialogPrimitive = read("src/components/ui/dialog.tsx");
     const alertPrimitive = read("src/components/ui/alert-dialog.tsx");

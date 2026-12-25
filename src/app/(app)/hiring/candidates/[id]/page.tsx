@@ -293,9 +293,9 @@ export default async function HiringCandidateDetailPage({
                     </div>
                   </header>
                   <div className="flex flex-col gap-2">
-                    <h3 className="text-sm font-medium">
+                    <h2 className="text-sm font-medium">
                       {t("candidateDetail.timelineTitle")}
-                    </h3>
+                    </h2>
                     {application.stageHistory.length === 0 ? (
                       <p className="text-sm text-muted-foreground">
                         {t("candidateDetail.timelineEmpty")}
