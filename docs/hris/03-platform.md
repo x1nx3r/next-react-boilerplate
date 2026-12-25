@@ -254,9 +254,11 @@ branches. Every transition writes an `ApprovalAction` (append-only).
   Default local adapter writes under `process.env.UPLOAD_DIR ?? "./var/uploads"`
   (git-ignored). S3 can implement the same interface later.
 - Download flow: `POST /api/v1/documents/:id/download-token` (authorized with
-  `hris.document.read` + scope) returns `{ url, expiresAt }` where the URL is
-  `/api/v1/files/<hmac-token>` valid for 5 minutes. The file route verifies the
-  token, re-checks tenant and audit-logs access for sensitive types.
+  `hris.document.read` + scope) requires `Idempotency-Key` or body
+  `client_request_id` (missing -> `422 VALIDATION_FAILED`) and returns
+  `{ data: { url, expiresAt } }` where the URL is `/api/v1/files/<hmac-token>`
+  valid for 5 minutes. The file route verifies the token, re-checks tenant and
+  audit-logs access for sensitive types.
 - `DocumentType` seeds: `CONTRACT`, `SK`, `ID_CARD`, `NPWP`, `BPJS`, `CV`,
   `CERTIFICATE`, `ATTENDANCE_PHOTO`, `PAYSLIP`, `OFFER_LETTER`, `OTHER`.
 - Upload limits: `DOCUMENTS.max_upload_mb` (seeded 10 MB) enforced on the

@@ -66,9 +66,13 @@ find src/app -name page.tsx | wc -l          # 64
 | GET        | `/api/v1/files/[token]`                                   | Signed document/export file download               |
 | POST       | `/api/internal/jobs/run`                                  | Token-protected job runner                         |
 
-Candidate portal sessions hold no HRIS permissions and cannot call internal
-`/api/v1` endpoints (`FORBIDDEN_SCOPE`). Internal hiring routes require an
-HRIS session and the listed `hris.hiring.*` token; see
+Mutating `/api/v1` routes require an `Idempotency-Key` header or body
+`client_request_id` (missing -> `422 VALIDATION_FAILED`); identical retries
+replay the stored response and changed payloads return
+`IDEMPOTENCY_CONFLICT` (409). Candidate portal sessions hold no HRIS
+permissions and cannot call internal `/api/v1` endpoints (`FORBIDDEN_SCOPE`).
+Internal hiring routes require an HRIS session and the listed
+`hris.hiring.*` token; see
 `docs/hris/13-module-hiring.md` for the canonical `/api/v1/hiring/*` routes
 and alias compatibility routes (`/api/v1/interviews/*`, `/api/v1/offers/*`,
 `/api/v1/applications/[applicationId]/convert`).

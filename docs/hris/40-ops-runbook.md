@@ -9,12 +9,17 @@ common failures.
 - Node.js 22+ (Node 24 in the container), npm 10+.
 - PostgreSQL 18 locally (`initdb`/`pg_ctl` on `PATH`) or Docker Compose.
 - Copy `.env.example` to `.env`; `make env` generates `BETTER_AUTH_SECRET`.
-- Required variables: `DATABASE_URL`, `TEST_DATABASE_URL`,
-  `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`,
-  `NEXT_PUBLIC_APP_NAME`, `APP_LOCALE` (default `id`), `UPLOAD_DIR` (default
+- Required by `src/lib/env.ts`: `DATABASE_URL`, `BETTER_AUTH_SECRET` (min 32
+  chars), `BETTER_AUTH_URL` (URL) and `NEXT_PUBLIC_APP_URL` (URL).
+- Defaulted in `src/lib/env.ts`: `NODE_ENV` (`development`), `APP_LOCALE`
+  (`id`; enum `en|id`), `NEXT_PUBLIC_APP_NAME` (`Next React Boilerplate`),
+  `SMTP_PORT` (`1025`), `SMTP_SECURE` (`false`), `MAIL_FROM`
+  (`hello@example.com`).
+- Optional / runtime-only: `TEST_DATABASE_URL` (Playwright/E2E, defaults to
+  `next_boilerplate_test` on `127.0.0.1:5432`), `UPLOAD_DIR` (default
   `./var/uploads`), `INTERNAL_JOB_TOKEN` (job runner disabled when empty),
-  SMTP variables (`SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, optional
-  credentials) and optional `RATE_LIMIT_TRUSTED_PROXY_HEADER`.
+  `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`,
+  `RATE_LIMIT_TRUSTED_PROXY_HEADER`, and `SKIP_ENV_VALIDATION` (build).
 
 ## 2. Local setup, migrate and seed
 
@@ -98,13 +103,16 @@ make test-e2e            # Playwright against next_boilerplate_test, port 3100
 - Default adapter: local filesystem under `UPLOAD_DIR ?? "./var/uploads"`
   (`StorageAdapter` interface: `put`/`get`/`delete`); S3 can replace it.
 - Document download: `POST /api/v1/documents/{id}/download-token` (permission
-  and scope checked) returns `{ url, expiresAt }`; URL is
-  `/api/v1/files/<hmac-token>`, HMAC-SHA256 signed with `BETTER_AUTH_SECRET`,
-  valid for 5 minutes. Document file downloads still require a session and
-  re-check tenant/permission; sensitive types write `DOCUMENT_ACCESSED`.
+  and scope checked) requires an `Idempotency-Key` header or body
+  `client_request_id` (missing -> `422 VALIDATION_FAILED`) and returns
+  `{ data: { url, expiresAt } }`. The URL is `/api/v1/files/<hmac-token>`,
+  HMAC-SHA256 signed with `BETTER_AUTH_SECRET`, valid for 5 minutes. Document
+  file downloads still require a session and re-check tenant/permission;
+  sensitive types write `DOCUMENT_ACCESSED`.
 - Export download: `GET /api/v1/exports/{id}/download` downloads the artifact
   for an authorised session; `POST /api/v1/exports/{id}/download-token`
-  (idempotency key required) returns a signed `/api/v1/files/<token>` URL for
+  requires `Idempotency-Key` or body `client_request_id` and returns
+  `{ data: { url, expiresAt } }` with a signed `/api/v1/files/<token>` URL for
   the requester. Export tokens are verified without a session cookie and are
   valid for 5 minutes. Artifacts expire after
   `DOCUMENTS.export_retention_hours` (seeded 24h) via `export.expire`.
@@ -120,14 +128,20 @@ make test-e2e            # Playwright against next_boilerplate_test, port 3100
 
 ## 6. Backup and restore
 
-Local dev database and uploads:
+Local dev database and uploads (`UPLOAD_DIR` may be relative like the default
+`./var/uploads` or an absolute path such as `/srv/hris/uploads`; backup and
+restore use the same directory):
 
 ```bash
+UPLOAD_DIR="${UPLOAD_DIR:-./var/uploads}"
+UPLOAD_DIR="${UPLOAD_DIR%/}"
+mkdir -p "$UPLOAD_DIR"
 pg_dump -h 127.0.0.1 -U postgres -d next_boilerplate -Fc -f backup.dump
-tar -czf uploads.tgz -C "$(dirname "${UPLOAD_DIR:-./var/uploads}")" "$(basename "${UPLOAD_DIR:-./var/uploads}")"
-# restore
+tar -czf uploads.tgz -C "$(dirname "$UPLOAD_DIR")" "$(basename "$UPLOAD_DIR")"
+# restore (with the same UPLOAD_DIR value)
 pg_restore -h 127.0.0.1 -U postgres -d next_boilerplate --clean --if-exists backup.dump
-tar -xzf uploads.tgz -C .
+mkdir -p "$UPLOAD_DIR"
+tar -xzf uploads.tgz -C "$(dirname "$UPLOAD_DIR")"
 ```
 
 - Compose: the database lives in the `postgres_data` volume; stop the app or

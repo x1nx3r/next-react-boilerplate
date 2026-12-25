@@ -45,6 +45,12 @@
     Positions/Masters/Onboarding are tabs; My performance under Performance;
     Reports separate from Payroll).
   - `30-delivery-plan.md` — link to completion index.
+- Runbook accuracy follow-up: corrected `40-ops-runbook.md` upload backup/
+  restore to extract into the configured `UPLOAD_DIR` parent (relative and
+  absolute paths), made the document/export download-token bullets state the
+  required `Idempotency-Key`/`client_request_id` and
+  `{ data: { url, expiresAt } }` envelope, and listed env vars accurately per
+  `src/lib/env.ts` (required vs defaulted/optional).
 - Reconciled root docs to the delivered system: `README.md`,
   `docs/architecture.md`, `docs/routes-reference.md` (accurate page/API tables
   and counts), `docs/auth-and-rbac.md`, `docs/users-and-roles.md`,
@@ -94,6 +100,9 @@ All checks were run from the repository root during this slice:
 tsconfig.json eslint.config.mjs vitest.config.ts playwright.config.ts
 prisma7.config.ts` — empty (docs-only boundary; tooling identical to main;
   W2.6 `proxyClientMaxBodySize` remains the pre-existing main setting).
+- Backup/restore commands in `40-ops-runbook.md` exercised with a temp-dir
+  mock for both relative (`./var/uploads`) and absolute `UPLOAD_DIR` paths
+  (archive/remove/extract created the files under the configured directory).
 - Committed clean on `w8-e-docs-reconciliation`; head SHA reported in the
   delivery handoff.
 
