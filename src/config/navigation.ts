@@ -1,6 +1,9 @@
 import {
   AlarmClockIcon as Attendance,
   BarChartSquare03Icon as PerformanceCycles,
+  Briefcase01Icon as HiringVacancies,
+  CalendarCheck01Icon as HiringInterviews,
+  Columns03Icon as HiringPipeline,
   Bell01Icon as Bell,
   Building07Icon as Building,
   ClipboardCheckIcon as ClipboardCheck,
@@ -20,6 +23,8 @@ import {
   Users01Icon as Users,
   Users02Icon as Directory,
   Users03Icon as TeamReviews,
+  UsersCheckIcon as HiringCandidates,
+  Send01Icon as HiringOffers,
 } from "@x1nx3r/altics-react-icons";
 import { can, hasAny } from "@/lib/identity/authorize";
 import type { AppIcon } from "@/types/icon";
@@ -47,6 +52,11 @@ export type NavTitleKey =
   | "work"
   | "payroll"
   | "hiring"
+  | "vacancies"
+  | "pipeline"
+  | "candidates"
+  | "interviews"
+  | "offers"
   | "performance"
   | "cycles"
   | "myPerformance"
@@ -161,6 +171,41 @@ export const workNavItems: NavItem[] = [
     titleKey: "notifications",
     href: "/notifications",
     icon: Bell,
+  },
+];
+export const hiringNavItems: NavItem[] = [
+  {
+    titleKey: "vacancies",
+    href: "/hiring/vacancies",
+    icon: HiringVacancies,
+    permissions: ["hris.hiring.vacancy.read"],
+  },
+  {
+    titleKey: "pipeline",
+    href: "/hiring/pipeline",
+    icon: HiringPipeline,
+    permissions: ["hris.hiring.vacancy.read"],
+  },
+  {
+    titleKey: "candidates",
+    href: "/hiring/candidates",
+    icon: HiringCandidates,
+    permissions: ["hris.hiring.candidate.read"],
+  },
+  {
+    titleKey: "interviews",
+    href: "/hiring/interviews",
+    icon: HiringInterviews,
+    permissions: [
+      "hris.hiring.candidate.read",
+      "hris.hiring.application.manage",
+    ],
+  },
+  {
+    titleKey: "offers",
+    href: "/hiring/offers",
+    icon: HiringOffers,
+    permissions: ["hris.hiring.offer.manage", "hris.hiring.candidate.read"],
   },
 ];
 export const performanceNavItems: NavItem[] = [
@@ -285,7 +330,7 @@ export const navGroups: NavGroup[] = [
   {
     key: "hiring",
     titleKey: "hiring",
-    items: [],
+    items: hiringNavItems,
   },
   {
     key: "performance",

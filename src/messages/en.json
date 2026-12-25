@@ -99,7 +99,12 @@
     "teamReviews": "Team reviews",
     "competency": "Competency",
     "development": "Development",
-    "career": "Career"
+    "career": "Career",
+    "vacancies": "Vacancies",
+    "pipeline": "Pipeline",
+    "candidates": "Candidates",
+    "interviews": "Interviews",
+    "offers": "Offers"
   },
   "auth": {
     "brand": {
@@ -1786,7 +1791,10 @@
       "tenantMismatchTitle": "Wrong career portal",
       "tenantMismatchDescription": "Your candidate account belongs to a different career portal.",
       "notFoundTitle": "Profile not found",
-      "notFoundDescription": "We could not find a candidate profile for your account. Submit an application to create one."
+      "notFoundDescription": "We could not find a candidate profile for your account. Submit an application to create one.",
+      "editTitle": "Update profile",
+      "editDescription": "Keep your reusable candidate profile up to date.",
+      "saved": "Profile updated."
     }
   },
   "payroll": {
@@ -2614,6 +2622,389 @@
     },
     "validation": {
       "targetDateRequired": "At least one development item needs a target date."
+    }
+  },
+  "hiring": {
+    "common": {
+      "none": "None",
+      "actions": "Actions",
+      "previous": "Previous",
+      "next": "Next",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "maskedTooltip": "Hidden because your role cannot view this field"
+    },
+    "enums": {
+      "vacancyStatus": {
+        "DRAFT": "Draft",
+        "OPEN": "Open",
+        "ON_HOLD": "On hold",
+        "CLOSED": "Closed",
+        "ARCHIVED": "Archived"
+      },
+      "candidateStatus": {
+        "ACTIVE": "Active",
+        "ARCHIVED": "Archived"
+      },
+      "applicationStatus": {
+        "IN_PROGRESS": "In progress",
+        "HIRED": "Hired",
+        "REJECTED": "Rejected",
+        "WITHDRAWN": "Withdrawn"
+      },
+      "interviewStatus": {
+        "SCHEDULED": "Scheduled",
+        "COMPLETED": "Completed",
+        "NO_SHOW": "No show",
+        "CANCELLED": "Cancelled"
+      },
+      "interviewMode": {
+        "ONLINE": "Online",
+        "OFFLINE": "Offline"
+      },
+      "recommendation": {
+        "HIRE": "Hire",
+        "NO_HIRE": "No hire",
+        "HOLD": "Hold"
+      },
+      "offerStatus": {
+        "DRAFT": "Draft",
+        "READY_TO_SEND": "Ready to send",
+        "SENT": "Sent",
+        "ACCEPTED": "Accepted",
+        "DECLINED": "Declined",
+        "EXPIRED": "Expired"
+      },
+      "deliveryChannel": {
+        "EMAIL": "Email",
+        "PORTAL": "Portal",
+        "WHATSAPP": "WhatsApp"
+      },
+      "closeMode": {
+        "HOLD": "Keep on hold",
+        "REJECT": "Reject active applications"
+      }
+    },
+    "messages": {
+      "vacancyCreated": "Vacancy created.",
+      "vacancyUpdated": "Vacancy updated.",
+      "vacancyPublished": "Vacancy published.",
+      "vacancyHeld": "Vacancy placed on hold.",
+      "vacancyClosed": "Vacancy closed.",
+      "vacancyArchived": "Vacancy archived.",
+      "stageMoved": "Application stage updated.",
+      "interviewScheduled": "Interview scheduled.",
+      "interviewScheduledWithWarnings": "Interview scheduled with {count} interviewer conflict warning(s).",
+      "interviewUpdated": "Interview updated.",
+      "interviewCancelled": "Interview cancelled.",
+      "scorecardSubmitted": "Scorecard submitted.",
+      "offerCreated": "Offer created.",
+      "offerSent": "Offer sent.",
+      "templateCreated": "Offer template created.",
+      "templateUpdated": "Offer template updated.",
+      "converted": "Candidate converted to employee {code}.",
+      "alreadyConverted": "Candidate was already converted to employee {code}."
+    },
+    "vacancies": {
+      "title": "Vacancies",
+      "description": "Manage job requisitions, pipeline configuration, and publication.",
+      "searchLabel": "Search vacancies",
+      "searchPlaceholder": "Search by title or description",
+      "statusFilter": "Filter by status",
+      "allStatuses": "All statuses",
+      "viewDetail": "View details",
+      "invalidCursor": "The page cursor was invalid, so the first page is shown.",
+      "empty": "No vacancies yet",
+      "emptyHelper": "Create a vacancy, configure its pipeline and scorecard, then publish it to the career portal.",
+      "create": "New vacancy",
+      "createTitle": "Create vacancy",
+      "editTitle": "Edit vacancy",
+      "createDescription": "Set the role details and hiring configuration.",
+      "editDescription": "Update the role details and hiring configuration.",
+      "submitCreate": "Create vacancy",
+      "submitSave": "Save changes",
+      "publishTitle": "Publish vacancy",
+      "publishDescription": "Publish \"{title}\" to the public career portal? The pipeline must include APPLIED and HIRED stages and scorecard criteria.",
+      "publishConfirm": "Publish",
+      "holdTitle": "Place vacancy on hold",
+      "holdDescription": "Pause applications for \"{title}\"?",
+      "holdConfirm": "Place on hold",
+      "closeTitle": "Close vacancy",
+      "closeDescription": "Close \"{title}\" and decide what happens to active applications.",
+      "closeConfirm": "Close vacancy",
+      "archiveTitle": "Archive vacancy",
+      "archiveDescription": "Archive \"{title}\"? Archived vacancies cannot be reopened.",
+      "archiveConfirm": "Archive",
+      "closeModeHelp": {
+        "HOLD": "Active applications stay in progress and can be reviewed later.",
+        "REJECT": "Active applications are marked rejected and candidates are notified."
+      },
+      "actions": {
+        "publish": "Publish",
+        "hold": "Hold",
+        "close": "Close",
+        "archive": "Archive"
+      },
+      "columns": {
+        "title": "Title",
+        "company": "Company",
+        "headcount": "Headcount",
+        "status": "Status",
+        "publishedAt": "Published"
+      },
+      "fields": {
+        "title": "Title",
+        "company": "Company",
+        "companyPlaceholder": "Select company",
+        "headcount": "Headcount",
+        "position": "Position",
+        "orgUnit": "Organization unit",
+        "employmentType": "Employment type",
+        "hiringManager": "Hiring manager",
+        "description": "Description",
+        "requirements": "Requirements",
+        "pipelineConfig": "Pipeline stages",
+        "pipelineConfigHelp": "Stages are evaluated in order. Publishing requires APPLIED and HIRED stages.",
+        "stageKey": "Stage key",
+        "stageLabel": "Stage label",
+        "allowSkip": "Allow skip",
+        "terminal": "Terminal stage",
+        "scorecardConfig": "Scorecard criteria",
+        "scorecardConfigHelp": "Criteria are used by interviewers when submitting scorecards.",
+        "criterionKey": "Criterion key",
+        "criterionLabel": "Criterion label",
+        "criterionWeight": "Weight",
+        "criterionMaxScore": "Max score",
+        "closeReason": "Close reason",
+        "activeApplications": "Active applications"
+      }
+    },
+    "vacancyDetail": {
+      "back": "Back to vacancies",
+      "description": "{company} · {status}",
+      "summaryTitle": "Vacancy summary",
+      "summaryDescription": "Role details and current publication state.",
+      "descriptionTitle": "Description",
+      "requirementsTitle": "Requirements",
+      "requirementsEmpty": "No requirements listed.",
+      "pipelineTitle": "Pipeline configuration",
+      "pipelineDescription": "Ordered stages used to move applications.",
+      "scorecardTitle": "Scorecard configuration",
+      "scorecardDescription": "Criteria interviewers score against.",
+      "scorecardEmpty": "No scorecard criteria configured yet.",
+      "notConfigured": "No pipeline stages configured.",
+      "openPipeline": "Open pipeline board",
+      "fields": {
+        "status": "Status",
+        "company": "Company",
+        "position": "Position",
+        "orgUnit": "Organization unit",
+        "employmentType": "Employment type",
+        "headcount": "Headcount",
+        "hiringManager": "Hiring manager",
+        "publishedAt": "Published"
+      },
+      "columns": {
+        "order": "Order",
+        "stageKey": "Key",
+        "stageLabel": "Label",
+        "allowSkip": "Allow skip",
+        "terminal": "Terminal",
+        "criterionKey": "Key",
+        "criterionLabel": "Label",
+        "criterionWeight": "Weight",
+        "criterionMaxScore": "Max score"
+      }
+    },
+    "pipeline": {
+      "title": "Pipeline board",
+      "description": "Track applications by stage for each vacancy and move them forward.",
+      "vacanciesLink": "All vacancies",
+      "vacancyLabel": "Vacancy",
+      "vacancyPlaceholder": "Select a vacancy",
+      "empty": "No vacancies to show",
+      "emptyHelper": "Create a vacancy first, then track its applications here.",
+      "createVacancy": "Go to vacancies",
+      "summary": "{status} · {total} applications ({inProgress} in progress, {hired} hired, {rejected} rejected, {withdrawn} withdrawn)",
+      "boardLabel": "Pipeline stages",
+      "noApplications": "No applications in this stage.",
+      "move": "Move",
+      "moveTitle": "Move application",
+      "moveDescription": "Move {candidate} from {stage} to another stage.",
+      "targetStage": "Target stage",
+      "targetPlaceholder": "Select target stage",
+      "reasonRequired": "Reason (required)",
+      "moveConfirm": "Move application"
+    },
+    "candidates": {
+      "title": "Candidates",
+      "description": "Browse candidate profiles and applications in your hiring scope.",
+      "invalidCursor": "The page cursor was invalid, so the first page is shown.",
+      "empty": "No candidates found",
+      "emptyHelper": "Candidates appear here after they apply to a published vacancy.",
+      "viewDetail": "View profile",
+      "convertTitle": "Convert to employee",
+      "convertDescription": "Create an employee record for {candidate} from the {vacancy} application.",
+      "convertConfirm": "Convert to employee",
+      "columns": {
+        "name": "Name",
+        "email": "Email",
+        "phone": "Phone",
+        "applications": "Applications",
+        "source": "Source",
+        "appliedAt": "Applied"
+      },
+      "filters": {
+        "vacancy": "Vacancy",
+        "allVacancies": "All vacancies",
+        "stage": "Stage",
+        "allStages": "All stages",
+        "source": "Source",
+        "allSources": "All sources",
+        "from": "From",
+        "to": "To",
+        "apply": "Apply filters",
+        "reset": "Reset"
+      },
+      "actions": {
+        "convert": "Convert"
+      },
+      "fields": {
+        "startDate": "Start date",
+        "employmentType": "Employment type",
+        "orgUnit": "Organization unit",
+        "position": "Position"
+      }
+    },
+    "candidateDetail": {
+      "description": "Candidate profile for {email}.",
+      "back": "Back to candidates",
+      "profileTitle": "Candidate profile",
+      "profileDescription": "Profile details reused across applications.",
+      "profileEntriesTitle": "Profile fields",
+      "applicationsTitle": "Applications",
+      "applicationsDescription": "Applications in your scope and their stage history.",
+      "applicationsEmpty": "No applications in scope",
+      "applicationsEmptyHelper": "This candidate has no applications visible to your role.",
+      "timelineTitle": "Stage history",
+      "timelineEmpty": "No stage changes recorded yet.",
+      "timelineEntry": "Moved from {from} to {to}",
+      "fields": {
+        "email": "Email",
+        "phone": "Phone",
+        "status": "Status",
+        "createdAt": "Created"
+      }
+    },
+    "interviews": {
+      "title": "Interviews",
+      "description": "Schedule interviews, record scorecards, and track outcomes.",
+      "statusFilter": "Filter by status",
+      "allInterviews": "All interviews",
+      "upcomingOnly": "Upcoming",
+      "empty": "No interviews found",
+      "emptyHelper": "Schedule an interview from an active application.",
+      "noApplicationsHint": "There are no active applications available to schedule.",
+      "noEmployees": "No active employees available as interviewers.",
+      "durationValue": "{minutes} min",
+      "schedule": "Schedule interview",
+      "scheduleTitle": "Schedule interview",
+      "scheduleDescription": "Choose an active application, a future time, and interviewers.",
+      "scheduleConfirm": "Schedule",
+      "updateTitle": "Update interview",
+      "updateDescription": "Reschedule or update the interview for {candidate}.",
+      "updateConfirm": "Save changes",
+      "cancel": "Cancel",
+      "cancelTitle": "Cancel interview",
+      "cancelDescription": "Cancel the interview for {candidate}? The candidate and interviewers will be notified.",
+      "cancelConfirm": "Cancel interview",
+      "scorecard": "Scorecard",
+      "scorecardTitle": "Submit scorecard",
+      "scorecardDescription": "Score each criterion for {candidate}. Raw scores are never shown to candidates.",
+      "scorecardEmptyConfig": "This vacancy has no scorecard criteria configured.",
+      "scorecardCriterionHint": "Weight {weight} · max {maxScore}",
+      "scorecardSubmit": "Submit scorecard",
+      "columns": {
+        "candidate": "Candidate",
+        "vacancy": "Vacancy",
+        "scheduledAt": "Scheduled",
+        "duration": "Duration",
+        "mode": "Mode",
+        "interviewers": "Interviewers",
+        "status": "Status"
+      },
+      "fields": {
+        "application": "Application",
+        "scheduledAt": "Scheduled at",
+        "durationMinutes": "Duration (minutes)",
+        "mode": "Mode",
+        "locationOrUrl": "Location or URL",
+        "interviewers": "Interviewers",
+        "score": "Score",
+        "comment": "Comment",
+        "recommendation": "Recommendation",
+        "notes": "Notes"
+      }
+    },
+    "offers": {
+      "title": "Offers",
+      "description": "Create, preview, and send offer letters to candidates.",
+      "statusFilter": "Filter by status",
+      "allStatuses": "All statuses",
+      "salaryMaskedHint": "Offered salary is masked because your role cannot view salary fields.",
+      "noApplicationsHint": "There are no applications in the OFFER stage to create an offer for.",
+      "empty": "No offers found",
+      "emptyHelper": "Move an application to the OFFER stage, then create an offer.",
+      "create": "New offer",
+      "createTitle": "Create offer",
+      "createDescription": "Render an offer letter from a template for an application in the OFFER stage.",
+      "createConfirm": "Create offer",
+      "send": "Send offer",
+      "sendTitle": "Send offer",
+      "sendDescription": "Send the offer for {candidate} ({vacancy}) to the candidate.",
+      "sendChannelHelp": "Portal always creates an in-app candidate message; email additionally requires SMTP.",
+      "sendConfirm": "Send offer",
+      "columns": {
+        "candidate": "Candidate",
+        "vacancy": "Vacancy",
+        "status": "Status",
+        "salary": "Offered salary",
+        "startDate": "Start date",
+        "expiryDate": "Expiry date",
+        "channel": "Channel",
+        "sentAt": "Sent"
+      },
+      "fields": {
+        "application": "Application",
+        "template": "Template",
+        "defaultTemplate": "Default (latest active)",
+        "offeredSalary": "Offered salary (IDR)",
+        "status": "Status",
+        "proposedStartDate": "Proposed start date",
+        "deliveryChannel": "Delivery channel"
+      }
+    },
+    "templates": {
+      "title": "Offer templates",
+      "listDescription": "Templates available for offer letters.",
+      "description": "Define the offer letter body with placeholders.",
+      "placeholders": "Placeholders: {{candidate_name}}, {{position}}, {{start_date}}, {{salary}}, plus custom offer fields.",
+      "empty": "No offer templates yet.",
+      "create": "New template",
+      "createTitle": "Create offer template",
+      "editTitle": "Edit offer template",
+      "submitCreate": "Create template",
+      "submitSave": "Save changes",
+      "columns": {
+        "name": "Name",
+        "active": "Active",
+        "updatedAt": "Updated"
+      },
+      "fields": {
+        "name": "Name",
+        "bodyTemplate": "Body template",
+        "active": "Active"
+      }
     }
   }
 }

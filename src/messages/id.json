@@ -99,7 +99,12 @@
     "teamReviews": "Tinjauan tim",
     "competency": "Kompetensi",
     "development": "Pengembangan",
-    "career": "Karier"
+    "career": "Karier",
+    "vacancies": "Lowongan",
+    "pipeline": "Pipeline",
+    "candidates": "Kandidat",
+    "interviews": "Wawancara",
+    "offers": "Penawaran"
   },
   "auth": {
     "brand": {
@@ -1786,7 +1791,10 @@
       "tenantMismatchTitle": "Portal karier salah",
       "tenantMismatchDescription": "Akun kandidat Anda terdaftar pada portal karier yang berbeda.",
       "notFoundTitle": "Profil tidak ditemukan",
-      "notFoundDescription": "Kami tidak menemukan profil kandidat untuk akun Anda. Kirim lamaran untuk membuatnya."
+      "notFoundDescription": "Kami tidak menemukan profil kandidat untuk akun Anda. Kirim lamaran untuk membuatnya.",
+      "editTitle": "Perbarui profil",
+      "editDescription": "Perbarui profil kandidat yang dipakai ulang.",
+      "saved": "Profil diperbarui."
     }
   },
   "payroll": {
@@ -2614,6 +2622,389 @@
     },
     "validation": {
       "targetDateRequired": "Minimal satu item pengembangan memerlukan tanggal target."
+    }
+  },
+  "hiring": {
+    "common": {
+      "none": "Tidak ada",
+      "actions": "Aksi",
+      "previous": "Sebelumnya",
+      "next": "Berikutnya",
+      "enabled": "Aktif",
+      "disabled": "Nonaktif",
+      "maskedTooltip": "Disembunyikan karena peran Anda tidak dapat melihat bidang ini"
+    },
+    "enums": {
+      "vacancyStatus": {
+        "DRAFT": "Draf",
+        "OPEN": "Dibuka",
+        "ON_HOLD": "Ditahan",
+        "CLOSED": "Ditutup",
+        "ARCHIVED": "Diarsipkan"
+      },
+      "candidateStatus": {
+        "ACTIVE": "Aktif",
+        "ARCHIVED": "Diarsipkan"
+      },
+      "applicationStatus": {
+        "IN_PROGRESS": "Berjalan",
+        "HIRED": "Diterima kerja",
+        "REJECTED": "Ditolak",
+        "WITHDRAWN": "Dibatalkan"
+      },
+      "interviewStatus": {
+        "SCHEDULED": "Dijadwalkan",
+        "COMPLETED": "Selesai",
+        "NO_SHOW": "Tidak hadir",
+        "CANCELLED": "Dibatalkan"
+      },
+      "interviewMode": {
+        "ONLINE": "Daring",
+        "OFFLINE": "Tatap muka"
+      },
+      "recommendation": {
+        "HIRE": "Terima",
+        "NO_HIRE": "Tolak",
+        "HOLD": "Tahan"
+      },
+      "offerStatus": {
+        "DRAFT": "Draf",
+        "READY_TO_SEND": "Siap dikirim",
+        "SENT": "Terkirim",
+        "ACCEPTED": "Diterima",
+        "DECLINED": "Ditolak",
+        "EXPIRED": "Kedaluwarsa"
+      },
+      "deliveryChannel": {
+        "EMAIL": "Email",
+        "PORTAL": "Portal",
+        "WHATSAPP": "WhatsApp"
+      },
+      "closeMode": {
+        "HOLD": "Tetap ditahan",
+        "REJECT": "Tolak lamaran aktif"
+      }
+    },
+    "messages": {
+      "vacancyCreated": "Lowongan dibuat.",
+      "vacancyUpdated": "Lowongan diperbarui.",
+      "vacancyPublished": "Lowongan diterbitkan.",
+      "vacancyHeld": "Lowongan ditahan.",
+      "vacancyClosed": "Lowongan ditutup.",
+      "vacancyArchived": "Lowongan diarsipkan.",
+      "stageMoved": "Tahap lamaran diperbarui.",
+      "interviewScheduled": "Wawancara dijadwalkan.",
+      "interviewScheduledWithWarnings": "Wawancara dijadwalkan dengan {count} peringatan konflik pewawancara.",
+      "interviewUpdated": "Wawancara diperbarui.",
+      "interviewCancelled": "Wawancara dibatalkan.",
+      "scorecardSubmitted": "Kartu penilaian dikirim.",
+      "offerCreated": "Penawaran dibuat.",
+      "offerSent": "Penawaran dikirim.",
+      "templateCreated": "Templat penawaran dibuat.",
+      "templateUpdated": "Templat penawaran diperbarui.",
+      "converted": "Kandidat dikonversi menjadi karyawan {code}.",
+      "alreadyConverted": "Kandidat sudah dikonversi menjadi karyawan {code}."
+    },
+    "vacancies": {
+      "title": "Lowongan",
+      "description": "Kelola lowongan, konfigurasi pipeline, dan publikasi.",
+      "searchLabel": "Cari lowongan",
+      "searchPlaceholder": "Cari berdasarkan judul atau deskripsi",
+      "statusFilter": "Saring berdasarkan status",
+      "allStatuses": "Semua status",
+      "viewDetail": "Lihat detail",
+      "invalidCursor": "Kursor halaman tidak valid sehingga halaman pertama ditampilkan.",
+      "empty": "Belum ada lowongan",
+      "emptyHelper": "Buat lowongan, atur pipeline dan kartu penilaian, lalu terbitkan ke portal karier.",
+      "create": "Lowongan baru",
+      "createTitle": "Buat lowongan",
+      "editTitle": "Ubah lowongan",
+      "createDescription": "Atur detail posisi dan konfigurasi perekrutan.",
+      "editDescription": "Perbarui detail posisi dan konfigurasi perekrutan.",
+      "submitCreate": "Buat lowongan",
+      "submitSave": "Simpan perubahan",
+      "publishTitle": "Terbitkan lowongan",
+      "publishDescription": "Terbitkan \"{title}\" ke portal karier publik? Pipeline harus memuat tahap APPLIED dan HIRED serta kriteria kartu penilaian.",
+      "publishConfirm": "Terbitkan",
+      "holdTitle": "Tahan lowongan",
+      "holdDescription": "Jeda lamaran untuk \"{title}\"?",
+      "holdConfirm": "Tahan",
+      "closeTitle": "Tutup lowongan",
+      "closeDescription": "Tutup \"{title}\" dan tentukan nasib lamaran aktif.",
+      "closeConfirm": "Tutup lowongan",
+      "archiveTitle": "Arsipkan lowongan",
+      "archiveDescription": "Arsipkan \"{title}\"? Lowongan yang diarsipkan tidak dapat dibuka kembali.",
+      "archiveConfirm": "Arsipkan",
+      "closeModeHelp": {
+        "HOLD": "Lamaran aktif tetap berjalan dan dapat ditinjau kemudian.",
+        "REJECT": "Lamaran aktif ditandai ditolak dan kandidat diberi tahu."
+      },
+      "actions": {
+        "publish": "Terbitkan",
+        "hold": "Tahan",
+        "close": "Tutup",
+        "archive": "Arsipkan"
+      },
+      "columns": {
+        "title": "Judul",
+        "company": "Perusahaan",
+        "headcount": "Jumlah formasi",
+        "status": "Status",
+        "publishedAt": "Diterbitkan"
+      },
+      "fields": {
+        "title": "Judul",
+        "company": "Perusahaan",
+        "companyPlaceholder": "Pilih perusahaan",
+        "headcount": "Jumlah formasi",
+        "position": "Posisi",
+        "orgUnit": "Unit organisasi",
+        "employmentType": "Jenis hubungan kerja",
+        "hiringManager": "Manajer perekrutan",
+        "description": "Deskripsi",
+        "requirements": "Persyaratan",
+        "pipelineConfig": "Tahap pipeline",
+        "pipelineConfigHelp": "Tahap dievaluasi berurutan. Penerbitan memerlukan tahap APPLIED dan HIRED.",
+        "stageKey": "Kunci tahap",
+        "stageLabel": "Label tahap",
+        "allowSkip": "Izinkan lewati",
+        "terminal": "Tahap final",
+        "scorecardConfig": "Kriteria kartu penilaian",
+        "scorecardConfigHelp": "Kriteria digunakan pewawancara saat mengirim kartu penilaian.",
+        "criterionKey": "Kunci kriteria",
+        "criterionLabel": "Label kriteria",
+        "criterionWeight": "Bobot",
+        "criterionMaxScore": "Skor maksimum",
+        "closeReason": "Alasan penutupan",
+        "activeApplications": "Lamaran aktif"
+      }
+    },
+    "vacancyDetail": {
+      "back": "Kembali ke lowongan",
+      "description": "{company} · {status}",
+      "summaryTitle": "Ringkasan lowongan",
+      "summaryDescription": "Detail posisi dan status publikasi saat ini.",
+      "descriptionTitle": "Deskripsi",
+      "requirementsTitle": "Persyaratan",
+      "requirementsEmpty": "Tidak ada persyaratan.",
+      "pipelineTitle": "Konfigurasi pipeline",
+      "pipelineDescription": "Tahap berurutan untuk memindahkan lamaran.",
+      "scorecardTitle": "Konfigurasi kartu penilaian",
+      "scorecardDescription": "Kriteria yang dinilai pewawancara.",
+      "scorecardEmpty": "Belum ada kriteria kartu penilaian.",
+      "notConfigured": "Belum ada tahap pipeline.",
+      "openPipeline": "Buka papan pipeline",
+      "fields": {
+        "status": "Status",
+        "company": "Perusahaan",
+        "position": "Posisi",
+        "orgUnit": "Unit organisasi",
+        "employmentType": "Jenis hubungan kerja",
+        "headcount": "Jumlah formasi",
+        "hiringManager": "Manajer perekrutan",
+        "publishedAt": "Diterbitkan"
+      },
+      "columns": {
+        "order": "Urutan",
+        "stageKey": "Kunci",
+        "stageLabel": "Label",
+        "allowSkip": "Izinkan lewati",
+        "terminal": "Final",
+        "criterionKey": "Kunci",
+        "criterionLabel": "Label",
+        "criterionWeight": "Bobot",
+        "criterionMaxScore": "Skor maksimum"
+      }
+    },
+    "pipeline": {
+      "title": "Papan pipeline",
+      "description": "Lacak lamaran per tahap untuk setiap lowongan dan majukan tahapnya.",
+      "vacanciesLink": "Semua lowongan",
+      "vacancyLabel": "Lowongan",
+      "vacancyPlaceholder": "Pilih lowongan",
+      "empty": "Belum ada lowongan",
+      "emptyHelper": "Buat lowongan terlebih dahulu, lalu lacak lamarannya di sini.",
+      "createVacancy": "Ke halaman lowongan",
+      "summary": "{status} · {total} lamaran ({inProgress} berjalan, {hired} diterima, {rejected} ditolak, {withdrawn} dibatalkan)",
+      "boardLabel": "Tahap pipeline",
+      "noApplications": "Tidak ada lamaran pada tahap ini.",
+      "move": "Pindahkan",
+      "moveTitle": "Pindahkan lamaran",
+      "moveDescription": "Pindahkan {candidate} dari {stage} ke tahap lain.",
+      "targetStage": "Tahap tujuan",
+      "targetPlaceholder": "Pilih tahap tujuan",
+      "reasonRequired": "Alasan (wajib)",
+      "moveConfirm": "Pindahkan lamaran"
+    },
+    "candidates": {
+      "title": "Kandidat",
+      "description": "Telusuri profil kandidat dan lamaran dalam cakupan perekrutan Anda.",
+      "invalidCursor": "Kursor halaman tidak valid sehingga halaman pertama ditampilkan.",
+      "empty": "Tidak ada kandidat",
+      "emptyHelper": "Kandidat muncul di sini setelah melamar ke lowongan yang diterbitkan.",
+      "viewDetail": "Lihat profil",
+      "convertTitle": "Konversi menjadi karyawan",
+      "convertDescription": "Buat data karyawan untuk {candidate} dari lamaran {vacancy}.",
+      "convertConfirm": "Konversi menjadi karyawan",
+      "columns": {
+        "name": "Nama",
+        "email": "Email",
+        "phone": "Telepon",
+        "applications": "Lamaran",
+        "source": "Sumber",
+        "appliedAt": "Melamar"
+      },
+      "filters": {
+        "vacancy": "Lowongan",
+        "allVacancies": "Semua lowongan",
+        "stage": "Tahap",
+        "allStages": "Semua tahap",
+        "source": "Sumber",
+        "allSources": "Semua sumber",
+        "from": "Dari",
+        "to": "Sampai",
+        "apply": "Terapkan filter",
+        "reset": "Atur ulang"
+      },
+      "actions": {
+        "convert": "Konversi"
+      },
+      "fields": {
+        "startDate": "Tanggal mulai",
+        "employmentType": "Jenis hubungan kerja",
+        "orgUnit": "Unit organisasi",
+        "position": "Posisi"
+      }
+    },
+    "candidateDetail": {
+      "description": "Profil kandidat untuk {email}.",
+      "back": "Kembali ke kandidat",
+      "profileTitle": "Profil kandidat",
+      "profileDescription": "Detail profil yang dipakai ulang untuk setiap lamaran.",
+      "profileEntriesTitle": "Bidang profil",
+      "applicationsTitle": "Lamaran",
+      "applicationsDescription": "Lamaran dalam cakupan Anda dan riwayat tahapnya.",
+      "applicationsEmpty": "Tidak ada lamaran dalam cakupan",
+      "applicationsEmptyHelper": "Kandidat ini tidak memiliki lamaran yang terlihat oleh peran Anda.",
+      "timelineTitle": "Riwayat tahap",
+      "timelineEmpty": "Belum ada perubahan tahap.",
+      "timelineEntry": "Dipindahkan dari {from} ke {to}",
+      "fields": {
+        "email": "Email",
+        "phone": "Telepon",
+        "status": "Status",
+        "createdAt": "Dibuat"
+      }
+    },
+    "interviews": {
+      "title": "Wawancara",
+      "description": "Jadwalkan wawancara, isi kartu penilaian, dan lacak hasilnya.",
+      "statusFilter": "Saring berdasarkan status",
+      "allInterviews": "Semua wawancara",
+      "upcomingOnly": "Akan datang",
+      "empty": "Tidak ada wawancara",
+      "emptyHelper": "Jadwalkan wawancara dari lamaran yang aktif.",
+      "noApplicationsHint": "Tidak ada lamaran aktif yang dapat dijadwalkan.",
+      "noEmployees": "Tidak ada karyawan aktif yang dapat menjadi pewawancara.",
+      "durationValue": "{minutes} menit",
+      "schedule": "Jadwalkan wawancara",
+      "scheduleTitle": "Jadwalkan wawancara",
+      "scheduleDescription": "Pilih lamaran aktif, waktu di masa depan, dan pewawancara.",
+      "scheduleConfirm": "Jadwalkan",
+      "updateTitle": "Perbarui wawancara",
+      "updateDescription": "Jadwalkan ulang atau perbarui wawancara untuk {candidate}.",
+      "updateConfirm": "Simpan perubahan",
+      "cancel": "Batalkan",
+      "cancelTitle": "Batalkan wawancara",
+      "cancelDescription": "Batalkan wawancara untuk {candidate}? Kandidat dan pewawancara akan diberi tahu.",
+      "cancelConfirm": "Batalkan wawancara",
+      "scorecard": "Kartu penilaian",
+      "scorecardTitle": "Kirim kartu penilaian",
+      "scorecardDescription": "Nilai setiap kriteria untuk {candidate}. Skor mentah tidak pernah ditampilkan kepada kandidat.",
+      "scorecardEmptyConfig": "Lowongan ini belum memiliki kriteria kartu penilaian.",
+      "scorecardCriterionHint": "Bobot {weight} · maks {maxScore}",
+      "scorecardSubmit": "Kirim kartu penilaian",
+      "columns": {
+        "candidate": "Kandidat",
+        "vacancy": "Lowongan",
+        "scheduledAt": "Dijadwalkan",
+        "duration": "Durasi",
+        "mode": "Mode",
+        "interviewers": "Pewawancara",
+        "status": "Status"
+      },
+      "fields": {
+        "application": "Lamaran",
+        "scheduledAt": "Dijadwalkan pada",
+        "durationMinutes": "Durasi (menit)",
+        "mode": "Mode",
+        "locationOrUrl": "Lokasi atau URL",
+        "interviewers": "Pewawancara",
+        "score": "Skor",
+        "comment": "Komentar",
+        "recommendation": "Rekomendasi",
+        "notes": "Catatan"
+      }
+    },
+    "offers": {
+      "title": "Penawaran",
+      "description": "Buat, tinjau, dan kirim surat penawaran kepada kandidat.",
+      "statusFilter": "Saring berdasarkan status",
+      "allStatuses": "Semua status",
+      "salaryMaskedHint": "Gaji yang ditawarkan disamarkan karena peran Anda tidak dapat melihat bidang gaji.",
+      "noApplicationsHint": "Tidak ada lamaran pada tahap OFFER untuk dibuatkan penawaran.",
+      "empty": "Tidak ada penawaran",
+      "emptyHelper": "Pindahkan lamaran ke tahap OFFER, lalu buat penawaran.",
+      "create": "Penawaran baru",
+      "createTitle": "Buat penawaran",
+      "createDescription": "Buat surat penawaran dari templat untuk lamaran pada tahap OFFER.",
+      "createConfirm": "Buat penawaran",
+      "send": "Kirim penawaran",
+      "sendTitle": "Kirim penawaran",
+      "sendDescription": "Kirim penawaran untuk {candidate} ({vacancy}) kepada kandidat.",
+      "sendChannelHelp": "Portal selalu membuat pesan kandidat di aplikasi; email juga memerlukan SMTP.",
+      "sendConfirm": "Kirim penawaran",
+      "columns": {
+        "candidate": "Kandidat",
+        "vacancy": "Lowongan",
+        "status": "Status",
+        "salary": "Gaji ditawarkan",
+        "startDate": "Tanggal mulai",
+        "expiryDate": "Tanggal kedaluwarsa",
+        "channel": "Kanal",
+        "sentAt": "Terkirim"
+      },
+      "fields": {
+        "application": "Lamaran",
+        "template": "Templat",
+        "defaultTemplate": "Bawaan (aktif terbaru)",
+        "offeredSalary": "Gaji ditawarkan (IDR)",
+        "status": "Status",
+        "proposedStartDate": "Usulan tanggal mulai",
+        "deliveryChannel": "Kanal pengiriman"
+      }
+    },
+    "templates": {
+      "title": "Templat penawaran",
+      "listDescription": "Templat yang tersedia untuk surat penawaran.",
+      "description": "Tentukan isi surat penawaran dengan placeholder.",
+      "placeholders": "Placeholder: {{candidate_name}}, {{position}}, {{start_date}}, {{salary}}, serta bidang penawaran kustom.",
+      "empty": "Belum ada templat penawaran.",
+      "create": "Templat baru",
+      "createTitle": "Buat templat penawaran",
+      "editTitle": "Ubah templat penawaran",
+      "submitCreate": "Buat templat",
+      "submitSave": "Simpan perubahan",
+      "columns": {
+        "name": "Nama",
+        "active": "Aktif",
+        "updatedAt": "Diperbarui"
+      },
+      "fields": {
+        "name": "Nama",
+        "bodyTemplate": "Isi templat",
+        "active": "Aktif"
+      }
     }
   }
 }

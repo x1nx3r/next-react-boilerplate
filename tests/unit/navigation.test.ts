@@ -6,6 +6,7 @@ import {
   canSeeNavItem,
   filterNavGroups,
   filterNavItems,
+  hiringNavItems,
   mainNavItems,
   meNavItems,
   navGroups,
@@ -83,6 +84,11 @@ describe("navigation configuration", () => {
       "/admin/roles",
       "/admin/access",
       "/admin/audit",
+      "/hiring/vacancies",
+      "/hiring/pipeline",
+      "/hiring/candidates",
+      "/hiring/interviews",
+      "/hiring/offers",
       "/performance",
       "/performance/my",
       "/performance/team",
@@ -109,6 +115,7 @@ describe("navigation configuration", () => {
       "me",
       "work",
       "payroll",
+      "hiring",
       "performance",
       "admin",
     ]);
@@ -371,6 +378,70 @@ describe("navigation configuration", () => {
     expect(
       filterNavItems(peopleNavItems, readerOnly).map((item) => item.href),
     ).toEqual(["/attendance"]);
+  });
+
+  it("places the hiring items in the spec order with permission gating", () => {
+    const hiring = navGroups.find((group) => group.key === "hiring");
+    expect(hiring?.titleKey).toBe("hiring");
+    expect(hiring?.items.map((item) => item.href)).toEqual([
+      "/hiring/vacancies",
+      "/hiring/pipeline",
+      "/hiring/candidates",
+      "/hiring/interviews",
+      "/hiring/offers",
+    ]);
+    expect(hiring?.items.map((item) => item.titleKey)).toEqual([
+      "vacancies",
+      "pipeline",
+      "candidates",
+      "interviews",
+      "offers",
+    ]);
+    expect(hiringNavItems.map((item) => item.href)).toEqual([
+      "/hiring/vacancies",
+      "/hiring/pipeline",
+      "/hiring/candidates",
+      "/hiring/interviews",
+      "/hiring/offers",
+    ]);
+    const recruiter: NavUser = {
+      permissions: [
+        "hris.hiring.vacancy.read",
+        "hris.hiring.candidate.read",
+        "hris.hiring.application.manage",
+        "hris.hiring.offer.manage",
+      ],
+    };
+    expect(
+      filterNavGroups(recruiter)
+        .find((group) => group.key === "hiring")
+        ?.items.map((item) => item.href),
+    ).toEqual([
+      "/hiring/vacancies",
+      "/hiring/pipeline",
+      "/hiring/candidates",
+      "/hiring/interviews",
+      "/hiring/offers",
+    ]);
+    const vacancyOnly: NavUser = {
+      permissions: ["hris.hiring.vacancy.read"],
+    };
+    expect(
+      filterNavItems(hiringNavItems, vacancyOnly).map((item) => item.href),
+    ).toEqual(["/hiring/vacancies", "/hiring/pipeline"]);
+    const applicationOnly: NavUser = {
+      permissions: ["hris.hiring.application.manage"],
+    };
+    expect(
+      filterNavItems(hiringNavItems, applicationOnly).map((item) => item.href),
+    ).toEqual(["/hiring/interviews"]);
+    const scorecardOnly: NavUser = {
+      permissions: ["hris.hiring.scorecard.submit"],
+    };
+    expect(filterNavItems(hiringNavItems, scorecardOnly)).toEqual([]);
+    expect(
+      filterNavGroups(noPermissions).some((group) => group.key === "hiring"),
+    ).toBe(false);
   });
 
   it("places the performance items in the spec order with permission gating", () => {

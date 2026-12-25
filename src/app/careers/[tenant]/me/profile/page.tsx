@@ -4,6 +4,7 @@ import type { Route } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
+import { CandidateProfileForm } from "@/components/hiring/candidate-profile-form";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -139,6 +140,21 @@ export default async function CareerProfilePage({
           </CardHeader>
         </Card>
       )}
+      {profile ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("editTitle")}</CardTitle>
+            <CardDescription>{t("editDescription")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <CandidateProfileForm
+              tenant={tenant}
+              fullName={profile.fullName}
+              phone={profile.phone}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
       <Card>
         <CardHeader>
           <CardTitle>{t("applicationsTitle")}</CardTitle>
