@@ -345,7 +345,11 @@
     "LEAVE_TYPE_INACTIVE": "The leave type is inactive.",
     "LEAVE_TYPE_NOT_ELIGIBLE": "The leave type is not eligible for the employment type.",
     "NO_WORKING_DAYS": "The selected range contains no working days.",
-    "BACKDATING_NOT_ALLOWED": "Backdated leave requests are not allowed."
+    "BACKDATING_NOT_ALLOWED": "Backdated leave requests are not allowed.",
+    "REPORT_NOT_FOUND": "Report was not found.",
+    "FILTER_NOT_ALLOWED": "One or more report filters are not allowed.",
+    "REPORT_VIEW_CONFLICT": "A saved view with this name already exists.",
+    "EXPORT_NOT_READY": "Export artifact is not ready."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -3007,6 +3011,164 @@
         "bodyTemplate": "Body template",
         "active": "Active"
       }
+    }
+  },
+  "reports": {
+    "catalog": {
+      "attendance_recap": {
+        "title": "Attendance recap"
+      },
+      "audit_events": {
+        "title": "Audit events"
+      },
+      "employee_directory": {
+        "title": "Employee directory"
+      },
+      "employee_headcount": {
+        "title": "Employee headcount"
+      },
+      "hiring_candidates": {
+        "title": "Hiring candidates"
+      },
+      "hiring_pipeline": {
+        "title": "Hiring pipeline"
+      },
+      "identity_access_review": {
+        "title": "Identity access review"
+      },
+      "leave_balances": {
+        "title": "Leave balances"
+      },
+      "leave_recap": {
+        "title": "Leave recap"
+      },
+      "payroll_summary": {
+        "title": "Payroll summary"
+      },
+      "payroll_variance": {
+        "title": "Payroll variance"
+      },
+      "performance_competency_gap": {
+        "title": "Competency gap"
+      },
+      "performance_rating_distribution": {
+        "title": "Performance rating distribution"
+      }
+    },
+    "columns": {
+      "accountType": "Account Type",
+      "action": "Action",
+      "actorUserId": "Actor User Id",
+      "after": "After",
+      "applicationCount": "Application Count",
+      "applicationStatus": "Application Status",
+      "appliedAt": "Applied At",
+      "auditEventId": "Audit Event Id",
+      "available": "Available",
+      "bankAccountHolder": "Bank Account Holder",
+      "bankAccountNumber": "Bank Account Number",
+      "bankName": "Bank Name",
+      "baseSalary": "Base Salary",
+      "before": "Before",
+      "bpjsKesehatanNo": "Bpjs Kesehatan No",
+      "bpjsTkNo": "Bpjs Tk No",
+      "candidateId": "Candidate Id",
+      "carriedForward": "Carried Forward",
+      "clockInAt": "Clock In At",
+      "clockOutAt": "Clock Out At",
+      "companyCode": "Company Code",
+      "companyId": "Company Id",
+      "companyIds": "Company Ids",
+      "companyName": "Company Name",
+      "competencyCode": "Competency Code",
+      "competencyId": "Competency Id",
+      "competencyName": "Competency Name",
+      "componentCode": "Component Code",
+      "computedAt": "Computed At",
+      "count": "Count",
+      "createdAt": "Created At",
+      "current": "Current",
+      "currentLevel": "Current Level",
+      "currentStage": "Current Stage",
+      "cycleId": "Cycle Id",
+      "cycleName": "Cycle Name",
+      "dayStatus": "Day Status",
+      "days": "Days",
+      "daysRequested": "Days Requested",
+      "decidedAt": "Decided At",
+      "deductions": "Deductions",
+      "delta": "Delta",
+      "deltaPct": "Delta Pct",
+      "email": "Email",
+      "employeeCode": "Employee Code",
+      "employeeCount": "Employee Count",
+      "employeeId": "Employee Id",
+      "employeeName": "Employee Name",
+      "employmentTypeCode": "Employment Type Code",
+      "employmentTypeId": "Employment Type Id",
+      "endDate": "End Date",
+      "entityId": "Entity Id",
+      "entityType": "Entity Type",
+      "expectedLevel": "Expected Level",
+      "expired": "Expired",
+      "expiresAt": "Expires At",
+      "expiring": "Expiring",
+      "finalizedAt": "Finalized At",
+      "flagged": "Flagged",
+      "fullName": "Full Name",
+      "gap": "Gap",
+      "gapId": "Gap Id",
+      "geofenceResult": "Geofence Result",
+      "granted": "Granted",
+      "gross": "Gross",
+      "headcount": "Headcount",
+      "lateMinutes": "Late Minutes",
+      "latestVacancyId": "Latest Vacancy Id",
+      "latestVacancyTitle": "Latest Vacancy Title",
+      "leaveTypeCode": "Leave Type Code",
+      "leaveTypeId": "Leave Type Id",
+      "leaveTypeName": "Leave Type Name",
+      "legalName": "Legal Name",
+      "month": "Month",
+      "name": "Name",
+      "net": "Net",
+      "nik": "Nik",
+      "npwp": "Npwp",
+      "occurredAt": "Occurred At",
+      "opening": "Opening",
+      "orgUnitCode": "Org Unit Code",
+      "orgUnitId": "Org Unit Id",
+      "orgUnitName": "Org Unit Name",
+      "pending": "Pending",
+      "periodId": "Period Id",
+      "periodMonth": "Period Month",
+      "periodYear": "Period Year",
+      "personalEmail": "Personal Email",
+      "phone": "Phone",
+      "positionTitle": "Position Title",
+      "preferredName": "Preferred Name",
+      "previous": "Previous",
+      "previousRunId": "Previous Run Id",
+      "rating": "Rating",
+      "recordType": "Record Type",
+      "requestId": "Request Id",
+      "roles": "Roles",
+      "runId": "Run Id",
+      "scopeTypes": "Scope Types",
+      "sensitive": "Sensitive",
+      "source": "Source",
+      "stage": "Stage",
+      "startDate": "Start Date",
+      "status": "Status",
+      "used": "Used",
+      "userId": "User Id",
+      "vacancyId": "Vacancy Id",
+      "vacancyTitle": "Vacancy Title",
+      "workDate": "Work Date",
+      "workMode": "Work Mode",
+      "workedMinutes": "Worked Minutes",
+      "roleCodes": "Role codes",
+      "scopes": "Scopes"
     }
   }
 }

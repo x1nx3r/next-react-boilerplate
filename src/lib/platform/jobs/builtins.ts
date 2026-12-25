@@ -16,10 +16,10 @@ export function registerBuiltInJobs(): void {
     (await import("@/lib/people/import")).runEmployeeImportJob(now),
   );
   registerJob("export.process", async (now) =>
-    (await import("@/lib/people/export")).runExportProcessJob(now),
+    (await import("@/lib/reporting/export")).runExportProcessJob(now),
   );
   registerJob("export.expire", async (now) =>
-    (await import("@/lib/people/export")).runExportExpireJob(now),
+    (await import("@/lib/reporting/export")).runExportExpireJob(now),
   );
   registerJob("workflow.sla", async (now) =>
     (await import("@/lib/workflow/slaJob")).runWorkflowSlaJob(now),

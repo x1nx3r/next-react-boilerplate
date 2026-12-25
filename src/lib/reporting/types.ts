@@ -1,0 +1,44 @@
+import type { Prisma } from "@/generated/prisma/client";
+import type { ActorContext } from "@/lib/identity/actor-core";
+export type FilterInput = Record<string, unknown>;
+export type ReportFormat = "CSV" | "HTML";
+export type ReportColumn = {
+  key: string;
+  label: string;
+  sensitive?: boolean;
+  permission?: string;
+};
+export type ReportQueryResult = {
+  rows: Array<Record<string, unknown>>;
+  total?: number;
+  asOf?: Date | string;
+  maskedFields?: string[];
+};
+export type ReportDefinition = {
+  key: string;
+  title: string;
+  ownerModule: string;
+  permission: string;
+  anyPermissions?: string[];
+  filters: string[];
+  columns: ReportColumn[];
+  formats: ReportFormat[];
+  exportPermission?: string;
+  sensitive?: boolean;
+  query: (
+    ctx: ActorContext,
+    filters: FilterInput,
+    tx?: Prisma.TransactionClient,
+  ) => Promise<ReportQueryResult>;
+};
+export type ReportResult = {
+  key: string;
+  title: string;
+  columns: ReportColumn[];
+  rows: Array<Record<string, unknown>>;
+  total: number;
+  asOf: string;
+  maskedFields: string[];
+  filters: FilterInput;
+};
+export type ReportCatalogEntry = Omit<ReportDefinition, "query">;

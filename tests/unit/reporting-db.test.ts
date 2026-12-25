@@ -1,0 +1,1200 @@
+import "dotenv/config";
+import { mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { Prisma } from "@/generated/prisma/client";
+import type { Prisma as PrismaTypes } from "@/generated/prisma/client";
+import { ulid } from "ulid";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import type { ActorContext, ActorScope } from "@/lib/identity/actor-core";
+import { PermissionError } from "@/lib/identity/authorize";
+import { getStorage } from "@/lib/documents/storage";
+import { invalidateConfigCache } from "@/lib/platform/config";
+import { getPlatformPrisma } from "@/lib/platform/db";
+import { DomainError } from "@/lib/platform/errors";
+import { REPORT_CATALOG_KEYS } from "@/lib/reporting/catalog";
+import { verifyExportDownloadToken } from "@/lib/reporting/download";
+import {
+  createExportDownloadToken,
+  downloadExportArtifactByToken,
+  downloadExportJob,
+  requestExport,
+  runExportExpireJob,
+  runExportProcessJob,
+} from "@/lib/reporting/export";
+import { listReportCatalog, runReport } from "@/lib/reporting/queries";
+import {
+  createSavedView,
+  deleteSavedView,
+  listSavedViews,
+  updateSavedView,
+} from "@/lib/reporting/saved-views";
+process.env.DATABASE_URL ??=
+  "postgresql://postgres:postgres@127.0.0.1:5432/next_boilerplate?schema=public";
+process.env.BETTER_AUTH_SECRET ??= "reporting-test-secret-1234567890";
+const uploadDir = mkdtempSync(path.join(os.tmpdir(), "hris-reporting-"));
+process.env.UPLOAD_DIR = uploadDir;
+const DB_TEST_TIMEOUT = 25_000;
+const prisma = getPlatformPrisma();
+const runMarker = ulid();
+const PAST = new Date("2020-01-01T00:00:00.000Z");
+const NOW = new Date("2026-06-01T10:00:00.000Z");
+let groupId: string;
+let tenantId: string;
+let companyId: string;
+class RollbackSignal extends Error {}
+async function withRollback<T>(
+  fn: (tx: PrismaTypes.TransactionClient) => Promise<T>,
+): Promise<T> {
+  let result: T | undefined;
+  try {
+    await prisma.$transaction(async (tx) => {
+      result = await fn(tx);
+      throw new RollbackSignal();
+    });
+  } catch (error) {
+    if (!(error instanceof RollbackSignal)) throw error;
+  }
+  return result as T;
+}
+async function captureDomainError(promise: Promise<unknown>) {
+  try {
+    await promise;
+  } catch (error) {
+    if (error instanceof DomainError) return error;
+    throw error;
+  }
+  throw new Error("Expected a DomainError.");
+}
+async function capturePermissionError(promise: Promise<unknown>) {
+  try {
+    await promise;
+  } catch (error) {
+    if (error instanceof PermissionError) return error;
+    throw error;
+  }
+  throw new Error("Expected a PermissionError.");
+}
+async function seedActor(
+  tx: PrismaTypes.TransactionClient,
+  input: {
+    permissions: string[];
+    scopeType?: ActorScope["scopeType"];
+    email?: string;
+    effectiveTo?: Date | null;
+  },
+): Promise<ActorContext> {
+  const user = await tx.user.create({
+    data: {
+      name: `Reporting Actor ${ulid()}`,
+      email: input.email ?? `reporting-${ulid()}@example.com`,
+      tenantId,
+      status: "ACTIVE",
+      accountType: "HRD",
+    },
+  });
+  const role = await tx.role.create({
+    data: {
+      tenantId,
+      code: `RPT-ROLE-${ulid()}`,
+      name: "Reporting test role",
+      kind: "TENANT",
+      isSystem: false,
+    },
+  });
+  const existing = await tx.permission.findMany({
+    where: { key: { in: input.permissions } },
+  });
+  const byKey = new Map(existing.map((perm) => [perm.key, perm]));
+  const permissionRows = [];
+  for (const key of input.permissions) {
+    let permission = byKey.get(key);
+    if (!permission) {
+      permission = await tx.permission.create({
+        data: { key, module: "test", action: "test", label: key },
+      });
+    }
+    permissionRows.push(permission);
+  }
+  if (permissionRows.length > 0) {
+    await tx.rolePermission.createMany({
+      data: permissionRows.map((permission) => ({
+        roleId: role.id,
+        permissionId: permission.id,
+      })),
+    });
+  }
+  const scopeType = input.scopeType ?? "COMPANY";
+  await tx.userRole.create({
+    data: {
+      userId: user.id,
+      roleId: role.id,
+      effectiveFrom: PAST,
+      effectiveTo: input.effectiveTo ?? null,
+    },
+  });
+  const scope = await tx.accessScope.create({
+    data: {
+      userId: user.id,
+      scopeType,
+      companyId,
+      effectiveFrom: PAST,
+      effectiveTo: null,
+    },
+  });
+  const scopes: ActorScope[] = [
+    {
+      id: scope.id,
+      scopeType,
+      companyId,
+      orgUnitId: null,
+      effectiveFrom: PAST,
+      effectiveTo: null,
+    },
+  ];
+  const permissions = new Set(input.permissions);
+  // Keep the actor consistent with resolveRequesterActor: effective role
+  // permissions only.
+  if (input.effectiveTo && input.effectiveTo.getTime() <= NOW.getTime()) {
+    permissions.clear();
+  }
+  return {
+    userId: user.id,
+    tenantId,
+    companyIds: [companyId],
+    permissions,
+    scopes,
+    impersonation: null,
+    requestId: "req_reporting_test",
+  };
+}
+const FULL_PERMISSIONS = [
+  "hris.employee.read",
+  "hris.employee.create",
+  "hris.employee.update",
+  "hris.report.view",
+  "hris.report.export",
+  "hris.report.catalog.manage",
+  "hris.export",
+  "hris.statutory.view",
+  "hris.salary.view",
+  "hris.attendance.read",
+  "hris.leave.read",
+  "hris.payroll.run.read",
+  "hris.hiring.vacancy.read",
+  "hris.hiring.candidate.read",
+  "hris.hiring.vacancy.edit",
+  "hris.hiring.application.manage",
+  "hris.performance.cycle.read",
+  "hris.competency.gap.read",
+  "hris.identity.user.read",
+  "hris.audit.read",
+];
+const LIMITED_PERMISSIONS = [
+  "hris.employee.read",
+  "hris.employee.update",
+  "hris.report.view",
+  "hris.report.export",
+  "hris.export",
+  "hris.attendance.read",
+  "hris.leave.read",
+  "hris.payroll.run.read",
+  "hris.hiring.vacancy.read",
+  "hris.hiring.candidate.read",
+  "hris.performance.cycle.read",
+  "hris.competency.gap.read",
+  "hris.identity.user.read",
+  "hris.audit.read",
+];
+async function seedEmployee(
+  tx: PrismaTypes.TransactionClient,
+  input: {
+    code: string;
+    name: string;
+    email: string;
+    orgUnitId: string;
+    positionId: string;
+    employmentTypeId: string;
+    baseSalary: number;
+    departmentScope?: boolean;
+  },
+) {
+  const person = await tx.person.create({
+    data: {
+      tenantId,
+      legalName: input.name,
+      preferredName: input.name.split(" ")[0],
+      personalEmail: input.email,
+      phone: "08123456789",
+      nik: `3273010101${input.code.replace(/[^0-9]/g, "").padEnd(8, "0")}`,
+      npwp: `01.234.567.8-901.${input.code}`,
+      bpjsKesehatanNo: `BPJS-K-${input.code}`,
+      bpjsTkNo: `BPJS-T-${input.code}`,
+      bankName: "Bank BCA",
+      bankAccountNumber: `11223344-${input.code}`,
+      bankAccountHolder: `${input.name} Holder`,
+    },
+  });
+  const employee = await tx.employee.create({
+    data: {
+      tenantId,
+      personId: person.id,
+      employeeCode: input.code,
+      companyId,
+      status: "ACTIVE",
+      statusEffectiveAt: PAST,
+    },
+  });
+  await tx.employment.create({
+    data: {
+      tenantId,
+      employeeId: employee.id,
+      companyId,
+      orgUnitId: input.orgUnitId,
+      positionId: input.positionId,
+      employmentTypeId: input.employmentTypeId,
+      startDate: new Date("2020-01-01T00:00:00.000Z"),
+      status: "ACTIVE",
+      statusEffectiveAt: PAST,
+    },
+  });
+  await tx.compensation.create({
+    data: {
+      tenantId,
+      employeeId: employee.id,
+      effectiveDate: new Date("2020-01-01T00:00:00.000Z"),
+      baseSalary: new Prisma.Decimal(input.baseSalary),
+      createdBy: "test",
+    },
+  });
+  return { person, employee };
+}
+async function seedReportingFixture(tx: PrismaTypes.TransactionClient) {
+  const orgUnit = await tx.organizationUnit.create({
+    data: {
+      tenantId,
+      companyId,
+      type: "DEPARTMENT",
+      name: "Engineering",
+      code: `ENG-${runMarker}`,
+      status: "ACTIVE",
+    },
+  });
+  const position = await tx.position.create({
+    data: {
+      tenantId,
+      companyId,
+      title: "Software Engineer",
+      orgUnitId: orgUnit.id,
+      status: "ACTIVE",
+    },
+  });
+  const employmentType = await tx.masterValue.create({
+    data: {
+      tenantId,
+      type: "EMPLOYMENT_TYPE",
+      code: `FT-${runMarker}`,
+      name: "Full Time",
+      active: true,
+    },
+  });
+  const fullActor = await seedActor(tx, {
+    permissions: FULL_PERMISSIONS,
+    scopeType: "COMPANY",
+  });
+  const limitedActor = await seedActor(tx, {
+    permissions: LIMITED_PERMISSIONS,
+    scopeType: "COMPANY",
+  });
+  const managerPersonEmail = `manager-${runMarker}@example.com`;
+  const managerActor = await seedActor(tx, {
+    permissions: [
+      "hris.employee.read",
+      "hris.report.view",
+      "hris.attendance.read",
+      "hris.leave.read",
+    ],
+    scopeType: "DIRECT_REPORTS",
+    email: managerPersonEmail,
+  });
+  const employee1 = await seedEmployee(tx, {
+    code: `EMP-1001-${runMarker.slice(-4)}`,
+    name: "Report Employee",
+    email: `report-emp-${runMarker}@example.com`,
+    orgUnitId: orgUnit.id,
+    positionId: position.id,
+    employmentTypeId: employmentType.id,
+    baseSalary: 15000000,
+  });
+  const employee2 = await seedEmployee(tx, {
+    code: `EMP-1002-${runMarker.slice(-4)}`,
+    name: "Manager Employee",
+    email: managerPersonEmail,
+    orgUnitId: orgUnit.id,
+    positionId: position.id,
+    employmentTypeId: employmentType.id,
+    baseSalary: 25000000,
+  });
+  const employee3 = await seedEmployee(tx, {
+    code: `EMP-1003-${runMarker.slice(-4)}`,
+    name: "Other Employee",
+    email: `other-emp-${runMarker}@example.com`,
+    orgUnitId: orgUnit.id,
+    positionId: position.id,
+    employmentTypeId: employmentType.id,
+    baseSalary: 99000000,
+  });
+  await tx.reportingAssignment.create({
+    data: {
+      tenantId,
+      employeeId: employee1.employee.id,
+      managerEmployeeId: employee2.employee.id,
+      type: "PRIMARY",
+      effectiveFrom: new Date("2020-01-01T00:00:00.000Z"),
+    },
+  });
+  await tx.attendanceDay.create({
+    data: {
+      tenantId,
+      employeeId: employee1.employee.id,
+      workDate: new Date("2026-06-01T00:00:00.000Z"),
+      timezone: "Asia/Jakarta",
+      clockInAt: new Date("2026-06-01T01:00:00.000Z"),
+      clockOutAt: new Date("2026-06-01T10:00:00.000Z"),
+      workedMinutes: 480,
+      lateMinutes: 5,
+      dayStatus: "PRESENT",
+      workMode: "WFO",
+      geofenceResult: "INSIDE",
+      computedAt: NOW,
+    },
+  });
+  const leaveType = await tx.leaveType.create({
+    data: {
+      tenantId,
+      code: `ANNUAL-${runMarker.slice(-4)}`,
+      name: "Annual Leave",
+      unit: "DAY",
+      paid: true,
+      accrualMethod: "ANNUAL_GRANT",
+      annualQuota: new Prisma.Decimal(12),
+      eligibleEmploymentTypes: [],
+      active: true,
+    },
+  });
+  await tx.leaveBalance.create({
+    data: {
+      tenantId,
+      employeeId: employee1.employee.id,
+      leaveTypeId: leaveType.id,
+      periodYear: 2026,
+      opening: new Prisma.Decimal(0),
+      granted: new Prisma.Decimal(12),
+      used: new Prisma.Decimal(2),
+      pending: new Prisma.Decimal(0),
+    },
+  });
+  await tx.leaveRequest.create({
+    data: {
+      tenantId,
+      employeeId: employee1.employee.id,
+      leaveTypeId: leaveType.id,
+      startDate: new Date("2026-05-01T00:00:00.000Z"),
+      endDate: new Date("2026-05-02T00:00:00.000Z"),
+      daysRequested: new Prisma.Decimal(2),
+      reason: "Family",
+      status: "APPROVED",
+      requestedBy: fullActor.userId,
+      decidedAt: new Date("2026-04-20T00:00:00.000Z"),
+    },
+  });
+  const periodPrev = await tx.payrollPeriod.create({
+    data: {
+      tenantId,
+      companyId,
+      periodMonth: "2026-05",
+      cutOffDate: new Date("2026-05-25T00:00:00.000Z"),
+      status: "CLOSED",
+    },
+  });
+  const periodCurrent = await tx.payrollPeriod.create({
+    data: {
+      tenantId,
+      companyId,
+      periodMonth: "2026-06",
+      cutOffDate: new Date("2026-06-25T00:00:00.000Z"),
+      status: "CLOSED",
+    },
+  });
+  const runPrev = await tx.payrollRun.create({
+    data: {
+      tenantId,
+      companyId,
+      periodId: periodPrev.id,
+      status: "FINALIZED",
+      employeeCount: 1,
+      totalGross: new Prisma.Decimal("100.00"),
+      totalNet: new Prisma.Decimal("90.00"),
+      createdBy: fullActor.userId,
+      finalizedAt: new Date("2026-05-28T00:00:00.000Z"),
+      finalizedBy: fullActor.userId,
+    },
+  });
+  const runCurrent = await tx.payrollRun.create({
+    data: {
+      tenantId,
+      companyId,
+      periodId: periodCurrent.id,
+      status: "FINALIZED",
+      employeeCount: 1,
+      totalGross: new Prisma.Decimal("120.00"),
+      totalNet: new Prisma.Decimal("108.00"),
+      createdBy: fullActor.userId,
+      finalizedAt: new Date("2026-06-28T00:00:00.000Z"),
+      finalizedBy: fullActor.userId,
+    },
+  });
+  await tx.payrollItem.createMany({
+    data: [
+      {
+        tenantId,
+        runId: runPrev.id,
+        employeeId: employee1.employee.id,
+        componentCode: "BASE",
+        type: "EARNING",
+        amount: new Prisma.Decimal("100.00"),
+      },
+      {
+        tenantId,
+        runId: runCurrent.id,
+        employeeId: employee1.employee.id,
+        componentCode: "BASE",
+        type: "EARNING",
+        amount: new Prisma.Decimal("120.00"),
+      },
+      {
+        tenantId,
+        runId: runCurrent.id,
+        employeeId: employee1.employee.id,
+        componentCode: "TAX",
+        type: "DEDUCTION",
+        amount: new Prisma.Decimal("12.00"),
+      },
+    ],
+  });
+  const vacancy = await tx.vacancy.create({
+    data: {
+      tenantId,
+      companyId,
+      title: "Backend Engineer",
+      description: "Build reporting",
+      pipelineConfig: { stages: [] },
+      scorecardConfig: {},
+      status: "OPEN",
+      createdBy: fullActor.userId,
+      publishedAt: NOW,
+    },
+  });
+  const candidate = await tx.candidate.create({
+    data: {
+      tenantId,
+      email: `candidate-${runMarker}@example.com`,
+      phone: "0899999999",
+      fullName: "Candidate Person",
+      status: "ACTIVE",
+    },
+  });
+  await tx.application.create({
+    data: {
+      tenantId,
+      vacancyId: vacancy.id,
+      candidateId: candidate.id,
+      currentStage: "SCREENING",
+      status: "IN_PROGRESS",
+      source: "REFERRAL",
+      appliedAt: NOW,
+    },
+  });
+  const cycle = await tx.performanceCycle.create({
+    data: {
+      tenantId,
+      companyId,
+      name: "2026 Annual",
+      periodStart: new Date("2026-01-01T00:00:00.000Z"),
+      periodEnd: new Date("2026-12-31T00:00:00.000Z"),
+      frequency: "ANNUAL",
+      weights: { kpi: 70, competency: 30 },
+      status: "PUBLISHED",
+    },
+  });
+  await tx.performanceReview.create({
+    data: {
+      tenantId,
+      cycleId: cycle.id,
+      employeeId: employee1.employee.id,
+      reviewType: "MANAGER",
+      status: "FINAL",
+      overallRating: new Prisma.Decimal("4.0000"),
+    },
+  });
+  const framework = await tx.competencyFramework.create({
+    data: { tenantId, name: "Engineering Framework", status: "ACTIVE" },
+  });
+  const competency = await tx.competency.create({
+    data: {
+      tenantId,
+      frameworkId: framework.id,
+      code: "COMMUNICATION",
+      name: "Communication",
+    },
+  });
+  await tx.competencyGap.create({
+    data: {
+      tenantId,
+      employeeId: employee1.employee.id,
+      cycleId: cycle.id,
+      competencyId: competency.id,
+      expectedLevel: 4,
+      currentLevel: 2,
+      gap: 2,
+      status: "OPEN",
+      computedAt: NOW,
+    },
+  });
+  await tx.auditEvent.create({
+    data: {
+      tenantId,
+      companyId,
+      actorUserId: fullActor.userId,
+      action: "REPORT_TEST_EVENT",
+      entityType: "TestEntity",
+      entityId: "entity-1",
+      before: {
+        baseSalary: 987654321,
+        nik: "9999888877776666",
+        legalName: "Secret Audit Name",
+        candidateName: "Secret Candidate",
+        comments: "Secret Assessment",
+        offeredSalary: 777777,
+      },
+      after: {
+        gross: 123456789,
+        bankAccountNumber: "000011112222",
+        overallRating: 4.9,
+      },
+      occurredAt: NOW,
+    },
+  });
+  return {
+    fullActor,
+    limitedActor,
+    managerActor,
+    orgUnit,
+    position,
+    employmentType,
+    employee1,
+    employee2,
+    employee3,
+    leaveType,
+    runPrev,
+    runCurrent,
+    vacancy,
+    candidate,
+    cycle,
+    competency,
+  };
+}
+const REPORT_FILTERS: Record<string, Record<string, unknown>> = {
+  "employee.directory": {},
+  "employee.headcount": { year: 2026 },
+  "attendance.recap": {
+    from: "2026-06-01",
+    to: "2026-06-30",
+  },
+  "leave.balances": { year: 2026 },
+  "leave.recap": { from: "2026-01-01", to: "2026-12-31" },
+  "payroll.summary": { year: 2026 },
+  "payroll.variance": {},
+  "hiring.pipeline": {},
+  "hiring.candidates": {},
+  "performance.rating_distribution": {},
+  "performance.competency_gap": {},
+  "identity.access_review": {},
+  "audit.events": {},
+};
+beforeAll(async () => {
+  const group = await prisma.group.create({
+    data: { code: `RPT-G-${runMarker}`, name: "Reporting Test Group" },
+  });
+  groupId = group.id;
+  const tenant = await prisma.tenant.create({
+    data: {
+      groupId,
+      code: `RPT-T-${runMarker}`,
+      name: "Reporting Test Tenant",
+      status: "ACTIVE",
+      defaultTimezone: "Asia/Jakarta",
+    },
+  });
+  tenantId = tenant.id;
+  const company = await prisma.company.create({
+    data: {
+      tenantId,
+      groupId,
+      code: `RPT-C-${runMarker}`,
+      name: "Reporting Test Company",
+      status: "ACTIVE",
+    },
+  });
+  companyId = company.id;
+});
+afterEach(() => {
+  invalidateConfigCache();
+});
+afterAll(async () => {
+  invalidateConfigCache();
+  rmSync(uploadDir, { recursive: true, force: true });
+  await prisma.company.deleteMany({ where: { tenantId } });
+  await prisma.tenant.delete({ where: { id: tenantId } });
+  await prisma.group.delete({ where: { id: groupId } });
+});
+describe("W6.A reporting catalog and scoped queries", () => {
+  it(
+    "returns asOf and results for every v1 report key",
+    async () => {
+      await withRollback(async (tx) => {
+        const fixture = await seedReportingFixture(tx);
+        const catalog = listReportCatalog(fixture.fullActor);
+        expect(catalog.map((entry) => entry.key).sort()).toEqual(
+          [...REPORT_CATALOG_KEYS].sort(),
+        );
+        for (const key of REPORT_CATALOG_KEYS) {
+          const result = await runReport(
+            fixture.fullActor,
+            key,
+            REPORT_FILTERS[key] ?? {},
+            { tx },
+          );
+          expect(result.key).toBe(key);
+          expect(typeof result.asOf).toBe("string");
+          expect(Number.isNaN(Date.parse(result.asOf))).toBe(false);
+          expect(Array.isArray(result.columns)).toBe(true);
+          expect(result.columns.length).toBeGreaterThan(0);
+          expect(Array.isArray(result.rows)).toBe(true);
+          expect(result.rows.length).toBeGreaterThan(0);
+          expect(result.total).toBe(result.rows.length);
+        }
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "masks sensitive columns and enforces scope isolation",
+    async () => {
+      await withRollback(async (tx) => {
+        const fixture = await seedReportingFixture(tx);
+        const directory = await runReport(
+          fixture.limitedActor,
+          "employee.directory",
+          { orgUnitId: fixture.orgUnit.id },
+          { tx },
+        );
+        const directoryKeys = directory.columns.map((column) => column.key);
+        for (const hidden of [
+          "nik",
+          "npwp",
+          "bpjsKesehatanNo",
+          "bpjsTkNo",
+          "bankName",
+          "bankAccountNumber",
+          "bankAccountHolder",
+          "baseSalary",
+        ]) {
+          expect(directoryKeys).not.toContain(hidden);
+          expect(directory.maskedFields).toContain(hidden);
+        }
+        const directoryJson = JSON.stringify(directory.rows);
+        expect(directoryJson).not.toContain("15000000");
+        expect(directoryJson).not.toContain("3273010101");
+        expect(directoryJson).not.toContain("11223344");
+
+        const payroll = await runReport(
+          fixture.limitedActor,
+          "payroll.summary",
+          {},
+          { tx },
+        );
+        const payrollKeys = payroll.columns.map((column) => column.key);
+        expect(payrollKeys).not.toContain("gross");
+        expect(payrollKeys).not.toContain("deductions");
+        expect(payrollKeys).not.toContain("net");
+        expect(JSON.stringify(payroll.rows)).not.toContain("120.00");
+        expect(payroll.maskedFields).toEqual(
+          expect.arrayContaining(["gross", "deductions", "net"]),
+        );
+
+        const managerDirectory = await runReport(
+          fixture.managerActor,
+          "employee.directory",
+          {},
+          { tx },
+        );
+        const managerCodes = managerDirectory.rows.map(
+          (row) => row.employeeCode,
+        );
+        expect(managerCodes).toContain(fixture.employee1.employee.employeeCode);
+        expect(managerCodes).not.toContain(
+          fixture.employee2.employee.employeeCode,
+        );
+        expect(managerCodes).not.toContain(
+          fixture.employee3.employee.employeeCode,
+        );
+
+        const outOfScope = await capturePermissionError(
+          runReport(
+            fixture.managerActor,
+            "attendance.recap",
+            { employeeId: fixture.employee3.employee.id },
+            { tx },
+          ),
+        );
+        expect(outOfScope.code).toBe("FORBIDDEN_SCOPE");
+
+        const otherTenant = await tx.tenant.create({
+          data: {
+            groupId,
+            code: `RPT-OT-${runMarker}`,
+            name: "Other Reporting Tenant",
+            status: "ACTIVE",
+          },
+        });
+        const otherCompany = await tx.company.create({
+          data: {
+            tenantId: otherTenant.id,
+            groupId,
+            code: `RPT-OC-${runMarker}`,
+            name: "Other Reporting Company",
+            status: "ACTIVE",
+          },
+        });
+        const otherPerson = await tx.person.create({
+          data: {
+            tenantId: otherTenant.id,
+            legalName: "Other Tenant Person",
+            personalEmail: `other-tenant-${runMarker}@example.com`,
+          },
+        });
+        const otherEmployee = await tx.employee.create({
+          data: {
+            tenantId: otherTenant.id,
+            personId: otherPerson.id,
+            employeeCode: `OTH-${runMarker}`,
+            companyId: otherCompany.id,
+            status: "ACTIVE",
+            statusEffectiveAt: PAST,
+          },
+        });
+        const crossTenant = await captureDomainError(
+          runReport(
+            fixture.fullActor,
+            "attendance.recap",
+            { employeeId: otherEmployee.id },
+            { tx },
+          ),
+        );
+        expect(crossTenant.code).toBe("TENANT_SCOPE_VIOLATION");
+        expect(crossTenant.httpStatus).toBe(403);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "masks audit snapshots in the audit.events report",
+    async () => {
+      await withRollback(async (tx) => {
+        const fixture = await seedReportingFixture(tx);
+        const auditReport = await runReport(
+          fixture.fullActor,
+          "audit.events",
+          { action: "REPORT_TEST_EVENT" },
+          { tx },
+        );
+        expect(auditReport.rows).toHaveLength(1);
+        const row = auditReport.rows[0]!;
+        const serialized = JSON.stringify(row);
+        for (const secret of [
+          "987654321",
+          "9999888877776666",
+          "Secret Audit Name",
+          "Secret Candidate",
+          "Secret Assessment",
+          "777777",
+          "123456789",
+          "000011112222",
+          "4.9",
+        ]) {
+          expect(serialized).not.toContain(secret);
+        }
+        expect(serialized).toContain("[REDACTED]");
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "supports unknown-report 404, disallowed filter 422 and missing permission 403",
+    async () => {
+      await withRollback(async (tx) => {
+        const fixture = await seedReportingFixture(tx);
+        const missing = await captureDomainError(
+          runReport(fixture.fullActor, "missing.report", {}, { tx }),
+        );
+        expect(missing.code).toBe("REPORT_NOT_FOUND");
+        expect(missing.httpStatus).toBe(404);
+        const disallowed = await captureDomainError(
+          runReport(
+            fixture.fullActor,
+            "employee.directory",
+            { notAllowed: "x" },
+            { tx },
+          ),
+        );
+        expect(disallowed.code).toBe("FILTER_NOT_ALLOWED");
+        expect(disallowed.httpStatus).toBe(422);
+        const forbidden = await capturePermissionError(
+          runReport(fixture.managerActor, "payroll.summary", {}, { tx }),
+        );
+        expect(forbidden.code).toBe("FORBIDDEN_SCOPE");
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+});
+describe("W6.A export pipeline", () => {
+  it(
+    "requests, processes, signs and expires CSV/HTML artifacts with redacted audits",
+    async () => {
+      await withRollback(async (tx) => {
+        const fixture = await seedReportingFixture(tx);
+        const storage = getStorage();
+        const csvJob = await requestExport(
+          fixture.limitedActor,
+          {
+            reportKey: "employee.directory",
+            format: "CSV",
+            filters: { q: "Report Employee" },
+            clientRequestId: `csv-${runMarker}`,
+          },
+          { tx, now: NOW },
+        );
+        expect(csvJob.status).toBe("QUEUED");
+        const htmlJob = await requestExport(
+          fixture.limitedActor,
+          {
+            reportKey: "employee.directory",
+            format: "HTML",
+            filters: {},
+            clientRequestId: `html-${runMarker}`,
+          },
+          { tx, now: NOW },
+        );
+        const processed = await runExportProcessJob(NOW, { tx, storage });
+        expect(processed.processed).toBeGreaterThanOrEqual(2);
+        expect(processed.failed).toBe(0);
+        const storedCsv = await tx.reportExportJob.findUniqueOrThrow({
+          where: { id: csvJob.id },
+        });
+        expect(storedCsv.status).toBe("DONE");
+        expect(storedCsv.rowCount).toBeGreaterThan(0);
+        expect(storedCsv.artifactStorageKey).toBeTruthy();
+        expect(storedCsv.artifactExpiresAt?.toISOString()).toBe(
+          new Date(NOW.getTime() + 24 * 60 * 60 * 1000).toISOString(),
+        );
+        const download = await downloadExportJob(
+          fixture.limitedActor,
+          csvJob.id,
+          { tx, now: NOW, storage },
+        );
+        const csvText = Buffer.from(download.bytes).toString("utf8");
+        expect(csvText.charCodeAt(0)).toBe(0xfeff);
+        expect(csvText).toContain("employeeCode,legalName");
+        expect(csvText).toContain("Report Employee");
+        expect(csvText).not.toContain("baseSalary");
+        expect(csvText).not.toContain("15000000");
+        expect(csvText).not.toContain("11223344");
+        expect(csvText).not.toContain("3273010101");
+
+        const htmlDownload = await downloadExportJob(
+          fixture.limitedActor,
+          htmlJob.id,
+          { tx, now: NOW, storage },
+        );
+        const htmlText = Buffer.from(htmlDownload.bytes).toString("utf8");
+        expect(htmlText).toContain("CONFIDENTIAL");
+        expect(htmlText).toContain("Reporting Test Company");
+        expect(htmlText).toContain("Generated:");
+        expect(htmlText).not.toContain("15000000");
+
+        const issued = await createExportDownloadToken(
+          fixture.limitedActor,
+          csvJob.id,
+          { tx, now: NOW },
+        );
+        expect(issued.url).toMatch(/^\/api\/v1\/files\//);
+        const token = issued.url.split("/").pop()!;
+        expect(verifyExportDownloadToken(token, NOW).exportJobId).toBe(
+          csvJob.id,
+        );
+        const tokenDownload = await downloadExportArtifactByToken(token, {
+          tx,
+          now: NOW,
+          storage,
+        });
+        expect(Buffer.from(tokenDownload.bytes).toString("utf8")).toContain(
+          "Report Employee",
+        );
+        const expired = await captureDomainError(
+          createExportDownloadToken(fixture.limitedActor, csvJob.id, {
+            tx,
+            now: new Date(NOW.getTime() + 25 * 60 * 60 * 1000),
+          }),
+        );
+        expect(expired.code).toBe("EXPORT_EXPIRED");
+        expect(expired.httpStatus).toBe(410);
+
+        const auditRows = await tx.auditEvent.findMany({
+          where: {
+            tenantId,
+            entityType: "ReportExportJob",
+            entityId: csvJob.id,
+          },
+          orderBy: { occurredAt: "asc" },
+        });
+        const actions = auditRows.map((row) => row.action);
+        expect(actions).toEqual(
+          expect.arrayContaining([
+            "EXPORT_REQUESTED",
+            "EXPORT_COMPLETED",
+            "EXPORT_DOWNLOADED",
+          ]),
+        );
+        const auditText = JSON.stringify(auditRows);
+        expect(auditText).not.toContain("15000000");
+        expect(auditText).not.toContain("3273010101");
+        expect(auditText).not.toContain("Report Employee");
+
+        const expiredAt = new Date(NOW.getTime() + 25 * 60 * 60 * 1000);
+        const expireResult = await runExportExpireJob(expiredAt, {
+          tx,
+          storage,
+        });
+        expect(expireResult.cleared).toBeGreaterThanOrEqual(2);
+        const afterExpire = await tx.reportExportJob.findUniqueOrThrow({
+          where: { id: csvJob.id },
+        });
+        expect(afterExpire.artifactStorageKey).toBeNull();
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "fails a queued export with FORBIDDEN_SCOPE when the requester loses permission",
+    async () => {
+      await withRollback(async (tx) => {
+        const fixture = await seedReportingFixture(tx);
+        const storage = getStorage();
+        const actor = await seedActor(tx, {
+          permissions: LIMITED_PERMISSIONS,
+          scopeType: "COMPANY",
+        });
+        const job = await requestExport(
+          actor,
+          {
+            reportKey: "employee.headcount",
+            format: "CSV",
+            filters: {},
+            clientRequestId: `revoke-${runMarker}`,
+          },
+          { tx, now: NOW },
+        );
+        const assignment = await tx.userRole.findFirstOrThrow({
+          where: { userId: actor.userId },
+        });
+        await tx.rolePermission.deleteMany({
+          where: { roleId: assignment.roleId },
+        });
+        await runExportProcessJob(NOW, { tx, storage });
+        const stored = await tx.reportExportJob.findUniqueOrThrow({
+          where: { id: job.id },
+        });
+        expect(stored.status).toBe("FAILED");
+        expect(stored.error).toBe("FORBIDDEN_SCOPE");
+        const audits = await tx.auditEvent.findMany({
+          where: {
+            tenantId,
+            entityType: "ReportExportJob",
+            entityId: job.id,
+            action: "EXPORT_FAILED",
+          },
+        });
+        expect(audits).toHaveLength(1);
+        expect(fixture.limitedActor).toBeTruthy();
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "requires hris.export for sensitive reports and report.export for any export",
+    async () => {
+      await withRollback(async (tx) => {
+        await seedReportingFixture(tx);
+        const noReportExport = await seedActor(tx, {
+          permissions: [
+            "hris.employee.read",
+            "hris.report.view",
+            "hris.export",
+          ],
+          scopeType: "COMPANY",
+        });
+        const denied1 = await capturePermissionError(
+          requestExport(
+            noReportExport,
+            {
+              reportKey: "employee.headcount",
+              format: "CSV",
+              filters: {},
+              clientRequestId: `no-export-${runMarker}`,
+            },
+            { tx, now: NOW },
+          ),
+        );
+        expect(denied1.code).toBe("FORBIDDEN_SCOPE");
+        const noSensitiveExport = await seedActor(tx, {
+          permissions: [
+            "hris.employee.read",
+            "hris.report.view",
+            "hris.report.export",
+          ],
+          scopeType: "COMPANY",
+        });
+        const denied2 = await capturePermissionError(
+          requestExport(
+            noSensitiveExport,
+            {
+              reportKey: "employee.directory",
+              format: "CSV",
+              filters: {},
+              clientRequestId: `no-sensitive-${runMarker}`,
+            },
+            { tx, now: NOW },
+          ),
+        );
+        expect(denied2.code).toBe("FORBIDDEN_SCOPE");
+        const allowed = await requestExport(
+          noSensitiveExport,
+          {
+            reportKey: "employee.headcount",
+            format: "CSV",
+            filters: {},
+            clientRequestId: `allowed-${runMarker}`,
+          },
+          { tx, now: NOW },
+        );
+        expect(allowed.status).toBe("QUEUED");
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+});
+describe("W6.A saved views", () => {
+  it(
+    "enforces private/shared visibility, duplicate conflict and ownership",
+    async () => {
+      await withRollback(async (tx) => {
+        const fixture = await seedReportingFixture(tx);
+        const created = await createSavedView(
+          fixture.limitedActor,
+          {
+            reportKey: "employee.directory",
+            name: "My team",
+            filters: { status: "ACTIVE" },
+          },
+          { tx },
+        );
+        expect(created.visibility).toBe("PRIVATE");
+        const privateSharedAttempt = await capturePermissionError(
+          createSavedView(
+            fixture.limitedActor,
+            {
+              reportKey: "employee.directory",
+              name: "Shared attempt",
+              visibility: "SHARED",
+            },
+            { tx },
+          ),
+        );
+        expect(privateSharedAttempt.code).toBe("FORBIDDEN_SCOPE");
+        const duplicate = await captureDomainError(
+          createSavedView(
+            fixture.limitedActor,
+            {
+              reportKey: "employee.directory",
+              name: "My team",
+            },
+            { tx },
+          ),
+        );
+        expect(duplicate.code).toBe("REPORT_VIEW_CONFLICT");
+        expect(duplicate.httpStatus).toBe(409);
+        const shared = await createSavedView(
+          fixture.fullActor,
+          {
+            reportKey: "employee.directory",
+            name: "Shared view",
+            visibility: "SHARED",
+            filters: { q: "Report" },
+          },
+          { tx },
+        );
+        expect(shared.visibility).toBe("SHARED");
+        const limitedViews = await listSavedViews(fixture.limitedActor, {
+          reportKey: "employee.directory",
+          tx,
+        });
+        expect(limitedViews.map((view) => view.id)).toEqual(
+          expect.arrayContaining([created.id, shared.id]),
+        );
+        const managerViews = await listSavedViews(fixture.managerActor, {
+          reportKey: "employee.directory",
+          tx,
+        });
+        expect(managerViews.map((view) => view.id)).toContain(shared.id);
+        expect(managerViews.map((view) => view.id)).not.toContain(created.id);
+        const foreignUpdate = await capturePermissionError(
+          updateSavedView(
+            fixture.fullActor,
+            created.id,
+            { name: "Hijack" },
+            { tx },
+          ),
+        );
+        expect(foreignUpdate.code).toBe("FORBIDDEN_SCOPE");
+        const updated = await updateSavedView(
+          fixture.limitedActor,
+          created.id,
+          { name: "My team updated", filters: { status: "PROBATION" } },
+          { tx },
+        );
+        expect(updated.name).toBe("My team updated");
+        const deleted = await deleteSavedView(
+          fixture.limitedActor,
+          created.id,
+          {
+            tx,
+          },
+        );
+        expect(deleted).toEqual({ id: created.id, deleted: true });
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+});

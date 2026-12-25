@@ -5,18 +5,32 @@ import { getStorage } from "@/lib/documents/storage";
 import { assertInternalAccountType } from "@/lib/identity/actor-core";
 import { getSession } from "@/lib/identity/session";
 import { getRequestId } from "@/lib/platform/errors";
-
+import { isExportDownloadTokenCandidate } from "@/lib/reporting/download";
+import { downloadExportArtifactByToken } from "@/lib/reporting/export";
 export const dynamic = "force-dynamic";
-
 export async function GET(
   request: Request,
   context: { params: Promise<{ token: string }> },
 ) {
   const requestId = getRequestId(request);
   try {
+    const { token } = await context.params;
+    if (isExportDownloadTokenCandidate(token)) {
+      const download = await downloadExportArtifactByToken(token);
+      const disposition = `attachment; filename="${download.fileName}"; filename*=UTF-8''${encodeURIComponent(download.fileName)}`;
+      return new Response(download.bytes as unknown as BodyInit, {
+        status: 200,
+        headers: {
+          "Content-Type": download.contentType,
+          "Content-Disposition": disposition,
+          "Content-Length": String(download.bytes.byteLength),
+          "Cache-Control": "private, no-store",
+          "X-Request-Id": requestId,
+        },
+      });
+    }
     const session = await getSession();
     assertInternalAccountType(session?.user.accountType);
-    const { token } = await context.params;
     const { version } = await authorizeDownloadFile(token, requestId);
     const bytes = await getStorage().get(version.storageKey);
     const safeName = sanitizeFileName(version.fileName);

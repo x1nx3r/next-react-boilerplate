@@ -224,6 +224,20 @@ export const ERROR_REGISTRY: Readonly<Record<string, ErrorDefinition>> = {
     status: 422,
     message: "Only CSV exports are supported.",
   },
+  // Reporting (docs/hris/15)
+  REPORT_NOT_FOUND: { status: 404, message: "Report was not found." },
+  FILTER_NOT_ALLOWED: {
+    status: 422,
+    message: "One or more report filters are not allowed.",
+  },
+  REPORT_VIEW_CONFLICT: {
+    status: 409,
+    message: "A saved view with this name already exists.",
+  },
+  EXPORT_NOT_READY: {
+    status: 409,
+    message: "Export artifact is not ready.",
+  },
   // Documents
   DOCUMENT_TYPE_NOT_ALLOWED: {
     status: 422,

@@ -1,0 +1,119 @@
+import { NextResponse } from "next/server";
+import type { ActorContext } from "@/lib/identity/actor-core";
+import { PermissionError } from "@/lib/identity/authorize";
+import { domainError, toErrorResponse } from "@/lib/platform/errors";
+export function requireReportingRouteActor(
+  actor: ActorContext | null,
+  requestId: string,
+): ActorContext {
+  if (!actor) throw domainError("UNAUTHORIZED");
+  return { ...actor, requestId };
+}
+export function reportingErrorResponse(
+  error: unknown,
+  requestId: string,
+): NextResponse {
+  const mapped =
+    error instanceof PermissionError
+      ? domainError(error.code, undefined, error.message)
+      : error;
+  return toErrorResponse(mapped, requestId);
+}
+export function reportingJsonResponse(
+  body: unknown,
+  requestId: string,
+  status = 200,
+): NextResponse {
+  return NextResponse.json(body, {
+    status,
+    headers: { "X-Request-Id": requestId },
+  });
+}
+export async function readReportingJsonBody(
+  request: Request,
+  options: { allowEmpty?: boolean } = {},
+): Promise<Record<string, unknown>> {
+  const text = await request.text();
+  if (text.trim().length === 0) {
+    if (options.allowEmpty) return {};
+    throw domainError("VALIDATION_FAILED", { body: "required" });
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw domainError("VALIDATION_FAILED", { body: "invalid_json" });
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw domainError("VALIDATION_FAILED", { body: "invalid_json" });
+  }
+  const record = parsed as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    if (key === "__proto__" || key === "constructor" || key === "prototype") {
+      throw domainError("VALIDATION_FAILED", { [key]: "invalid_key" });
+    }
+  }
+  return record;
+}
+export function requireReportingIdempotencyKey(
+  request: Request,
+  body: Record<string, unknown>,
+): string {
+  const header = request.headers.get("idempotency-key")?.trim();
+  const bodyKey =
+    typeof body.client_request_id === "string"
+      ? body.client_request_id.trim()
+      : "";
+  const key = header && header.length > 0 ? header : bodyKey;
+  if (!key) {
+    throw domainError("VALIDATION_FAILED", {
+      idempotencyKey: "required",
+      client_request_id: "required",
+    });
+  }
+  return key;
+}
+export function stripReportingClientRequestId(
+  body: Record<string, unknown>,
+): Record<string, unknown> {
+  if (!Object.prototype.hasOwnProperty.call(body, "client_request_id")) {
+    return body;
+  }
+  const rest = { ...body };
+  delete rest.client_request_id;
+  return rest;
+}
+export function parseReportFiltersFromQuery(
+  request: Request,
+): Record<string, unknown> {
+  const url = new URL(request.url);
+  const filters: Record<string, unknown> = {};
+  for (const [key, value] of url.searchParams.entries()) {
+    if (key === "filters") {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(value);
+      } catch {
+        throw domainError("VALIDATION_FAILED", { filters: "invalid_json" });
+      }
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw domainError("VALIDATION_FAILED", {
+          filters: "must_be_an_object",
+        });
+      }
+      for (const [nestedKey, nestedValue] of Object.entries(
+        parsed as Record<string, unknown>,
+      )) {
+        filters[nestedKey] = nestedValue;
+      }
+      continue;
+    }
+    filters[key] = value;
+  }
+  return filters;
+}
+export function parseLimitQuery(value: string | null): number | undefined {
+  if (!value || !/^\d+$/.test(value)) return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}

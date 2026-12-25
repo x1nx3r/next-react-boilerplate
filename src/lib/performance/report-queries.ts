@@ -1,0 +1,309 @@
+import type { Prisma } from "@/generated/prisma/client";
+import type { ActorContext } from "@/lib/identity/actor-core";
+import { can, requirePermission } from "@/lib/identity/authorize";
+import {
+  assertEmployeeInScope,
+  employeeScopeWhere,
+  getOrgSubtreeIds,
+  type ScopeDb,
+} from "@/lib/identity/scope";
+import { getPlatformPrisma } from "@/lib/platform/db";
+import { domainError } from "@/lib/platform/errors";
+type DbClient = Prisma.TransactionClient;
+type FilterInput = Record<string, unknown>;
+const GAP_STATUSES = ["OPEN", "ACKNOWLEDGED", "RESOLVED"] as const;
+function filterString(
+  filters: FilterInput,
+  ...keys: string[]
+): string | undefined {
+  for (const key of keys) {
+    const value = filters[key];
+    if (value === undefined || value === null) continue;
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      if (trimmed.length > 0) return trimmed;
+    } else if (typeof value === "number" || typeof value === "boolean") {
+      return String(value);
+    }
+  }
+  return undefined;
+}
+async function scopeOrgUnitIds(
+  orgUnitId: string | undefined,
+  db: DbClient,
+  actor?: ActorContext,
+): Promise<string[] | undefined> {
+  if (!orgUnitId) return undefined;
+  if (actor) {
+    const unit = await db.organizationUnit.findUnique({
+      where: { id: orgUnitId },
+      select: { tenantId: true, companyId: true },
+    });
+    if (unit) {
+      if (unit.tenantId !== actor.tenantId) {
+        throw domainError("TENANT_SCOPE_VIOLATION");
+      }
+      if (!actor.companyIds.includes(unit.companyId)) {
+        throw domainError("FORBIDDEN_SCOPE");
+      }
+    }
+  }
+  const ids = await getOrgSubtreeIds(orgUnitId, db as unknown as ScopeDb);
+  if (ids.length === 0) return [];
+  return ids;
+}
+async function assertCompetencyFilter(
+  db: DbClient,
+  actor: ActorContext,
+  competencyId: string,
+): Promise<void> {
+  const competency = await db.competency.findUnique({
+    where: { id: competencyId },
+    select: { tenantId: true },
+  });
+  if (competency && competency.tenantId !== actor.tenantId) {
+    throw domainError("TENANT_SCOPE_VIOLATION");
+  }
+}
+async function assertCycleScope(
+  db: DbClient,
+  actor: ActorContext,
+  cycleId: string,
+): Promise<void> {
+  const cycle = await db.performanceCycle.findUnique({
+    where: { id: cycleId },
+    select: { id: true, tenantId: true, companyId: true },
+  });
+  if (!cycle) throw domainError("NOT_FOUND");
+  if (cycle.tenantId !== actor.tenantId) {
+    throw domainError("TENANT_SCOPE_VIOLATION");
+  }
+  if (!actor.companyIds.includes(cycle.companyId)) {
+    throw domainError("FORBIDDEN_SCOPE");
+  }
+}
+export async function performanceRatingDistributionReport(
+  actor: ActorContext,
+  filters: FilterInput = {},
+  tx?: DbClient,
+): Promise<{
+  rows: Array<Record<string, unknown>>;
+  total: number;
+  asOf: string;
+}> {
+  requirePermission(actor, "hris.report.view", {
+    tenantId: actor?.tenantId ?? undefined,
+  });
+  if (!actor.tenantId) throw domainError("UNAUTHORIZED");
+  const db = tx ?? getPlatformPrisma();
+  const cycleId = filterString(filters, "cycleId", "cycle");
+  if (cycleId) await assertCycleScope(db, actor, cycleId);
+  const companyId = filterString(filters, "companyId");
+  if (companyId && !actor.companyIds.includes(companyId)) {
+    throw domainError("FORBIDDEN_SCOPE");
+  }
+  const orgUnitId = filterString(filters, "orgUnitId");
+  const orgUnitIds = await scopeOrgUnitIds(orgUnitId, db, actor);
+  const scopeWhere = await employeeScopeWhere(actor, db as unknown as ScopeDb);
+  let employeeWhere: Prisma.EmployeeWhereInput = scopeWhere;
+  if (orgUnitIds !== undefined) {
+    employeeWhere = {
+      AND: [
+        scopeWhere,
+        {
+          employment: {
+            is:
+              orgUnitIds.length > 0
+                ? { orgUnitId: { in: orgUnitIds } }
+                : { orgUnitId: { in: [] } },
+          },
+        },
+      ],
+    };
+  }
+  if (companyId) {
+    employeeWhere = {
+      AND: [employeeWhere, { companyId }],
+    };
+  }
+  const where: Prisma.PerformanceReviewWhereInput = {
+    tenantId: actor.tenantId,
+    employee: { is: employeeWhere },
+  };
+  if (cycleId) where.cycleId = cycleId;
+  const reviews = await db.performanceReview.findMany({
+    where,
+    include: {
+      cycle: { select: { id: true, name: true } },
+      employee: {
+        select: {
+          employment: {
+            select: {
+              orgUnitId: true,
+              orgUnit: { select: { code: true, name: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+  const cycleRead = can(actor, "hris.performance.cycle.read", {
+    tenantId: actor.tenantId,
+  });
+  const groups = new Map<
+    string,
+    {
+      cycleId: string;
+      cycleName: string | null;
+      orgUnitId: string | null;
+      orgUnitCode: string | null;
+      orgUnitName: string | null;
+      rating: number | string | null;
+      count: number;
+    }
+  >();
+  for (const review of reviews) {
+    const ratingValue = review.calibratedRating ?? review.overallRating;
+    const rating =
+      ratingValue === null
+        ? "UNRATED"
+        : Number(ratingValue.toDecimalPlaces(2).toString());
+    const orgUnit = review.employee.employment?.orgUnit ?? null;
+    const orgUnitKey = review.employee.employment?.orgUnitId ?? "";
+    const key = [
+      review.cycleId,
+      orgUnitKey,
+      rating === null ? "" : String(rating),
+    ].join("\u0000");
+    const existing = groups.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      groups.set(key, {
+        cycleId: review.cycleId,
+        cycleName: review.cycle.name,
+        orgUnitId: review.employee.employment?.orgUnitId ?? null,
+        orgUnitCode: orgUnit?.code ?? null,
+        orgUnitName: orgUnit?.name ?? null,
+        rating: cycleRead ? rating : null,
+        count: 1,
+      });
+    }
+  }
+  const rows = [...groups.values()].sort(
+    (left, right) =>
+      left.cycleId.localeCompare(right.cycleId) ||
+      String(left.orgUnitId ?? "").localeCompare(
+        String(right.orgUnitId ?? ""),
+      ) ||
+      String(left.rating ?? "").localeCompare(String(right.rating ?? "")),
+  );
+  return { rows, total: rows.length, asOf: new Date().toISOString() };
+}
+export async function performanceCompetencyGapReport(
+  actor: ActorContext,
+  filters: FilterInput = {},
+  tx?: DbClient,
+): Promise<{
+  rows: Array<Record<string, unknown>>;
+  total: number;
+  asOf: string;
+}> {
+  requirePermission(actor, "hris.competency.gap.read", {
+    tenantId: actor?.tenantId ?? undefined,
+  });
+  if (!actor.tenantId) throw domainError("UNAUTHORIZED");
+  const db = tx ?? getPlatformPrisma();
+  const employeeId = filterString(filters, "employeeId", "employee");
+  if (employeeId) {
+    const employee = await db.employee.findUnique({
+      where: { id: employeeId },
+      select: { id: true, tenantId: true },
+    });
+    if (!employee) throw domainError("NOT_FOUND");
+    if (employee.tenantId !== actor.tenantId) {
+      throw domainError("TENANT_SCOPE_VIOLATION");
+    }
+    await assertEmployeeInScope(actor, employeeId, db as unknown as ScopeDb);
+  }
+  const cycleId = filterString(filters, "cycleId", "cycle");
+  if (cycleId) await assertCycleScope(db, actor, cycleId);
+  const competencyId = filterString(filters, "competencyId");
+  if (competencyId) await assertCompetencyFilter(db, actor, competencyId);
+  const statusRaw = filterString(filters, "status");
+  let status: (typeof GAP_STATUSES)[number] | undefined;
+  if (statusRaw) {
+    if (!(GAP_STATUSES as readonly string[]).includes(statusRaw)) {
+      throw domainError("VALIDATION_FAILED", { status: "invalid_status" });
+    }
+    status = statusRaw as (typeof GAP_STATUSES)[number];
+  }
+  const orgUnitId = filterString(filters, "orgUnitId");
+  const orgUnitIds = await scopeOrgUnitIds(orgUnitId, db, actor);
+  const scopeWhere = await employeeScopeWhere(actor, db as unknown as ScopeDb);
+  const employeeWhere: Prisma.EmployeeWhereInput = employeeId
+    ? { id: employeeId }
+    : {
+        AND: [
+          scopeWhere,
+          ...(orgUnitIds !== undefined
+            ? [
+                {
+                  employment: {
+                    is:
+                      orgUnitIds.length > 0
+                        ? { orgUnitId: { in: orgUnitIds } }
+                        : { orgUnitId: { in: [] } },
+                  },
+                } as Prisma.EmployeeWhereInput,
+              ]
+            : []),
+        ],
+      };
+  const where: Prisma.CompetencyGapWhereInput = {
+    tenantId: actor.tenantId,
+    employee: { is: employeeWhere },
+  };
+  if (cycleId) where.cycleId = cycleId;
+  if (competencyId) where.competencyId = competencyId;
+  if (status) where.status = status;
+  const gaps = await db.competencyGap.findMany({
+    where,
+    include: {
+      employee: {
+        select: {
+          employeeCode: true,
+          person: { select: { legalName: true, preferredName: true } },
+          employment: {
+            select: {
+              orgUnitId: true,
+              orgUnit: { select: { code: true, name: true } },
+            },
+          },
+        },
+      },
+      competency: { select: { code: true, name: true } },
+    },
+    orderBy: [{ id: "asc" }],
+  });
+  const rows = gaps.map((gap) => ({
+    gapId: gap.id,
+    employeeId: gap.employeeId,
+    employeeCode: gap.employee.employeeCode,
+    employeeName:
+      gap.employee.person.preferredName ?? gap.employee.person.legalName,
+    orgUnitId: gap.employee.employment?.orgUnitId ?? null,
+    orgUnitCode: gap.employee.employment?.orgUnit?.code ?? null,
+    orgUnitName: gap.employee.employment?.orgUnit?.name ?? null,
+    cycleId: gap.cycleId,
+    competencyId: gap.competencyId,
+    competencyCode: gap.competency.code,
+    competencyName: gap.competency.name,
+    expectedLevel: gap.expectedLevel,
+    currentLevel: gap.currentLevel,
+    gap: gap.gap,
+    status: gap.status,
+    computedAt: gap.computedAt.toISOString(),
+  }));
+  return { rows, total: rows.length, asOf: new Date().toISOString() };
+}
