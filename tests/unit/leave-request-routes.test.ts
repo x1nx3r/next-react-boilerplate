@@ -24,6 +24,13 @@ const routeState = vi.hoisted(() => ({
 vi.mock("@/lib/identity/actor", () => ({
   getActor: async () => routeState.actor,
 }));
+vi.mock("@/lib/platform/outbox", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/outbox")>();
+  return {
+    ...actual,
+    dispatchEvents: async () => ({ processed: 0, delivered: 0, failed: 0 }),
+  };
+});
 vi.mock("@/lib/platform/idempotency", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/lib/platform/idempotency")>();
