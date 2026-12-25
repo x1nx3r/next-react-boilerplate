@@ -2,13 +2,13 @@
 
 - **Slice:** W7.1 Hardening (security & consistency)
 - **Branch:** `w7-1-hardening-security-consistency`
-- **Base commit:** `cc06be933fd2518a21298e458c78828ebab91a97` (origin/main,
-  including W1.8, W5.C and W2.5; rebased onto main)
+- **Base commit:** `c3c59a3ed3abcc794c7c45197ed98e0188bf67cb` (origin/main,
+  including W1.8, W5.C, W2.5 and W4.B; rebased onto main)
 - **Scope:** audit redaction unification, error/status registry and mapping,
   redacted error logging, CSP/Permissions-Policy hardening, employee export
   masking alignment.
 - **Protected file:** `docs/hris/32-qa-preflight-checklist.md` is untouched
-  (`git diff --name-only cc06be933fd2518a21298e458c78828ebab91a97 -- 'docs/hris/32*'` is empty).
+  (`git diff --name-only c3c59a3ed3abcc794c7c45197ed98e0188bf67cb -- 'docs/hris/32*'` is empty).
 
 This document records the pre-flight evidence for the W7.1 hardening slice.
 The QA checklist in `docs/hris/32-qa-preflight-checklist.md` was used as the
@@ -77,6 +77,15 @@ acceptance baseline without editing it.
   the cast-free `moduleError` helper; `leave-http.ts` delegates to the shared
   `toErrorResponse`. The seven W2.5 leave codes are registered in
   `ERROR_REGISTRY` and translated in both locales.
+- W4.B audit/hiring behavior is preserved on rebase: `src/lib/audit/write.ts`
+  delegates to the shared W7.1 redaction module (whose list includes W4.B's
+  `candidateName`), while W4.B's free-text identity scrubbing in hiring audit
+  reasons (`redactIdentityText` in access/vacancies/applications/interviews/
+  offers) is untouched. `src/lib/hiring/errors.ts` maps through the shared
+  registry, which now includes W4.B's `SCORECARD_INCOMPLETE` (422),
+  `TEMPLATE_NOT_FOUND` (404), `CHANNEL_DISABLED` (422) and `IDENTITY_AMBIGUOUS`
+  (409); `hiring/http.ts` keeps W4.B's portal rate-limit scope helpers and the
+  W7.1 shared error response mapper.
 - Evidence tests:
   - `tests/unit/error-mapping.test.ts` — `PermissionError` both codes and
     `DomainError` `SELF_APPROVAL_FORBIDDEN`, plus stale-version fields, are
@@ -98,7 +107,7 @@ acceptance baseline without editing it.
 
 ## 3. DomainError/status helper and registry
 
-- `src/lib/platform/errors.ts` now owns `ERROR_REGISTRY` (76 global and
+- `src/lib/platform/errors.ts` now owns `ERROR_REGISTRY` (80 global and
   module codes with status + default message), derives
   `ERROR_HTTP_STATUS`/`DEFAULT_ERROR_MESSAGES` from it, and provides
   `moduleError(code, httpStatus, fields?, message?)` plus the extended
@@ -125,7 +134,7 @@ acceptance baseline without editing it.
   response handler, safe-action handler, health route, mail sender (recipient
   email removed from log context), notifications notify/retry, onboarding,
   people/performance outbox dispatch, settings email, the W2.5 leave request
-  outbox dispatch and the app error boundary. The only remaining
+  outbox dispatch, W4.B hiring notification and the app error boundary. The only remaining
   `console.error` is inside the logger itself, guarded by a unit test.
 - Evidence test: `tests/unit/logging.test.ts` — asserts the log arguments do
   not include the raw error object, message text, emails, NIK, bank account,
@@ -222,7 +231,7 @@ acceptance baseline without editing it.
     is run twice; work committed on the slice branch. Tooling configs
     (`Makefile`, `package.json`, `vitest.config.ts`, `.gitignore`,
     `tests/unit/setup.ts`, `playwright.config.ts`) are identical to origin/main
-    `cc06be933fd2518a21298e458c78828ebab91a97` (Vitest's main setup file,
+    `c3c59a3ed3abcc794c7c45197ed98e0188bf67cb` (Vitest's main setup file,
     `maxWorkers: 6`, and extended hook timeout are preserved). The only W7.1
     test-enabling config addition is a named `nextConfig` export alongside the
     default export in `next.config.ts`, used by
@@ -242,11 +251,11 @@ Results:
 
 - `make db-start && make db-migrate && make db-seed && make lint && make test && npm run build`
   — exit 0; migrations/seed complete (100 permissions, 12 roles, 12 demo
-  users), ESLint/i18n parity/Prettier/TypeScript clean (i18n parity: 2117 keys
+  users), ESLint/i18n parity/Prettier/TypeScript clean (i18n parity: 2121 keys
   across en/id with no duplicate JSON keys, preserving all 2064 main keys plus
-  W7.1 error keys), 95 test files / 882 tests passed on the rebased tree,
+  W7.1 error keys), 99 test files / 911 tests passed on the rebased tree,
   production build completed with build-time TypeScript checking enabled.
-- `make test` (second, separate stability run) — exit 0; 95 test files, 882
+- `make test` (second, separate stability run) — exit 0; 99 test files, 911
   tests passed on the rebased tree.
 - `make test-e2e` — exit 0; 10 Playwright tests passed against the test
   database using the fresh production build.
@@ -254,6 +263,6 @@ Results:
   `{"status":"ok"}`, both with `Content-Security-Policy` and
   `Permissions-Policy: camera=(self), geolocation=(self), microphone=()`.
 - `docs/hris/32-qa-preflight-checklist.md` — unchanged versus
-  `cc06be933fd2518a21298e458c78828ebab91a97`.
+  `c3c59a3ed3abcc794c7c45197ed98e0188bf67cb`.
 - Final head SHA is reported in the delivery report after committing the
   slice branch.

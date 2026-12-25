@@ -1,3 +1,4 @@
+import { logUnexpectedError } from "@/lib/platform/logging";
 import type { Prisma } from "@/generated/prisma/client";
 import type { ApplicationStatus } from "@/generated/prisma/client";
 import { getPublicStageLabels } from "@/lib/hiring/config";
@@ -162,7 +163,7 @@ async function sendHiringNotification(
   try {
     await notify(input, tx);
   } catch (error) {
-    console.error("[hiring] notification failed", error);
+    logUnexpectedError("hiring.notification", error);
   }
 }
 
