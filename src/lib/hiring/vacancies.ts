@@ -87,6 +87,34 @@ export function serializeVacancy(vacancy: Vacancy): VacancyView {
     updatedAt: vacancy.updatedAt.toISOString(),
   };
 }
+async function loadVacancyCandidateIdentities(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  vacancyId: string,
+): Promise<string[]> {
+  const applications = await tx.application.findMany({
+    where: { tenantId, vacancyId },
+    select: { candidateId: true },
+  });
+  const candidateIds = [
+    ...new Set(applications.map((application) => application.candidateId)),
+  ];
+  if (candidateIds.length === 0) return [];
+  const candidates = await tx.candidate.findMany({
+    where: { tenantId, id: { in: candidateIds } },
+    select: { fullName: true, email: true, phone: true },
+  });
+  return candidates
+    .flatMap((candidate) => [
+      candidate.fullName,
+      candidate.email,
+      candidate.phone,
+    ])
+    .filter(
+      (value): value is string => typeof value === "string" && value.length > 0,
+    );
+}
+
 async function assertCompanyReference(
   tx: Prisma.TransactionClient,
   actor: ActorContext,
@@ -422,6 +450,11 @@ export async function publishVacancy(
         vacancy.pipelineConfig,
         vacancy.scorecardConfig,
       );
+      const candidateIdentities = await loadVacancyCandidateIdentities(
+        tx,
+        vacancy.tenantId,
+        vacancy.id,
+      );
       const updated = await tx.vacancy.update({
         where: { id: vacancy.id },
         data: {
@@ -447,7 +480,7 @@ export async function publishVacancy(
             ? updated.publishedAt.toISOString()
             : null,
         },
-        reason: input.reason ?? null,
+        reason: redactIdentityText(input.reason, candidateIdentities),
       });
       return serializeVacancy(updated);
     },
@@ -473,6 +506,11 @@ export async function holdVacancy(
           status: `cannot_hold_from_${vacancy.status.toLowerCase()}`,
         });
       }
+      const candidateIdentities = await loadVacancyCandidateIdentities(
+        tx,
+        vacancy.tenantId,
+        vacancy.id,
+      );
       const updated = await tx.vacancy.update({
         where: { id: vacancy.id },
         data: { status: target },
@@ -485,7 +523,7 @@ export async function holdVacancy(
         entityId: updated.id,
         before: { status: vacancy.status },
         after: { status: updated.status },
-        reason: input.reason ?? null,
+        reason: redactIdentityText(input.reason, candidateIdentities),
       });
       return serializeVacancy(updated);
     },
@@ -520,6 +558,11 @@ export async function closeVacancy(
         },
         orderBy: [{ appliedAt: "asc" }, { id: "asc" }],
       });
+      const candidateIdentities = await loadVacancyCandidateIdentities(
+        tx,
+        vacancy.tenantId,
+        vacancy.id,
+      );
       let rejectedApplications = 0;
       if (mode === "REJECT") {
         for (const application of activeApplications) {
@@ -578,7 +621,7 @@ export async function closeVacancy(
           activeApplications: mode,
           rejectedApplications,
         },
-        reason: input.reason,
+        reason: redactIdentityText(input.reason, candidateIdentities),
       });
       return {
         ...serializeVacancy(updated),
@@ -608,6 +651,11 @@ export async function archiveVacancy(
           status: `cannot_archive_from_${vacancy.status.toLowerCase()}`,
         });
       }
+      const candidateIdentities = await loadVacancyCandidateIdentities(
+        tx,
+        vacancy.tenantId,
+        vacancy.id,
+      );
       const updated = await tx.vacancy.update({
         where: { id: vacancy.id },
         data: { status: target },
@@ -620,7 +668,7 @@ export async function archiveVacancy(
         entityId: updated.id,
         before: { status: vacancy.status },
         after: { status: updated.status },
-        reason: input.reason ?? null,
+        reason: redactIdentityText(input.reason, candidateIdentities),
       });
       return serializeVacancy(updated);
     },

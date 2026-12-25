@@ -14,10 +14,8 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   devIndicators: false,
   experimental: {
-    turbopackFileSystemCacheForBuild: true,
+    turbopackFileSystemCacheForBuild: false,
   },
-  // make lint runs tsc --noEmit before build; skip the duplicate build check.
-  typescript: { ignoreBuildErrors: true },
   allowedDevOrigins: publicBase ? [`*.${publicBase}`] : [],
   turbopack: {
     rules: {

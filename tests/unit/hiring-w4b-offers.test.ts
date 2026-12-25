@@ -38,6 +38,7 @@ import {
   updateOfferTemplate,
 } from "@/lib/hiring/offer-templates";
 import { convertApplication } from "@/lib/hiring/convert";
+import { closeVacancy } from "@/lib/hiring/vacancies";
 import { getStorage } from "@/lib/documents/storage";
 import {
   assertSeededBaselineUnchanged,
@@ -1346,6 +1347,46 @@ describe("W4.B offer templates, offers, send/respond, expiry and conversion", ()
         { params: Promise.resolve({ applicationId: "x" }) },
       );
       expect(missingKey.status).toBe(422);
+    });
+  });
+
+  it("scrubs candidate identity from VACANCY_CLOSED and application rejection audit reasons", async () => {
+    await withRollback(async (tx) => {
+      const fixture = await createFixture(tx, "CLOSE");
+      const vacancy = await createVacancyForFixture(tx, fixture, {
+        status: "OPEN",
+      });
+      await createApplicationForFixture(tx, fixture, vacancy.id, {
+        stage: "SCREENING",
+        status: "IN_PROGRESS",
+      });
+      const reason = `Rejecting all applicants including Candidate One (${fixture.candidateEmail}, 0812000001)`;
+      const closed = await closeVacancy(
+        recruiterActor(fixture),
+        vacancy.id,
+        { reason, activeApplications: "REJECT" },
+        { tx },
+      );
+      expect(closed.rejectedApplications).toBe(1);
+      const audits = await tx.auditEvent.findMany({
+        where: { tenantId: fixture.tenantId },
+      });
+      const auditText = JSON.stringify(audits);
+      expect(auditText).not.toContain("Candidate One");
+      expect(auditText).not.toContain(fixture.candidateEmail);
+      expect(auditText).not.toContain("0812000001");
+      const vacancyAudit = audits.find(
+        (audit) => audit.action === "VACANCY_CLOSED",
+      );
+      expect(vacancyAudit?.reason).toBe(
+        "Rejecting all applicants including [REDACTED] ([REDACTED], [REDACTED])",
+      );
+      const applicationAudit = audits.find(
+        (audit) => audit.action === "APPLICATION_STAGE_CHANGED",
+      );
+      expect(applicationAudit?.reason).toBe(
+        "Rejecting all applicants including [REDACTED] ([REDACTED], [REDACTED])",
+      );
     });
   });
 
