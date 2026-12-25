@@ -1,16 +1,16 @@
 # W8.D Accessibility, i18n and permission-aligned UI hardening
 
 Slice W8.D on branch `w8-d-ui-a11y-hardening`, rebased onto main
-`c009d878ab99cbcf4d38b17021ef19fcda343dc0` (the W8.A security slice; all prior
-feature slices merged). The rebase resolved one conflict in
-`tests/unit/attendance-navigation-w2-6.test.ts` by keeping main's
-`vi.useFakeTimers()`/`try...finally` clock stabilization alongside W8.D's
-navigation permission assertions; all W8.D code/tests were preserved. Earlier
-round commit SHAs quoted in prior drafts refer to the pre-rebase history and
-are superseded by the rebased branch history. The final branch tip SHA is
-reported in the delivery handoff (a Git commit cannot embed the SHA of the
-commit that contains it), matching the W2.6 evidence convention.
-`docs/hris/32` is untouched and `tests/e2e` is untouched.
+`5477b504e9b237b132e38d767087615d2221f4bc` (W8.C data-integrity and W8.E docs
+merged after W8.A; all prior feature slices merged). The rebase onto W8.C/W8.E
+applied cleanly with no overlapping W8.D files; the earlier
+`attendance-navigation-w2-6.test.ts` conflict resolution from the W8.A rebase
+(main's `vi.useFakeTimers()` clock stabilization plus W8.D navigation
+assertions) is preserved. Earlier round commit SHAs quoted in prior drafts
+refer to pre-rebase history and are superseded by the rebased branch history.
+The final branch tip SHA is reported in the delivery handoff (a Git commit
+cannot embed the SHA of the commit that contains it), matching the W2.6
+evidence convention. `docs/hris/32` is untouched and `tests/e2e` is untouched.
 
 **i18n key authorization (contract amendment, Round 7):** the target contract
 explicitly authorizes adding `common.pagination`, `common.breadcrumb` and
@@ -167,10 +167,10 @@ Findings fixed (each was verified by a unit test or contract test):
     `DialogFooter showCloseButton` branch were removed; the reachable dialog
     close control and real-page localized pagination output are tested.
 
-- Rebase verification (main `c009d878`): resolved the shared attendance
-  fixture conflict by taking main's clock stabilization while keeping W8.D's
-  navigation assertions; no W8.D UI files overlapped new main. Re-ran the
-  exact gate, second `make test` and `make test-e2e` on the rebased branch.
+- Rebase verification (main `5477b504`): W8.C/W8.E files did not overlap W8.D
+  changes, so the rebase applied cleanly; the prior W8.A attendance-fixture
+  conflict resolution was retained. Re-ran the exact gate, second `make test`
+  and `make test-e2e` on the rebased branch.
 
 ## Verification
 
@@ -180,21 +180,21 @@ Exact gate (run verbatim from the repository root):
 make db-start && make db-migrate && make db-seed && make lint && make test && npm run build
 ```
 
-Verified rebased commit: `bd5a199596172904780977aa7f3e006d4bd814f0` (subsequent
-commit updates only this evidence doc). Exact gate run after rebase:
-`EXIT=0` in **208s** (below the 300s bound; host load average 6-18 during the
-run). `make lint` passed with `i18n OK: 3008 keys across en, id.`; `make test`
-passed 125 files / 1095 tests in 48.8s; `npm run build` compiled successfully
-in 35.2s. New W8.D tests: 24 tests in 2.08s total.
+Verified rebased commit: `63acd06020caa5d0644ac0f451f44b4867e86175` (subsequent
+commit updates only this evidence doc). Exact gate run after the W8.C/W8.E
+rebase: `EXIT=0` in **222s** (below the 300s bound; host load average 6-12
+during the run). `make lint` passed with `i18n OK: 3008 keys across en, id.`;
+`make test` passed 126 files / 1108 tests in 58.7s; `npm run build` compiled
+successfully in 55s. New W8.D tests: 24 tests in 2.87s total.
 Additional separate probes on the same code:
 
-- `make test`: `EXIT=0`, 70s, 125 files / 1095 tests passed. Dev database row
+- `make test`: `EXIT=0`, 83s, 126 files / 1108 tests passed. Dev database row
   counts captured before and after were byte-identical across all 86 public
   tables (sha256
   `32fb9a28ea5cafee6afad65e0ca802db8279883635b31fbe4071ac14142e4caa`,
   `diff -q` identical).
 - `make test-e2e`: `EXIT=0`, 10 passed (auth, landing, settings/locale/theme)
-  in 60s.
+  in 38s.
 - Tooling/config files (`next.config.ts`, `eslint.config.mjs`,
   `playwright.config.ts`, `vitest.config.ts`, `tsconfig.json`, `Makefile`,
   `package.json`, `package-lock.json`) are byte-identical to main.
