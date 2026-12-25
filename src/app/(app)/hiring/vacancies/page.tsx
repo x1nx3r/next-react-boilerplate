@@ -23,7 +23,14 @@ import {
 import { VacancyDialog } from "@/components/hiring/vacancy-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import {
   Empty,
   EmptyContent,
@@ -162,6 +169,12 @@ export default async function HiringVacanciesPage({
           history: serializeHistoryParam(previous.history),
         })
       : null;
+  const currentPage = effectiveHistory.length + 1;
+  const currentHref = buildHiringHref("/hiring/vacancies", {
+    ...extraParams,
+    cursor: effectiveCursor ?? undefined,
+    history: serializeHistoryParam(effectiveHistory),
+  });
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -332,26 +345,39 @@ export default async function HiringVacanciesPage({
         </div>
       )}
       {nextHref || previousHref ? (
-        <div className="flex items-center justify-between gap-2">
-          {previousHref ? (
-            <PaginationPrevious
-              href={previousHref}
-              text={tAll("common.previous")}
-              variant="ghost"
-              size="sm"
-            />
-          ) : (
-            <span />
-          )}
-          {nextHref ? (
-            <PaginationNext
-              href={nextHref}
-              text={tAll("common.next")}
-              variant="ghost"
-              size="sm"
-            />
-          ) : null}
-        </div>
+        <Pagination className="mx-0 w-full justify-between">
+          <PaginationContent className="w-full justify-between">
+            <PaginationItem>
+              {previousHref ? (
+                <PaginationPrevious
+                  href={previousHref}
+                  text={tAll("common.previous")}
+                  variant="ghost"
+                  size="sm"
+                />
+              ) : null}
+            </PaginationItem>
+            <PaginationItem>
+              <PaginationLink
+                href={currentHref}
+                isActive
+                aria-label={tAll("common.pageNumber", { page: currentPage })}
+              >
+                {currentPage}
+              </PaginationLink>
+            </PaginationItem>
+            <PaginationItem>
+              {nextHref ? (
+                <PaginationNext
+                  href={nextHref}
+                  text={tAll("common.next")}
+                  variant="ghost"
+                  size="sm"
+                />
+              ) : null}
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
       ) : null}
     </div>
   );

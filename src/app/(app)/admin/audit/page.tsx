@@ -14,6 +14,7 @@ import {
   Pagination,
   PaginationContent,
   PaginationItem,
+  PaginationLink,
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
@@ -118,6 +119,11 @@ export default async function AuditPage({
     query.history.length > 0
       ? hrefFor(previous.cursor, previous.history)
       : null;
+  const currentPage = query.history.length + 1;
+  const currentHref = hrefFor(
+    invalidCursor ? null : query.cursor,
+    query.history,
+  );
   const events: AuditEventView[] = result.data.map((event) => ({
     id: event.id,
     occurredAt: event.occurredAt.toISOString(),
@@ -202,6 +208,15 @@ export default async function AuditPage({
                     variant="outline"
                     size="sm"
                   />
+                </PaginationItem>
+                <PaginationItem>
+                  <PaginationLink
+                    href={currentHref}
+                    isActive
+                    aria-label={tCommon("pageNumber", { page: currentPage })}
+                  >
+                    {currentPage}
+                  </PaginationLink>
                 </PaginationItem>
                 <PaginationItem>
                   <PaginationNext

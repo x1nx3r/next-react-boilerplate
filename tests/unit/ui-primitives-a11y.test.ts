@@ -14,6 +14,9 @@ vi.mock("next-intl", () => ({
         openMenu: "Buka menu",
         previous: "Sebelumnya",
         next: "Berikutnya",
+        pagination: "Navigasi halaman",
+        breadcrumb: "Jejak navigasi",
+        pageNumber: "Halaman {page}",
       }) as Record<string, string>
     )[key] ?? key,
 }));
@@ -38,6 +41,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import {
   Pagination,
   PaginationContent,
@@ -150,6 +154,16 @@ describe("W8.D dialog and spinner accessibility", () => {
       "aria-current",
       "page",
     );
+    expect(
+      screen.getByRole("navigation", { name: "Navigasi halaman" }),
+    ).toBeInTheDocument();
+  });
+
+  it("labels the breadcrumb landmark from i18n", () => {
+    render(createElement(Breadcrumb));
+    expect(
+      screen.getByRole("navigation", { name: "Jejak navigasi" }),
+    ).toBeInTheDocument();
   });
 
   it("renders disabled pagination controls without links when no href exists", () => {

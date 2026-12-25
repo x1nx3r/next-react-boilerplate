@@ -24,6 +24,7 @@ import {
   Pagination,
   PaginationContent,
   PaginationItem,
+  PaginationLink,
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
@@ -80,6 +81,10 @@ export default async function ExportsPage({
   ]);
   const t = tRaw as unknown as TranslateFn;
   const tAll = tAllRaw as unknown as TranslateFn;
+  const currentPage = cursor ? 2 : 1;
+  const currentHref = cursor
+    ? `/exports?cursor=${encodeURIComponent(cursor)}`
+    : "/exports";
   const titleByKey = new Map(
     listReportDefinitions().map((definition) => [
       definition.key,
@@ -241,6 +246,17 @@ export default async function ExportsPage({
                     />
                   </PaginationItem>
                 ) : null}
+                <PaginationItem>
+                  <PaginationLink
+                    href={currentHref}
+                    isActive
+                    aria-label={tAll("common.pageNumber", {
+                      page: currentPage,
+                    })}
+                  >
+                    {currentPage}
+                  </PaginationLink>
+                </PaginationItem>
                 {jobPage.nextCursor ? (
                   <PaginationItem>
                     <PaginationNext

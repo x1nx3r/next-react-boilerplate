@@ -12,6 +12,7 @@ import {
   Pagination,
   PaginationContent,
   PaginationItem,
+  PaginationLink,
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
@@ -127,6 +128,14 @@ export default async function PeoplePage({
           history: previous.history,
         })
       : null;
+  const currentPage = effectiveHistory.length + 1;
+  const currentHref = buildPeopleHref({
+    q: query.q,
+    orgUnitId: query.orgUnitId,
+    status: query.status,
+    cursor: effectiveCursor,
+    history: effectiveHistory,
+  });
   const statusText = tStatuses as unknown as (key: string) => string;
   const rows = result.data;
   const hasMaskedFields = rows.some(
@@ -271,6 +280,15 @@ export default async function PeoplePage({
                     variant="outline"
                     size="sm"
                   />
+                </PaginationItem>
+                <PaginationItem>
+                  <PaginationLink
+                    href={currentHref}
+                    isActive
+                    aria-label={tCommon("pageNumber", { page: currentPage })}
+                  >
+                    {currentPage}
+                  </PaginationLink>
                 </PaginationItem>
                 <PaginationItem>
                   <PaginationNext

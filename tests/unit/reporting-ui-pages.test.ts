@@ -13,6 +13,7 @@ class NotFoundSignal extends Error {
     this.name = "NotFoundSignal";
   }
 }
+const intlState = vi.hoisted(() => ({ locale: "en" }));
 const mocks = vi.hoisted(() => ({
   requireActor: vi.fn(),
   redirect: vi.fn(),
@@ -34,10 +35,18 @@ vi.mock("next/navigation", () => ({
 vi.mock("next-intl/server", async () => {
   const fs = await import("node:fs");
   const path = await import("node:path");
-  const messages = JSON.parse(
-    fs.readFileSync(path.join(process.cwd(), "src/messages/en.json"), "utf8"),
-  ) as Record<string, unknown>;
-  const resolve = (key: string): string | undefined => {
+  const read = (locale: string) =>
+    JSON.parse(
+      fs.readFileSync(
+        path.join(process.cwd(), `src/messages/${locale}.json`),
+        "utf8",
+      ),
+    ) as Record<string, unknown>;
+  const catalogues: Record<string, Record<string, unknown>> = {
+    en: read("en"),
+    id: read("id"),
+  };
+  const resolve = (locale: string, key: string): string | undefined => {
     const value = key
       .split(".")
       .reduce<unknown>(
@@ -45,28 +54,61 @@ vi.mock("next-intl/server", async () => {
           current && typeof current === "object"
             ? (current as Record<string, unknown>)[segment]
             : undefined,
-        messages,
+        catalogues[locale],
+      );
+    return typeof value === "string" ? value : undefined;
+  };
+  const translate = (
+    locale: string,
+    namespace: string | undefined,
+    key: string,
+    values?: Record<string, unknown>,
+  ) => {
+    const template =
+      resolve(locale, namespace ? `${namespace}.${key}` : key) ?? key;
+    return template.replace(/\{(\w+)\}/g, (_, name: string) =>
+      String(values?.[name] ?? ""),
+    );
+  };
+  return {
+    getTranslations: async (namespace?: string) => {
+      return (key: string, values?: Record<string, unknown>) =>
+        translate(intlState.locale, namespace, key, values);
+    },
+    getLocale: async () => intlState.locale,
+  };
+});
+vi.mock("next-intl", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const read = (locale: string) =>
+    JSON.parse(
+      fs.readFileSync(
+        path.join(process.cwd(), `src/messages/${locale}.json`),
+        "utf8",
+      ),
+    ) as Record<string, unknown>;
+  const catalogues: Record<string, Record<string, unknown>> = {
+    en: read("en"),
+    id: read("id"),
+  };
+  const resolve = (locale: string, key: string): string | undefined => {
+    const value = key
+      .split(".")
+      .reduce<unknown>(
+        (current, segment) =>
+          current && typeof current === "object"
+            ? (current as Record<string, unknown>)[segment]
+            : undefined,
+        catalogues[locale],
       );
     return typeof value === "string" ? value : undefined;
   };
   return {
-    getTranslations: async (namespace?: string) => {
-      return (key: string, values?: Record<string, unknown>) => {
-        const template =
-          resolve(namespace ? `${namespace}.${key}` : key) ?? key;
-        return template.replace(/\{(\w+)\}/g, (_, name: string) =>
-          String(values?.[name] ?? ""),
-        );
-      };
-    },
-    getLocale: async () => "en",
+    useTranslations: (namespace?: string) => (key: string) =>
+      resolve(intlState.locale, namespace ? `${namespace}.${key}` : key) ?? key,
   };
 });
-vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) =>
-    (({ previous: "Previous", next: "Next" }) as Record<string, string>)[key] ??
-    key,
-}));
 vi.mock("@/lib/identity/actor", () => ({
   requireActor: () => mocks.requireActor(),
 }));
@@ -154,6 +196,7 @@ async function capture(promise: Promise<unknown>) {
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  intlState.locale = "en";
   mocks.redirect.mockImplementation((url: string) => {
     throw new RedirectSignal(url);
   });
@@ -354,6 +397,45 @@ describe("exports page guard and error mapping", () => {
     expect(html).toContain('aria-label="Older jobs"');
     expect(html).toContain('href="/exports"');
     expect(html).toContain('href="/exports?cursor=next-1"');
+    expect(html).toContain('aria-label="Pagination"');
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain('aria-label="Page 2"');
+  });
+  it("renders Indonesian pagination landmarks and aria-current without English labels", async () => {
+    intlState.locale = "id";
+    mocks.requireActor.mockResolvedValue(
+      actor(["hris.report.view", "hris.report.export"]),
+    );
+    mocks.listExports.mockResolvedValue({
+      data: [
+        {
+          id: "job-1",
+          jobId: "job-1",
+          reportKey: definition.key,
+          format: "CSV",
+          filters: {},
+          status: "DONE",
+          rowCount: 2,
+          artifactExpiresAt: null,
+          artifactReady: true,
+          error: null,
+          createdAt: "2026-01-01T00:00:00.000Z",
+          startedAt: null,
+          finishedAt: null,
+        },
+      ],
+      nextCursor: "next-1",
+    });
+    const element = await ExportsPage({
+      searchParams: Promise.resolve({ cursor: "cursor-1" }),
+    });
+    const html = renderToStaticMarkup(element as ReactElement);
+    expect(html).toContain('aria-label="Navigasi halaman"');
+    expect(html).not.toContain('aria-label="pagination"');
+    expect(html).toContain('aria-label="Pekerjaan lebih baru"');
+    expect(html).toContain('aria-label="Pekerjaan lebih lama"');
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain('aria-label="Halaman 2"');
   });
   it("renders jobs with export or audit permission and maps page errors", async () => {
     mocks.requireActor.mockResolvedValue(

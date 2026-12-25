@@ -82,9 +82,9 @@ describe("W8.D i18n parity and ICU placeholders", () => {
   const enKeys = flattenKeys(en);
   const idKeys = flattenKeys(id);
 
-  it("preserves all 3005 keys in both locales with parity", () => {
-    expect(enKeys).toHaveLength(3005);
-    expect(idKeys).toHaveLength(3005);
+  it("preserves all 3005 baseline keys plus the W8.D landmark keys", () => {
+    expect(enKeys).toHaveLength(3008);
+    expect(idKeys).toHaveLength(3008);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 
@@ -183,6 +183,9 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "common.toggleSidebar",
       "common.openMenu",
       "common.loading",
+      "common.pagination",
+      "common.breadcrumb",
+      "common.pageNumber",
       "approvals.correctionTypes.MISSING_IN",
       "approvals.correctionStatuses.PENDING",
     ]) {
@@ -336,8 +339,13 @@ describe("W8.D heading, dialog, boundary and token hygiene", () => {
       expect(read(file), file).toContain('role="group"');
     }
     expect(existsSync("src/components/common/data-pagination.tsx")).toBe(false);
-    expect(read("src/components/ui/pagination.tsx")).toContain(
+    const paginationSource = read("src/components/ui/pagination.tsx");
+    expect(paginationSource).toContain(
       'aria-current={isActive ? "page" : undefined}',
+    );
+    expect(paginationSource).toContain('t("pagination")');
+    expect(read("src/components/ui/breadcrumb.tsx")).toContain(
+      't("breadcrumb")',
     );
     for (const file of [
       "src/app/(app)/exports/page.tsx",
@@ -347,8 +355,21 @@ describe("W8.D heading, dialog, boundary and token hygiene", () => {
       "src/app/(app)/hiring/candidates/page.tsx",
       "src/app/(app)/hiring/vacancies/page.tsx",
     ]) {
-      expect(read(file), file).toContain("PaginationPrevious");
-      expect(read(file), file).toContain("PaginationNext");
+      const source = read(file);
+      expect(source, file).toContain("PaginationPrevious");
+      expect(source, file).toContain("PaginationNext");
+      expect(source, file).toContain("PaginationLink");
+      expect(source, file).toContain("isActive");
+      expect(source, file).toContain("pageNumber");
+    }
+    for (const file of [
+      "src/app/(app)/hiring/candidates/page.tsx",
+      "src/app/(app)/hiring/vacancies/page.tsx",
+    ]) {
+      const source = read(file);
+      expect(source, file).toContain("<Pagination ");
+      expect(source, file).toContain("PaginationContent");
+      expect(source, file).toContain("PaginationItem");
     }
     for (const file of [
       "src/components/app-shell/theme-toggle.tsx",

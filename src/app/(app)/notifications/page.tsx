@@ -22,6 +22,7 @@ import {
   Pagination,
   PaginationContent,
   PaginationItem,
+  PaginationLink,
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
@@ -79,6 +80,12 @@ export default async function NotificationsPage({
           history: previous.history,
         })
       : null;
+  const currentPage = history.length + 1;
+  const currentHref = buildNotificationsHref({
+    unreadOnly,
+    cursor: rawCursor,
+    history,
+  });
   const allHref = buildNotificationsHref({
     unreadOnly: false,
     cursor: null,
@@ -219,6 +226,15 @@ export default async function NotificationsPage({
                     variant="outline"
                     size="sm"
                   />
+                </PaginationItem>
+                <PaginationItem>
+                  <PaginationLink
+                    href={currentHref}
+                    isActive
+                    aria-label={tCommon("pageNumber", { page: currentPage })}
+                  >
+                    {currentPage}
+                  </PaginationLink>
                 </PaginationItem>
                 <PaginationItem>
                   <PaginationNext
