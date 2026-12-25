@@ -19,13 +19,7 @@ function tokensMatch(provided: string, expected: string): boolean {
 
 export async function POST(request: Request) {
   const requestId = getRequestId(request);
-  try {
-    enforceClientRateLimit(request, "internal:jobs:run");
-  } catch (error) {
-    return toErrorResponse(error, requestId);
-  }
   const expected = process.env.INTERNAL_JOB_TOKEN;
-
   if (!expected) {
     return toErrorResponse(
       domainError(
@@ -36,7 +30,6 @@ export async function POST(request: Request) {
       requestId,
     );
   }
-
   const provided = request.headers.get("x-internal-job-token");
   if (!provided || !tokensMatch(provided, expected)) {
     return toErrorResponse(
@@ -44,7 +37,13 @@ export async function POST(request: Request) {
       requestId,
     );
   }
-
+  try {
+    // Only authenticated runner calls consume the shared rate-limit bucket;
+    // wrong-token probes cannot exhaust a legitimate runner's budget.
+    enforceClientRateLimit(request, "internal:jobs:run");
+  } catch (error) {
+    return toErrorResponse(error, requestId);
+  }
   try {
     const summary = await runDueJobs();
     return NextResponse.json(summary, {

@@ -253,70 +253,76 @@ describe("W2.6 own-attendance query behavior", () => {
   });
 
   it("keeps own punch/today/corrections self-service but gates attendance history", async () => {
-    primeOwnEmployee();
-    const day = {
-      id: "day-1",
-      employeeId: "emp-1",
-      workDate: new Date("2026-12-24T00:00:00.000Z"),
-      timezone: "Asia/Jakarta",
-      clockInAt: new Date("2026-12-24T01:00:00.000Z"),
-      clockOutAt: new Date("2026-12-24T10:00:00.000Z"),
-      workedMinutes: 480,
-      lateMinutes: 0,
-      dayStatus: "PRESENT",
-      workMode: "WFO",
-      geofenceResult: "INSIDE",
-      computedAt: new Date("2026-12-24T10:01:00.000Z"),
-      version: 1,
-    };
-    mocks.prisma.attendanceDay.findMany.mockResolvedValue([day]);
-    mocks.prisma.attendanceDay.findUnique.mockResolvedValue({
-      ...day,
-      tenantId: "tenant-1",
-      workDate: new Date("2026-12-25T00:00:00.000Z"),
-      dayStatus: "PENDING",
-    });
-    mocks.prisma.attendanceEvent.findMany.mockResolvedValue([
-      {
-        eventType: "CLOCK_IN",
-        occurredAt: new Date("2026-12-25T07:30:00.000Z"),
-      },
-    ]);
-    mocks.prisma.attendanceCorrection.findMany.mockResolvedValue([
-      {
-        id: "corr-1",
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-25T05:00:00.000Z"));
+    try {
+      primeOwnEmployee();
+      const day = {
+        id: "day-1",
         employeeId: "emp-1",
-        exceptionId: null,
         workDate: new Date("2026-12-24T00:00:00.000Z"),
-        correctionType: "MISSING_IN",
-        proposedTime: null,
-        reason: "Own correction",
-        attachmentDocumentId: null,
-        status: "PENDING",
-        workflowInstanceId: null,
-        requestedBy: "user-1",
-        decidedBy: null,
-        decidedAt: null,
-        batchId: null,
-        createdAt: new Date("2026-12-25T00:00:00.000Z"),
-        updatedAt: new Date("2026-12-25T00:00:00.000Z"),
-      },
-    ]);
-    const actor = makeActor([]);
-    const context = await getOwnAttendanceContext(actor);
-    expect(context?.employeeId).toBe("emp-1");
-    expect((await getOwnTodayAttendanceDay(actor, context!))?.workDate).toBe(
-      "2026-12-25",
-    );
-    const punch = await getOwnPunchState(actor, context!);
-    expect(punch.openCheckIn).toBe(true);
-    expect(punch.clockInAt).toBe("2026-12-25T07:30:00.000Z");
-    expect((await listOwnCorrections(actor))[0]?.id).toBe("corr-1");
-    await expect(listOwnAttendanceDays(actor, 30)).rejects.toBeInstanceOf(
-      PermissionError,
-    );
-    const withRead = makeActor(["hris.attendance.read"]);
-    const history = await listOwnAttendanceDays(withRead, 30);
-    expect(history[0]?.workDate).toBe("2026-12-24");
+        timezone: "Asia/Jakarta",
+        clockInAt: new Date("2026-12-24T01:00:00.000Z"),
+        clockOutAt: new Date("2026-12-24T10:00:00.000Z"),
+        workedMinutes: 480,
+        lateMinutes: 0,
+        dayStatus: "PRESENT",
+        workMode: "WFO",
+        geofenceResult: "INSIDE",
+        computedAt: new Date("2026-12-24T10:01:00.000Z"),
+        version: 1,
+      };
+      mocks.prisma.attendanceDay.findMany.mockResolvedValue([day]);
+      mocks.prisma.attendanceDay.findUnique.mockResolvedValue({
+        ...day,
+        tenantId: "tenant-1",
+        workDate: new Date("2026-12-25T00:00:00.000Z"),
+        dayStatus: "PENDING",
+      });
+      mocks.prisma.attendanceEvent.findMany.mockResolvedValue([
+        {
+          eventType: "CLOCK_IN",
+          occurredAt: new Date("2026-12-25T07:30:00.000Z"),
+        },
+      ]);
+      mocks.prisma.attendanceCorrection.findMany.mockResolvedValue([
+        {
+          id: "corr-1",
+          employeeId: "emp-1",
+          exceptionId: null,
+          workDate: new Date("2026-12-24T00:00:00.000Z"),
+          correctionType: "MISSING_IN",
+          proposedTime: null,
+          reason: "Own correction",
+          attachmentDocumentId: null,
+          status: "PENDING",
+          workflowInstanceId: null,
+          requestedBy: "user-1",
+          decidedBy: null,
+          decidedAt: null,
+          batchId: null,
+          createdAt: new Date("2026-12-25T00:00:00.000Z"),
+          updatedAt: new Date("2026-12-25T00:00:00.000Z"),
+        },
+      ]);
+      const actor = makeActor([]);
+      const context = await getOwnAttendanceContext(actor);
+      expect(context?.employeeId).toBe("emp-1");
+      expect((await getOwnTodayAttendanceDay(actor, context!))?.workDate).toBe(
+        "2026-12-25",
+      );
+      const punch = await getOwnPunchState(actor, context!);
+      expect(punch.openCheckIn).toBe(true);
+      expect(punch.clockInAt).toBe("2026-12-25T07:30:00.000Z");
+      expect((await listOwnCorrections(actor))[0]?.id).toBe("corr-1");
+      await expect(listOwnAttendanceDays(actor, 30)).rejects.toBeInstanceOf(
+        PermissionError,
+      );
+      const withRead = makeActor(["hris.attendance.read"]);
+      const history = await listOwnAttendanceDays(withRead, 30);
+      expect(history[0]?.workDate).toBe("2026-12-24");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -128,6 +128,28 @@ describe("proxy origin gate and exact path exemptions", () => {
     expect(body.error.requestId).toBeTruthy();
     expect(response.headers.get("X-Request-Id")).toBe(body.error.requestId);
   });
+  it("never reflects an unsafe x-request-id in the 403 envelope", async () => {
+    const evilId = "<script>alert(1)</script>BAD-ID";
+    const request = new NextRequest(
+      "http://localhost/api/v1/public/STC/candidate/register",
+      {
+        method: "POST",
+        headers: {
+          origin: "https://evil.example",
+          "x-request-id": evilId,
+        },
+      },
+    );
+    const response = proxy(request);
+    expect(response.status).toBe(403);
+    const body = (await response.json()) as {
+      error: { code: string; requestId: string };
+    };
+    expect(body.error.requestId).toMatch(/^req_[0-9A-Za-z]+$/);
+    expect(body.error.requestId).not.toContain("script");
+    expect(response.headers.get("X-Request-Id")).toBe(body.error.requestId);
+    expect(JSON.stringify(body)).not.toContain("BAD-ID");
+  });
   it("lets same-origin API mutations through to the route handler", () => {
     const request = new NextRequest(
       "http://localhost/api/v1/public/STC/candidate/register",

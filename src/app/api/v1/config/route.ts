@@ -13,10 +13,10 @@ import {
   requireMutationIdempotencyKey,
   withIdempotency,
 } from "@/lib/platform/idempotency";
+import { readJsonObject } from "@/lib/platform/request-body";
 import {
   errorResponse,
   jsonResponse,
-  readJsonBody,
   requireRouteActor,
 } from "@/lib/documents/http";
 
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
       ...requireRouteActor(await getActor()),
       requestId,
     };
-    const body = await readJsonBody(request);
+    const body = await readJsonObject(request);
     const idempotencyKey = requireMutationIdempotencyKey(request, body);
     const payload = { ...body };
     delete payload.client_request_id;

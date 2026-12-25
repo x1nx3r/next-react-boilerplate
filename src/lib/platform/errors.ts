@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { ulid } from "ulid";
 import { logUnexpectedError } from "@/lib/platform/logging";
 
 export type ErrorFields = Record<string, string>;
@@ -415,13 +414,7 @@ export function toDomainError(error: unknown): DomainError | null {
   return null;
 }
 
-const SAFE_REQUEST_ID = /^[A-Za-z0-9._:-]{1,128}$/;
-
-export function getRequestId(request?: Request): string {
-  const header = request?.headers.get("x-request-id")?.trim();
-  if (header && SAFE_REQUEST_ID.test(header)) return header;
-  return `req_${ulid()}`;
-}
+export { getRequestId } from "@/lib/platform/request-id";
 
 export function toErrorResponse(err: unknown, requestId: string): NextResponse {
   const domain = toDomainError(err);

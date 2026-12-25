@@ -28,7 +28,11 @@
 - Enforced in three places so a path cannot route around it:
   1. `src/proxy.ts` rejects mutating `/api/*` requests (except Better Auth's
      own `/api/auth/*` which performs its own trusted-origin/CSRF checks) with
-     the standard 403 `FORBIDDEN_SCOPE` envelope and `X-Request-Id`.
+     the standard 403 `FORBIDDEN_SCOPE` envelope and `X-Request-Id`. The proxy
+     uses the same `getRequestId`/`SAFE_REQUEST_ID_PATTERN` validation as route
+     handlers (`src/lib/platform/request-id.ts`), so an unsafe incoming
+     `x-request-id` (for example HTML/script payloads) is never reflected; a
+     fresh `req_<ulid>` is generated instead.
   2. `src/lib/identity/session.ts` (`getSession`) rejects cross-origin
      `Origin` headers centrally for route handlers, Server Actions and
      candidate portal sessions.
@@ -71,8 +75,10 @@
 - `confirmPasswordAction` now rate-limits repeated password confirmations per
   authenticated user (5/minute, `errors.RATE_LIMITED`).
 - `safeNextPath` moved to `src/lib/auth/safe-next-path.ts` and rejects
-  scheme-relative, backslash, control-character and double-encoded redirect
-  tricks.
+  scheme-relative, backslash, control-character, traversal and repeated
+  percent-encoded redirect tricks by decoding iteratively (bounded) until
+  stable — covering `/%252f%252fevil.example` and
+  `/%252e%252e//evil.example` as well as single-encoded forms.
 
 ## 2. Actor matrix
 
@@ -178,7 +184,10 @@ error.`, and storage read failures use the fixed `Import file is unavailable.`
 - Prototype keys (`__proto__`, `constructor`, `prototype`) are rejected with
   422 `VALIDATION_FAILED` (`{ <key>: "invalid_key" }`) in all shared JSON body
   readers (documents, leave, hiring, payroll, performance, employee, reporting,
-  workflow, onboarding, attendance optional body). Attendance event ingestion
+  workflow, onboarding, attendance optional body). `readJsonObject` from
+  `src/lib/platform/request-body.ts` is wired into `POST /api/v1/config` (the
+  optional variant is used by body-less mutation routes), so the shared body
+  helpers have live callers. Attendance event ingestion
   intentionally retains its existing W2.2 idempotency behavior for an own
   `__proto__` key (the payload difference hashes to `IDEMPOTENCY_CONFLICT`
   409 and the command never merges the body object), preserving the existing
@@ -215,9 +224,12 @@ error.`, and storage read failures use the fixed `Import file is unavailable.`
   document upload/archive/version/download-token, notification send/read/
   read-all, employee profile patch, employee import/export, leave attachment
   upload, report/export request + export download-token, notifications;
-  client-scoped limits on signed file downloads (120/min), export downloads
-  (120/min) and the internal job runner (120/min). Public portal rates stay
-  scoped by canonical tenant code and route.
+  client-scoped limits on signed file downloads (120/min) and export downloads
+  (120/min). The internal job runner validates `x-internal-job-token` before
+  applying its 120/min client-scoped limiter, so wrong-token sprays return 401
+  without consuming the bucket and a legitimate token still succeeds after 120
+  bad-token probes. Public portal rates stay scoped by canonical tenant code
+  and route.
 - `confirmPasswordAction` is limited to 5 attempts/minute per session user.
 - Covered by `tests/unit/w8a-auth-rate-limit.test.ts` and existing
   `tests/unit/hiring-rate-limit.test.ts`.
@@ -240,11 +252,12 @@ error.`, and storage read failures use the fixed `Import file is unavailable.`
 New/updated unit coverage in `tests/unit` (E2E is QA-owned and untouched):
 
 - `security-origin.test.ts` — trusted-origin helper matrix, `assertSameOriginRequest`
-  throw/allow, proxy 403 envelope, same-origin pass-through, exact public route
-  redirects, malformed portal segment rejection.
+  throw/allow, proxy 403 envelope, unsafe `x-request-id` non-reflection,
+  same-origin pass-through, exact public route redirects, malformed portal
+  segment rejection.
 - `confirm-password-token.test.ts` — signed token round-trip, bare timestamp
   forgery rejection, tamper/wrong-secret/expiry/future rejection, `safeNextPath`
-  open-redirect cases.
+  open-redirect cases including double-encoded `//` and `../` bypasses.
 - `w8a-idempotency-routes.test.ts` — all 10 newly covered mutating routes:
   missing header/body key 422, header key accepted with scope/hash, body
   `client_request_id` accepted, replay without re-executing command, 409
@@ -254,6 +267,13 @@ New/updated unit coverage in `tests/unit` (E2E is QA-owned and untouched):
   (allowed/revoked), expected job id mismatch, candidate/inactive requester
   denial, live session row validation.
 - `w8a-auth-rate-limit.test.ts` — password confirmation attempt limit.
+- `w8a-internal-jobs.test.ts` — 120 wrong-token probes all return 401 and a
+  subsequent valid internal token still returns 200 (shared bucket not
+  exhaustible by attackers).
+- `attendance-navigation-w2-6.test.ts` — live-clock self-service probe now
+  freezes `Date` at a fixed Asia/Jakarta instant so the hardcoded
+  `2026-12-25` expectations stay clock-stable across day rollovers (audited the
+  W2.6 date tests; other `2026-12-25` fixtures pass explicit `now` values).
 - `security-headers.test.ts` — added HSTS/COOP/CORP/DNS-prefetch/CSP
   upgrade-insecure-requests prod/dev assertions.
 
@@ -266,7 +286,7 @@ make db-start && make db-migrate && make db-seed && make lint && make test && np
 Results:
 
 - Exit code `0`. `make lint` (ESLint, i18n 3005 keys en/id, Prettier,
-  `tsc --noEmit`), `make test` (118 files / 1052 tests) and `npm run build`
+  `tsc --noEmit`), `make test` (119 files / 1054 tests) and `npm run build`
   (compile + TypeScript + static generation) all green. The first full gate
   run measured 265s; a final confirmation run after the last edits also exited
   `0` (the shared host had load average >20 during that run, so wall time was

@@ -5,6 +5,7 @@ import {
   isMutatingMethod,
   isTrustedRequestOrigin,
 } from "@/lib/platform/request-origin";
+import { getRequestId } from "@/lib/platform/request-id";
 const PUBLIC_ROUTES = new Set([
   "/",
   "/login",
@@ -44,17 +45,8 @@ const PUBLIC_PORTAL_PATTERNS = [
   // expiry, tenant and permission itself, so no session cookie is required.
   new RegExp(`^/api/v1/files/${FILE_TOKEN_SEGMENT}/?$`),
 ];
-function requestIdFor(request: NextRequest): string {
-  const header = request.headers.get("x-request-id")?.trim();
-  if (header) return header;
-  const random =
-    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID().replace(/-/g, "")
-      : `${Date.now().toString(36)}`;
-  return `req_${random}`;
-}
 function crossOriginResponse(request: NextRequest): NextResponse {
-  const requestId = requestIdFor(request);
+  const requestId = getRequestId(request);
   return NextResponse.json(
     {
       error: {

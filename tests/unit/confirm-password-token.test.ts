@@ -61,6 +61,9 @@ describe("safeNextPath", () => {
       "/settings\nprofile",
       "/%2f%2fevil.example",
       "/%5cevil.example",
+      "/%252f%252fevil.example",
+      "/%252e%252e//evil.example",
+      "/%25252f%25252fevil.example",
     ]) {
       expect(safeNextPath(bad), String(bad)).toBe("/settings/profile");
     }

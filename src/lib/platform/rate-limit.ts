@@ -91,11 +91,11 @@ export function enforceRateLimit(
   }
   return result;
 }
-export const SENSITIVE_READ_RATE_LIMIT: RateLimitRule = {
+const SENSITIVE_READ_RATE_LIMIT: RateLimitRule = {
   limit: 120,
   windowMs: 60_000,
 };
-export const SENSITIVE_MUTATION_RATE_LIMIT: RateLimitRule = {
+const SENSITIVE_MUTATION_RATE_LIMIT: RateLimitRule = {
   limit: 60,
   windowMs: 60_000,
 };
