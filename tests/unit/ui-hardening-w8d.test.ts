@@ -82,9 +82,9 @@ describe("W8.D i18n parity and ICU placeholders", () => {
   const enKeys = flattenKeys(en);
   const idKeys = flattenKeys(id);
 
-  it("preserves all 3005 baseline keys plus the W8.D landmark keys", () => {
-    expect(enKeys).toHaveLength(3008);
-    expect(idKeys).toHaveLength(3008);
+  it("preserves the 3005-key en/id baseline with parity", () => {
+    expect(enKeys).toHaveLength(3005);
+    expect(idKeys).toHaveLength(3005);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 
@@ -183,9 +183,6 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "common.toggleSidebar",
       "common.openMenu",
       "common.loading",
-      "common.pagination",
-      "common.breadcrumb",
-      "common.pageNumber",
       "approvals.correctionTypes.MISSING_IN",
       "approvals.correctionStatuses.PENDING",
     ]) {
@@ -343,9 +340,10 @@ describe("W8.D heading, dialog, boundary and token hygiene", () => {
     expect(paginationSource).toContain(
       'aria-current={isActive ? "page" : undefined}',
     );
-    expect(paginationSource).toContain('t("pagination")');
-    expect(read("src/components/ui/breadcrumb.tsx")).toContain(
-      't("breadcrumb")',
+    expect(paginationSource).not.toContain('aria-label="pagination"');
+    expect(paginationSource).not.toContain('t("pagination")');
+    expect(read("src/components/ui/breadcrumb.tsx")).not.toContain(
+      'aria-label="breadcrumb"',
     );
     for (const file of [
       "src/app/(app)/exports/page.tsx",
@@ -360,7 +358,7 @@ describe("W8.D heading, dialog, boundary and token hygiene", () => {
       expect(source, file).toContain("PaginationNext");
       expect(source, file).toContain("PaginationLink");
       expect(source, file).toContain("isActive");
-      expect(source, file).toContain("pageNumber");
+      expect(source, file).not.toContain("pageNumber");
     }
     for (const file of [
       "src/app/(app)/hiring/candidates/page.tsx",

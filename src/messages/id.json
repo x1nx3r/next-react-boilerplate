@@ -63,10 +63,7 @@
     "showPassword": "Tampilkan kata sandi",
     "hidePassword": "Sembunyikan kata sandi",
     "remove": "Hapus",
-    "add": "Tambah",
-    "pagination": "Navigasi halaman",
-    "breadcrumb": "Jejak navigasi",
-    "pageNumber": "Halaman {page}"
+    "add": "Tambah"
   },
   "nav": {
     "dashboard": "Dasbor",

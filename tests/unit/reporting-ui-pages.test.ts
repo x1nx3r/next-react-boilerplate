@@ -390,16 +390,52 @@ describe("exports page guard and error mapping", () => {
       nextCursor: "next-1",
     });
     const element = await ExportsPage({
-      searchParams: Promise.resolve({ cursor: "cursor-1" }),
+      searchParams: Promise.resolve({ cursor: "cursor-1", history: "_" }),
     });
     const html = renderToStaticMarkup(element as ReactElement);
     expect(html).toContain('aria-label="Newer jobs"');
     expect(html).toContain('aria-label="Older jobs"');
-    expect(html).toContain('href="/exports"');
-    expect(html).toContain('href="/exports?cursor=next-1"');
-    expect(html).toContain('aria-label="Pagination"');
+    expect(html).toContain("cursor=next-1");
+    expect(html).toContain("history=_%2Ccursor-1");
     expect(html).toContain('aria-current="page"');
-    expect(html).toContain('aria-label="Page 2"');
+    expect(html).toMatch(/aria-current="page"[^>]*>2</);
+    expect(html).not.toContain('aria-label="pagination"');
+  });
+  it("renders page 3 from the history chain without claiming page 2 is active", async () => {
+    mocks.requireActor.mockResolvedValue(
+      actor(["hris.report.view", "hris.report.export"]),
+    );
+    mocks.listExports.mockResolvedValue({
+      data: [
+        {
+          id: "job-1",
+          jobId: "job-1",
+          reportKey: definition.key,
+          format: "CSV",
+          filters: {},
+          status: "DONE",
+          rowCount: 2,
+          artifactExpiresAt: null,
+          artifactReady: true,
+          error: null,
+          createdAt: "2026-01-01T00:00:00.000Z",
+          startedAt: null,
+          finishedAt: null,
+        },
+      ],
+      nextCursor: "next-2",
+    });
+    const element = await ExportsPage({
+      searchParams: Promise.resolve({
+        cursor: "next-1",
+        history: "_,cursor-1",
+      }),
+    });
+    const html = renderToStaticMarkup(element as ReactElement);
+    expect(html).toMatch(/aria-current="page"[^>]*>3</);
+    expect(html).not.toMatch(/aria-current="page"[^>]*>2</);
+    expect(html).toContain("cursor=next-2");
+    expect(html).toContain("history=_%2Ccursor-1%2Cnext-1");
   });
   it("renders Indonesian pagination landmarks and aria-current without English labels", async () => {
     intlState.locale = "id";
@@ -427,15 +463,15 @@ describe("exports page guard and error mapping", () => {
       nextCursor: "next-1",
     });
     const element = await ExportsPage({
-      searchParams: Promise.resolve({ cursor: "cursor-1" }),
+      searchParams: Promise.resolve({ cursor: "cursor-1", history: "_" }),
     });
     const html = renderToStaticMarkup(element as ReactElement);
-    expect(html).toContain('aria-label="Navigasi halaman"');
     expect(html).not.toContain('aria-label="pagination"');
+    expect(html).not.toContain('aria-label="breadcrumb"');
     expect(html).toContain('aria-label="Pekerjaan lebih baru"');
     expect(html).toContain('aria-label="Pekerjaan lebih lama"');
     expect(html).toContain('aria-current="page"');
-    expect(html).toContain('aria-label="Halaman 2"');
+    expect(html).toMatch(/aria-current="page"[^>]*>2</);
   });
   it("renders jobs with export or audit permission and maps page errors", async () => {
     mocks.requireActor.mockResolvedValue(

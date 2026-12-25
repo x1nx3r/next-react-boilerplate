@@ -7,16 +7,10 @@ import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { ChevronLeftIcon, ChevronRightIcon } from "@x1nx3r/altics-react-icons";
 
-function Pagination({
-  className,
-  "aria-label": ariaLabel,
-  ...props
-}: React.ComponentProps<"nav">) {
-  const t = useTranslations("common")
+function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
   return (
     <nav
       role="navigation"
-      aria-label={ariaLabel ?? t("pagination")}
       data-slot="pagination"
       className={cn("mx-auto flex w-full justify-center", className)}
       {...props}

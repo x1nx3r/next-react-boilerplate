@@ -282,11 +282,7 @@ export default async function PeoplePage({
                   />
                 </PaginationItem>
                 <PaginationItem>
-                  <PaginationLink
-                    href={currentHref}
-                    isActive
-                    aria-label={tCommon("pageNumber", { page: currentPage })}
-                  >
+                  <PaginationLink href={currentHref} isActive>
                     {currentPage}
                   </PaginationLink>
                 </PaginationItem>

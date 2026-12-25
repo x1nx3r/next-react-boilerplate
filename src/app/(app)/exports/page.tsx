@@ -45,6 +45,12 @@ import {
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import {
+  encodeCursorHistory,
+  parseCursorHistory,
+  popCursorHistory,
+  pushCursorHistory,
+} from "@/lib/identity/schemas";
+import {
   getReportDefinition,
   listReportDefinitions,
 } from "@/lib/reporting/catalog";
@@ -72,6 +78,8 @@ export default async function ExportsPage({
     redirect("/403");
   }
   const cursor = firstSearchParam(params.cursor);
+  const history = parseCursorHistory(firstSearchParam(params.history));
+  const effectiveCursor = cursor ?? null;
   const [tRaw, tAllRaw, locale, timezone, jobPage] = await Promise.all([
     getTranslations("reports"),
     getTranslations(),
@@ -81,10 +89,32 @@ export default async function ExportsPage({
   ]);
   const t = tRaw as unknown as TranslateFn;
   const tAll = tAllRaw as unknown as TranslateFn;
-  const currentPage = cursor ? 2 : 1;
-  const currentHref = cursor
-    ? `/exports?cursor=${encodeURIComponent(cursor)}`
-    : "/exports";
+  function exportsHref(
+    targetCursor: string | null,
+    targetHistory: string[],
+  ): string {
+    const search = new URLSearchParams();
+    if (targetCursor) search.set("cursor", targetCursor);
+    const encoded = encodeCursorHistory(targetHistory);
+    if (encoded) search.set("history", encoded);
+    const query = search.toString();
+    return query ? `/exports?${query}` : "/exports";
+  }
+  const currentPage = history.length + 1;
+  const currentHref = exportsHref(effectiveCursor, history);
+  const nextHref = jobPage.nextCursor
+    ? exportsHref(
+        jobPage.nextCursor,
+        pushCursorHistory(history, effectiveCursor),
+      )
+    : null;
+  const previous = popCursorHistory(history);
+  const previousHref =
+    history.length > 0
+      ? exportsHref(previous.cursor, previous.history)
+      : cursor
+        ? "/exports"
+        : null;
   const titleByKey = new Map(
     listReportDefinitions().map((definition) => [
       definition.key,
@@ -236,10 +266,10 @@ export default async function ExportsPage({
             <span>{t("exports.showing", { count: jobs.length })}</span>
             <Pagination className="mx-0 w-auto justify-start sm:justify-end">
               <PaginationContent>
-                {cursor ? (
+                {previousHref ? (
                   <PaginationItem>
                     <PaginationPrevious
-                      href="/exports"
+                      href={previousHref}
                       text={t("exports.pagePrevious")}
                       variant="ghost"
                       size="sm"
@@ -247,20 +277,14 @@ export default async function ExportsPage({
                   </PaginationItem>
                 ) : null}
                 <PaginationItem>
-                  <PaginationLink
-                    href={currentHref}
-                    isActive
-                    aria-label={tAll("common.pageNumber", {
-                      page: currentPage,
-                    })}
-                  >
+                  <PaginationLink href={currentHref} isActive>
                     {currentPage}
                   </PaginationLink>
                 </PaginationItem>
-                {jobPage.nextCursor ? (
+                {nextHref ? (
                   <PaginationItem>
                     <PaginationNext
-                      href={`/exports?cursor=${encodeURIComponent(jobPage.nextCursor)}`}
+                      href={nextHref}
                       text={t("exports.pageNext")}
                       variant="ghost"
                       size="sm"

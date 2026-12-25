@@ -1,19 +1,11 @@
-"use client"
 import * as React from "react"
-import { useTranslations } from "next-intl"
 import { cn } from "cn"
 import { Slot } from "radix-ui"
 import { ChevronRightIcon, DotsHorizontalIcon as MoreHorizontalIcon } from "@x1nx3r/altics-react-icons";
 
-function Breadcrumb({
-  className,
-  "aria-label": ariaLabel,
-  ...props
-}: React.ComponentProps<"nav">) {
-  const t = useTranslations("common")
+function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
   return (
     <nav
-      aria-label={ariaLabel ?? t("breadcrumb")}
       data-slot="breadcrumb"
       className={cn(className)}
       {...props}

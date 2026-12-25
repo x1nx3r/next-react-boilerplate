@@ -111,19 +111,21 @@ export default async function AuditPage({
     const qs = search.toString();
     return qs ? `/admin/audit?${qs}` : "/admin/audit";
   }
+  const effectiveHistory = invalidCursor ? [] : query.history;
+  const effectiveCursor = invalidCursor ? null : query.cursor;
   const nextHref = result.nextCursor
-    ? hrefFor(result.nextCursor, pushCursorHistory(query.history, query.cursor))
+    ? hrefFor(
+        result.nextCursor,
+        pushCursorHistory(effectiveHistory, effectiveCursor),
+      )
     : null;
-  const previous = popCursorHistory(query.history);
+  const previous = popCursorHistory(effectiveHistory);
   const previousHref =
-    query.history.length > 0
+    effectiveHistory.length > 0
       ? hrefFor(previous.cursor, previous.history)
       : null;
-  const currentPage = query.history.length + 1;
-  const currentHref = hrefFor(
-    invalidCursor ? null : query.cursor,
-    query.history,
-  );
+  const currentPage = effectiveHistory.length + 1;
+  const currentHref = hrefFor(effectiveCursor, effectiveHistory);
   const events: AuditEventView[] = result.data.map((event) => ({
     id: event.id,
     occurredAt: event.occurredAt.toISOString(),
@@ -210,11 +212,7 @@ export default async function AuditPage({
                   />
                 </PaginationItem>
                 <PaginationItem>
-                  <PaginationLink
-                    href={currentHref}
-                    isActive
-                    aria-label={tCommon("pageNumber", { page: currentPage })}
-                  >
+                  <PaginationLink href={currentHref} isActive>
                     {currentPage}
                   </PaginationLink>
                 </PaginationItem>

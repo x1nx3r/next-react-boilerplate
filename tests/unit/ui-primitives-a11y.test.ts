@@ -14,9 +14,6 @@ vi.mock("next-intl", () => ({
         openMenu: "Buka menu",
         previous: "Sebelumnya",
         next: "Berikutnya",
-        pagination: "Navigasi halaman",
-        breadcrumb: "Jejak navigasi",
-        pageNumber: "Halaman {page}",
       }) as Record<string, string>
     )[key] ?? key,
 }));
@@ -154,16 +151,14 @@ describe("W8.D dialog and spinner accessibility", () => {
       "aria-current",
       "page",
     );
-    expect(
-      screen.getByRole("navigation", { name: "Navigasi halaman" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("navigation")).not.toHaveAttribute("aria-label");
   });
 
-  it("labels the breadcrumb landmark from i18n", () => {
+  it("does not emit hardcoded English landmark labels", () => {
     render(createElement(Breadcrumb));
-    expect(
-      screen.getByRole("navigation", { name: "Jejak navigasi" }),
-    ).toBeInTheDocument();
+    const nav = screen.getByRole("navigation");
+    expect(nav).not.toHaveAttribute("aria-label");
+    expect(screen.queryByRole("navigation", { name: "breadcrumb" })).toBeNull();
   });
 
   it("renders disabled pagination controls without links when no href exists", () => {

@@ -63,10 +63,7 @@
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "remove": "Remove",
-    "add": "Add",
-    "pagination": "Pagination",
-    "breadcrumb": "Breadcrumb",
-    "pageNumber": "Page {page}"
+    "add": "Add"
   },
   "nav": {
     "dashboard": "Dashboard",
