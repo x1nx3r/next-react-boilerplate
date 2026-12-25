@@ -445,13 +445,21 @@ export async function sendOffer(
           status: "offer_not_ready_to_send",
         });
       }
-      const updated = await tx.offer.update({
-        where: { id: offer.id },
+      const sendResult = await tx.offer.updateMany({
+        where: { id: offer.id, status: "READY_TO_SEND" },
         data: {
           status: "SENT",
           deliveryChannel,
           sentAt: now,
         },
+      });
+      if (sendResult.count === 0) {
+        throw domainError("CONFLICT_STATE", {
+          status: "offer_not_ready_to_send",
+        });
+      }
+      const updated = await tx.offer.findUniqueOrThrow({
+        where: { id: offer.id },
         include: {
           application: {
             include: {

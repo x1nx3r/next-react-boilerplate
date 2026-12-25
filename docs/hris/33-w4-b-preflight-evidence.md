@@ -82,16 +82,19 @@ DB tests) plus one platform-level concurrency probe.
      recommendation or reviewer notes.
 
 6. **Concurrency & uniqueness**
-   - One scorecard per interview+interviewer enforced by the existing unique
-     constraint; resubmission updates the row and increments `version` with a
-     `SCORECARD_RESUBMITTED` audit row (no duplicate row).
-   - Conversion locks the application row (`SELECT ... FOR UPDATE`), is
-     idempotent per application, and translates active-employment/identity
-     conflicts to `IDENTITY_AMBIGUOUS` 409.
-   - Offer send/respond and interview cancel/update state races use guarded
-     transitions (`updateMany where status = SENT` for respond) and return
-     `CONFLICT_STATE` 409 rather than raw constraint errors.
-   - Idempotency concurrent test above covers the `P2002` unique-key race.
+
+- One scorecard per interview+interviewer enforced by the existing unique
+  constraint; resubmission updates the row and increments `version` with a
+  `SCORECARD_RESUBMITTED` audit row (no duplicate row). A concurrent create
+  that hits `P2002` falls back to the versioned update (or `CONFLICT_STATE`
+  409 if the row vanished), never a raw Prisma error.
+- Conversion locks the application row (`SELECT ... FOR UPDATE`), is
+  idempotent per application, and translates active-employment/identity
+  conflicts to `IDENTITY_AMBIGUOUS` 409.
+- Offer send/respond and interview cancel/update state races use guarded
+  transitions (`updateMany where status = SENT` for respond) and return
+  `CONFLICT_STATE` 409 rather than raw constraint errors.
+- Idempotency concurrent test above covers the `P2002` unique-key race.
 
 7. **Time & state boundaries**
    - Interview scheduling rejects past timestamps and returns soft overlap
@@ -109,10 +112,11 @@ DB tests) plus one platform-level concurrency probe.
 CANCELLED`, `SCORECARD_SUBMITTED/RESUBMITTED`, `OFFER_TEMPLATE_CREATED/UPDATED`,
      `OFFER_CREATED/SENT/RESPONDED/EXPIRED`, `CANDIDATE_CONVERTED`,
      `VACANCY_PUBLISHED` (workflow).
-   - Audit snapshots redact `scores` and `offeredSalary` with `[REDACTED]`; score
-     comments/reviewer notes and candidate email/name are not present in audit
-     rows. Replay/no-op paths produce no duplicate audit rows; the append-only
-     trigger remains unchanged.
+   - Audit snapshots redact `scores` and `offeredSalary` with `[REDACTED]`;
+     interview audit snapshots omit candidate names/vacancy titles entirely,
+     and score comments/reviewer notes and candidate email/name are not present
+     in audit rows. Replay/no-op paths produce no duplicate audit rows; the
+     append-only trigger remains unchanged.
 
 9. **Calculation & invariants**
    - `hiring-w4b-unit.test.ts` covers money validation/normalization (Decimal(18,2)

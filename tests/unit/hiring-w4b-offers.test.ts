@@ -679,6 +679,59 @@ describe("W4.B offer templates, offers, send/respond, expiry and conversion", ()
       );
       expect(secondSend.code).toBe("CONFLICT_STATE");
 
+      // Concurrent send guard: one wins, the loser gets CONFLICT_STATE, one audit/message set.
+      const application2 = await createApplicationForFixture(
+        tx,
+        fixture,
+        vacancy.id,
+        { stage: "OFFER", candidateId: fixture.candidate2Id },
+      );
+      const offer2 = await createOffer(
+        actor,
+        {
+          applicationId: application2.id,
+          templateId: template.id,
+          proposedStartDate: "2026-07-01",
+          offeredSalary: "7000000",
+          status: "READY_TO_SEND",
+        },
+        { tx },
+      );
+      const sendResults = await Promise.allSettled([
+        sendOffer(actor, offer2.offerId, { deliveryChannel: "PORTAL" }, { tx }),
+        sendOffer(actor, offer2.offerId, { deliveryChannel: "PORTAL" }, { tx }),
+      ]);
+      const fulfilledSends = sendResults.filter(
+        (result) => result.status === "fulfilled",
+      );
+      const rejectedSends = sendResults.filter(
+        (result): result is PromiseRejectedResult =>
+          result.status === "rejected",
+      );
+      expect(fulfilledSends.length).toBe(1);
+      expect(rejectedSends.length).toBe(1);
+      expect((rejectedSends[0].reason as { code?: string }).code).toBe(
+        "CONFLICT_STATE",
+      );
+      expect(
+        await tx.auditEvent.count({
+          where: {
+            tenantId: fixture.tenantId,
+            entityId: offer2.offerId,
+            action: "OFFER_SENT",
+          },
+        }),
+      ).toBe(1);
+      expect(
+        await tx.notificationMessage.count({
+          where: {
+            tenantId: fixture.tenantId,
+            templateCode: "offer.sent",
+            payload: { path: ["offer_id"], equals: offer2.offerId },
+          },
+        }),
+      ).toBe(1);
+
       // Candidate two cannot respond to candidate one's offer.
       routeState.session = candidateSession(fixture, "two");
       const wrongCandidate = await respondRoute.POST(

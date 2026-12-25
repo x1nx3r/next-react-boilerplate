@@ -353,6 +353,17 @@ describe("W4.B interviews, scorecards, reminders and workflow completion", () =>
           },
         }),
       ).toBe(1);
+      const updateAudit = await tx.auditEvent.findFirstOrThrow({
+        where: {
+          tenantId: fixture.tenantId,
+          entityId: first.interviewId,
+          action: "INTERVIEW_UPDATED",
+        },
+      });
+      const updateAuditText = JSON.stringify(updateAudit);
+      expect(updateAuditText).not.toContain("Candidate One");
+      expect(updateAuditText).not.toContain("candidateName");
+      expect(updateAuditText).not.toContain("vacancyTitle");
       const cancelled = await cancelInterview(
         actor,
         first.interviewId,
@@ -360,6 +371,15 @@ describe("W4.B interviews, scorecards, reminders and workflow completion", () =>
         { tx },
       );
       expect(cancelled.status).toBe("CANCELLED");
+      expect(
+        await tx.auditEvent.count({
+          where: {
+            tenantId: fixture.tenantId,
+            entityId: first.interviewId,
+            action: "INTERVIEW_CANCELLED",
+          },
+        }),
+      ).toBe(1);
       const secondCancel = await captureError(
         cancelInterview(actor, first.interviewId, {}, { tx }),
       );
@@ -369,6 +389,46 @@ describe("W4.B interviews, scorecards, reminders and workflow completion", () =>
         updateInterview(actor, first.interviewId, { mode: "OFFLINE" }, { tx }),
       );
       expect(patchCancelled.code).toBe("CONFLICT_STATE");
+
+      // Concurrent same-state transitions are guarded: one wins, loser conflicts.
+      const raceInterview = await scheduleInterview(
+        actor,
+        {
+          applicationId: application.id,
+          scheduledAt: new Date(
+            base.getTime() + 12 * 60 * 60 * 1000,
+          ).toISOString(),
+          durationMinutes: 30,
+          mode: "ONLINE",
+          interviewerEmployeeIds: [fixture.interviewer2.employeeId],
+        },
+        { tx },
+      );
+      const cancelResults = await Promise.allSettled([
+        cancelInterview(actor, raceInterview.interviewId, {}, { tx }),
+        cancelInterview(actor, raceInterview.interviewId, {}, { tx }),
+      ]);
+      const fulfilledCancels = cancelResults.filter(
+        (result) => result.status === "fulfilled",
+      );
+      const rejectedCancels = cancelResults.filter(
+        (result): result is PromiseRejectedResult =>
+          result.status === "rejected",
+      );
+      expect(fulfilledCancels.length).toBe(1);
+      expect(rejectedCancels.length).toBe(1);
+      expect((rejectedCancels[0].reason as { code?: string }).code).toBe(
+        "CONFLICT_STATE",
+      );
+      expect(
+        await tx.auditEvent.count({
+          where: {
+            tenantId: fixture.tenantId,
+            entityId: raceInterview.interviewId,
+            action: "INTERVIEW_CANCELLED",
+          },
+        }),
+      ).toBe(1);
     });
   });
 
@@ -714,6 +774,54 @@ describe("W4.B interviews, scorecards, reminders and workflow completion", () =>
         data: { version: number };
       };
       expect(routeBody.data.version).toBe(3);
+
+      // Concurrent scorecard creation race (P2002) is resolved as a versioned resubmit, never raw P2002.
+      const raceInterview = await scheduleInterview(
+        recruiter,
+        {
+          applicationId: application.id,
+          scheduledAt: futureDate(96),
+          durationMinutes: 30,
+          mode: "ONLINE",
+          interviewerEmployeeIds: [fixture.interviewer2.employeeId],
+        },
+        { tx },
+      );
+      const raceActor = interviewerActor(fixture, fixture.interviewer2);
+      const originalCreate = tx.scorecard.create.bind(tx.scorecard);
+      const createSpy = vi
+        .spyOn(tx.scorecard, "create")
+        .mockImplementationOnce((async (
+          args: Parameters<typeof originalCreate>[0],
+        ) => {
+          await originalCreate(args);
+          throw Object.assign(new Error("unique scorecard race"), {
+            code: "P2002",
+          });
+        }) as unknown as typeof tx.scorecard.create);
+      const raced = await submitScorecard(
+        raceActor,
+        raceInterview.interviewId,
+        scoreInput,
+        { tx },
+      );
+      createSpy.mockRestore();
+      expect(raced.status).toBe("SUBMITTED");
+      expect(raced.version).toBe(2);
+      expect(
+        await tx.scorecard.count({
+          where: { interviewId: raceInterview.interviewId },
+        }),
+      ).toBe(1);
+      expect(
+        await tx.auditEvent.count({
+          where: {
+            tenantId: fixture.tenantId,
+            entityId: raced.scorecardId,
+            action: "SCORECARD_RESUBMITTED",
+          },
+        }),
+      ).toBe(1);
 
       // Candidate-facing application list never includes raw scores/recommendation.
       const mine = await listMyApplications(

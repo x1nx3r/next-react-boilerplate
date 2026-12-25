@@ -47,6 +47,7 @@ export const SENSITIVE_AUDIT_KEYS = [
   "gender",
   "photo",
   "photoDocumentId",
+  "candidateName",
   // Contact
   "personalEmail",
   "email",

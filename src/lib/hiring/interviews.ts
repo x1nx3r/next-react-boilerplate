@@ -102,6 +102,39 @@ function safeJson(value: Prisma.JsonValue | null): unknown {
   return value ?? null;
 }
 
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { code?: unknown }).code === "P2002"
+  );
+}
+
+function interviewAuditSnapshot(
+  interview: Pick<
+    Interview,
+    | "id"
+    | "applicationId"
+    | "scheduledAt"
+    | "durationMinutes"
+    | "mode"
+    | "locationOrUrl"
+    | "status"
+  >,
+  interviewerEmployeeIds: readonly string[],
+): Record<string, unknown> {
+  return {
+    interviewId: interview.id,
+    applicationId: interview.applicationId,
+    scheduledAt: interview.scheduledAt.toISOString(),
+    durationMinutes: interview.durationMinutes,
+    mode: interview.mode,
+    locationOrUrl: interview.locationOrUrl,
+    status: interview.status,
+    interviewerEmployeeIds: [...interviewerEmployeeIds],
+  };
+}
+
 function serializeScorecard(scorecard: Scorecard): ScorecardView {
   return {
     scorecardId: scorecard.id,
@@ -487,11 +520,10 @@ export async function updateInterview(
           status: "interview_not_scheduled",
         });
       }
-      const before = serializeInterview(interview, {
-        vacancy,
-        candidateId: application.candidateId,
-        candidateName: context.candidateName,
-      });
+      const before = interviewAuditSnapshot(
+        interview,
+        interview.interviewers.map((row) => row.employeeId),
+      );
       const nextInterviewerIds = hasInterviewers
         ? await assertActiveInterviewers(
             tx,
@@ -508,8 +540,8 @@ export async function updateInterview(
         durationMinutes: nextDuration,
         excludeInterviewId: interview.id,
       });
-      const updated = await tx.interview.update({
-        where: { id: interview.id },
+      const updateResult = await tx.interview.updateMany({
+        where: { id: interview.id, status: "SCHEDULED" },
         data: {
           ...(scheduledAt ? { scheduledAt } : {}),
           ...(input.durationMinutes !== undefined
@@ -525,8 +557,12 @@ export async function updateInterview(
               }
             : {}),
         },
-        include: { interviewers: true },
       });
+      if (updateResult.count === 0) {
+        throw domainError("CONFLICT_STATE", {
+          status: "interview_not_scheduled",
+        });
+      }
       if (hasInterviewers) {
         await tx.interviewInterviewer.deleteMany({
           where: { interviewId: interview.id },
@@ -554,7 +590,7 @@ export async function updateInterview(
         entityType: "Interview",
         entityId: interview.id,
         before,
-        after,
+        after: interviewAuditSnapshot(withInterviewers, nextInterviewerIds),
       });
       await notifyInterviewEvent(tx, {
         tenantId: actor.tenantId,
@@ -562,7 +598,7 @@ export async function updateInterview(
         applicationId: application.id,
         interviewId: interview.id,
         vacancyTitle: vacancy.title,
-        scheduledAt: updated.scheduledAt,
+        scheduledAt: withInterviewers.scheduledAt,
         interviewerEmployeeIds: nextInterviewerIds,
         templateCode: "interview.rescheduled",
         fallbackSubject: "Interview rescheduled",
@@ -605,9 +641,17 @@ export async function cancelInterview(
           status: "interview_not_scheduled",
         });
       }
-      const updated = await tx.interview.update({
-        where: { id: interview.id },
+      const cancelResult = await tx.interview.updateMany({
+        where: { id: interview.id, status: "SCHEDULED" },
         data: { status: "CANCELLED" },
+      });
+      if (cancelResult.count === 0) {
+        throw domainError("CONFLICT_STATE", {
+          status: "interview_not_scheduled",
+        });
+      }
+      const updated = await tx.interview.findUniqueOrThrow({
+        where: { id: interview.id },
         include: { interviewers: true },
       });
       await writeAudit(tx, {
@@ -900,6 +944,13 @@ export async function submitScorecard(
         },
       });
       let saved: Scorecard;
+      let auditAction: "SCORECARD_SUBMITTED" | "SCORECARD_RESUBMITTED" =
+        "SCORECARD_SUBMITTED";
+      let auditBefore: {
+        version: number;
+        scores: Prisma.JsonValue;
+        status: string;
+      } | null = null;
       if (existing) {
         const isResubmit = existing.status === "SUBMITTED";
         saved = await tx.scorecard.update({
@@ -915,52 +966,82 @@ export async function submitScorecard(
             submittedAt: now,
           },
         });
-        await writeAudit(tx, {
-          ctx: actor,
-          tenantId: actor.tenantId,
-          companyId: vacancy.companyId,
-          action: isResubmit ? "SCORECARD_RESUBMITTED" : "SCORECARD_SUBMITTED",
-          entityType: "Scorecard",
-          entityId: saved.id,
-          before: {
-            version: existing.version,
-            scores: existing.scores,
-            status: existing.status,
-          },
-          after: {
-            version: saved.version,
-            scores: normalizedScores,
-            status: saved.status,
-          },
-        });
+        auditAction = isResubmit
+          ? "SCORECARD_RESUBMITTED"
+          : "SCORECARD_SUBMITTED";
+        auditBefore = {
+          version: existing.version,
+          scores: existing.scores,
+          status: existing.status,
+        };
       } else {
-        saved = await tx.scorecard.create({
-          data: {
-            tenantId: actor.tenantId,
-            interviewId: interview.id,
-            interviewerEmployeeId: actorEmployeeId,
-            scores: normalizedScores,
-            recommendation: input.recommendation,
-            notes,
-            status: "SUBMITTED",
-            version: 1,
-            submittedAt: now,
-          },
-        });
-        await writeAudit(tx, {
-          ctx: actor,
-          tenantId: actor.tenantId,
-          companyId: vacancy.companyId,
-          action: "SCORECARD_SUBMITTED",
-          entityType: "Scorecard",
-          entityId: saved.id,
-          after: {
-            version: saved.version,
-            scores: normalizedScores,
-            status: saved.status,
-          },
-        });
+        try {
+          saved = await tx.scorecard.create({
+            data: {
+              tenantId: actor.tenantId,
+              interviewId: interview.id,
+              interviewerEmployeeId: actorEmployeeId,
+              scores: normalizedScores,
+              recommendation: input.recommendation,
+              notes,
+              status: "SUBMITTED",
+              version: 1,
+              submittedAt: now,
+            },
+          });
+        } catch (error) {
+          if (!isUniqueViolation(error)) throw error;
+          const raced = await tx.scorecard.findUnique({
+            where: {
+              interviewId_interviewerEmployeeId: {
+                interviewId: interview.id,
+                interviewerEmployeeId: actorEmployeeId,
+              },
+            },
+          });
+          if (!raced) {
+            throw domainError("CONFLICT_STATE", {
+              scorecard: "concurrent_submission",
+            });
+          }
+          const isResubmit = raced.status === "SUBMITTED";
+          saved = await tx.scorecard.update({
+            where: { id: raced.id },
+            data: {
+              scores: normalizedScores,
+              recommendation: input.recommendation,
+              notes,
+              status: "SUBMITTED",
+              version: isResubmit
+                ? raced.version + 1
+                : Math.max(1, raced.version),
+              submittedAt: now,
+            },
+          });
+          auditAction = isResubmit
+            ? "SCORECARD_RESUBMITTED"
+            : "SCORECARD_SUBMITTED";
+          auditBefore = {
+            version: raced.version,
+            scores: raced.scores,
+            status: raced.status,
+          };
+        }
       }
+      await writeAudit(tx, {
+        ctx: actor,
+        tenantId: actor.tenantId,
+        companyId: vacancy.companyId,
+        action: auditAction,
+        entityType: "Scorecard",
+        entityId: saved.id,
+        before: auditBefore,
+        after: {
+          version: saved.version,
+          scores: normalizedScores,
+          status: saved.status,
+        },
+      });
       return { ...serializeScorecard(saved), summary };
     },
   );

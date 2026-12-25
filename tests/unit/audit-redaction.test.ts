@@ -10,6 +10,7 @@ describe("audit redaction", () => {
     const input = {
       safeNote: "Ada",
       fullName: "Ada",
+      candidateName: "Ada Candidate",
       legalName: "Ada Lovelace",
       preferredName: "Ada",
       dateOfBirth: "1990-01-01",
