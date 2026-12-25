@@ -178,6 +178,7 @@ export default async function HiringVacanciesPage({
       />
       <div className="flex flex-col gap-3">
         <div
+          role="group"
           className="flex flex-wrap gap-2"
           aria-label={t("vacancies.statusFilter")}
         >
@@ -186,7 +187,10 @@ export default async function HiringVacanciesPage({
             size="sm"
             asChild
           >
-            <Link href={"/hiring/vacancies" as Route}>
+            <Link
+              href={"/hiring/vacancies" as Route}
+              aria-current={!statusFilter ? "page" : undefined}
+            >
               {t("vacancies.allStatuses")}
             </Link>
           </Button>
@@ -204,6 +208,7 @@ export default async function HiringVacanciesPage({
                     q,
                   }) as Route
                 }
+                aria-current={statusFilter === status ? "page" : undefined}
               >
                 {t(`enums.vacancyStatus.${status}`)}
               </Link>

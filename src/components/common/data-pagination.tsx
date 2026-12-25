@@ -98,7 +98,12 @@ export async function DataPagination({
                   size="icon"
                   asChild
                 >
-                  <Link href={hrefFor(pageNumber) as Route}>{pageNumber}</Link>
+                  <Link
+                    href={hrefFor(pageNumber) as Route}
+                    aria-current={pageNumber === page ? "page" : undefined}
+                  >
+                    {pageNumber}
+                  </Link>
                 </Button>
               </PaginationItem>
             );

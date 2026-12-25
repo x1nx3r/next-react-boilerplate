@@ -1,0 +1,415 @@
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  canSeeNavItem,
+  filterNavItems,
+  meNavItems,
+  navGroups,
+  peopleNavItems,
+  performanceNavItems,
+  reportsNavItems,
+  type NavUser,
+} from "@/config/navigation";
+
+const root = process.cwd();
+function read(relative: string): string {
+  return readFileSync(path.join(root, relative), "utf8");
+}
+function exists(relative: string): boolean {
+  return existsSync(path.join(root, relative));
+}
+function walk(relative: string): string[] {
+  const full = path.join(root, relative);
+  if (!existsSync(full)) return [];
+  const out: string[] = [];
+  for (const entry of readdirSync(full, { withFileTypes: true })) {
+    const child = path.join(relative, entry.name);
+    if (entry.isDirectory()) out.push(...walk(child));
+    else out.push(child);
+  }
+  return out;
+}
+function flattenKeys(value: unknown, prefix = ""): string[] {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return [prefix];
+  }
+  return Object.entries(value as Record<string, unknown>).flatMap(
+    ([key, child]) => flattenKeys(child, prefix ? `${prefix}.${key}` : key),
+  );
+}
+function getValue(messages: unknown, key: string): unknown {
+  return key.split(".").reduce<unknown>((current, segment) => {
+    if (!current || typeof current !== "object") return undefined;
+    return (current as Record<string, unknown>)[segment];
+  }, messages);
+}
+function icuPlaceholders(value: string): string[] {
+  return [...value.matchAll(/\{([A-Za-z0-9_]+)(?:,|\})/g)]
+    .map((match) => match[1])
+    .sort();
+}
+const appRoot = "src/app/(app)";
+const appFiles = walk(appRoot).filter((file) => file.endsWith(".tsx"));
+const componentFiles = walk("src/components").filter((file) =>
+  file.endsWith(".tsx"),
+);
+const productFiles = [...appFiles, ...componentFiles].filter(
+  (file) => !file.includes("/components/ui/"),
+);
+
+describe("W8.D i18n parity and ICU placeholders", () => {
+  const en = JSON.parse(read("src/messages/en.json")) as unknown;
+  const id = JSON.parse(read("src/messages/id.json")) as unknown;
+  const enKeys = flattenKeys(en);
+  const idKeys = flattenKeys(id);
+
+  it("preserves all 3005 keys in both locales with parity", () => {
+    expect(enKeys).toHaveLength(3005);
+    expect(idKeys).toHaveLength(3005);
+    expect(idKeys.sort()).toEqual(enKeys.sort());
+  });
+
+  it("has no empty messages and matching ICU placeholders", () => {
+    for (const key of enKeys) {
+      const enValue = getValue(en, key);
+      const idValue = getValue(id, key);
+      expect(typeof enValue, key).toBe("string");
+      expect(typeof idValue, key).toBe("string");
+      expect((enValue as string).trim().length, key).toBeGreaterThan(0);
+      expect((idValue as string).trim().length, key).toBeGreaterThan(0);
+      expect(icuPlaceholders(idValue as string), key).toEqual(
+        icuPlaceholders(enValue as string),
+      );
+    }
+  });
+
+  it("exposes the shared labels reused by hardened chrome", () => {
+    for (const key of [
+      "common.close",
+      "common.toggleSidebar",
+      "common.openMenu",
+      "common.loading",
+      "approvals.correctionTypes.MISSING_IN",
+      "approvals.correctionStatuses.PENDING",
+    ]) {
+      expect(typeof getValue(en, key), key).toBe("string");
+      expect(typeof getValue(id, key), key).toBe("string");
+    }
+  });
+});
+
+describe("W8.D heading, dialog, boundary and token hygiene", () => {
+  it("renders one h1 per app page via PageHeader and never a raw h1", () => {
+    const pages = appFiles.filter((file) => file.endsWith("/page.tsx"));
+    expect(pages.length).toBeGreaterThan(40);
+    for (const page of pages) {
+      const source = read(page);
+      let hasHeader = source.includes("PageHeader");
+      let dir = path.dirname(page);
+      const boundary = path.resolve(root, appRoot);
+      while (!hasHeader && path.resolve(root, dir) !== boundary) {
+        const layout = path.join(dir, "layout.tsx");
+        if (exists(layout) && read(layout).includes("PageHeader")) {
+          hasHeader = true;
+          break;
+        }
+        dir = path.dirname(dir);
+      }
+      expect(hasHeader, page).toBe(true);
+      expect(source, page).not.toMatch(/<h1[\s>]/);
+    }
+    for (const file of appFiles) {
+      expect(read(file), file).not.toMatch(/<h1[\s>]/);
+    }
+    expect(read("src/app/(app)/settings/layout.tsx")).toContain("PageHeader");
+    const outsideH1 = productFiles.filter(
+      (file) =>
+        !file.endsWith("src/components/common/page-header.tsx") &&
+        !file.endsWith("src/components/auth/auth-card.tsx") &&
+        !file.endsWith("src/components/marketing/product-preview.tsx") &&
+        /<h1[\s>]/.test(read(file)),
+    );
+    expect(outsideH1).toEqual([]);
+  });
+
+  it("keeps Radix dialog primitives with titles, descriptions and focus traps", () => {
+    const dialogPrimitive = read("src/components/ui/dialog.tsx");
+    const alertPrimitive = read("src/components/ui/alert-dialog.tsx");
+    expect(dialogPrimitive).toContain("DialogPrimitive.Content");
+    expect(dialogPrimitive).toContain('useTranslations("common")');
+    expect(dialogPrimitive).toContain('t("close")');
+    expect(alertPrimitive).toContain("AlertDialogPrimitive.Content");
+    for (const file of productFiles) {
+      const source = read(file);
+      expect(
+        (source.match(/<DialogTitle/g) ?? []).length,
+        `${file} DialogTitle`,
+      ).toBeGreaterThanOrEqual((source.match(/<DialogContent/g) ?? []).length);
+      expect(
+        (source.match(/<DialogDescription/g) ?? []).length,
+        `${file} DialogDescription`,
+      ).toBeGreaterThanOrEqual((source.match(/<DialogContent/g) ?? []).length);
+      expect(
+        (source.match(/<AlertDialogTitle/g) ?? []).length,
+        `${file} AlertDialogTitle`,
+      ).toBeGreaterThanOrEqual(
+        (source.match(/<AlertDialogContent/g) ?? []).length,
+      );
+      expect(
+        (source.match(/<AlertDialogDescription/g) ?? []).length,
+        `${file} AlertDialogDescription`,
+      ).toBeGreaterThanOrEqual(
+        (source.match(/<AlertDialogContent/g) ?? []).length,
+      );
+    }
+  });
+
+  it("localizes shared chrome labels instead of hardcoding English", () => {
+    const sidebar = read("src/components/ui/sidebar.tsx");
+    expect(sidebar).toContain('tCommon("toggleSidebar")');
+    expect(sidebar).toContain('tCommon("openMenu")');
+    expect(sidebar).not.toContain("Toggle Sidebar");
+    expect(sidebar).not.toContain("Displays the mobile sidebar.");
+    const sheet = read("src/components/ui/sheet.tsx");
+    expect(sheet).toContain('useTranslations("common")');
+    expect(sheet).toContain('t("close")');
+    const spinner = read("src/components/ui/spinner.tsx");
+    expect(spinner).toContain('useTranslations("common")');
+    expect(spinner).toContain('t("loading")');
+    expect(spinner).not.toContain('aria-label="Loading"');
+  });
+
+  it("marks active navigation and filters without relying on color", () => {
+    expect(read("src/components/app-shell/nav-main.tsx")).toContain(
+      'aria-current={active ? "page" : undefined}',
+    );
+    expect(read("src/components/settings/settings-nav.tsx")).toContain(
+      'aria-current={active ? "page" : undefined}',
+    );
+    for (const file of [
+      "src/app/(app)/approvals/page.tsx",
+      "src/app/(app)/hiring/interviews/page.tsx",
+      "src/app/(app)/hiring/offers/page.tsx",
+      "src/app/(app)/hiring/vacancies/page.tsx",
+      "src/app/(app)/performance/page.tsx",
+    ]) {
+      expect(read(file), file).toContain('role="group"');
+      expect(read(file), file).toContain("aria-current=");
+    }
+    for (const file of [
+      "src/app/(app)/hiring/pipeline/page.tsx",
+      "src/app/(app)/performance/career/page.tsx",
+      "src/app/(app)/performance/my/page.tsx",
+      "src/app/(app)/performance/team/page.tsx",
+    ]) {
+      expect(read(file), file).toContain('role="group"');
+    }
+    expect(read("src/components/common/data-pagination.tsx")).toContain(
+      'aria-current={pageNumber === page ? "page" : undefined}',
+    );
+    for (const file of [
+      "src/components/app-shell/theme-toggle.tsx",
+      "src/components/app-shell/locale-switcher.tsx",
+    ]) {
+      expect(read(file), file).toContain("DropdownMenuRadioGroup");
+      expect(read(file), file).toContain("DropdownMenuRadioItem");
+    }
+  });
+
+  it("wraps app tables for mobile overflow and uses semantic tokens and Altics icons only", () => {
+    expect(read("src/components/ui/table.tsx")).toContain("overflow-x-auto");
+    for (const file of appFiles) {
+      const source = read(file);
+      if (!source.includes("<Table")) continue;
+      expect(source, file).toContain("overflow-x-auto rounded-lg border");
+    }
+    for (const file of productFiles) {
+      const source = read(file);
+      expect(source, `${file} raw palette`).not.toMatch(
+        /(?:bg|text|border|ring|from|to|via)-(?:white|black)\b/,
+      );
+      expect(source, `${file} raw hex`).not.toMatch(/#[0-9a-fA-F]{3,6}\b/);
+      expect(source, `${file} lucide`).not.toContain("lucide-react");
+    }
+    for (const file of walk("src")) {
+      if (!/\.(tsx?|jsx?)$/.test(file)) continue;
+      expect(read(file), `${file} lucide`).not.toContain("lucide-react");
+    }
+  });
+
+  it("ships loading and error boundaries for every app route segment", () => {
+    expect(exists("src/app/(app)/loading.tsx")).toBe(true);
+    expect(read("src/app/(app)/loading.tsx")).toContain('aria-busy="true"');
+    expect(exists("src/app/(app)/error.tsx")).toBe(true);
+    expect(read("src/app/(app)/error.tsx")).toContain("errorPages.server");
+    for (const page of appFiles.filter((file) => file.endsWith("/page.tsx"))) {
+      let loading = false;
+      let error = false;
+      let dir = path.dirname(page);
+      const boundary = path.resolve(root, appRoot);
+      while (true) {
+        if (exists(path.join(dir, "loading.tsx"))) loading = true;
+        if (exists(path.join(dir, "error.tsx"))) error = true;
+        if (path.resolve(root, dir) === boundary) break;
+        dir = path.dirname(dir);
+      }
+      expect(loading, `${page} loading`).toBe(true);
+      expect(error, `${page} error`).toBe(true);
+    }
+  });
+});
+
+describe("W8.D permission-aligned navigation and page guards", () => {
+  const itemByHref = (items: typeof meNavItems, href: string) => {
+    const item = items.find((entry) => entry.href === href);
+    expect(item, href).toBeDefined();
+    return item!;
+  };
+  const can = (permissions: string[]): NavUser => ({ permissions });
+
+  it("aligns My payslips with its self + payslip read page guard", () => {
+    const item = itemByHref(meNavItems, "/me/payslips");
+    expect(canSeeNavItem(item, can(["hris.self.read"]))).toBe(false);
+    expect(canSeeNavItem(item, can(["hris.payroll.payslip.read"]))).toBe(false);
+    expect(
+      canSeeNavItem(item, can(["hris.self.read", "hris.payroll.payslip.read"])),
+    ).toBe(true);
+    const page = read("src/app/(app)/me/payslips/page.tsx");
+    expect(page).toContain("hris.payroll.payslip.read");
+    expect(page).toContain("hris.self.read");
+  });
+
+  it("aligns Attendance, Exports and Performance nav items with page guards", () => {
+    const attendance = itemByHref(peopleNavItems, "/attendance");
+    expect(
+      canSeeNavItem(attendance, can(["hris.attendance.schedule.manage"])),
+    ).toBe(false);
+    expect(
+      canSeeNavItem(attendance, can(["hris.attendance.site.manage"])),
+    ).toBe(false);
+    expect(canSeeNavItem(attendance, can(["hris.attendance.read"]))).toBe(true);
+    expect(read("src/app/(app)/attendance/page.tsx")).toContain(
+      'if (!can(actor, "hris.attendance.read"))',
+    );
+
+    const exportsItem = itemByHref(reportsNavItems, "/exports");
+    expect(canSeeNavItem(exportsItem, can(["hris.audit.read"]))).toBe(false);
+    expect(canSeeNavItem(exportsItem, can(["hris.report.export"]))).toBe(false);
+    expect(
+      canSeeNavItem(exportsItem, can(["hris.report.view", "hris.audit.read"])),
+    ).toBe(true);
+    expect(
+      canSeeNavItem(
+        exportsItem,
+        can(["hris.report.view", "hris.report.export"]),
+      ),
+    ).toBe(true);
+    expect(read("src/app/(app)/exports/page.tsx")).toContain(
+      "if (!canView || (!canExport && !canAudit))",
+    );
+
+    const performance = navGroups.find(
+      (group) => group.key === "performance",
+    )!.items;
+    const cycles = itemByHref(performance, "/performance");
+    expect(
+      canSeeNavItem(
+        cycles,
+        can(["hris.performance.cycle.manage", "hris.performance.calibrate"]),
+      ),
+    ).toBe(false);
+    expect(
+      canSeeNavItem(
+        cycles,
+        can(["hris.performance.cycle.manage", "hris.performance.cycle.read"]),
+      ),
+    ).toBe(true);
+    expect(
+      canSeeNavItem(
+        cycles,
+        can(["hris.performance.calibrate", "hris.performance.cycle.read"]),
+      ),
+    ).toBe(true);
+    expect(read("src/app/(app)/performance/page.tsx")).toContain(
+      "!canRead || (!canManage && !canCalibrate)",
+    );
+    expect(read("src/app/(app)/performance/cycles/[id]/page.tsx")).toContain(
+      "!canRead || (!canManage && !canCalibrate)",
+    );
+
+    const team = itemByHref(performance, "/performance/team");
+    expect(canSeeNavItem(team, can(["hris.performance.goal.manage"]))).toBe(
+      false,
+    );
+    expect(
+      canSeeNavItem(team, can(["hris.performance.assessment.manager"])),
+    ).toBe(false);
+    expect(
+      canSeeNavItem(
+        team,
+        can(["hris.performance.goal.manage", "hris.performance.cycle.read"]),
+      ),
+    ).toBe(true);
+    const teamPage = read("src/app/(app)/performance/team/page.tsx");
+    expect(teamPage).toContain("hris.performance.cycle.read");
+    expect(teamPage).toContain("hris.performance.assessment.manager");
+    expect(teamPage).toContain("hris.performance.goal.manage");
+    expect(
+      filterNavItems(
+        performanceNavItems,
+        can(["hris.performance.goal.manage"]),
+      ),
+    ).toEqual([]);
+  });
+
+  it("gates correction review links and translates correction enums", () => {
+    const corrections = read("src/app/(app)/attendance/corrections/page.tsx");
+    expect(corrections).toContain("hris.attendance.correction.approve");
+    expect(corrections).toContain("canDecide");
+    expect(corrections).toContain("correctionTypes.");
+    expect(corrections).toContain("correctionStatuses.");
+    expect(corrections).not.toContain(">{correction.status}<");
+    expect(corrections).not.toContain(">{correction.correctionType}<");
+    expect(corrections).toMatch(/canDecide \?[\s\S]*columns\.actions/);
+    expect(corrections).toMatch(/canDecide \?[\s\S]*corrections\//);
+
+    const decision = read(
+      "src/app/(app)/corrections/[correctionId]/decision/page.tsx",
+    );
+    expect(decision).toContain("correctionTypes.");
+    expect(decision).toContain("correctionStatuses.");
+    expect(decision).not.toContain(">{correction.status}<");
+    expect(decision).not.toContain(">{correction.correctionType}<");
+  });
+
+  it("does not render cross-module links the actor cannot open", () => {
+    for (const [file, target] of [
+      ["src/app/(app)/hiring/pipeline/page.tsx", "/hiring/candidates/"],
+      ["src/app/(app)/hiring/interviews/page.tsx", "/hiring/candidates/"],
+      ["src/app/(app)/hiring/offers/page.tsx", "/hiring/candidates/"],
+    ] as const) {
+      const source = read(file);
+      expect(source, file).toContain("canReadCandidates");
+      const linkIndex = source.indexOf(target);
+      expect(linkIndex, file).toBeGreaterThan(-1);
+      expect(source.slice(linkIndex - 200, linkIndex), file).toContain(
+        "canReadCandidates ?",
+      );
+    }
+    const candidate = read("src/app/(app)/hiring/candidates/[id]/page.tsx");
+    const vacancyLinkIndex = candidate.indexOf("/hiring/vacancies/");
+    expect(vacancyLinkIndex).toBeGreaterThan(-1);
+    expect(candidate.slice(vacancyLinkIndex - 200, vacancyLinkIndex)).toContain(
+      "canReadVacancies ?",
+    );
+  });
+
+  it("omits the adjustments list card instead of showing a misleading empty state", () => {
+    const adjustments = read("src/app/(app)/payroll/adjustments/page.tsx");
+    expect(adjustments).toContain("if (!canRead && !canAdjust)");
+    expect(adjustments).toContain("{canRead ? (");
+    expect(adjustments).not.toContain("{!canRead ? (");
+    expect(adjustments).not.toContain("{!canRead ? null :");
+  });
+});

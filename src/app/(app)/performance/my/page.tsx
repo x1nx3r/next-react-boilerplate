@@ -197,6 +197,7 @@ export default async function PerformanceMyPage({
       ) : (
         <>
           <div
+            role="group"
             className="flex flex-wrap gap-2"
             aria-label={t("my.cycleSelector")}
           >

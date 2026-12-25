@@ -332,8 +332,15 @@ describe("navigation configuration", () => {
     expect(selfMe?.items.map((item) => item.href)).toEqual([
       "/me/profile",
       "/me/attendance",
-      "/me/payslips",
     ]);
+    const payslipReader: NavUser = {
+      permissions: ["hris.self.read", "hris.payroll.payslip.read"],
+    };
+    expect(
+      filterNavGroups(payslipReader)
+        .find((group) => group.key === "me")
+        ?.items.map((item) => item.href),
+    ).toEqual(["/me/profile", "/me/attendance", "/me/payslips"]);
     const attendanceOnly: NavUser = { permissions: ["hris.attendance.read"] };
     expect(
       filterNavGroups(attendanceOnly)
@@ -425,36 +432,22 @@ describe("navigation configuration", () => {
       filterNavItems(payrollNavItems, runOnly).map((item) => item.href),
     ).toEqual(["/payroll"]);
   });
-  it("shows the attendance item in the people group for attendance read/manage tokens", () => {
+  it("shows the attendance item in the people group only with attendance read", () => {
     const attendanceItem = peopleNavItems.find(
       (item) => item.href === "/attendance",
     );
     expect(attendanceItem?.titleKey).toBe("attendance");
-    expect(attendanceItem?.permissions).toEqual([
-      "hris.attendance.read",
-      "hris.attendance.schedule.manage",
-      "hris.attendance.site.manage",
-    ]);
+    expect(attendanceItem?.permissions).toEqual(["hris.attendance.read"]);
     const attendanceAdmin: NavUser = {
       permissions: ["hris.attendance.schedule.manage"],
     };
-    const groups = filterNavGroups(attendanceAdmin);
-    expect(groups.map((group) => group.key)).toEqual([
-      "home",
-      "people",
-      "work",
-    ]);
     expect(
-      groups
-        .find((group) => group.key === "people")
-        ?.items.map((item) => item.href),
-    ).toEqual(["/attendance"]);
+      filterNavGroups(attendanceAdmin).some((group) => group.key === "people"),
+    ).toBe(false);
     const siteAdmin: NavUser = {
       permissions: ["hris.attendance.site.manage"],
     };
-    expect(
-      filterNavItems(peopleNavItems, siteAdmin).map((item) => item.href),
-    ).toEqual(["/attendance"]);
+    expect(filterNavItems(peopleNavItems, siteAdmin)).toEqual([]);
     const readerOnly: NavUser = {
       permissions: ["hris.attendance.read"],
     };
@@ -568,12 +561,49 @@ describe("navigation configuration", () => {
       permissions: [
         "hris.performance.cycle.manage",
         "hris.performance.calibrate",
+        "hris.performance.cycle.read",
       ],
     };
     const hrdItems = filterNavGroups(hrdOnly).find(
       (group) => group.key === "performance",
     )?.items;
-    expect(hrdItems?.map((item) => item.href)).toEqual(["/performance"]);
+    expect(hrdItems?.map((item) => item.href)).toEqual([
+      "/performance",
+      "/performance/my",
+      "/performance/career",
+    ]);
+    const manageWithoutRead: NavUser = {
+      permissions: [
+        "hris.performance.cycle.manage",
+        "hris.performance.calibrate",
+      ],
+    };
+    expect(
+      filterNavGroups(manageWithoutRead).some(
+        (group) => group.key === "performance",
+      ),
+    ).toBe(false);
+    const teamGoalOnly: NavUser = {
+      permissions: ["hris.performance.goal.manage"],
+    };
+    expect(
+      filterNavItems(
+        navGroups.find((g) => g.key === "performance")!.items,
+        teamGoalOnly,
+      ),
+    ).toEqual([]);
+    const teamGoalReader: NavUser = {
+      permissions: [
+        "hris.performance.goal.manage",
+        "hris.performance.cycle.read",
+      ],
+    };
+    expect(
+      filterNavItems(
+        navGroups.find((g) => g.key === "performance")!.items,
+        teamGoalReader,
+      ).map((item) => item.href),
+    ).toEqual(["/performance/my", "/performance/team", "/performance/career"]);
     expect(
       filterNavGroups(noPermissions).some(
         (group) => group.key === "performance",

@@ -95,6 +95,7 @@ export default async function HiringPipelinePage({
     resolveActorEmployeeId(actor),
   ]);
   const canManageApplications = can(actor, "hris.hiring.application.manage");
+  const canReadCandidates = can(actor, "hris.hiring.candidate.read");
   const isAssignedManager =
     Boolean(actorEmployeeId) &&
     vacancy.hiringManagerEmployeeId === actorEmployeeId;
@@ -147,6 +148,7 @@ export default async function HiringPipelinePage({
         </CardHeader>
         <CardContent>
           <div
+            role="group"
             className="flex gap-4 overflow-x-auto pb-2"
             aria-label={t("pipeline.boardLabel")}
           >
@@ -173,14 +175,20 @@ export default async function HiringPipelinePage({
                         key={application.applicationId}
                         className="flex flex-col gap-2 rounded-md border border-border bg-card p-3"
                       >
-                        <Link
-                          href={
-                            `/hiring/candidates/${application.candidateId}` as Route
-                          }
-                          className="text-sm font-medium underline-offset-4 hover:underline"
-                        >
-                          {application.candidateName}
-                        </Link>
+                        {canReadCandidates ? (
+                          <Link
+                            href={
+                              `/hiring/candidates/${application.candidateId}` as Route
+                            }
+                            className="text-sm font-medium underline-offset-4 hover:underline"
+                          >
+                            {application.candidateName}
+                          </Link>
+                        ) : (
+                          <span className="text-sm font-medium">
+                            {application.candidateName}
+                          </span>
+                        )}
                         <div className="flex flex-wrap items-center gap-2">
                           <Badge variant={statusVariant(application.status)}>
                             {t(`enums.applicationStatus.${application.status}`)}

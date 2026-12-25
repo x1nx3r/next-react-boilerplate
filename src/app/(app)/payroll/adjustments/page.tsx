@@ -107,110 +107,112 @@ export default async function PayrollAdjustmentsPage() {
           {t("adjustments.emptyNoRuns")}
         </p>
       ) : null}
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2 className="text-lg font-medium">{t("sections.adjustments")}</h2>
-          </CardTitle>
-          <CardDescription>{t("adjustments.listDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!canRead ? null : adjustmentRows.length === 0 ? (
-            <Empty className="border border-dashed">
-              <EmptyHeader>
-                <EmptyTitle>{t("adjustments.empty")}</EmptyTitle>
-                <EmptyDescription>
-                  {t("adjustments.emptyHelper")}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("adjustments.columns.run")}</TableHead>
-                    <TableHead>{t("adjustments.columns.employee")}</TableHead>
-                    <TableHead>{t("adjustments.columns.type")}</TableHead>
-                    <TableHead className="text-right">
-                      {t("adjustments.columns.amount")}
-                    </TableHead>
-                    <TableHead>{t("adjustments.columns.reason")}</TableHead>
-                    <TableHead>{t("adjustments.columns.status")}</TableHead>
-                    <TableHead>{t("adjustments.columns.createdAt")}</TableHead>
-                    <TableHead>{t("adjustments.columns.appliedAt")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {adjustmentRows.map((row) => {
-                    const employee = employeeLabels.get(row.employeeId);
-                    const run = runLabels.get(row.runId);
-                    const currency = run
-                      ? (companyMap.get(run.companyId)?.currency ?? "IDR")
-                      : "IDR";
-                    const timezone = run
-                      ? companyMap.get(run.companyId)?.timezone
-                      : undefined;
-                    const runLabel = run
-                      ? `${periodMonthLabel(run.periodMonth, locale)} · ${run.companyName}`
-                      : row.runId;
-                    return (
-                      <TableRow key={row.id}>
-                        <TableCell>
-                          {canReadRuns && run ? (
-                            <Link
-                              className="text-primary underline-offset-4 hover:underline"
-                              href={`/payroll/runs/${run.id}` as Route}
-                            >
-                              {runLabel}
-                            </Link>
-                          ) : (
-                            runLabel
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {employee
-                            ? `${employee.employeeCode} — ${employee.name}`
-                            : row.employeeId}
-                        </TableCell>
-                        <TableCell>
-                          {tp(`adjustmentTypes.${row.adjustmentType}`)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {row.amount === null
-                            ? MASKED_VALUE
-                            : formatMoney(row.amount, currency, locale)}
-                        </TableCell>
-                        <TableCell className="max-w-xs truncate">
-                          {row.reason}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={statusBadgeVariant(row.status)}>
-                            {tp(`statuses.${row.status}`)}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          {formatDateTime(row.createdAt, locale, timezone)}
-                        </TableCell>
-                        <TableCell>
-                          {formatDateTime(row.appliedAt, locale, timezone)}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-      {!canRead ? (
-        <Empty className="border border-dashed">
-          <EmptyHeader>
-            <EmptyTitle>{t("adjustments.empty")}</EmptyTitle>
-            <EmptyDescription>{t("adjustments.emptyHelper")}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+      {canRead ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2 className="text-lg font-medium">
+                {t("sections.adjustments")}
+              </h2>
+            </CardTitle>
+            <CardDescription>
+              {t("adjustments.listDescription")}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {adjustmentRows.length === 0 ? (
+              <Empty className="border border-dashed">
+                <EmptyHeader>
+                  <EmptyTitle>{t("adjustments.empty")}</EmptyTitle>
+                  <EmptyDescription>
+                    {t("adjustments.emptyHelper")}
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              <div className="overflow-x-auto rounded-lg border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("adjustments.columns.run")}</TableHead>
+                      <TableHead>{t("adjustments.columns.employee")}</TableHead>
+                      <TableHead>{t("adjustments.columns.type")}</TableHead>
+                      <TableHead className="text-right">
+                        {t("adjustments.columns.amount")}
+                      </TableHead>
+                      <TableHead>{t("adjustments.columns.reason")}</TableHead>
+                      <TableHead>{t("adjustments.columns.status")}</TableHead>
+                      <TableHead>
+                        {t("adjustments.columns.createdAt")}
+                      </TableHead>
+                      <TableHead>
+                        {t("adjustments.columns.appliedAt")}
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {adjustmentRows.map((row) => {
+                      const employee = employeeLabels.get(row.employeeId);
+                      const run = runLabels.get(row.runId);
+                      const currency = run
+                        ? (companyMap.get(run.companyId)?.currency ?? "IDR")
+                        : "IDR";
+                      const timezone = run
+                        ? companyMap.get(run.companyId)?.timezone
+                        : undefined;
+                      const runLabel = run
+                        ? `${periodMonthLabel(run.periodMonth, locale)} · ${run.companyName}`
+                        : row.runId;
+                      return (
+                        <TableRow key={row.id}>
+                          <TableCell>
+                            {canReadRuns && run ? (
+                              <Link
+                                className="text-primary underline-offset-4 hover:underline"
+                                href={`/payroll/runs/${run.id}` as Route}
+                              >
+                                {runLabel}
+                              </Link>
+                            ) : (
+                              runLabel
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {employee
+                              ? `${employee.employeeCode} — ${employee.name}`
+                              : row.employeeId}
+                          </TableCell>
+                          <TableCell>
+                            {tp(`adjustmentTypes.${row.adjustmentType}`)}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {row.amount === null
+                              ? MASKED_VALUE
+                              : formatMoney(row.amount, currency, locale)}
+                          </TableCell>
+                          <TableCell className="max-w-xs truncate">
+                            {row.reason}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={statusBadgeVariant(row.status)}>
+                              {tp(`statuses.${row.status}`)}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            {formatDateTime(row.createdAt, locale, timezone)}
+                          </TableCell>
+                          <TableCell>
+                            {formatDateTime(row.appliedAt, locale, timezone)}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       ) : null}
     </div>
   );

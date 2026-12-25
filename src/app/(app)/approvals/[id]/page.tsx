@@ -309,7 +309,7 @@ export default async function ApprovalDetailPage({
             <>
               {instance.tasks.length > 0 ? (
                 <div className="flex flex-col gap-2">
-                  <h3 className="text-sm font-medium">{t("tasksTitle")}</h3>
+                  <h2 className="text-sm font-medium">{t("tasksTitle")}</h2>
                   <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
                     {instance.tasks.map((task) => (
                       <li
@@ -349,7 +349,7 @@ export default async function ApprovalDetailPage({
               ) : null}
               {instance.actions.length > 0 ? (
                 <div className="flex flex-col gap-2">
-                  <h3 className="text-sm font-medium">{t("actionsTitle")}</h3>
+                  <h2 className="text-sm font-medium">{t("actionsTitle")}</h2>
                   <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
                     {instance.actions.map((action) => (
                       <li

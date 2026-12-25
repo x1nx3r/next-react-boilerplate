@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  CheckIcon as Check,
   Monitor01Icon as Monitor,
   Moon01Icon as Moon,
   SunIcon as Sun,
@@ -12,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useTheme } from "@/components/providers/theme-provider";
@@ -37,17 +37,21 @@ export function ThemeToggle() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-40">
-        {themeModes.map((option) => {
-          const OptionIcon = themeIcons[option];
+        <DropdownMenuRadioGroup
+          value={theme}
+          onValueChange={(value) => setTheme(value as Theme)}
+        >
+          {themeModes.map((option) => {
+            const OptionIcon = themeIcons[option];
 
-          return (
-            <DropdownMenuItem key={option} onSelect={() => setTheme(option)}>
-              <OptionIcon />
-              <span className="flex-1">{t(option)}</span>
-              {theme === option ? <Check className="size-4" /> : null}
-            </DropdownMenuItem>
-          );
-        })}
+            return (
+              <DropdownMenuRadioItem key={option} value={option}>
+                <OptionIcon />
+                <span className="flex-1">{t(option)}</span>
+              </DropdownMenuRadioItem>
+            );
+          })}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

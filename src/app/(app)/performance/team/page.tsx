@@ -65,6 +65,7 @@ export default async function PerformanceTeamPage({
 }) {
   const [actor, params] = await Promise.all([requireActor(), searchParams]);
   if (
+    !can(actor, "hris.performance.cycle.read") ||
     !hasAny(actor, [
       "hris.performance.assessment.manager",
       "hris.performance.goal.manage",
@@ -170,6 +171,7 @@ export default async function PerformanceTeamPage({
       ) : (
         <>
           <div
+            role="group"
             className="flex flex-wrap gap-2"
             aria-label={t("my.cycleSelector")}
           >

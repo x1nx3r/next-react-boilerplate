@@ -20,7 +20,10 @@ export function SettingsNav() {
   const t = useTranslations("nav");
 
   return (
-    <nav className="flex gap-1 overflow-x-auto lg:flex-col">
+    <nav
+      aria-label={t("settings")}
+      className="flex gap-1 overflow-x-auto lg:flex-col"
+    >
       {items.map((item) => {
         const active = pathname === item.href;
 
@@ -35,9 +38,15 @@ export function SettingsNav() {
                 "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary",
             )}
           >
-            <Link href={item.href as Route}>
+            <Link
+              href={item.href as Route}
+              aria-current={active ? "page" : undefined}
+            >
               {active ? (
-                <span className="absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 rounded-full bg-primary" />
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 rounded-full bg-primary"
+                />
               ) : null}
               {t(item.key)}
             </Link>

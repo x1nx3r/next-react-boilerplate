@@ -151,14 +151,24 @@ export default async function ApprovalsPage({
               size="sm"
               asChild
             >
-              <Link href={pendingHref as Route}>{t("filter.pending")}</Link>
+              <Link
+                href={pendingHref as Route}
+                aria-current={status === "PENDING" ? "page" : undefined}
+              >
+                {t("filter.pending")}
+              </Link>
             </Button>
             <Button
               variant={status === "COMPLETED" ? "secondary" : "ghost"}
               size="sm"
               asChild
             >
-              <Link href={completedHref as Route}>{t("filter.completed")}</Link>
+              <Link
+                href={completedHref as Route}
+                aria-current={status === "COMPLETED" ? "page" : undefined}
+              >
+                {t("filter.completed")}
+              </Link>
             </Button>
           </div>
         }

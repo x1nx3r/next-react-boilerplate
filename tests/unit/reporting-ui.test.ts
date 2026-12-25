@@ -399,6 +399,11 @@ describe("reporting UI navigation, boundaries and source contract", () => {
         permissions: ["hris.report.view", "hris.audit.read"],
       }).map((item) => item.href),
     ).toEqual(["/reports", "/exports"]);
+    expect(
+      filterNavItems(reportsNavItems, {
+        permissions: ["hris.report.export", "hris.audit.read"],
+      }),
+    ).toEqual([]);
     expect(filterNavItems(reportsNavItems, { permissions: [] })).toEqual([]);
     expect(
       filterNavGroups({ permissions: [] }).some(

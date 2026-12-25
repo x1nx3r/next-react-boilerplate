@@ -164,6 +164,7 @@ export default async function PerformanceCareerPage({
       />
       {employees.length > 1 ? (
         <div
+          role="group"
           className="flex flex-wrap gap-2"
           aria-label={t("career.employeeSelector")}
         >

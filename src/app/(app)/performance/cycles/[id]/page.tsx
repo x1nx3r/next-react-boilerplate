@@ -66,7 +66,7 @@ export default async function PerformanceCycleDetailPage({
   const canManage = can(actor, "hris.performance.cycle.manage");
   const canCalibrate = can(actor, "hris.performance.calibrate");
   const canRead = can(actor, "hris.performance.cycle.read");
-  if (!canManage && !(canCalibrate && canRead)) {
+  if (!canRead || (!canManage && !canCalibrate)) {
     redirect("/403");
   }
   const [tRaw, tAllRaw, tPeopleRaw, cycle] = await Promise.all([

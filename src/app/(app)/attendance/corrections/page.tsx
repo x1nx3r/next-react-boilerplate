@@ -19,7 +19,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { isCorrectionStatus } from "@/components/attendance/helpers";
+import {
+  isCorrectionStatus,
+  isCorrectionType,
+} from "@/components/attendance/helpers";
 import { createCorrection } from "@/lib/attendance/corrections";
 import { listAttendanceCorrections } from "@/lib/attendance/queries";
 import { requireActor } from "@/lib/identity/actor";
@@ -65,7 +68,10 @@ export default async function AttendanceCorrectionsPage({
   if (!can(actor, "hris.attendance.read")) {
     redirect("/403");
   }
-  const t = await getTranslations("attendance.correctionsPage");
+  const [t, tApprovals] = await Promise.all([
+    getTranslations("attendance.correctionsPage"),
+    getTranslations("approvals"),
+  ]);
   let errorCode = param(params, "error") || null;
   const submitted = param(params, "submitted") === "1";
   const status = param(params, "status") || undefined;
@@ -90,6 +96,7 @@ export default async function AttendanceCorrectionsPage({
     }
   }
   const canAdmin = can(actor, "hris.attendance.correction.admin");
+  const canDecide = can(actor, "hris.attendance.correction.approve");
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -130,9 +137,15 @@ export default async function AttendanceCorrectionsPage({
                   defaultValue="MISSING_IN"
                   className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                 >
-                  <option value="MISSING_IN">MISSING_IN</option>
-                  <option value="MISSING_OUT">MISSING_OUT</option>
-                  <option value="WRONG_TIME">WRONG_TIME</option>
+                  <option value="MISSING_IN">
+                    {tApprovals("correctionTypes.MISSING_IN")}
+                  </option>
+                  <option value="MISSING_OUT">
+                    {tApprovals("correctionTypes.MISSING_OUT")}
+                  </option>
+                  <option value="WRONG_TIME">
+                    {tApprovals("correctionTypes.WRONG_TIME")}
+                  </option>
                 </select>
               </Field>
               <Field>
@@ -174,7 +187,9 @@ export default async function AttendanceCorrectionsPage({
                     <TableHead>{t("columns.type")}</TableHead>
                     <TableHead>{t("columns.status")}</TableHead>
                     <TableHead>{t("columns.reason")}</TableHead>
-                    <TableHead>{t("columns.actions")}</TableHead>
+                    {canDecide ? (
+                      <TableHead>{t("columns.actions")}</TableHead>
+                    ) : null}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -182,21 +197,39 @@ export default async function AttendanceCorrectionsPage({
                     <TableRow key={correction.id}>
                       <TableCell>{correction.employeeId}</TableCell>
                       <TableCell>{correction.workDate}</TableCell>
-                      <TableCell>{correction.correctionType}</TableCell>
                       <TableCell>
-                        <Badge variant="secondary">{correction.status}</Badge>
+                        {isCorrectionType(correction.correctionType)
+                          ? tApprovals(
+                              `correctionTypes.${correction.correctionType}` as never,
+                            )
+                          : correction.correctionType}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">
+                          {isCorrectionStatus(correction.status)
+                            ? tApprovals(
+                                `correctionStatuses.${correction.status}` as never,
+                              )
+                            : correction.status}
+                        </Badge>
                       </TableCell>
                       <TableCell>{correction.reason}</TableCell>
-                      <TableCell>
-                        <Link
-                          href={
-                            `/corrections/${correction.id}/decision` as Route
-                          }
-                          className="text-sm underline-offset-4 hover:underline"
-                        >
-                          {t("decide")}
-                        </Link>
-                      </TableCell>
+                      {canDecide ? (
+                        <TableCell>
+                          {correction.status === "PENDING" ? (
+                            <Link
+                              href={
+                                `/corrections/${correction.id}/decision` as Route
+                              }
+                              className="text-sm underline-offset-4 hover:underline"
+                            >
+                              {t("decide")}
+                            </Link>
+                          ) : (
+                            "—"
+                          )}
+                        </TableCell>
+                      ) : null}
                     </TableRow>
                   ))}
                 </TableBody>

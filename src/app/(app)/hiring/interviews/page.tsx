@@ -66,7 +66,8 @@ export default async function HiringInterviewsPage({
 }) {
   const [actor, params] = await Promise.all([requireActor(), searchParams]);
   const canManageInterviews = can(actor, "hris.hiring.application.manage");
-  if (!can(actor, "hris.hiring.candidate.read") && !canManageInterviews) {
+  const canReadCandidates = can(actor, "hris.hiring.candidate.read");
+  if (!canReadCandidates && !canManageInterviews) {
     redirect("/403");
   }
   const statusFilter = parseInterviewStatusFilter(
@@ -139,6 +140,7 @@ export default async function HiringInterviewsPage({
         </p>
       ) : null}
       <div
+        role="group"
         className="flex flex-wrap gap-2"
         aria-label={t("interviews.statusFilter")}
       >
@@ -147,7 +149,10 @@ export default async function HiringInterviewsPage({
           size="sm"
           asChild
         >
-          <Link href={"/hiring/interviews" as Route}>
+          <Link
+            href={"/hiring/interviews" as Route}
+            aria-current={!statusFilter && !upcoming ? "page" : undefined}
+          >
             {t("interviews.allInterviews")}
           </Link>
         </Button>
@@ -159,6 +164,7 @@ export default async function HiringInterviewsPage({
                 status: statusFilter,
               }) as Route
             }
+            aria-current={upcoming ? "page" : undefined}
           >
             {t("interviews.upcomingOnly")}
           </Link>
@@ -176,6 +182,7 @@ export default async function HiringInterviewsPage({
                   status,
                 }) as Route
               }
+              aria-current={statusFilter === status ? "page" : undefined}
             >
               {t(`enums.interviewStatus.${status}`)}
             </Link>
@@ -218,14 +225,18 @@ export default async function HiringInterviewsPage({
                 return (
                   <TableRow key={interview.interviewId}>
                     <TableCell className="font-medium">
-                      <Link
-                        href={
-                          `/hiring/candidates/${interview.candidateId}` as Route
-                        }
-                        className="underline-offset-4 hover:underline"
-                      >
-                        {interview.candidateName}
-                      </Link>
+                      {canReadCandidates ? (
+                        <Link
+                          href={
+                            `/hiring/candidates/${interview.candidateId}` as Route
+                          }
+                          className="underline-offset-4 hover:underline"
+                        >
+                          {interview.candidateName}
+                        </Link>
+                      ) : (
+                        <span>{interview.candidateName}</span>
+                      )}
                     </TableCell>
                     <TableCell className="text-sm">
                       {interview.vacancyTitle}

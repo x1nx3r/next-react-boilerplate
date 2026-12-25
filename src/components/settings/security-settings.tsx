@@ -245,7 +245,7 @@ export function SecuritySettings({
               }}
             >
               <FormAlert message={error} />
-              <div className="flex flex-col items-center gap-3 rounded-lg border bg-white p-4">
+              <div className="flex flex-col items-center gap-3 rounded-lg border bg-background p-4">
                 {totpURI ? <QRCode value={totpURI} size={168} /> : null}
               </div>
               <p className="text-sm text-muted-foreground">{t("scan")}</p>

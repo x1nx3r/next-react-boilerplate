@@ -124,6 +124,14 @@ describe("W2.6 navigation entries", () => {
       filterNavGroups(selfReader)
         .find((group) => group.key === "me")
         ?.items.map((item) => item.href),
+    ).toEqual(["/me/profile", "/me/attendance"]);
+    const payslipReader: NavUser = {
+      permissions: ["hris.self.read", "hris.payroll.payslip.read"],
+    };
+    expect(
+      filterNavGroups(payslipReader)
+        .find((group) => group.key === "me")
+        ?.items.map((item) => item.href),
     ).toEqual(["/me/profile", "/me/attendance", "/me/payslips"]);
 
     const leaveReader: NavUser = { permissions: ["hris.leave.read"] };

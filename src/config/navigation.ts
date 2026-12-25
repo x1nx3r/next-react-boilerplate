@@ -83,6 +83,12 @@ export type NavItem = {
   href: string;
   icon: AppIcon;
   permissions?: string[];
+  /**
+   * Conjunctive groups: every group must have at least one matching
+   * permission. Use alongside `permissions` (disjunctive) to mirror page
+   * guards that require multiple tokens.
+   */
+  permissionGroups?: string[][];
   children?: NavItem[];
 };
 
@@ -134,11 +140,7 @@ export const peopleNavItems: NavItem[] = [
     titleKey: "attendance",
     href: "/attendance",
     icon: Attendance,
-    permissions: [
-      "hris.attendance.read",
-      "hris.attendance.schedule.manage",
-      "hris.attendance.site.manage",
-    ],
+    permissions: ["hris.attendance.read"],
   },
 ];
 export const meNavItems: NavItem[] = [
@@ -164,7 +166,7 @@ export const meNavItems: NavItem[] = [
     titleKey: "myPayslips",
     href: "/me/payslips",
     icon: Receipt,
-    permissions: ["hris.self.read"],
+    permissionGroups: [["hris.self.read"], ["hris.payroll.payslip.read"]],
   },
 ];
 export const payrollNavItems: NavItem[] = [
@@ -251,6 +253,7 @@ export const performanceNavItems: NavItem[] = [
       "hris.performance.cycle.manage",
       "hris.performance.calibrate",
     ],
+    permissionGroups: [["hris.performance.cycle.read"]],
   },
   {
     titleKey: "myPerformance",
@@ -266,6 +269,7 @@ export const performanceNavItems: NavItem[] = [
       "hris.performance.assessment.manager",
       "hris.performance.goal.manage",
     ],
+    permissionGroups: [["hris.performance.cycle.read"]],
   },
   {
     titleKey: "competency",
@@ -302,6 +306,7 @@ export const reportsNavItems: NavItem[] = [
     href: "/exports",
     icon: Exports,
     permissions: ["hris.report.export", "hris.audit.read"],
+    permissionGroups: [["hris.report.view"]],
   },
 ];
 export const adminNavItems: NavItem[] = [
@@ -401,10 +406,14 @@ export const navGroups: NavGroup[] = [
 ];
 
 export function canSeeNavItem(item: NavItem, user: NavUser): boolean {
-  if (item.permissions?.length) {
-    return item.permissions.some((permission) => can(user, permission));
-  }
-  return true;
+  const permissionMatch = item.permissions?.length
+    ? item.permissions.some((permission) => can(user, permission))
+    : true;
+  if (!permissionMatch) return false;
+  return (item.permissionGroups ?? []).every(
+    (group) =>
+      group.length === 0 || group.some((permission) => can(user, permission)),
+  );
 }
 
 export function filterNavItems(items: NavItem[], user: NavUser): NavItem[] {

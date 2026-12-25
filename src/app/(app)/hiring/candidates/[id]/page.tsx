@@ -228,14 +228,20 @@ export default async function HiringCandidateDetailPage({
                 >
                   <header className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-col gap-1">
-                      <Link
-                        href={
-                          `/hiring/vacancies/${application.vacancyId}` as Route
-                        }
-                        className="text-base font-medium underline-offset-4 hover:underline"
-                      >
-                        {application.vacancyTitle}
-                      </Link>
+                      {canReadVacancies ? (
+                        <Link
+                          href={
+                            `/hiring/vacancies/${application.vacancyId}` as Route
+                          }
+                          className="text-base font-medium underline-offset-4 hover:underline"
+                        >
+                          {application.vacancyTitle}
+                        </Link>
+                      ) : (
+                        <span className="text-base font-medium">
+                          {application.vacancyTitle}
+                        </span>
+                      )}
                       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <span>{stageText}</span>
                         <span>·</span>

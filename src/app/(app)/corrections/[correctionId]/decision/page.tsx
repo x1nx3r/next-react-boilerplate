@@ -9,6 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  isCorrectionStatus,
+  isCorrectionType,
+} from "@/components/attendance/helpers";
 import { decideCorrection } from "@/lib/attendance/corrections";
 import { getAttendanceCorrection } from "@/lib/attendance/queries";
 import { requireActor } from "@/lib/identity/actor";
@@ -58,7 +62,10 @@ export default async function CorrectionDecisionPage({
   if (!can(actor, "hris.attendance.correction.approve")) {
     redirect("/403");
   }
-  const t = await getTranslations("attendance.correctionDecision");
+  const [t, tApprovals] = await Promise.all([
+    getTranslations("attendance.correctionDecision"),
+    getTranslations("approvals"),
+  ]);
   let correction;
   try {
     correction = await getAttendanceCorrection(actor, routeParams.correctionId);
@@ -109,11 +116,23 @@ export default async function CorrectionDecisionPage({
             </div>
             <div>
               <dt className="text-muted-foreground">{t("labels.type")}</dt>
-              <dd>{correction.correctionType}</dd>
+              <dd>
+                {isCorrectionType(correction.correctionType)
+                  ? tApprovals(
+                      `correctionTypes.${correction.correctionType}` as never,
+                    )
+                  : correction.correctionType}
+              </dd>
             </div>
             <div>
               <dt className="text-muted-foreground">{t("labels.status")}</dt>
-              <dd>{correction.status}</dd>
+              <dd>
+                {isCorrectionStatus(correction.status)
+                  ? tApprovals(
+                      `correctionStatuses.${correction.status}` as never,
+                    )
+                  : correction.status}
+              </dd>
             </div>
             <div>
               <dt className="text-muted-foreground">

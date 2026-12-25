@@ -39,17 +39,25 @@ export function NavMain({
         <SidebarMenu>
           {items.map((item) => {
             const Icon = item.icon;
+            const active = isActivePath(pathname, item.href);
 
             return (
               <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton
                   asChild
-                  isActive={isActivePath(pathname, item.href)}
+                  isActive={active}
                   tooltip={t(item.titleKey)}
                 >
-                  <Link href={item.href as Route} className="relative">
-                    {isActivePath(pathname, item.href) ? (
-                      <span className="absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 rounded-full bg-sidebar-primary" />
+                  <Link
+                    href={item.href as Route}
+                    className="relative"
+                    aria-current={active ? "page" : undefined}
+                  >
+                    {active ? (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 rounded-full bg-sidebar-primary"
+                      />
                     ) : null}
                     <Icon />
                     <span>{t(item.titleKey)}</span>

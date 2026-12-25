@@ -62,8 +62,9 @@ export default async function PerformanceCyclesPage({
 }) {
   const [actor, params] = await Promise.all([requireActor(), searchParams]);
   const canManage = can(actor, "hris.performance.cycle.manage");
+  const canCalibrate = can(actor, "hris.performance.calibrate");
   const canRead = can(actor, "hris.performance.cycle.read");
-  if (!canManage && !(can(actor, "hris.performance.calibrate") && canRead)) {
+  if (!canRead || (!canManage && !canCalibrate)) {
     redirect("/403");
   }
   const statusFilter = parseCycleStatusFilter(firstSearchParam(params.status));
@@ -141,11 +142,17 @@ export default async function PerformanceCyclesPage({
         }
       />
       <div
+        role="group"
         className="flex flex-wrap gap-2"
         aria-label={t("cycles.statusFilter")}
       >
         <Button variant={statusFilter ? "ghost" : "outline"} size="sm" asChild>
-          <Link href="/performance">{t("cycles.allStatuses")}</Link>
+          <Link
+            href="/performance"
+            aria-current={!statusFilter ? "page" : undefined}
+          >
+            {t("cycles.allStatuses")}
+          </Link>
         </Button>
         {statuses.map((status) => (
           <Button
@@ -154,7 +161,10 @@ export default async function PerformanceCyclesPage({
             size="sm"
             asChild
           >
-            <Link href={`/performance?status=${status}` as Route}>
+            <Link
+              href={`/performance?status=${status}` as Route}
+              aria-current={statusFilter === status ? "page" : undefined}
+            >
               {t(`enums.cycleStatus.${status}`)}
             </Link>
           </Button>
