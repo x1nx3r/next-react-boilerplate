@@ -1,33 +1,24 @@
 # W8.D Accessibility, i18n and permission-aligned UI hardening
 
-Slice W8.D on branch `w8-d-ui-a11y-hardening` atop main
-`70e697ffe50dab65e0540c3ebc75940e88bb1f73` (all 32 feature slices merged).
-Primary implementation commit: `613ba3348fb6f7ac48a780b86e9520c793f36896`,
-follow-ups for shared dialog-footer/pagination labels, Round 1 QA
-(`69cd779c442ff089680e036dd3ac6ec784001069`: clock-stable W2.6 fixture,
-sequential candidate headings, heading-skip scan) and Round 2 QA
-(`351f90fb46e472b7959a069c8e032a00f804ed3a`: translated payroll enums,
-ICU-valid messages with a full ICU parser test, lighter test audits), and
-Round 3 QA (`bce8cce9ce7fae4061fcb20004ce8011ca7d6b4e`: localized run month,
-wired pagination primitives in real pages, removed dead footer control) and
-Round 4 QA (`d73a5886395305a2e1118d68550a404a6596c8b4`: current-page
-`aria-current` rendered by real pages, shared pagination wrappers in hiring)
-Round 5 QA (`c9062adccbf517581533e0e2d8f24656a7a12bec`: history-tracked
-exports page state, audit invalid-cursor reset, 3005-key baseline restored)
-Round 6 QA (`e7704c4d9cd62a32209be9d6952aa8bc8a6f2bea`: authorized localized
-landmark keys and exports cursor-page math) and Round 7 QA
-(`92ec49e57205d18384d73bf456c3f366e64ef05a`: hiring cursor-history root marker
-preserved). The final branch tip SHA is reported in the delivery handoff (a
-Git commit cannot embed the SHA of the commit that contains it), matching the
-W2.6 evidence convention. `docs/hris/32` is untouched and `tests/e2e` is
-untouched.
+Slice W8.D on branch `w8-d-ui-a11y-hardening`, rebased onto main
+`c009d878ab99cbcf4d38b17021ef19fcda343dc0` (the W8.A security slice; all prior
+feature slices merged). The rebase resolved one conflict in
+`tests/unit/attendance-navigation-w2-6.test.ts` by keeping main's
+`vi.useFakeTimers()`/`try...finally` clock stabilization alongside W8.D's
+navigation permission assertions; all W8.D code/tests were preserved. Earlier
+round commit SHAs quoted in prior drafts refer to the pre-rebase history and
+are superseded by the rebased branch history. The final branch tip SHA is
+reported in the delivery handoff (a Git commit cannot embed the SHA of the
+commit that contains it), matching the W2.6 evidence convention.
+`docs/hris/32` is untouched and `tests/e2e` is untouched.
 
 **i18n key authorization (contract amendment, Round 7):** the target contract
 explicitly authorizes adding `common.pagination`, `common.breadcrumb` and
-`common.pageNumber` (en+id) for landmark and active-page labels. The key set is
-3,008 total with **all 3,005 baseline keys preserved unchanged**, en/id parity,
-valid ICU and no duplicates; the enforcement test hashes the 3,005-key baseline
-subset and asserts the 3 authorized keys are the only additions.
+`common.pageNumber` (en+id) for landmark and active-page labels. The key set
+is 3,008 total with **all 3,005 baseline keys preserved unchanged**, en/id
+parity, valid ICU and no duplicates; the enforcement test hashes the
+3,005-key baseline subset and asserts the 3 authorized keys are the only
+additions.
 
 ## Audit probes
 
@@ -176,6 +167,11 @@ Findings fixed (each was verified by a unit test or contract test):
     `DialogFooter showCloseButton` branch were removed; the reachable dialog
     close control and real-page localized pagination output are tested.
 
+- Rebase verification (main `c009d878`): resolved the shared attendance
+  fixture conflict by taking main's clock stabilization while keeping W8.D's
+  navigation assertions; no W8.D UI files overlapped new main. Re-ran the
+  exact gate, second `make test` and `make test-e2e` on the rebased branch.
+
 ## Verification
 
 Exact gate (run verbatim from the repository root):
@@ -184,20 +180,21 @@ Exact gate (run verbatim from the repository root):
 make db-start && make db-migrate && make db-seed && make lint && make test && npm run build
 ```
 
-Final code commit verified: `92ec49e57205d18384d73bf456c3f366e64ef05a`.
-Exact gate run: `EXIT=0` in **174s** (below the 300s bound; host load average
-10-17 during the run). `make lint` passed with `i18n OK: 3008 keys across en,
-id.`; `make test` passed 117 files / 1054 tests in 76.7s; `npm run build`
-compiled successfully in 40s. New W8.D tests: 24 tests in 1.37s total.
+Verified rebased commit: `bd5a199596172904780977aa7f3e006d4bd814f0` (subsequent
+commit updates only this evidence doc). Exact gate run after rebase:
+`EXIT=0` in **208s** (below the 300s bound; host load average 6-18 during the
+run). `make lint` passed with `i18n OK: 3008 keys across en, id.`; `make test`
+passed 125 files / 1095 tests in 48.8s; `npm run build` compiled successfully
+in 35.2s. New W8.D tests: 24 tests in 2.08s total.
 Additional separate probes on the same code:
 
-- `make test`: `EXIT=0`, 123s, 117 files / 1054 tests passed. Dev database row
+- `make test`: `EXIT=0`, 70s, 125 files / 1095 tests passed. Dev database row
   counts captured before and after were byte-identical across all 86 public
   tables (sha256
   `32fb9a28ea5cafee6afad65e0ca802db8279883635b31fbe4071ac14142e4caa`,
   `diff -q` identical).
 - `make test-e2e`: `EXIT=0`, 10 passed (auth, landing, settings/locale/theme)
-  in 63s.
+  in 60s.
 - Tooling/config files (`next.config.ts`, `eslint.config.mjs`,
   `playwright.config.ts`, `vitest.config.ts`, `tsconfig.json`, `Makefile`,
   `package.json`, `package-lock.json`) are byte-identical to main.
