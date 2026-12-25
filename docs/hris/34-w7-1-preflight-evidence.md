@@ -219,7 +219,9 @@ acceptance baseline without editing it.
    masked export cells are blank and sensitive columns are omitted without
    tokens.
 6. **Concurrency & uniqueness** — registry maps uniqueness/conflict codes to
-   documented 409/422; existing concurrency DB tests pass.
+   documented 409/422; existing concurrency DB tests pass. `workflow.retryCompletions`
+   now retries only instances carrying a `WORKFLOW_COMPLETION_FAILED` audit
+   marker, so in-flight APPROVED completions are not double-completed.
 7. **Time & state boundaries** — existing attendance/payroll/workflow state
    suites pass; stale version fields preserved.
 8. **Audit & PII** — DB audit test confirms before/after snapshots redact all
@@ -253,9 +255,9 @@ Results:
   — exit 0; migrations/seed complete (100 permissions, 12 roles, 12 demo
   users), ESLint/i18n parity/Prettier/TypeScript clean (i18n parity: 2121 keys
   across en/id with no duplicate JSON keys, preserving all 2064 main keys plus
-  W7.1 error keys), 99 test files / 911 tests passed on the rebased tree,
+  W7.1 error keys), 99 test files / 912 tests passed on the rebased tree,
   production build completed with build-time TypeScript checking enabled.
-- `make test` (second, separate stability run) — exit 0; 99 test files, 911
+- `make test` (second, separate stability run) — exit 0; 99 test files, 912
   tests passed on the rebased tree.
 - `make test-e2e` — exit 0; 10 Playwright tests passed against the test
   database using the fresh production build.

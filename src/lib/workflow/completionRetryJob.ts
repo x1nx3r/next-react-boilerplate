@@ -34,7 +34,7 @@ export async function runWorkflowCompletionRetryJob(
   options: WorkflowCompletionRetryOptions = {},
 ): Promise<WorkflowCompletionRetryStats> {
   const db: Prisma.TransactionClient = options.tx ?? getPlatformPrisma();
-  const instances = await db.workflowInstance.findMany({
+  const candidates = await db.workflowInstance.findMany({
     where: {
       status: "APPROVED",
       completedAt: null,
@@ -42,6 +42,29 @@ export async function runWorkflowCompletionRetryJob(
     },
     orderBy: [{ updatedAt: "asc" }, { id: "asc" }],
   });
+  // Only retry instances whose completion handler actually failed. An
+  // APPROVED row without a failure marker may be mid-flight between the
+  // approval commit and its completion transaction; retrying it would race
+  // and duplicate completion side effects/audit rows.
+  const instances =
+    candidates.length === 0
+      ? []
+      : await (async () => {
+          const failures = await db.auditEvent.findMany({
+            where: {
+              entityType: "WorkflowInstance",
+              action: "WORKFLOW_COMPLETION_FAILED",
+              entityId: { in: candidates.map((candidate) => candidate.id) },
+              ...(options.tenantId ? { tenantId: options.tenantId } : {}),
+            },
+            select: { entityId: true },
+            distinct: ["entityId"],
+          });
+          const failedIds = new Set(
+            failures.map((failure) => failure.entityId),
+          );
+          return candidates.filter((candidate) => failedIds.has(candidate.id));
+        })();
   const stats: WorkflowCompletionRetryStats = {
     checked: instances.length,
     completed: 0,

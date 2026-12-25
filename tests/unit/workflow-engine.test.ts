@@ -726,6 +726,51 @@ describe("workflow engine", () => {
     DB_TEST_TIMEOUT,
   );
   it(
+    "does not retry a fresh APPROVED instance without a completion failure marker",
+    async () => {
+      await withRollback(async (tx) => {
+        const role = await createRole(tx);
+        const approverUser = await createUser(tx);
+        const requesterUser = await createUser(tx);
+        await assignRole(tx, approverUser.id, role.id);
+        await defineWorkflow(tx, "ONBOARDING_WAIVER", [
+          {
+            key: "s1",
+            mode: "SEQUENTIAL",
+            approverSource: "ROLE",
+            roleCode: role.code,
+          },
+        ]);
+        const started = await startWorkflow(
+          plainActor(requesterUser.id),
+          {
+            type: "ONBOARDING_WAIVER",
+            entityType: "OnboardingWaiver",
+            entityId: `waiver-fresh-${ulid()}`,
+            companyId,
+          },
+          { tx },
+        );
+        await tx.workflowInstance.update({
+          where: { id: started.id },
+          data: { status: "APPROVED", completedAt: null },
+        });
+        const retry = await runWorkflowCompletionRetryJob(new Date(), {
+          tx,
+          tenantId,
+        });
+        expect(retry.checked).toBe(0);
+        expect(retry.completed).toBe(0);
+        const unchanged = await tx.workflowInstance.findUniqueOrThrow({
+          where: { id: started.id },
+        });
+        expect(unchanged.status).toBe("APPROVED");
+        expect(unchanged.completedAt).toBeNull();
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
     "creates one active task for a sequential role pool",
     async () => {
       await withRollback(async (tx) => {
