@@ -120,6 +120,39 @@ function isUniqueViolation(error: unknown): boolean {
     (error as { code?: unknown }).code === "P2002"
   );
 }
+function hasRawSql(tx: Prisma.TransactionClient): boolean {
+  const raw = tx as unknown as {
+    $queryRawUnsafe?: unknown;
+    $executeRawUnsafe?: unknown;
+  };
+  return (
+    typeof raw.$queryRawUnsafe === "function" &&
+    typeof raw.$executeRawUnsafe === "function"
+  );
+}
+/**
+ * Serializes all balance/ledger mutations for one employee+type+year within
+ * the caller transaction so concurrent reserves/grants/adjustments read the
+ * committed balance instead of failing on a stale version comparison.
+ */
+async function lockLeaveBalanceKey(
+  tx: Prisma.TransactionClient,
+  key: string,
+): Promise<void> {
+  if (!hasRawSql(tx)) return;
+  await tx.$queryRawUnsafe(
+    "SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))::text",
+    "leave_balance",
+    key,
+  );
+}
+function balanceLockKey(balance: {
+  employeeId: string;
+  leaveTypeId: string;
+  periodYear: number;
+}): string {
+  return `${balance.employeeId}:${balance.leaveTypeId}:${balance.periodYear}`;
+}
 async function applyBalanceChange(
   tx: Prisma.TransactionClient,
   balance: LeaveBalanceLike,
@@ -172,6 +205,11 @@ async function loadBalance(
       balanceId: "must_not_be_empty",
     });
   }
+  const initial = await tx.leaveBalance.findUnique({
+    where: { id: balanceId },
+  });
+  if (!initial) throw domainError("NOT_FOUND");
+  await lockLeaveBalanceKey(tx, balanceLockKey(initial));
   const balance = await tx.leaveBalance.findUnique({
     where: { id: balanceId },
   });
@@ -195,10 +233,17 @@ export async function getOrCreateLeaveBalance(
       periodYear: key.periodYear,
     },
   };
+  await lockLeaveBalanceKey(tx, balanceLockKey(key));
   const existing = await tx.leaveBalance.findUnique({ where });
   if (existing) return existing;
+  const canSavepoint =
+    typeof (tx as unknown as { $executeRawUnsafe?: unknown })
+      .$executeRawUnsafe === "function";
+  if (canSavepoint) {
+    await tx.$executeRawUnsafe("SAVEPOINT leave_balance_create");
+  }
   try {
-    return await tx.leaveBalance.create({
+    const created = await tx.leaveBalance.create({
       data: {
         tenantId: key.tenantId,
         employeeId: key.employeeId,
@@ -206,7 +251,15 @@ export async function getOrCreateLeaveBalance(
         periodYear: key.periodYear,
       },
     });
+    if (canSavepoint) {
+      await tx.$executeRawUnsafe("RELEASE SAVEPOINT leave_balance_create");
+    }
+    return created;
   } catch (error) {
+    if (canSavepoint) {
+      await tx.$executeRawUnsafe("ROLLBACK TO SAVEPOINT leave_balance_create");
+      await tx.$executeRawUnsafe("RELEASE SAVEPOINT leave_balance_create");
+    }
     if (!isUniqueViolation(error)) throw error;
     const raced = await tx.leaveBalance.findUnique({ where });
     if (raced) return raced;

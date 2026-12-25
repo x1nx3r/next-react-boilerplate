@@ -383,6 +383,13 @@ export async function addDocumentVersion(
   const file = validateFileBasics(fileInput);
 
   const run = async (db: Prisma.TransactionClient) => {
+    // Serialize version allocation per document so two concurrent uploads
+    // cannot compute the same versionNumber (and storage key) and then
+    // overwrite/delete each other's file when the unique constraint fails.
+    const raw = db as unknown as { $queryRaw?: unknown };
+    if (typeof raw.$queryRaw === "function") {
+      await db.$queryRaw`SELECT id FROM documents WHERE id = ${documentId} AND tenant_id = ${actor.tenantId} FOR UPDATE`;
+    }
     const document = await db.document.findFirst({
       where: { id: documentId, tenantId: actor.tenantId },
       include: { documentType: true, currentVersion: true },

@@ -68,6 +68,25 @@ async function loadWorkingWeek(
  * Recomputes and upserts the derived AttendanceDay from valid events, the
  * covering schedule/shift, approved leave, holidays and config. System helper.
  */
+/**
+ * Serializes all AttendanceDay writes for one employee/workDate across
+ * punches, ingest, corrections and leave projections.
+ */
+export async function lockAttendanceDay(
+  db: unknown,
+  tenantId: string,
+  employeeId: string,
+  workDate: string,
+): Promise<void> {
+  const raw = db as { $queryRawUnsafe?: unknown };
+  if (typeof raw.$queryRawUnsafe !== "function") return;
+  const client = db as AttendanceDb;
+  await client.$queryRawUnsafe(
+    "SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))::text",
+    tenantId,
+    `${employeeId}:${workDate}`,
+  );
+}
 export async function recomputeAttendanceDay(
   db: AttendanceDb,
   input: RecomputeAttendanceDayInput,
@@ -95,11 +114,7 @@ export async function recomputeAttendanceDayForEmployee(
   // Serialize day recomputation per employee/workDate so concurrent punches or
   // ingest batches do not race on the AttendanceDay unique key or persist a
   // stale event snapshot.
-  await db.$queryRawUnsafe(
-    "SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))::text",
-    employee.tenantId,
-    `${employee.id}:${workDate}`,
-  );
+  await lockAttendanceDay(db, employee.tenantId, employee.id, workDate);
   const site = await findPunchSite(db, employee.tenantId, employee, null);
   const timezone = resolveAttendanceTimezone(employee, site);
   const schedule = await findScheduleForDate(

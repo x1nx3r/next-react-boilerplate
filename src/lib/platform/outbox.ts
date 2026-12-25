@@ -1,5 +1,5 @@
 import { ulid } from "ulid";
-import type { Prisma } from "@/generated/prisma/client";
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import {
   EVENT_PRODUCERS,
@@ -49,6 +49,8 @@ export type DispatchStats = {
 const BATCH_SIZE = 50;
 const MAX_ATTEMPTS = 5;
 const BACKOFF_BASE_MS = 30_000;
+const PROCESSING_LEASE_MS = 5 * 60 * 1000;
+export type DispatchOptions = { db?: PrismaClient };
 
 function requireString(value: unknown, field: string): string {
   if (typeof value !== "string" || value.trim().length === 0) {
@@ -182,30 +184,46 @@ function toOutboxEvent(row: {
  */
 export async function dispatchEvents(
   now: Date = new Date(),
+  options: DispatchOptions = {},
 ): Promise<DispatchStats> {
   registerBuiltInConsumers();
-  const prisma = getPlatformPrisma();
+  const prisma = options.db ?? getPlatformPrisma();
   const stats: DispatchStats = { processed: 0, delivered: 0, failed: 0 };
-
   const candidates = await prisma.domainEvent.findMany({
-    where: { status: "PENDING", availableAt: { lte: now } },
+    where: {
+      availableAt: { lte: now },
+      OR: [{ status: "PENDING" }, { status: "PROCESSING" }],
+    },
     orderBy: [{ occurredAt: "asc" }, { id: "asc" }],
     take: BATCH_SIZE,
   });
   if (candidates.length === 0) return stats;
-
-  const candidateIds = candidates.map((event) => event.id);
-  const claim = await prisma.domainEvent.updateMany({
-    where: { id: { in: candidateIds }, status: "PENDING" },
-    data: { status: "PROCESSING" },
-  });
-  if (claim.count === 0) return stats;
-
+  // Claim each candidate with a conditional update and a lease deadline in
+  // availableAt. This records exactly which rows this dispatcher owns (never
+  // processing another dispatcher's PROCESSING row) and lets a crash left in
+  // PROCESSING be reclaimed once the lease expires.
+  const leaseUntil = new Date(now.getTime() + PROCESSING_LEASE_MS);
+  const claimedIds: string[] = [];
+  for (const candidate of candidates) {
+    const claim = await prisma.domainEvent.updateMany({
+      where: {
+        id: candidate.id,
+        availableAt: { lte: now },
+        OR: [{ status: "PENDING" }, { status: "PROCESSING" }],
+      },
+      data: { status: "PROCESSING", availableAt: leaseUntil },
+    });
+    if (claim.count === 1) claimedIds.push(candidate.id);
+  }
+  if (claimedIds.length === 0) return stats;
   const claimed = await prisma.domainEvent.findMany({
-    where: { id: { in: candidateIds }, status: "PROCESSING" },
+    where: {
+      id: { in: claimedIds },
+      status: "PROCESSING",
+      availableAt: leaseUntil,
+    },
     orderBy: [{ occurredAt: "asc" }, { id: "asc" }],
   });
-
   for (const event of claimed) {
     const registered = getConsumersForEvent(event.eventType);
     const existingDeliveries = await prisma.eventDelivery.findMany({
@@ -277,8 +295,12 @@ export async function dispatchEvents(
     if (cycleFailed) {
       const nextAttempts = event.attempts + 1;
       const exhausted = nextAttempts >= MAX_ATTEMPTS;
-      await prisma.domainEvent.update({
-        where: { id: event.id },
+      await prisma.domainEvent.updateMany({
+        where: {
+          id: event.id,
+          status: "PROCESSING",
+          availableAt: leaseUntil,
+        },
         data: exhausted
           ? {
               status: "FAILED",
@@ -298,8 +320,12 @@ export async function dispatchEvents(
             },
       });
     } else {
-      await prisma.domainEvent.update({
-        where: { id: event.id },
+      await prisma.domainEvent.updateMany({
+        where: {
+          id: event.id,
+          status: "PROCESSING",
+          availableAt: leaseUntil,
+        },
         data: {
           status: "DONE",
           processedAt: now,

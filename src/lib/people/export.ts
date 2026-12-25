@@ -100,6 +100,7 @@ type DbClient = PrismaClient | Prisma.TransactionClient;
 const EMPLOYEE_DIRECTORY_REPORT_KEY = "employee.directory";
 const EXPORT_REQUEST_SCOPE_KEY = "POST /api/v1/employees/exports";
 const DEFAULT_EXPORT_RETENTION_HOURS = 24;
+const EXPORT_CLAIM_LEASE_MS = 10 * 60 * 1000;
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 const FILTER_KEYS = [
@@ -563,11 +564,25 @@ async function processExportJob(
     filters: Prisma.JsonValue;
   },
   now: Date,
-): Promise<boolean> {
-  await db.reportExportJob.update({
-    where: { id: job.id },
-    data: { status: "RUNNING", startedAt: now, finishedAt: null, error: null },
+): Promise<boolean | null> {
+  const staleBefore = new Date(now.getTime() - EXPORT_CLAIM_LEASE_MS);
+  const claimed = await db.reportExportJob.updateMany({
+    where: {
+      id: job.id,
+      OR: [
+        { status: "QUEUED" },
+        { status: "RUNNING", updatedAt: { lte: staleBefore } },
+      ],
+    },
+    data: {
+      status: "RUNNING",
+      startedAt: now,
+      finishedAt: null,
+      error: null,
+      updatedAt: now,
+    },
   });
+  if (claimed.count === 0) return null;
   let lastError: unknown = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
@@ -638,13 +653,17 @@ export async function runExportProcessJob(
 }> {
   const db: DbClient = options.tx ?? options.db ?? getPlatformPrisma();
   const storage = options.storage ?? getStorage();
+  const staleBefore = new Date(now.getTime() - EXPORT_CLAIM_LEASE_MS);
   const jobs = await db.reportExportJob.findMany({
     where: {
-      status: "QUEUED",
       reportKey: EMPLOYEE_DIRECTORY_REPORT_KEY,
       ...(options.jobIds && options.jobIds.length > 0
         ? { id: { in: options.jobIds } }
         : {}),
+      OR: [
+        { status: "QUEUED" },
+        { status: "RUNNING", updatedAt: { lte: staleBefore } },
+      ],
     },
     orderBy: { createdAt: "asc" },
     take: 25,
@@ -660,6 +679,7 @@ export async function runExportProcessJob(
   const results: Array<{ jobId: string; status: ExportJobStatus }> = [];
   for (const job of jobs) {
     const ok = await processExportJob(db, options.tx, storage, job, now);
+    if (ok === null) continue;
     results.push({ jobId: job.id, status: ok ? "DONE" : "FAILED" });
   }
   return {

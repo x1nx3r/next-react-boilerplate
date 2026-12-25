@@ -35,21 +35,35 @@ async function executeJob(name: string, handler: JobHandler, now: Date) {
   let status: JobRunStatus = "SUCCESS";
   let error: string | null = null;
   let stats: unknown;
-
-  try {
-    stats = await handler(now);
-  } catch (caught) {
-    status = "FAILED";
-    error = errorMessage(caught);
-  }
-
+  const prisma = getPlatformPrisma();
+  // Serialize execution per job name across concurrent runner invocations so
+  // two internal triggers cannot run the same job at the same time. The
+  // transaction-scoped advisory lock is released even if the process dies.
+  await prisma.$transaction(
+    async (tx) => {
+      const raw = tx as unknown as { $executeRawUnsafe?: unknown };
+      if (typeof raw.$executeRawUnsafe === "function") {
+        await tx.$executeRawUnsafe(
+          "SELECT pg_advisory_xact_lock(hashtext($1))",
+          `job:${name}`,
+        );
+      }
+      try {
+        stats = await handler(now);
+      } catch (caught) {
+        status = "FAILED";
+        error = errorMessage(caught);
+      }
+    },
+    { maxWait: 10_000, timeout: 300_000 },
+  );
   const finishedAt = new Date();
   const statsValue =
     status === "SUCCESS" && stats !== undefined
       ? toJsonValue(stats)
       : undefined;
 
-  const run = await getPlatformPrisma().jobRun.create({
+  const run = await prisma.jobRun.create({
     data: {
       jobType: name,
       status,

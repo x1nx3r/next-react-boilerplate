@@ -325,6 +325,10 @@ export async function convertApplication(
           status: "application_not_hired",
         });
       }
+      // Serialize conversions for the same candidate across different
+      // applications so identity matching/linking cannot create two
+      // Person+Employee pairs from a concurrent race.
+      await tx.$queryRaw`SELECT id FROM candidates WHERE id = ${freshApplication.candidateId} AND tenant_id = ${actor.tenantId} FOR UPDATE`;
       const candidate = await tx.candidate.findFirst({
         where: {
           id: freshApplication.candidateId,

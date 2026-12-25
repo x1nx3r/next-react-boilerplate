@@ -17,8 +17,22 @@ import {
   normalizeWorkingWeek,
   parseCalendarDate,
 } from "@/lib/attendance/leave-request-policy";
+import { lockAttendanceDay } from "@/lib/attendance/day";
+import { dateOnlyStringFromUtcDate } from "@/lib/attendance/time";
 import type { CompletionHandlerContext } from "@/lib/workflow/completion";
 
+async function lockLeaveRequest(
+  tx: Prisma.TransactionClient,
+  requestId: string,
+): Promise<void> {
+  const raw = tx as unknown as { $queryRawUnsafe?: unknown };
+  if (typeof raw.$queryRawUnsafe !== "function") return;
+  await tx.$queryRawUnsafe(
+    "SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))::text",
+    "leave_request",
+    requestId,
+  );
+}
 type LeaveRequestWithType = Prisma.LeaveRequestGetPayload<{
   include: { leaveType: true };
 }>;
@@ -293,6 +307,12 @@ async function reverseDayProjection(
 ): Promise<void> {
   const workDate = parseCalendarDate(input.dateText);
   if (!workDate) return;
+  await lockAttendanceDay(
+    tx,
+    input.request.tenantId,
+    input.request.employeeId,
+    dateOnlyStringFromUtcDate(workDate),
+  );
   const otherApproved = await tx.leaveRequest.findFirst({
     where: {
       tenantId: input.request.tenantId,
@@ -365,7 +385,13 @@ export async function projectLeaveCancellation(
   tx: Prisma.TransactionClient,
   input: CancelLeaveProjectionInput,
 ): Promise<LeaveRequestWithType> {
-  const request = input.request;
+  await lockLeaveRequest(tx, input.request.id);
+  const fresh = await tx.leaveRequest.findUnique({
+    where: { id: input.request.id },
+    include: { leaveType: true },
+  });
+  if (!fresh) throw domainError("NOT_FOUND");
+  const request = fresh;
   if (request.status === "CANCELLED" || request.status === "REJECTED") {
     return request;
   }
@@ -444,6 +470,7 @@ export async function applyLeaveApproval(
   context: CompletionHandlerContext,
 ): Promise<void> {
   if (context.instance.entityType !== "LeaveRequest") return;
+  await lockLeaveRequest(tx, context.instance.entityId);
   const request = await tx.leaveRequest.findUnique({
     where: { id: context.instance.entityId },
     include: { leaveType: true },
@@ -493,6 +520,12 @@ export async function applyLeaveApproval(
   for (const dateText of dateStrings) {
     const workDate = parseCalendarDate(dateText);
     if (!workDate) continue;
+    await lockAttendanceDay(
+      tx,
+      request.tenantId,
+      request.employeeId,
+      dateOnlyStringFromUtcDate(workDate),
+    );
     await tx.attendanceDay.upsert({
       where: {
         employeeId_workDate: {

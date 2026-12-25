@@ -24,6 +24,7 @@ import { resolveStepApprovers } from "@/lib/workflow/approvers";
 import {
   finalizeApprovedInstanceInNewTransaction,
   finalizeApprovedInstanceInTransaction,
+  lockWorkflowInstanceForUpdate,
 } from "@/lib/workflow/completion";
 import {
   getActiveDefinition,
@@ -510,6 +511,13 @@ export async function startWorkflow(
       },
     };
     const tx = options.tx;
+    const lockTx = tx as unknown as { $executeRawUnsafe?: unknown };
+    if (typeof lockTx.$executeRawUnsafe === "function") {
+      await tx.$executeRawUnsafe(
+        "SELECT pg_advisory_xact_lock(hashtext($1))",
+        `idempotency:${actor.tenantId}:${scopeKey}:${idempotencyKey}`,
+      );
+    }
     const existing = await tx.idempotencyKey.findUnique({ where });
     if (existing && existing.expiresAt.getTime() > now.getTime()) {
       if (existing.requestHash !== requestHash) {
@@ -1208,6 +1216,7 @@ export async function cancelWorkflow(
   const execute = async (
     db: Prisma.TransactionClient,
   ): Promise<SerializedWorkflowInstance> => {
+    await lockWorkflowInstanceForUpdate(db, instanceId);
     const instance = await db.workflowInstance.findFirst({
       where: { id: instanceId, tenantId: actor.tenantId },
     });

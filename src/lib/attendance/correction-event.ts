@@ -89,6 +89,14 @@ export async function applyApprovedCorrection(
   db: AttendanceDb,
   input: ApplyApprovedCorrectionInput,
 ): Promise<ApplyApprovedCorrectionResult> {
+  const raw = db as unknown as { $queryRawUnsafe?: unknown };
+  if (typeof raw.$queryRawUnsafe === "function") {
+    await db.$queryRawUnsafe(
+      "SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))::text",
+      "attendance_correction",
+      input.correction.id,
+    );
+  }
   const current = await db.attendanceCorrection.findUnique({
     where: { id: input.correction.id },
   });

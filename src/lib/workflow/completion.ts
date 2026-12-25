@@ -9,6 +9,7 @@ import { applyPayrollAdjustmentCompletion } from "@/lib/payroll/adjustment-compl
 import { applyEmploymentEventFromCompletion } from "@/lib/people/employment-event-apply";
 import { applyVacancyPublishFromCompletion } from "@/lib/hiring/workflow-completion";
 import { getPlatformPrisma } from "@/lib/platform/db";
+import { domainError } from "@/lib/platform/errors";
 import { toJsonValue } from "@/lib/platform/json";
 export type CompletionHandlerContext = {
   instance: WorkflowInstance;
@@ -93,6 +94,31 @@ registerCompletionHandler(
   WorkflowType.VACANCY_PUBLISH,
   applyVacancyPublishFromCompletion,
 );
+
+async function lockInstance(
+  db: Prisma.TransactionClient,
+  instanceId: string,
+): Promise<void> {
+  const raw = db as unknown as { $queryRawUnsafe?: unknown };
+  if (typeof raw.$queryRawUnsafe !== "function") return;
+  await db.$queryRawUnsafe(
+    "SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))::text",
+    "workflow_instance",
+    instanceId,
+  );
+}
+/**
+ * Serializes workflow commands for one instance. Act, cancel and completion
+ * all take this transaction-scoped lock so state checks and side effects
+ * cannot interleave.
+ */
+export async function lockWorkflowInstanceForUpdate(
+  db: Prisma.TransactionClient,
+  instanceId: string,
+): Promise<void> {
+  await lockInstance(db, instanceId);
+}
+
 async function invokeCompletionHandler(
   tx: Prisma.TransactionClient,
   instance: WorkflowInstance,
@@ -143,16 +169,28 @@ async function runCompletionAndComplete(
   completedAt: Date,
   trustedSystem: boolean,
 ): Promise<WorkflowInstance> {
-  await invokeCompletionHandler(
-    db,
-    instance,
-    actor,
-    completedAt,
-    trustedSystem,
-  );
-  const completed = await db.workflowInstance.update({
+  await lockInstance(db, instance.id);
+  const current = await db.workflowInstance.findUnique({
     where: { id: instance.id },
+  });
+  if (!current) {
+    throw domainError("NOT_FOUND");
+  }
+  // A retry or a concurrent cancel may have already finished this instance.
+  // Never run the completion handler twice or overwrite a terminal state.
+  if (current.status !== "APPROVED") {
+    return current;
+  }
+  await invokeCompletionHandler(db, current, actor, completedAt, trustedSystem);
+  const updated = await db.workflowInstance.updateMany({
+    where: { id: current.id, status: "APPROVED" },
     data: { status: "COMPLETED", completedAt },
+  });
+  if (updated.count !== 1) {
+    throw domainError("CONFLICT_STATE", { instanceId: "not_approved" });
+  }
+  const completed = await db.workflowInstance.findUniqueOrThrow({
+    where: { id: current.id },
   });
   await db.approvalAction.create({
     data: {

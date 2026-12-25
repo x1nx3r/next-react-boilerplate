@@ -360,12 +360,25 @@ export async function moveApplicationStage(
           });
         }
       }
-      const updated = await tx.application.update({
-        where: { id: application.id },
+      const moved = await tx.application.updateMany({
+        where: {
+          id: application.id,
+          tenantId: actor.tenantId,
+          currentStage: application.currentStage,
+          status: application.status,
+        },
         data: {
           currentStage: decision.nextStage,
           status: decision.nextStatus,
         },
+      });
+      if (moved.count !== 1) {
+        throw domainError("CONFLICT_STATE", {
+          applicationId: "stale_stage",
+        });
+      }
+      const updated = await tx.application.findUniqueOrThrow({
+        where: { id: application.id },
       });
       const candidateIdentity = await tx.candidate.findFirst({
         where: { id: application.candidateId, tenantId: actor.tenantId },

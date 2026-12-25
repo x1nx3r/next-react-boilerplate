@@ -43,6 +43,7 @@ type FilterInput = Record<string, unknown>;
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 const DEFAULT_EXPORT_RETENTION_HOURS = 24;
+const EXPORT_CLAIM_LEASE_MS = 10 * 60 * 1000;
 export type ExportJobSummary = {
   id: string;
   jobId: string;
@@ -748,9 +749,22 @@ async function processExportJob(
   },
   now: Date,
 ): Promise<boolean | null> {
+  const staleBefore = new Date(now.getTime() - EXPORT_CLAIM_LEASE_MS);
   const claimed = await db.reportExportJob.updateMany({
-    where: { id: job.id, status: "QUEUED" },
-    data: { status: "RUNNING", startedAt: now, finishedAt: null, error: null },
+    where: {
+      id: job.id,
+      OR: [
+        { status: "QUEUED" },
+        { status: "RUNNING", updatedAt: { lte: staleBefore } },
+      ],
+    },
+    data: {
+      status: "RUNNING",
+      startedAt: now,
+      finishedAt: null,
+      error: null,
+      updatedAt: now,
+    },
   });
   if (claimed.count === 0) return null;
   let lastError: unknown = null;
@@ -922,8 +936,14 @@ export async function runExportProcessJob(
 }> {
   const db: DbClient = options.tx ?? options.db ?? getPlatformPrisma();
   const storage = options.storage ?? getStorage();
+  const staleBefore = new Date(now.getTime() - EXPORT_CLAIM_LEASE_MS);
   const jobs = await db.reportExportJob.findMany({
-    where: { status: "QUEUED" },
+    where: {
+      OR: [
+        { status: "QUEUED" },
+        { status: "RUNNING", updatedAt: { lte: staleBefore } },
+      ],
+    },
     orderBy: { createdAt: "asc" },
     take: 25,
     select: {
