@@ -105,7 +105,10 @@
     "candidates": "Candidates",
     "interviews": "Interviews",
     "offers": "Offers",
-    "exports": "Exports"
+    "exports": "Exports",
+    "myAttendance": "My attendance",
+    "myLeave": "My leave",
+    "approvals": "Approvals"
   },
   "auth": {
     "brand": {
@@ -1485,6 +1488,168 @@
       "photoReadOnly": "Photos are managed by HR and are read-only here.",
       "maskedHint": "Some fields are masked for your role: {fields}.",
       "readOnlyNotice": "You can view your profile, but your role does not allow self-service edits."
+    },
+    "attendance": {
+      "title": "My attendance",
+      "description": "Check in and out, review your attendance history and submit correction requests.",
+      "noEmployeeTitle": "No employee record linked",
+      "noEmployeeHelper": "Your account is not linked to an employee record. Contact HR to link it.",
+      "todayTitle": "Today",
+      "notPunched": "Not punched",
+      "statuses": {
+        "PRESENT": "Present",
+        "LATE": "Late",
+        "ABSENT": "Absent",
+        "LEAVE": "Leave",
+        "HOLIDAY": "Holiday",
+        "EXCEPTION": "Exception",
+        "PENDING": "Pending"
+      },
+      "clockIn": "Check-in",
+      "clockOut": "Check-out",
+      "worked": "Worked",
+      "late": "Late",
+      "minutes": "{count} min",
+      "workMode": "Work mode",
+      "workModeWfo": "At office (WFO)",
+      "workModeWfh": "Work from home (WFH)",
+      "photo": "Attendance photo",
+      "photoHint": "A photo is required for this punch.",
+      "photoRequired": "Take or choose a photo before punching.",
+      "locationError": "Could not get your location. Allow location access and try again.",
+      "checkingIn": "Checking in...",
+      "checkingOut": "Checking out...",
+      "checkInButton": "Check-in",
+      "checkOutButton": "Check-out",
+      "checkedIn": "Checked in.",
+      "checkedOut": "Checked out.",
+      "openCorrections": "Correction requests",
+      "openLeave": "My leave",
+      "historyTitle": "Attendance history",
+      "historyDescription": "Your latest computed attendance days.",
+      "historyEmpty": "No attendance records yet",
+      "historyHelper": "Your daily attendance appears here after your first punch.",
+      "quotaTitle": "Leave quota",
+      "quotaDescription": "Available leave balances for your current quota period.",
+      "quotaEmpty": "No leave balances available.",
+      "quotaAvailable": "Available",
+      "quotaEntitlement": "Entitlement",
+      "quotaUsed": "Used",
+      "quotaPending": "Pending",
+      "period": "Period {year}",
+      "corrections": {
+        "title": "Attendance corrections",
+        "description": "Submit a correction for a missing or incorrect punch and track its status.",
+        "backToAttendance": "Back to my attendance",
+        "noEmployeeTitle": "No employee record linked",
+        "noEmployeeHelper": "Your account is not linked to an employee record. Contact HR to link it.",
+        "requestTitle": "Request a correction",
+        "requestDescription": "Tell us which punch needs fixing and when it should have been.",
+        "workDate": "Work date",
+        "correctionType": "Correction type",
+        "proposedTime": "Proposed punch time",
+        "reason": "Reason",
+        "submit": "Submit correction",
+        "submitting": "Submitting...",
+        "submitted": "Correction request submitted.",
+        "listTitle": "My correction requests",
+        "empty": "No correction requests yet.",
+        "types": {
+          "MISSING_IN": "Missing check-in",
+          "MISSING_OUT": "Missing check-out",
+          "WRONG_TIME": "Wrong time"
+        },
+        "statuses": {
+          "PENDING": "Pending",
+          "APPROVED": "Approved",
+          "REJECTED": "Rejected",
+          "RETURNED": "Returned",
+          "CANCELLED": "Cancelled"
+        },
+        "columns": {
+          "workDate": "Work date",
+          "type": "Type",
+          "status": "Status",
+          "reason": "Reason"
+        }
+      },
+      "latitude": "Latitude (optional)",
+      "longitude": "Longitude (optional)",
+      "coordinatesHint": "Leave blank to use your device location. If the browser blocks location, enter coordinates manually.",
+      "coordinatesError": "Enter a valid latitude (-90 to 90) and longitude (-180 to 180)."
+    },
+    "leave": {
+      "title": "My leave",
+      "description": "Review your leave balances, submit requests and cancel when plans change.",
+      "noEmployeeTitle": "No employee record linked",
+      "noEmployeeHelper": "Your account is not linked to an employee record. Contact HR to link it.",
+      "newRequest": "Request leave",
+      "quotaTitle": "Leave balances",
+      "quotaDescription": "Available, pending and used days for each leave type.",
+      "quotaEmpty": "No leave balances available.",
+      "period": "Period {year}",
+      "available": "Available",
+      "entitlement": "Entitlement",
+      "used": "Used",
+      "pending": "Pending",
+      "carriedForward": "Carried forward",
+      "expiring": "Expiring",
+      "requestsTitle": "My leave requests",
+      "requestsDescription": "Requests you submitted and their current status.",
+      "requestsEmpty": "No leave requests yet",
+      "requestsHelper": "Submit a leave request to see it here.",
+      "daysValue": "{count} day(s)",
+      "statuses": {
+        "DRAFT": "Draft",
+        "SUBMITTED": "Submitted",
+        "IN_REVIEW": "In review",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected",
+        "RETURNED": "Returned",
+        "COMPLETED": "Completed",
+        "CANCELLED": "Cancelled"
+      },
+      "cancel": "Cancel request",
+      "cancelling": "Cancelling...",
+      "cancelTitle": "Cancel this leave request?",
+      "cancelDescription": "The request will be cancelled and any reserved balance released.",
+      "cancelReason": "Reason",
+      "cancelReasonRequired": "A reason is required to cancel an approved leave request.",
+      "cancelReasonHint": "Required when the leave is already approved.",
+      "cancelConfirm": "Cancel leave",
+      "cancelKeep": "Keep request",
+      "cancelled": "Leave request cancelled.",
+      "form": {
+        "title": "Request leave",
+        "description": "Choose a leave type and dates to preview the quota impact before submitting.",
+        "leaveType": "Leave type",
+        "leaveTypePlaceholder": "Choose a leave type",
+        "startDate": "Start date",
+        "endDate": "End date",
+        "halfDay": "Half day",
+        "hours": "Hours",
+        "reason": "Reason",
+        "reasonPlaceholder": "Add a short reason for your request.",
+        "previewTitle": "Quota impact",
+        "previewDays": "Estimated days: {days}",
+        "previewAvailable": "Available after request: {available}",
+        "previewInsufficient": "Requested days exceed available balance ({available}).",
+        "previewNoDates": "Select a valid date range to preview the quota impact.",
+        "previewNoBalance": "No balance record for this leave type.",
+        "attachmentNote": "This leave type may require a supporting attachment for longer requests.",
+        "submit": "Submit request",
+        "submitting": "Submitting...",
+        "submitted": "Leave request submitted.",
+        "back": "Back to my leave",
+        "noTypesTitle": "No leave types available",
+        "noTypesHelper": "No active leave types are configured for your tenant yet.",
+        "noEmployeeTitle": "No employee record linked",
+        "noEmployeeHelper": "Your account is not linked to an employee record. Contact HR to link it.",
+        "attachment": "Attachment",
+        "attachmentHint": "Optional supporting evidence (PDF, image, DOCX, XLSX or TXT).",
+        "attachmentRequiredHint": "This request requires an attachment for the selected dates.",
+        "attachmentRequired": "An attachment is required for this leave request."
+      }
     }
   },
   "attendance": {
@@ -1620,7 +1785,8 @@
       "invalidCrossMidnight": "A midnight-crossing shift must end before it starts.",
       "invalidDate": "Enter a valid date.",
       "effectivePeriod": "Effective to must be on or after effective from.",
-      "workDaysRequired": "Select at least one work day."
+      "workDaysRequired": "Select at least one work day.",
+      "invalidHours": "Enter valid hours between 0 and 24."
     },
     "errors": {
       "SITE_IN_USE": "This site is in use by attendance records and cannot be archived.",
@@ -1645,7 +1811,19 @@
       "TENANT_SCOPE_VIOLATION": "The record belongs to another tenant.",
       "FORBIDDEN_SCOPE": "Your role or scope does not cover this record.",
       "EMPLOYMENT_INACTIVE": "The employee is not active.",
-      "CONFLICT_STATE": "The record is not in a state that allows this action."
+      "CONFLICT_STATE": "The record is not in a state that allows this action.",
+      "UNAUTHORIZED": "Sign in to continue.",
+      "IDEMPOTENCY_CONFLICT": "This request was retried with different data. Reload and try again.",
+      "INSUFFICIENT_LEAVE_BALANCE": "Available leave balance is insufficient.",
+      "LEAVE_OVERLAP": "An existing leave request overlaps these dates.",
+      "OVERRIDE_FORBIDDEN": "Leave override permission and a reason are required.",
+      "ATTACHMENT_REQUIRED": "An attachment is required for this leave request.",
+      "LEAVE_TYPE_INACTIVE": "The leave type is inactive.",
+      "LEAVE_TYPE_NOT_ELIGIBLE": "The leave type is not eligible for the employment type.",
+      "NO_WORKING_DAYS": "The selected range contains no working days.",
+      "BACKDATING_NOT_ALLOWED": "Backdated leave requests are not allowed.",
+      "DUPLICATE_LEAVE_TYPE": "A leave type with this code already exists.",
+      "DOCUMENT_TYPE_NOT_ALLOWED": "The attachment document type is not configured."
     },
     "messages": {
       "siteCreated": "Site created.",
@@ -1750,6 +1928,39 @@
       "dryRunSummary": "Dry run complete: {applied} valid, {failed} invalid.",
       "back": "Back to corrections",
       "errorCode": "Could not run batch: {code}"
+    },
+    "exceptionsPage": {
+      "title": "Attendance exceptions",
+      "description": "Missing punches and attendance exceptions across employees in your scope.",
+      "back": "Back to attendance",
+      "corrections": "Correction requests",
+      "filters": {
+        "employeeId": "Employee ID",
+        "workDate": "Work date",
+        "status": "Status",
+        "apply": "Filter",
+        "allStatuses": "All statuses"
+      },
+      "columns": {
+        "employee": "Employee",
+        "workDate": "Work date",
+        "type": "Type",
+        "status": "Status",
+        "detectedAt": "Detected at"
+      },
+      "types": {
+        "MISSING_IN": "Missing check-in",
+        "MISSING_OUT": "Missing check-out"
+      },
+      "statuses": {
+        "OPEN": "Open",
+        "PENDING": "Pending",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected",
+        "CANCELLED": "Cancelled"
+      },
+      "empty": "No attendance exceptions found",
+      "emptyHelper": "Missing punch exceptions appear here when the job detects them."
     }
   },
   "careers": {
@@ -3337,6 +3548,144 @@
     "common": {
       "maskedTooltip": "Hidden for your role",
       "dash": "—"
+    }
+  },
+  "approvals": {
+    "title": "Approvals",
+    "description": "Review leave and attendance tasks assigned to you.",
+    "filter": {
+      "label": "Approval status",
+      "pending": "Pending",
+      "completed": "Completed"
+    },
+    "empty": "No approvals to review",
+    "emptyHelper": "Tasks assigned to you appear here when a request needs your decision.",
+    "types": {
+      "LEAVE_REQUEST": "Leave request",
+      "ATTENDANCE_CORRECTION": "Attendance correction"
+    },
+    "workflowStatuses": {
+      "DRAFT": "Draft",
+      "SUBMITTED": "Submitted",
+      "IN_REVIEW": "In review",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "RETURNED": "Returned",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "leaveStatuses": {
+      "DRAFT": "Draft",
+      "SUBMITTED": "Submitted",
+      "IN_REVIEW": "In review",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "RETURNED": "Returned",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "correctionStatuses": {
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "RETURNED": "Returned",
+      "CANCELLED": "Cancelled"
+    },
+    "correctionTypes": {
+      "MISSING_IN": "Missing check-in",
+      "MISSING_OUT": "Missing check-out",
+      "WRONG_TIME": "Wrong time"
+    },
+    "fields": {
+      "dueAt": "Due",
+      "leaveType": "Leave type",
+      "dates": "Dates",
+      "days": "Days",
+      "status": "Status",
+      "reason": "Reason",
+      "workDate": "Work date",
+      "correctionType": "Correction type",
+      "proposedTime": "Proposed time",
+      "entityUnavailable": "Linked request details are not available to your role.",
+      "createdAt": "Created"
+    },
+    "review": "Review",
+    "detail": {
+      "title": "Approval detail",
+      "description": "Review workflow {id} and its history.",
+      "back": "Back to approvals",
+      "summaryTitle": "Workflow",
+      "workflowType": "Request type",
+      "status": "Status",
+      "currentStep": "Current step",
+      "requestedBy": "Requested by",
+      "startedAt": "Started at",
+      "completedAt": "Completed at",
+      "cancelledAt": "Cancelled at",
+      "entityTitle": "Request details",
+      "entityUnavailable": "Linked request details are not available to your role.",
+      "noDecision": "No pending task is assigned to you for this request.",
+      "timelineTitle": "Timeline",
+      "tasksTitle": "Approval tasks",
+      "actionsTitle": "Decision history",
+      "noTimeline": "No workflow activity yet.",
+      "taskAssignee": "Assignee",
+      "taskDueAt": "Due",
+      "decisionTitle": "Decision",
+      "decisionDescription": "Approve, reject or return this request. Reject and return require a comment.",
+      "comment": "Comment",
+      "commentHint": "Required for reject or return.",
+      "commentRequired": "A comment is required for reject or return.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "return": "Return",
+      "submitting": "Submitting...",
+      "decided": "Decision recorded.",
+      "labels": {
+        "employee": "Employee",
+        "leaveType": "Leave type",
+        "dates": "Dates",
+        "days": "Days",
+        "status": "Status",
+        "requestedBy": "Requested by",
+        "reason": "Reason",
+        "workDate": "Work date",
+        "correctionType": "Correction type",
+        "proposedTime": "Proposed time"
+      },
+      "workflowStatuses": {
+        "DRAFT": "Draft",
+        "SUBMITTED": "Submitted",
+        "IN_REVIEW": "In review",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected",
+        "RETURNED": "Returned",
+        "COMPLETED": "Completed",
+        "CANCELLED": "Cancelled"
+      }
+    },
+    "taskStatuses": {
+      "PENDING": "Pending",
+      "COMPLETED": "Completed",
+      "SKIPPED": "Skipped",
+      "EXPIRED": "Expired",
+      "CANCELLED": "Cancelled"
+    },
+    "workflowActions": {
+      "SUBMIT": "Submitted",
+      "APPROVE": "Approved",
+      "REJECT": "Rejected",
+      "RETURN": "Returned",
+      "RESUBMIT": "Resubmitted",
+      "CANCEL": "Cancelled",
+      "DELEGATE": "Delegated",
+      "COMPLETE": "Completed",
+      "FORCE_CLOSE": "Force closed"
+    },
+    "stepKeys": {
+      "manager": "Manager",
+      "hrd": "HRD",
+      "hr_head": "HR Head"
     }
   }
 }

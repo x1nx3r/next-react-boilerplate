@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { FormAlert } from "@/components/auth/form-alert";
 import { PageHeader } from "@/components/common/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +21,10 @@ import {
   ATTENDANCE_DAY_STATUS_VALUES,
   isAttendanceDayStatus,
 } from "@/components/attendance/helpers";
+import {
+  getEmployeeTimezones,
+  getTenantTimezoneContext,
+} from "@/components/attendance/queries";
 import { listAttendanceDays } from "@/lib/attendance/queries";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
@@ -30,9 +34,19 @@ function param(params: SearchParams, key: string): string {
   const value = params[key];
   return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
 }
-function formatInstant(value: string | null): string {
+function formatInstant(
+  value: string | null,
+  localeId: string,
+  timeZone: string,
+): string {
   if (!value) return "—";
-  return value.replace("T", " ").slice(0, 16);
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return new Intl.DateTimeFormat(localeId, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone,
+  }).format(parsed);
 }
 export default async function AttendanceDaysPage({
   searchParams,
@@ -43,7 +57,11 @@ export default async function AttendanceDaysPage({
   if (!can(actor, "hris.attendance.read")) {
     redirect("/403");
   }
-  const t = await getTranslations("attendance.daysPage");
+  const [t, locale] = await Promise.all([
+    getTranslations("attendance.daysPage"),
+    getLocale(),
+  ]);
+  const localeId = locale === "id" ? "id-ID" : "en-US";
   const employeeId = param(params, "employeeId") || undefined;
   const from = param(params, "from") || undefined;
   const to = param(params, "to") || undefined;
@@ -68,6 +86,13 @@ export default async function AttendanceDaysPage({
       errorCode = error instanceof DomainError ? error.code : "INTERNAL_ERROR";
     }
   }
+  const [timezoneContext, employeeTimezones] = await Promise.all([
+    getTenantTimezoneContext(actor),
+    getEmployeeTimezones(
+      actor,
+      rows.data.map((row) => row.employeeId),
+    ),
+  ]);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -158,8 +183,22 @@ export default async function AttendanceDaysPage({
                 <TableRow key={day.id}>
                   <TableCell>{day.employeeId}</TableCell>
                   <TableCell>{day.workDate}</TableCell>
-                  <TableCell>{formatInstant(day.clockInAt)}</TableCell>
-                  <TableCell>{formatInstant(day.clockOutAt)}</TableCell>
+                  <TableCell>
+                    {formatInstant(
+                      day.clockInAt,
+                      localeId,
+                      employeeTimezones.get(day.employeeId) ??
+                        timezoneContext.tenantDefault,
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {formatInstant(
+                      day.clockOutAt,
+                      localeId,
+                      employeeTimezones.get(day.employeeId) ??
+                        timezoneContext.tenantDefault,
+                    )}
+                  </TableCell>
                   <TableCell>{day.workedMinutes}</TableCell>
                   <TableCell>{day.lateMinutes}</TableCell>
                   <TableCell>

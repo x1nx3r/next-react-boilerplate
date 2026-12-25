@@ -105,7 +105,10 @@
     "candidates": "Kandidat",
     "interviews": "Wawancara",
     "offers": "Penawaran",
-    "exports": "Ekspor"
+    "exports": "Ekspor",
+    "myAttendance": "Kehadiran saya",
+    "myLeave": "Cuti saya",
+    "approvals": "Persetujuan"
   },
   "auth": {
     "brand": {
@@ -1485,6 +1488,168 @@
       "photoReadOnly": "Foto dikelola oleh HR dan hanya-baca di sini.",
       "maskedHint": "Beberapa kolom disamarkan untuk peran Anda: {fields}.",
       "readOnlyNotice": "Anda dapat melihat profil, tetapi peran Anda tidak mengizinkan perubahan layanan mandiri."
+    },
+    "attendance": {
+      "title": "Kehadiran saya",
+      "description": "Lakukan check-in dan check-out, lihat riwayat kehadiran, dan ajukan koreksi.",
+      "noEmployeeTitle": "Belum ada data karyawan tertaut",
+      "noEmployeeHelper": "Akun Anda belum tertaut ke data karyawan. Hubungi HR untuk menautkannya.",
+      "todayTitle": "Hari ini",
+      "notPunched": "Belum absen",
+      "statuses": {
+        "PRESENT": "Hadir",
+        "LATE": "Terlambat",
+        "ABSENT": "Tidak hadir",
+        "LEAVE": "Cuti",
+        "HOLIDAY": "Libur",
+        "EXCEPTION": "Pengecualian",
+        "PENDING": "Menunggu"
+      },
+      "clockIn": "Check-in",
+      "clockOut": "Check-out",
+      "worked": "Kerja",
+      "late": "Terlambat",
+      "minutes": "{count} menit",
+      "workMode": "Mode kerja",
+      "workModeWfo": "Di kantor (WFO)",
+      "workModeWfh": "Dari rumah (WFH)",
+      "photo": "Foto absensi",
+      "photoHint": "Foto diperlukan untuk absensi ini.",
+      "photoRequired": "Ambil atau pilih foto sebelum absen.",
+      "locationError": "Lokasi tidak dapat diambil. Izinkan akses lokasi lalu coba lagi.",
+      "checkingIn": "Sedang check-in...",
+      "checkingOut": "Sedang check-out...",
+      "checkInButton": "Check-in",
+      "checkOutButton": "Check-out",
+      "checkedIn": "Check-in berhasil.",
+      "checkedOut": "Check-out berhasil.",
+      "openCorrections": "Permintaan koreksi",
+      "openLeave": "Cuti saya",
+      "historyTitle": "Riwayat kehadiran",
+      "historyDescription": "Hari kehadiran Anda yang terakhir dihitung.",
+      "historyEmpty": "Belum ada data kehadiran",
+      "historyHelper": "Kehadiran harian Anda akan tampil di sini setelah absen pertama.",
+      "quotaTitle": "Kuota cuti",
+      "quotaDescription": "Saldo cuti tersedia untuk periode kuota Anda saat ini.",
+      "quotaEmpty": "Belum ada saldo cuti.",
+      "quotaAvailable": "Tersedia",
+      "quotaEntitlement": "Hak",
+      "quotaUsed": "Terpakai",
+      "quotaPending": "Menunggu",
+      "period": "Periode {year}",
+      "corrections": {
+        "title": "Koreksi kehadiran",
+        "description": "Ajukan koreksi untuk absensi yang hilang atau salah dan pantau statusnya.",
+        "backToAttendance": "Kembali ke kehadiran saya",
+        "noEmployeeTitle": "Belum ada data karyawan tertaut",
+        "noEmployeeHelper": "Akun Anda belum tertaut ke data karyawan. Hubungi HR untuk menautkannya.",
+        "requestTitle": "Ajukan koreksi",
+        "requestDescription": "Sebutkan absensi yang perlu diperbaiki dan waktu yang seharusnya.",
+        "workDate": "Tanggal kerja",
+        "correctionType": "Jenis koreksi",
+        "proposedTime": "Waktu absensi yang diusulkan",
+        "reason": "Alasan",
+        "submit": "Ajukan koreksi",
+        "submitting": "Mengirim...",
+        "submitted": "Permintaan koreksi telah diajukan.",
+        "listTitle": "Permintaan koreksi saya",
+        "empty": "Belum ada permintaan koreksi.",
+        "types": {
+          "MISSING_IN": "Check-in hilang",
+          "MISSING_OUT": "Check-out hilang",
+          "WRONG_TIME": "Waktu salah"
+        },
+        "statuses": {
+          "PENDING": "Menunggu",
+          "APPROVED": "Disetujui",
+          "REJECTED": "Ditolak",
+          "RETURNED": "Dikembalikan",
+          "CANCELLED": "Dibatalkan"
+        },
+        "columns": {
+          "workDate": "Tanggal kerja",
+          "type": "Jenis",
+          "status": "Status",
+          "reason": "Alasan"
+        }
+      },
+      "latitude": "Lintang (opsional)",
+      "longitude": "Bujur (opsional)",
+      "coordinatesHint": "Biarkan kosong untuk memakai lokasi perangkat. Bila browser memblokir lokasi, masukkan koordinat secara manual.",
+      "coordinatesError": "Masukkan lintang (-90 sampai 90) dan bujur (-180 sampai 180) yang valid."
+    },
+    "leave": {
+      "title": "Cuti saya",
+      "description": "Lihat saldo cuti, ajukan permintaan, dan batalkan bila rencana berubah.",
+      "noEmployeeTitle": "Belum ada data karyawan tertaut",
+      "noEmployeeHelper": "Akun Anda belum tertaut ke data karyawan. Hubungi HR untuk menautkannya.",
+      "newRequest": "Ajukan cuti",
+      "quotaTitle": "Saldo cuti",
+      "quotaDescription": "Hari tersedia, menunggu, dan terpakai untuk setiap jenis cuti.",
+      "quotaEmpty": "Belum ada saldo cuti.",
+      "period": "Periode {year}",
+      "available": "Tersedia",
+      "entitlement": "Hak",
+      "used": "Terpakai",
+      "pending": "Menunggu",
+      "carriedForward": "Dibawa ke depan",
+      "expiring": "Akan kedaluwarsa",
+      "requestsTitle": "Permintaan cuti saya",
+      "requestsDescription": "Permintaan yang Anda ajukan beserta status saat ini.",
+      "requestsEmpty": "Belum ada permintaan cuti",
+      "requestsHelper": "Ajukan cuti untuk melihatnya di sini.",
+      "daysValue": "{count} hari",
+      "statuses": {
+        "DRAFT": "Draf",
+        "SUBMITTED": "Diajukan",
+        "IN_REVIEW": "Sedang ditinjau",
+        "APPROVED": "Disetujui",
+        "REJECTED": "Ditolak",
+        "RETURNED": "Dikembalikan",
+        "COMPLETED": "Selesai",
+        "CANCELLED": "Dibatalkan"
+      },
+      "cancel": "Batalkan permintaan",
+      "cancelling": "Membatalkan...",
+      "cancelTitle": "Batalkan permintaan cuti ini?",
+      "cancelDescription": "Permintaan akan dibatalkan dan saldo yang ditahan akan dilepas.",
+      "cancelReason": "Alasan",
+      "cancelReasonRequired": "Alasan diperlukan untuk membatalkan cuti yang sudah disetujui.",
+      "cancelReasonHint": "Diperlukan bila cuti sudah disetujui.",
+      "cancelConfirm": "Batalkan cuti",
+      "cancelKeep": "Pertahankan permintaan",
+      "cancelled": "Permintaan cuti dibatalkan.",
+      "form": {
+        "title": "Ajukan cuti",
+        "description": "Pilih jenis cuti dan tanggal untuk melihat dampak kuota sebelum mengajukan.",
+        "leaveType": "Jenis cuti",
+        "leaveTypePlaceholder": "Pilih jenis cuti",
+        "startDate": "Tanggal mulai",
+        "endDate": "Tanggal selesai",
+        "halfDay": "Setengah hari",
+        "hours": "Jam",
+        "reason": "Alasan",
+        "reasonPlaceholder": "Tambahkan alasan singkat untuk permintaan Anda.",
+        "previewTitle": "Dampak kuota",
+        "previewDays": "Perkiraan hari: {days}",
+        "previewAvailable": "Tersedia setelah pengajuan: {available}",
+        "previewInsufficient": "Hari yang diminta melebihi saldo tersedia ({available}).",
+        "previewNoDates": "Pilih rentang tanggal yang valid untuk melihat dampak kuota.",
+        "previewNoBalance": "Belum ada saldo untuk jenis cuti ini.",
+        "attachmentNote": "Jenis cuti ini mungkin memerlukan lampiran untuk pengajuan yang lebih panjang.",
+        "submit": "Ajukan permintaan",
+        "submitting": "Mengirim...",
+        "submitted": "Permintaan cuti telah diajukan.",
+        "back": "Kembali ke cuti saya",
+        "noTypesTitle": "Belum ada jenis cuti",
+        "noTypesHelper": "Belum ada jenis cuti aktif yang dikonfigurasi untuk tenant Anda.",
+        "noEmployeeTitle": "Belum ada data karyawan tertaut",
+        "noEmployeeHelper": "Akun Anda belum tertaut ke data karyawan. Hubungi HR untuk menautkannya.",
+        "attachment": "Lampiran",
+        "attachmentHint": "Bukti pendukung opsional (PDF, gambar, DOCX, XLSX, atau TXT).",
+        "attachmentRequiredHint": "Permintaan ini memerlukan lampiran untuk tanggal yang dipilih.",
+        "attachmentRequired": "Lampiran diperlukan untuk permintaan cuti ini."
+      }
     }
   },
   "attendance": {
@@ -1620,7 +1785,8 @@
       "invalidCrossMidnight": "Shift yang melewati tengah malam harus berakhir sebelum mulai.",
       "invalidDate": "Masukkan tanggal yang valid.",
       "effectivePeriod": "Berlaku sampai harus pada atau setelah berlaku mulai.",
-      "workDaysRequired": "Pilih setidaknya satu hari kerja."
+      "workDaysRequired": "Pilih setidaknya satu hari kerja.",
+      "invalidHours": "Masukkan jam yang valid antara 0 dan 24."
     },
     "errors": {
       "SITE_IN_USE": "Lokasi ini dipakai oleh data kehadiran dan tidak dapat diarsipkan.",
@@ -1645,7 +1811,19 @@
       "TENANT_SCOPE_VIOLATION": "Data milik tenant lain.",
       "FORBIDDEN_SCOPE": "Peran atau cakupan Anda tidak mencakup data ini.",
       "EMPLOYMENT_INACTIVE": "Karyawan tidak aktif.",
-      "CONFLICT_STATE": "Status data tidak mengizinkan tindakan ini."
+      "CONFLICT_STATE": "Status data tidak mengizinkan tindakan ini.",
+      "UNAUTHORIZED": "Silakan masuk untuk melanjutkan.",
+      "IDEMPOTENCY_CONFLICT": "Permintaan ini diulang dengan data berbeda. Muat ulang lalu coba lagi.",
+      "INSUFFICIENT_LEAVE_BALANCE": "Saldo cuti tersedia tidak mencukupi.",
+      "LEAVE_OVERLAP": "Sudah ada permintaan cuti yang tumpang tindih pada tanggal tersebut.",
+      "OVERRIDE_FORBIDDEN": "Izin override cuti dan alasan diperlukan.",
+      "ATTACHMENT_REQUIRED": "Lampiran diperlukan untuk permintaan cuti ini.",
+      "LEAVE_TYPE_INACTIVE": "Jenis cuti tidak aktif.",
+      "LEAVE_TYPE_NOT_ELIGIBLE": "Jenis cuti tidak memenuhi syarat untuk tipe kepegawaian ini.",
+      "NO_WORKING_DAYS": "Rentang yang dipilih tidak memiliki hari kerja.",
+      "BACKDATING_NOT_ALLOWED": "Permintaan cuti mundur tidak diizinkan.",
+      "DUPLICATE_LEAVE_TYPE": "Jenis cuti dengan kode ini sudah ada.",
+      "DOCUMENT_TYPE_NOT_ALLOWED": "Jenis dokumen lampiran belum dikonfigurasi."
     },
     "messages": {
       "siteCreated": "Lokasi dibuat.",
@@ -1750,6 +1928,39 @@
       "dryRunSummary": "Uji coba selesai: {applied} valid, {failed} tidak valid.",
       "back": "Kembali ke koreksi",
       "errorCode": "Gagal menjalankan batch: {code}"
+    },
+    "exceptionsPage": {
+      "title": "Pengecualian kehadiran",
+      "description": "Absensi yang hilang dan pengecualian kehadiran untuk karyawan dalam cakupan Anda.",
+      "back": "Kembali ke kehadiran",
+      "corrections": "Permintaan koreksi",
+      "filters": {
+        "employeeId": "ID karyawan",
+        "workDate": "Tanggal kerja",
+        "status": "Status",
+        "apply": "Saring",
+        "allStatuses": "Semua status"
+      },
+      "columns": {
+        "employee": "Karyawan",
+        "workDate": "Tanggal kerja",
+        "type": "Jenis",
+        "status": "Status",
+        "detectedAt": "Terdeteksi"
+      },
+      "types": {
+        "MISSING_IN": "Check-in hilang",
+        "MISSING_OUT": "Check-out hilang"
+      },
+      "statuses": {
+        "OPEN": "Terbuka",
+        "PENDING": "Menunggu",
+        "APPROVED": "Disetujui",
+        "REJECTED": "Ditolak",
+        "CANCELLED": "Dibatalkan"
+      },
+      "empty": "Tidak ada pengecualian kehadiran",
+      "emptyHelper": "Pengecualian absensi hilang tampil di sini setelah terdeteksi."
     }
   },
   "careers": {
@@ -3337,6 +3548,144 @@
     "common": {
       "maskedTooltip": "Disembunyikan untuk peran Anda",
       "dash": "—"
+    }
+  },
+  "approvals": {
+    "title": "Persetujuan",
+    "description": "Tinjau tugas cuti dan kehadiran yang ditugaskan kepada Anda.",
+    "filter": {
+      "label": "Status persetujuan",
+      "pending": "Menunggu",
+      "completed": "Selesai"
+    },
+    "empty": "Tidak ada persetujuan untuk ditinjau",
+    "emptyHelper": "Tugas yang ditugaskan kepada Anda tampil di sini saat permintaan membutuhkan keputusan.",
+    "types": {
+      "LEAVE_REQUEST": "Permintaan cuti",
+      "ATTENDANCE_CORRECTION": "Koreksi kehadiran"
+    },
+    "workflowStatuses": {
+      "DRAFT": "Draf",
+      "SUBMITTED": "Diajukan",
+      "IN_REVIEW": "Sedang ditinjau",
+      "APPROVED": "Disetujui",
+      "REJECTED": "Ditolak",
+      "RETURNED": "Dikembalikan",
+      "COMPLETED": "Selesai",
+      "CANCELLED": "Dibatalkan"
+    },
+    "leaveStatuses": {
+      "DRAFT": "Draf",
+      "SUBMITTED": "Diajukan",
+      "IN_REVIEW": "Sedang ditinjau",
+      "APPROVED": "Disetujui",
+      "REJECTED": "Ditolak",
+      "RETURNED": "Dikembalikan",
+      "COMPLETED": "Selesai",
+      "CANCELLED": "Dibatalkan"
+    },
+    "correctionStatuses": {
+      "PENDING": "Menunggu",
+      "APPROVED": "Disetujui",
+      "REJECTED": "Ditolak",
+      "RETURNED": "Dikembalikan",
+      "CANCELLED": "Dibatalkan"
+    },
+    "correctionTypes": {
+      "MISSING_IN": "Check-in hilang",
+      "MISSING_OUT": "Check-out hilang",
+      "WRONG_TIME": "Waktu salah"
+    },
+    "fields": {
+      "dueAt": "Jatuh tempo",
+      "leaveType": "Jenis cuti",
+      "dates": "Tanggal",
+      "days": "Hari",
+      "status": "Status",
+      "reason": "Alasan",
+      "workDate": "Tanggal kerja",
+      "correctionType": "Jenis koreksi",
+      "proposedTime": "Waktu yang diusulkan",
+      "entityUnavailable": "Detail permintaan tertaut tidak tersedia untuk peran Anda.",
+      "createdAt": "Dibuat"
+    },
+    "review": "Tinjau",
+    "detail": {
+      "title": "Detail persetujuan",
+      "description": "Tinjau alur kerja {id} beserta riwayatnya.",
+      "back": "Kembali ke persetujuan",
+      "summaryTitle": "Alur kerja",
+      "workflowType": "Jenis permintaan",
+      "status": "Status",
+      "currentStep": "Langkah saat ini",
+      "requestedBy": "Diajukan oleh",
+      "startedAt": "Dimulai",
+      "completedAt": "Selesai",
+      "cancelledAt": "Dibatalkan",
+      "entityTitle": "Detail permintaan",
+      "entityUnavailable": "Detail permintaan tertaut tidak tersedia untuk peran Anda.",
+      "noDecision": "Tidak ada tugas menunggu yang ditugaskan kepada Anda untuk permintaan ini.",
+      "timelineTitle": "Linimasa",
+      "tasksTitle": "Tugas persetujuan",
+      "actionsTitle": "Riwayat keputusan",
+      "noTimeline": "Belum ada aktivitas alur kerja.",
+      "taskAssignee": "Penerima tugas",
+      "taskDueAt": "Jatuh tempo",
+      "decisionTitle": "Keputusan",
+      "decisionDescription": "Setujui, tolak, atau kembalikan permintaan ini. Tolak dan kembalikan memerlukan komentar.",
+      "comment": "Komentar",
+      "commentHint": "Diperlukan untuk tolak atau kembalikan.",
+      "commentRequired": "Komentar diperlukan untuk tolak atau kembalikan.",
+      "approve": "Setujui",
+      "reject": "Tolak",
+      "return": "Kembalikan",
+      "submitting": "Mengirim...",
+      "decided": "Keputusan telah dicatat.",
+      "labels": {
+        "employee": "Karyawan",
+        "leaveType": "Jenis cuti",
+        "dates": "Tanggal",
+        "days": "Hari",
+        "status": "Status",
+        "requestedBy": "Diajukan oleh",
+        "reason": "Alasan",
+        "workDate": "Tanggal kerja",
+        "correctionType": "Jenis koreksi",
+        "proposedTime": "Waktu yang diusulkan"
+      },
+      "workflowStatuses": {
+        "DRAFT": "Draf",
+        "SUBMITTED": "Diajukan",
+        "IN_REVIEW": "Sedang ditinjau",
+        "APPROVED": "Disetujui",
+        "REJECTED": "Ditolak",
+        "RETURNED": "Dikembalikan",
+        "COMPLETED": "Selesai",
+        "CANCELLED": "Dibatalkan"
+      }
+    },
+    "taskStatuses": {
+      "PENDING": "Menunggu",
+      "COMPLETED": "Selesai",
+      "SKIPPED": "Dilewati",
+      "EXPIRED": "Kedaluwarsa",
+      "CANCELLED": "Dibatalkan"
+    },
+    "workflowActions": {
+      "SUBMIT": "Diajukan",
+      "APPROVE": "Disetujui",
+      "REJECT": "Ditolak",
+      "RETURN": "Dikembalikan",
+      "RESUBMIT": "Diajukan ulang",
+      "CANCEL": "Dibatalkan",
+      "DELEGATE": "Didelegasikan",
+      "COMPLETE": "Selesai",
+      "FORCE_CLOSE": "Ditutup paksa"
+    },
+    "stepKeys": {
+      "manager": "Manajer",
+      "hrd": "HRD",
+      "hr_head": "Kepala HR"
     }
   }
 }

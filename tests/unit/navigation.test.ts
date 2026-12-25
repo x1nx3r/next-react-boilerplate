@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ADMIN_GROUP_PERMISSIONS,
+  APPROVAL_PERMISSIONS,
   adminGroup,
   adminNavItems,
   canSeeNavItem,
@@ -73,8 +74,11 @@ describe("navigation configuration", () => {
       "/dashboard",
       "/people",
       "/me/profile",
+      "/me/attendance",
+      "/me/leave",
       "/organization",
       "/attendance",
+      "/approvals",
       "/notifications",
       "/payroll",
       "/payroll/adjustments",
@@ -193,15 +197,35 @@ describe("navigation configuration", () => {
     ).toEqual(["/admin/roles"]);
   });
 
-  it("shows /notifications in the work group to everyone without a token", () => {
+  it("shows /notifications in the work group to everyone and /approvals only with an approve token", () => {
+    const noPermWork = filterNavGroups(noPermissions).find(
+      (group) => group.key === "work",
+    );
+    expect(noPermWork?.items.map((item) => item.href)).toEqual([
+      "/notifications",
+    ]);
+    const notifications = noPermWork?.items[0];
+    expect(notifications).toBeDefined();
+    if (!notifications) return;
+    expect(notifications.permissions).toBeUndefined();
+    expect(canSeeNavItem(notifications, noPermissions)).toBe(true);
+
+    const adminWork = filterNavGroups(platformAdmin).find(
+      (group) => group.key === "work",
+    );
+    expect(adminWork?.items.map((item) => item.href)).toEqual([
+      "/approvals",
+      "/notifications",
+    ]);
+    const approvals = adminWork?.items[0];
+    expect(approvals?.titleKey).toBe("approvals");
+    expect(approvals?.permissions).toEqual([...APPROVAL_PERMISSIONS]);
     for (const user of [noPermissions, platformAdmin]) {
       const work = filterNavGroups(user).find((group) => group.key === "work");
-      expect(work?.items.map((item) => item.href)).toEqual(["/notifications"]);
-      const notifications = work?.items[0];
-      expect(notifications).toBeDefined();
-      if (!notifications) return;
-      expect(notifications.permissions).toBeUndefined();
-      expect(canSeeNavItem(notifications, user)).toBe(true);
+      const item = work?.items.find((entry) => entry.href === "/notifications");
+      expect(item).toBeDefined();
+      if (!item) return;
+      expect(canSeeNavItem(item, user)).toBe(true);
     }
   });
   it("shows the organization item in the people group only with hris.org.read", () => {
@@ -275,34 +299,90 @@ describe("navigation configuration", () => {
     expect(people?.items.map((item) => item.href)).toEqual(["/people"]);
     expect(people?.items.map((item) => item.titleKey)).toEqual(["directory"]);
   });
-  it("shows My profile only to users holding hris.self.read", () => {
+  it("shows My profile, My attendance, My leave and My payslips with self/module tokens", () => {
     expect(filterNavGroups(noPermissions).some((g) => g.key === "me")).toBe(
       false,
     );
     expect(filterNavItems(meNavItems, noPermissions)).toEqual([]);
-    for (const user of [
-      platformAdmin,
-      { permissions: ["hris.self.read"] },
-    ] as NavUser[]) {
-      const me = filterNavGroups(user).find((group) => group.key === "me");
-      expect(me?.items.map((item) => item.href)).toEqual([
-        "/me/profile",
-        "/me/payslips",
-      ]);
-      expect(me?.items.map((item) => item.titleKey)).toEqual([
-        "myProfile",
-        "myPayslips",
-      ]);
-      const myProfile = me?.items[0];
-      expect(myProfile).toBeDefined();
-      if (!myProfile) return;
-      expect(myProfile.permissions).toEqual(["hris.self.read"]);
-      expect(canSeeNavItem(myProfile, user)).toBe(true);
-    }
+    const adminMeForAll = filterNavGroups(platformAdmin).find(
+      (group) => group.key === "me",
+    );
+    expect(adminMeForAll?.items.map((item) => item.href)).toEqual([
+      "/me/profile",
+      "/me/attendance",
+      "/me/leave",
+      "/me/payslips",
+    ]);
+    expect(adminMeForAll?.items.map((item) => item.titleKey)).toEqual([
+      "myProfile",
+      "myAttendance",
+      "myLeave",
+      "myPayslips",
+    ]);
+    const myProfile = adminMeForAll?.items[0];
+    expect(myProfile).toBeDefined();
+    if (!myProfile) return;
+    expect(myProfile.permissions).toEqual(["hris.self.read"]);
+    expect(canSeeNavItem(myProfile, platformAdmin)).toBe(true);
+    const selfReaderUser: NavUser = { permissions: ["hris.self.read"] };
+    expect(canSeeNavItem(myProfile, selfReaderUser)).toBe(true);
+    const selfMe = filterNavGroups(selfReaderUser).find(
+      (group) => group.key === "me",
+    );
+    expect(selfMe?.items.map((item) => item.href)).toEqual([
+      "/me/profile",
+      "/me/attendance",
+      "/me/payslips",
+    ]);
+    const attendanceOnly: NavUser = { permissions: ["hris.attendance.read"] };
+    expect(
+      filterNavGroups(attendanceOnly)
+        .find((group) => group.key === "me")
+        ?.items.map((item) => item.href),
+    ).toEqual(["/me/attendance"]);
+    const leaveOnly: NavUser = { permissions: ["hris.leave.read"] };
+    expect(
+      filterNavGroups(leaveOnly)
+        .find((group) => group.key === "me")
+        ?.items.map((item) => item.href),
+    ).toEqual(["/me/leave"]);
+    const finance: NavUser = {
+      permissions: [
+        "hris.payroll.period.read",
+        "hris.payroll.run.read",
+        "hris.payroll.finance.signoff",
+        "hris.audit.read",
+      ],
+    };
+    expect(filterNavGroups(finance).some((group) => group.key === "me")).toBe(
+      false,
+    );
+    const adminMe = filterNavGroups(platformAdmin).find(
+      (group) => group.key === "me",
+    );
+    const myAttendance = adminMe?.items.find(
+      (item) => item.href === "/me/attendance",
+    );
+    expect(myAttendance?.permissions).toEqual([
+      "hris.attendance.read",
+      "hris.self.read",
+    ]);
+    expect(canSeeNavItem(myAttendance!, noPermissions)).toBe(false);
+    expect(canSeeNavItem(myAttendance!, attendanceOnly)).toBe(true);
+    expect(
+      canSeeNavItem(myAttendance!, { permissions: ["hris.self.read"] }),
+    ).toBe(true);
+    const myLeave = adminMe?.items.find((item) => item.href === "/me/leave");
+    expect(myLeave?.permissions).toEqual(["hris.leave.read"]);
+    expect(canSeeNavItem(myLeave!, noPermissions)).toBe(false);
+    expect(canSeeNavItem(myLeave!, selfReaderUser)).toBe(false);
+    expect(canSeeNavItem(myLeave!, leaveOnly)).toBe(true);
     const meOnly: NavUser = { permissions: ["hris.self.update"] };
     expect(filterNavGroups(meOnly).some((g) => g.key === "me")).toBe(false);
     expect(meNavItems.map((item) => item.titleKey)).toEqual([
       "myProfile",
+      "myAttendance",
+      "myLeave",
       "myPayslips",
     ]);
   });

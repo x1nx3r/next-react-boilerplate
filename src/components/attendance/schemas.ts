@@ -163,8 +163,14 @@ const ATTENDANCE_ERROR_CODES: readonly string[] = [
   "SHIFT_CODE_CONFLICT",
   "VALIDATION_FAILED",
   "NOT_FOUND",
-  "OUTSIDE_GEOFENCE",
+  "UNAUTHORIZED",
+  "FORBIDDEN_SCOPE",
+  "TENANT_SCOPE_VIOLATION",
+  "CONFLICT_STATE",
+  "IDEMPOTENCY_CONFLICT",
+  "EMPLOYMENT_INACTIVE",
   "GEOFENCE_NOT_CONFIGURED",
+  "OUTSIDE_GEOFENCE",
   "NO_OPEN_CHECK_IN",
   "WFH_NOT_ELIGIBLE",
   "WFH_QUOTA_EXCEEDED",
@@ -176,8 +182,16 @@ const ATTENDANCE_ERROR_CODES: readonly string[] = [
   "COMMENT_REQUIRED",
   "REASON_REQUIRED",
   "RANGE_TOO_LARGE",
-  "EMPLOYMENT_INACTIVE",
-  "CONFLICT_STATE",
+  "INSUFFICIENT_LEAVE_BALANCE",
+  "LEAVE_OVERLAP",
+  "OVERRIDE_FORBIDDEN",
+  "ATTACHMENT_REQUIRED",
+  "LEAVE_TYPE_INACTIVE",
+  "LEAVE_TYPE_NOT_ELIGIBLE",
+  "NO_WORKING_DAYS",
+  "BACKDATING_NOT_ALLOWED",
+  "DUPLICATE_LEAVE_TYPE",
+  "DOCUMENT_TYPE_NOT_ALLOWED",
 ];
 
 export function resolveAttendanceActionError(
@@ -194,3 +208,85 @@ export function resolveAttendanceActionError(
   }
   return "errors.unexpected";
 }
+const requestIdSchema = z.string().trim().min(1).max(128);
+
+export const correctionFormSchema = z.object({
+  workDate: dateOnly,
+  correctionType: z.enum(["MISSING_IN", "MISSING_OUT", "WRONG_TIME"], {
+    error: "validation.invalid",
+  }),
+  proposedTime: z.string().trim().min(1, "validation.required"),
+  reason: requiredText(2000),
+});
+export type CorrectionFormValues = z.infer<typeof correctionFormSchema>;
+
+export const createCorrectionActionSchema = correctionFormSchema.extend({
+  clientRequestId: requestIdSchema.optional(),
+});
+
+export const leaveRequestFormSchema = z
+  .object({
+    leaveTypeId: requiredId,
+    startDate: dateOnly,
+    endDate: dateOnly,
+    reason: requiredText(1000),
+    halfDay: z.boolean().optional(),
+    hours: z
+      .string()
+      .trim()
+      .refine(
+        (value) =>
+          value === "" ||
+          (Number.isFinite(Number(value)) &&
+            Number(value) > 0 &&
+            Number(value) <= 24),
+        "attendance.field.invalidHours",
+      )
+      .optional(),
+  })
+  .superRefine((values, ctx) => {
+    if (values.endDate < values.startDate) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["endDate"],
+        message: "validation.dateRange",
+      });
+    }
+  });
+export type LeaveRequestFormValues = z.infer<typeof leaveRequestFormSchema>;
+
+export const submitLeaveActionSchema = z.object({
+  leaveTypeId: requiredId,
+  startDate: dateOnly,
+  endDate: dateOnly,
+  reason: requiredText(1000),
+  halfDay: z.boolean().optional(),
+  hours: z.number().positive().max(24).optional(),
+  overrideReason: z.string().trim().max(1000).optional(),
+  attachmentDocumentId: requiredId.nullable().optional(),
+  clientRequestId: requestIdSchema.optional(),
+});
+
+export const cancelLeaveActionSchema = z.object({
+  requestId: requiredId,
+  reason: z.string().trim().max(1000).optional(),
+  clientRequestId: requestIdSchema.optional(),
+});
+
+export const decideLeaveActionSchema = z.object({
+  requestId: requiredId,
+  action: z.enum(["APPROVE", "REJECT", "RETURN"], {
+    error: "validation.invalidStatus",
+  }),
+  comment: z.string().trim().max(2000).optional(),
+  clientRequestId: requestIdSchema.optional(),
+});
+
+export const decideCorrectionActionSchema = z.object({
+  correctionId: requiredId,
+  action: z.enum(["APPROVE", "REJECT", "RETURN"], {
+    error: "validation.invalidStatus",
+  }),
+  comment: z.string().trim().max(2000).optional(),
+  clientRequestId: requestIdSchema.optional(),
+});

@@ -1,0 +1,212 @@
+import Link from "next/link";
+import type { Route } from "next";
+import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { CalendarPlus01Icon } from "@x1nx3r/altics-react-icons";
+import { PageHeader } from "@/components/common/page-header";
+import { LeaveCancelButton } from "@/components/attendance/leave-cancel-button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
+  getOwnAttendanceContext,
+  listOwnLeaveBalances,
+  listOwnLeaveRequests,
+} from "@/components/attendance/queries";
+import { isLeaveRequestStatus } from "@/components/attendance/helpers";
+import { requireActor } from "@/lib/identity/actor";
+import { can } from "@/lib/identity/authorize";
+
+export default async function MyLeavePage() {
+  const actor = await requireActor();
+  if (!can(actor, "hris.leave.read")) {
+    redirect("/403");
+  }
+  const [t, context] = await Promise.all([
+    getTranslations("me.leave"),
+    getOwnAttendanceContext(actor),
+  ]);
+  const [balances, requests] = await Promise.all([
+    listOwnLeaveBalances(actor),
+    listOwnLeaveRequests(actor, 50),
+  ]);
+  const canRequest = can(actor, "hris.leave.request");
+  const canCancel = canRequest || can(actor, "hris.leave.override");
+  if (!context) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title={t("title")} description={t("description")} />
+        <Empty className="border border-dashed">
+          <EmptyHeader>
+            <EmptyTitle>{t("noEmployeeTitle")}</EmptyTitle>
+            <EmptyDescription>{t("noEmployeeHelper")}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          canRequest ? (
+            <Button asChild>
+              <Link href={"/me/leave/new" as Route}>
+                <CalendarPlus01Icon />
+                {t("newRequest")}
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-xl font-medium tracking-tight">
+            {t("quotaTitle")}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {t("quotaDescription")}
+          </p>
+        </div>
+        {balances.length === 0 ? (
+          <Empty className="border border-dashed">
+            <EmptyHeader>
+              <EmptyTitle>{t("quotaEmpty")}</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {balances.map((balance) => (
+              <Card key={balance.id}>
+                <CardHeader>
+                  <CardTitle className="text-base">
+                    {balance.leaveType.name}
+                  </CardTitle>
+                  <CardDescription>
+                    {t("period", { year: balance.periodYear })}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-2 text-sm">
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-muted-foreground">
+                      {t("available")}
+                    </span>
+                    <span className="text-2xl font-semibold">
+                      {balance.available}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>{t("entitlement")}</span>
+                    <span>{balance.entitlement}</span>
+                  </div>
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>{t("used")}</span>
+                    <span>{balance.used}</span>
+                  </div>
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>{t("pending")}</span>
+                    <span>{balance.pending}</span>
+                  </div>
+                  {balance.carriedForward > 0 ? (
+                    <div className="flex justify-between text-muted-foreground">
+                      <span>{t("carriedForward")}</span>
+                      <span>{balance.carriedForward}</span>
+                    </div>
+                  ) : null}
+                  {balance.expiring > 0 ? (
+                    <div className="flex justify-between text-muted-foreground">
+                      <span>{t("expiring")}</span>
+                      <span>{balance.expiring}</span>
+                    </div>
+                  ) : null}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-xl font-medium tracking-tight">
+            {t("requestsTitle")}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {t("requestsDescription")}
+          </p>
+        </div>
+        {requests.length === 0 ? (
+          <Empty className="border border-dashed">
+            <EmptyHeader>
+              <EmptyTitle>{t("requestsEmpty")}</EmptyTitle>
+              <EmptyDescription>{t("requestsHelper")}</EmptyDescription>
+            </EmptyHeader>
+            {canRequest ? (
+              <EmptyContent>
+                <Button asChild variant="outline" size="sm">
+                  <Link href={"/me/leave/new" as Route}>{t("newRequest")}</Link>
+                </Button>
+              </EmptyContent>
+            ) : null}
+          </Empty>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border">
+            {requests.map((request) => {
+              const statusLabel = isLeaveRequestStatus(request.status)
+                ? t(`statuses.${request.status}`)
+                : request.status;
+              const cancellable =
+                canCancel &&
+                request.status !== "CANCELLED" &&
+                request.status !== "REJECTED";
+              const requiresReason =
+                request.status === "APPROVED" || request.status === "COMPLETED";
+              return (
+                <li
+                  key={request.id}
+                  className="flex flex-col gap-3 p-3 text-sm sm:flex-row sm:items-start sm:justify-between"
+                >
+                  <div className="flex flex-col gap-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium">
+                        {request.leaveType.name}
+                      </span>
+                      <Badge variant="secondary">{statusLabel}</Badge>
+                    </div>
+                    <p className="text-muted-foreground">
+                      {request.startDate} → {request.endDate} ·{" "}
+                      {t("daysValue", { count: request.daysRequested })}
+                    </p>
+                    <p className="max-w-xl text-muted-foreground">
+                      {request.reason}
+                    </p>
+                  </div>
+                  {cancellable ? (
+                    <LeaveCancelButton
+                      requestId={request.id}
+                      requiresReason={requiresReason}
+                    />
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

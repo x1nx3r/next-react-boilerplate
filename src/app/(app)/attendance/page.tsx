@@ -76,6 +76,11 @@ export default async function AttendancePage({
                 {t("correctionsPage.title")}
               </Link>
             </Button>
+            <Button asChild variant="outline">
+              <Link href={"/attendance/exceptions" as Route}>
+                {t("exceptionsPage.title")}
+              </Link>
+            </Button>
           </div>
         }
       />

@@ -12,7 +12,128 @@ export type EmployeeOption = {
 };
 
 export type {
+  AttendanceCorrectionView,
+  AttendanceDayView,
+  AttendanceEventView,
+  AttendanceExceptionView,
   ScheduleView,
   ShiftView,
   SiteView,
 } from "@/lib/attendance/serialize";
+
+export type OwnAttendanceContext = {
+  employeeId: string;
+  companyId: string;
+  timezone: string;
+  today: string;
+  employeeName: string;
+};
+
+export type OwnLeaveBalanceView = {
+  id: string;
+  leaveTypeId: string;
+  periodYear: number;
+  leaveType: {
+    id: string;
+    code: string;
+    name: string;
+    unit: "DAY" | "HOUR";
+    annualQuota: number | null;
+    requiresAttachment: boolean;
+    active: boolean;
+  };
+  entitlement: number;
+  accrued: number;
+  used: number;
+  pending: number;
+  carriedForward: number;
+  expired: number;
+  expiring: number;
+  available: number;
+  asOf: string;
+};
+
+export type OwnLeaveRequestView = {
+  id: string;
+  employeeId: string;
+  leaveTypeId: string;
+  leaveType: {
+    id: string;
+    code: string;
+    name: string;
+    unit: "DAY" | "HOUR";
+    paid: boolean;
+    payrollImpact: boolean;
+    requiresAttachment: boolean;
+  };
+  startDate: string;
+  endDate: string;
+  daysRequested: number;
+  reason: string;
+  attachmentDocumentId: string | null;
+  status: string;
+  workflowInstanceId: string | null;
+  requestedBy: string;
+  decidedAt: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type LeaveWorkflowActionView = {
+  action: string;
+  actorUserId: string;
+  comment: string | null;
+  delegatedFromUserId: string | null;
+  createdAt: string;
+};
+
+export type LeaveApprovalDetailView = OwnLeaveRequestView & {
+  workflow: {
+    id: string;
+    status: string;
+    currentStep: string | null;
+    requestedBy: string;
+    startedAt: string;
+    completedAt: string | null;
+    cancelledAt: string | null;
+    actions: LeaveWorkflowActionView[];
+  } | null;
+};
+
+export type LeaveTypeOption = {
+  id: string;
+  code: string;
+  name: string;
+  unit: "DAY" | "HOUR";
+  annualQuota: number | null;
+  requiresAttachment: boolean;
+  attachmentRequiredOverDays: number | null;
+};
+
+export type ApprovalTaskView = {
+  taskId: string;
+  instanceId: string;
+  timezone: string;
+  workflowType: string;
+  workflowStatus: string;
+  currentStep: string | null;
+  dueAt: string | null;
+  createdAt: string;
+  entityId: string;
+  stepKey: string;
+  leave: LeaveApprovalDetailView | null;
+  correction:
+    import("@/lib/attendance/serialize").AttendanceCorrectionView | null;
+};
+
+export type ApprovalTaskEntityView = {
+  instanceId: string;
+  workflowType: string;
+  workflowStatus: string;
+  currentStep: string | null;
+  entityId: string;
+  leave: LeaveApprovalDetailView | null;
+  correction:
+    import("@/lib/attendance/serialize").AttendanceCorrectionView | null;
+};

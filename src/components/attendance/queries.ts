@@ -1,11 +1,40 @@
 import "server-only";
 import { prisma } from "@/lib/db/prisma";
 import type { ActorContext } from "@/lib/identity/actor-core";
-import { can } from "@/lib/identity/authorize";
-import { employeeScopeWhere } from "@/lib/identity/scope";
-import type { CompanyOption, EmployeeOption } from "./types";
+import { can, PermissionError } from "@/lib/identity/authorize";
+import {
+  employeeScopeWhere,
+  resolveActorEmployeeId,
+} from "@/lib/identity/scope";
+import {
+  computeAvailable,
+  computeExpiring,
+  roundLeaveAmount,
+  toLeaveNumber,
+} from "@/lib/attendance/leave-calc";
+import { formatCalendarDate } from "@/lib/attendance/leave-request-policy";
+import { getWorkflowInstance } from "@/lib/workflow";
+import {
+  serializeAttendanceCorrection,
+  serializeAttendanceDay,
+} from "@/lib/attendance/serialize";
+import {
+  DEFAULT_ATTENDANCE_TIMEZONE,
+  addDaysToDateOnly,
+  localDateString,
+  localMidnightUtc,
+  utcDateFromDateOnly,
+} from "@/lib/attendance/time";
+import type {
+  CompanyOption,
+  EmployeeOption,
+  LeaveApprovalDetailView,
+  LeaveTypeOption,
+  OwnAttendanceContext,
+  OwnLeaveBalanceView,
+  OwnLeaveRequestView,
+} from "./types";
 
-/** Companies visible to an attendance reader for display and selects. */
 export async function listAttendanceCompanies(
   actor: ActorContext,
 ): Promise<CompanyOption[]> {
@@ -38,4 +67,498 @@ export async function listAttendanceEmployees(
     id: employee.id,
     label: `${employee.employeeCode} — ${employee.person.legalName}`,
   }));
+}
+export async function getOwnAttendanceContext(
+  actor: ActorContext,
+): Promise<OwnAttendanceContext | null> {
+  if (!actor.tenantId) return null;
+  const employeeId = await resolveActorEmployeeId(actor);
+  if (!employeeId) return null;
+  const employee = await prisma.employee.findFirst({
+    where: { id: employeeId, tenantId: actor.tenantId },
+    select: {
+      id: true,
+      companyId: true,
+      company: { select: { timezone: true } },
+      person: { select: { legalName: true } },
+    },
+  });
+  if (!employee) return null;
+  const site = await prisma.workSite.findFirst({
+    where: {
+      tenantId: actor.tenantId,
+      companyId: employee.companyId,
+      active: true,
+    },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+    select: { timezone: true },
+  });
+  const timezone =
+    site?.timezone?.trim() ||
+    employee.company?.timezone?.trim() ||
+    DEFAULT_ATTENDANCE_TIMEZONE;
+  return {
+    employeeId: employee.id,
+    companyId: employee.companyId,
+    timezone,
+    today: localDateString(new Date(), timezone),
+    employeeName: employee.person.legalName,
+  };
+}
+
+export async function listOwnAttendanceDays(actor: ActorContext, limit = 30) {
+  if (!can(actor, "hris.attendance.read")) {
+    throw new PermissionError(
+      "FORBIDDEN_SCOPE",
+      "Missing permission: hris.attendance.read",
+    );
+  }
+  const context = await getOwnAttendanceContext(actor);
+  if (!context) return [];
+  const take = Math.min(Math.max(limit, 1), 100);
+  const rows = await prisma.attendanceDay.findMany({
+    where: { tenantId: actor.tenantId, employeeId: context.employeeId },
+    orderBy: [{ workDate: "desc" }, { id: "desc" }],
+    take,
+  });
+  return rows.map(serializeAttendanceDay);
+}
+
+/** Own today card row; does not require hris.attendance.read. */
+export async function getOwnTodayAttendanceDay(
+  actor: ActorContext,
+  context: OwnAttendanceContext,
+) {
+  const workDate = utcDateFromDateOnly(context.today);
+  const row = await prisma.attendanceDay.findUnique({
+    where: {
+      employeeId_workDate: {
+        employeeId: context.employeeId,
+        workDate,
+      },
+    },
+  });
+  if (!row || row.tenantId !== actor.tenantId) return null;
+  return serializeAttendanceDay(row);
+}
+
+export async function listOwnCorrections(actor: ActorContext, limit = 50) {
+  const context = await getOwnAttendanceContext(actor);
+  if (!context) return [];
+  const take = Math.min(Math.max(limit, 1), 100);
+  const rows = await prisma.attendanceCorrection.findMany({
+    where: { tenantId: actor.tenantId, employeeId: context.employeeId },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take,
+  });
+  return rows.map(serializeAttendanceCorrection);
+}
+
+export async function listOwnLeaveBalances(
+  actor: ActorContext,
+): Promise<OwnLeaveBalanceView[]> {
+  if (!can(actor, "hris.leave.read")) return [];
+  const context = await getOwnAttendanceContext(actor);
+  if (!context) return [];
+  const rows = await prisma.leaveBalance.findMany({
+    where: { tenantId: actor.tenantId, employeeId: context.employeeId },
+    include: { leaveType: true },
+    orderBy: [
+      { periodYear: "desc" },
+      { leaveType: { code: "asc" } },
+      { employeeId: "asc" },
+    ],
+    take: 100,
+  });
+  const asOf = new Date();
+  return rows.map((row) => {
+    const amounts = {
+      opening: toLeaveNumber(row.opening),
+      granted: toLeaveNumber(row.granted),
+      carriedForward: toLeaveNumber(row.carriedForward),
+      used: toLeaveNumber(row.used),
+      pending: toLeaveNumber(row.pending),
+      expired: toLeaveNumber(row.expired),
+    };
+    const available = computeAvailable(amounts);
+    const annualQuota =
+      row.leaveType.annualQuota === null ||
+      row.leaveType.annualQuota === undefined
+        ? null
+        : toLeaveNumber(row.leaveType.annualQuota);
+    const entitlement =
+      annualQuota === null
+        ? roundLeaveAmount(
+            amounts.opening + amounts.granted + amounts.carriedForward,
+          )
+        : annualQuota;
+    const expiring = computeExpiring({
+      carriedForward: amounts.carriedForward,
+      expired: amounts.expired,
+      available,
+    });
+    return {
+      id: row.id,
+      leaveTypeId: row.leaveTypeId,
+      periodYear: row.periodYear,
+      leaveType: {
+        id: row.leaveType.id,
+        code: row.leaveType.code,
+        name: row.leaveType.name,
+        unit: row.leaveType.unit === "HOUR" ? "HOUR" : "DAY",
+        annualQuota,
+        requiresAttachment: row.leaveType.requiresAttachment,
+        active: row.leaveType.active,
+      },
+      entitlement,
+      accrued: amounts.granted,
+      used: amounts.used,
+      pending: amounts.pending,
+      carriedForward: amounts.carriedForward,
+      expired: amounts.expired,
+      expiring,
+      available,
+      asOf: asOf.toISOString(),
+    };
+  });
+}
+
+export async function listOwnLeaveRequests(
+  actor: ActorContext,
+  limit = 50,
+): Promise<OwnLeaveRequestView[]> {
+  if (!can(actor, "hris.leave.read")) return [];
+  const context = await getOwnAttendanceContext(actor);
+  if (!context) return [];
+  const take = Math.min(Math.max(limit, 1), 100);
+  const rows = await prisma.leaveRequest.findMany({
+    where: { tenantId: actor.tenantId, employeeId: context.employeeId },
+    include: { leaveType: true },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take,
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    employeeId: row.employeeId,
+    leaveTypeId: row.leaveTypeId,
+    leaveType: {
+      id: row.leaveType.id,
+      code: row.leaveType.code,
+      name: row.leaveType.name,
+      unit: row.leaveType.unit === "HOUR" ? "HOUR" : "DAY",
+      paid: row.leaveType.paid,
+      payrollImpact: row.leaveType.payrollImpact,
+      requiresAttachment: row.leaveType.requiresAttachment,
+    },
+    startDate: formatCalendarDate(row.startDate),
+    endDate: formatCalendarDate(row.endDate),
+    daysRequested: roundLeaveAmount(toLeaveNumber(row.daysRequested)),
+    reason: row.reason,
+    attachmentDocumentId: row.attachmentDocumentId,
+    status: row.status,
+    workflowInstanceId: row.workflowInstanceId,
+    requestedBy: row.requestedBy,
+    decidedAt: row.decidedAt ? row.decidedAt.toISOString() : null,
+    cancelledAt: row.cancelledAt ? row.cancelledAt.toISOString() : null,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  }));
+}
+
+export async function listOwnLeaveTypeOptions(
+  actor: ActorContext,
+): Promise<LeaveTypeOption[]> {
+  if (!can(actor, "hris.leave.read")) return [];
+  const rows = await prisma.leaveType.findMany({
+    where: { tenantId: actor.tenantId, active: true },
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      unit: true,
+      annualQuota: true,
+      requiresAttachment: true,
+      expiryPolicy: true,
+    },
+    orderBy: [{ code: "asc" }, { id: "asc" }],
+  });
+  return rows.map((row) => {
+    const policy =
+      row.expiryPolicy &&
+      typeof row.expiryPolicy === "object" &&
+      !Array.isArray(row.expiryPolicy)
+        ? (row.expiryPolicy as Record<string, unknown>)
+        : null;
+    const threshold = policy?.attachmentRequiredOverDays;
+    return {
+      id: row.id,
+      code: row.code,
+      name: row.name,
+      unit: row.unit === "HOUR" ? "HOUR" : "DAY",
+      annualQuota:
+        row.annualQuota === null || row.annualQuota === undefined
+          ? null
+          : toLeaveNumber(row.annualQuota),
+      requiresAttachment: row.requiresAttachment,
+      attachmentRequiredOverDays:
+        typeof threshold === "number" &&
+        Number.isInteger(threshold) &&
+        threshold >= 0
+          ? threshold
+          : null,
+    };
+  });
+}
+
+export function mapEmployeeLabels(
+  employees: EmployeeOption[],
+): Map<string, string> {
+  return new Map(employees.map((employee) => [employee.id, employee.label]));
+}
+export type OwnPunchState = {
+  openCheckIn: boolean;
+  clockInAt: string | null;
+  clockOutAt: string | null;
+  hasTodayEvents: boolean;
+};
+
+export async function getOwnPunchState(
+  actor: ActorContext,
+  context: OwnAttendanceContext,
+): Promise<OwnPunchState> {
+  const from = localMidnightUtc(
+    addDaysToDateOnly(context.today, -1),
+    context.timezone,
+  );
+  const to = localMidnightUtc(
+    addDaysToDateOnly(context.today, 2),
+    context.timezone,
+  );
+  const events = await prisma.attendanceEvent.findMany({
+    where: {
+      tenantId: actor.tenantId,
+      employeeId: context.employeeId,
+      normalizedStatus: "VALID",
+      eventType: { in: ["CLOCK_IN", "CLOCK_OUT"] },
+      occurredAt: { gte: from, lt: to },
+    },
+    orderBy: [{ occurredAt: "asc" }, { id: "asc" }],
+    select: { eventType: true, occurredAt: true },
+  });
+  const latest = events[events.length - 1];
+  const todayEvents = events.filter(
+    (event) =>
+      localDateString(event.occurredAt, context.timezone) === context.today,
+  );
+  const clockInEvent = todayEvents.find(
+    (event) => event.eventType === "CLOCK_IN",
+  );
+  const clockOutEvents = todayEvents.filter(
+    (event) => event.eventType === "CLOCK_OUT",
+  );
+  const clockOutEvent = clockOutEvents[clockOutEvents.length - 1];
+  return {
+    openCheckIn: latest?.eventType === "CLOCK_IN",
+    clockInAt: clockInEvent ? clockInEvent.occurredAt.toISOString() : null,
+    clockOutAt: clockOutEvent ? clockOutEvent.occurredAt.toISOString() : null,
+    hasTodayEvents: todayEvents.length > 0,
+  };
+}
+export type TenantTimezoneContext = {
+  tenantDefault: string;
+  companyTimezones: Map<string, string>;
+};
+
+export async function getTenantTimezoneContext(
+  actor: ActorContext,
+): Promise<TenantTimezoneContext> {
+  const [tenant, companies] = await Promise.all([
+    prisma.tenant.findUnique({
+      where: { id: actor.tenantId },
+      select: { defaultTimezone: true },
+    }),
+    prisma.company.findMany({
+      where: { tenantId: actor.tenantId },
+      select: { id: true, timezone: true },
+    }),
+  ]);
+  const tenantDefault =
+    tenant?.defaultTimezone?.trim() || DEFAULT_ATTENDANCE_TIMEZONE;
+  const companyTimezones = new Map<string, string>();
+  for (const company of companies) {
+    companyTimezones.set(company.id, company.timezone?.trim() || tenantDefault);
+  }
+  return { tenantDefault, companyTimezones };
+}
+
+export function resolveCompanyTimezone(
+  context: TenantTimezoneContext,
+  companyId: string | null | undefined,
+): string {
+  if (companyId) {
+    const timezone = context.companyTimezones.get(companyId);
+    if (timezone) return timezone;
+  }
+  return context.tenantDefault;
+}
+
+export async function getEmployeeTimezones(
+  actor: ActorContext,
+  employeeIds: readonly string[],
+): Promise<Map<string, string>> {
+  const uniqueIds = [...new Set(employeeIds.filter((id) => id.length > 0))];
+  if (uniqueIds.length === 0) return new Map();
+  const [timezoneContext, employees] = await Promise.all([
+    getTenantTimezoneContext(actor),
+    prisma.employee.findMany({
+      where: { tenantId: actor.tenantId, id: { in: uniqueIds } },
+      select: { id: true, companyId: true },
+    }),
+  ]);
+  return new Map(
+    employees.map((employee) => [
+      employee.id,
+      resolveCompanyTimezone(timezoneContext, employee.companyId),
+    ]),
+  );
+}
+
+/**
+ * Loads the leave/correction entity linked to a workflow instance for an
+ * approval view. Visibility follows getWorkflowInstance (requester, assigned
+ * or delegated approver, workflow.admin/auditor), so approve-only approver
+ * roles can read the request they are assigned to without a module read token.
+ */
+export async function loadApprovalEntityDetail(
+  actor: ActorContext,
+  input: { instanceId: string; type: string; entityId: string },
+): Promise<{
+  leave: LeaveApprovalDetailView | null;
+  correction: ReturnType<typeof serializeAttendanceCorrection> | null;
+}> {
+  let instance: Awaited<ReturnType<typeof getWorkflowInstance>>;
+  try {
+    instance = await getWorkflowInstance(actor, input.instanceId);
+  } catch {
+    return { leave: null, correction: null };
+  }
+  const now = new Date();
+  const assigneeIds = [
+    ...new Set(
+      instance.tasks
+        .map((task) => task.assigneeUserId)
+        .filter((id): id is string => typeof id === "string" && id.length > 0),
+    ),
+  ];
+  const delegation =
+    assigneeIds.length > 0
+      ? await prisma.workflowDelegation.findFirst({
+          where: {
+            tenantId: actor.tenantId,
+            delegateUserId: actor.userId,
+            delegatorUserId: { in: assigneeIds },
+            active: true,
+            startsAt: { lte: now },
+            endsAt: { gt: now },
+          },
+          select: { id: true },
+        })
+      : null;
+  const isParticipant =
+    instance.requestedBy === actor.userId ||
+    instance.tasks.some((task) => task.assigneeUserId === actor.userId) ||
+    delegation !== null;
+  const resource = {
+    tenantId: actor.tenantId,
+    companyId: instance.companyId ?? undefined,
+  };
+  const hasEntityAccess =
+    input.type === "LEAVE_REQUEST"
+      ? isParticipant ||
+        can(actor, "hris.leave.read", resource) ||
+        can(actor, "hris.leave.approve", resource)
+      : input.type === "ATTENDANCE_CORRECTION"
+        ? isParticipant ||
+          can(actor, "hris.attendance.read", resource) ||
+          can(actor, "hris.attendance.correction.approve", resource)
+        : false;
+  if (!hasEntityAccess) {
+    return { leave: null, correction: null };
+  }
+  if (input.type === "LEAVE_REQUEST") {
+    const row = await prisma.leaveRequest.findFirst({
+      where: { id: input.entityId, tenantId: actor.tenantId },
+      include: { leaveType: true },
+    });
+    if (
+      !row ||
+      (row.workflowInstanceId !== null &&
+        row.workflowInstanceId !== instance.id)
+    ) {
+      return { leave: null, correction: null };
+    }
+    return {
+      leave: {
+        id: row.id,
+        employeeId: row.employeeId,
+        leaveTypeId: row.leaveTypeId,
+        leaveType: {
+          id: row.leaveType.id,
+          code: row.leaveType.code,
+          name: row.leaveType.name,
+          unit: row.leaveType.unit === "HOUR" ? "HOUR" : "DAY",
+          paid: row.leaveType.paid,
+          payrollImpact: row.leaveType.payrollImpact,
+          requiresAttachment: row.leaveType.requiresAttachment,
+        },
+        startDate: formatCalendarDate(row.startDate),
+        endDate: formatCalendarDate(row.endDate),
+        daysRequested: roundLeaveAmount(toLeaveNumber(row.daysRequested)),
+        reason: row.reason,
+        attachmentDocumentId: row.attachmentDocumentId,
+        status: row.status,
+        workflowInstanceId: row.workflowInstanceId,
+        requestedBy: row.requestedBy,
+        decidedAt: row.decidedAt ? row.decidedAt.toISOString() : null,
+        cancelledAt: row.cancelledAt ? row.cancelledAt.toISOString() : null,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+        workflow: {
+          id: instance.id,
+          status: instance.status,
+          currentStep: instance.currentStep,
+          requestedBy: instance.requestedBy,
+          startedAt: instance.startedAt.toISOString(),
+          completedAt: instance.completedAt
+            ? instance.completedAt.toISOString()
+            : null,
+          cancelledAt: instance.cancelledAt
+            ? instance.cancelledAt.toISOString()
+            : null,
+          actions: instance.actions.map((action) => ({
+            action: action.action,
+            actorUserId: action.actorUserId,
+            comment: action.comment,
+            delegatedFromUserId: action.delegatedFromUserId,
+            createdAt: action.createdAt.toISOString(),
+          })),
+        },
+      },
+      correction: null,
+    };
+  }
+  if (input.type === "ATTENDANCE_CORRECTION") {
+    const row = await prisma.attendanceCorrection.findFirst({
+      where: { id: input.entityId, tenantId: actor.tenantId },
+    });
+    if (
+      !row ||
+      (row.workflowInstanceId !== null &&
+        row.workflowInstanceId !== instance.id)
+    ) {
+      return { leave: null, correction: null };
+    }
+    return { leave: null, correction: serializeAttendanceCorrection(row) };
+  }
+  return { leave: null, correction: null };
 }

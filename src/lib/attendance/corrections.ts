@@ -11,6 +11,7 @@ import { resolveActorEmployeeId, type ScopeDb } from "@/lib/identity/scope";
 import { getConfig } from "@/lib/platform/config";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { DomainError, domainError } from "@/lib/platform/errors";
+import { findActiveDelegation } from "@/lib/workflow/delegation";
 import { act, startWorkflow } from "@/lib/workflow/engine";
 import {
   assertActorWritable,
@@ -351,10 +352,26 @@ export async function decideCorrection(
     if (tasks.length === 0) {
       throw attendanceError("CONFLICT_STATE", 409, { task: "none_pending" });
     }
-    const task =
-      tasks.find((candidate) => candidate.assigneeUserId === actor.userId) ??
-      tasks[0];
-    await act(actor, task.id, input.action, input.comment, {
+    let task = tasks.find(
+      (candidate) => candidate.assigneeUserId === actor.userId,
+    );
+    if (!task) {
+      for (const candidate of tasks) {
+        if (!candidate.assigneeUserId) continue;
+        const delegationId = await findActiveDelegation(db, {
+          tenantId: correction.tenantId,
+          delegatorUserId: candidate.assigneeUserId,
+          delegateUserId: actor.userId,
+          now,
+        });
+        if (delegationId) {
+          task = candidate;
+          break;
+        }
+      }
+    }
+    const selectedTask = task ?? tasks[0];
+    await act(actor, selectedTask.id, input.action, input.comment, {
       instanceId: correction.workflowInstanceId,
       tx: db,
       now,

@@ -1,6 +1,9 @@
 import {
+  AlarmClockCheckIcon as MyAttendance,
   AlarmClockIcon as Attendance,
   BarChart02Icon as Reports,
+  CalendarIcon as MyLeave,
+  CheckCircleIcon as Approvals,
   BarChartSquare03Icon as PerformanceCycles,
   FileDownload01Icon as Exports,
   Briefcase01Icon as HiringVacancies,
@@ -35,7 +38,10 @@ export type NavTitleKey =
   | "dashboard"
   | "directory"
   | "myProfile"
+  | "myAttendance"
+  | "myLeave"
   | "myPayslips"
+  | "approvals"
   | "periodsRuns"
   | "payrollAdjustments"
   | "payslips"
@@ -143,6 +149,18 @@ export const meNavItems: NavItem[] = [
     permissions: ["hris.self.read"],
   },
   {
+    titleKey: "myAttendance",
+    href: "/me/attendance",
+    icon: MyAttendance,
+    permissions: ["hris.attendance.read", "hris.self.read"],
+  },
+  {
+    titleKey: "myLeave",
+    href: "/me/leave",
+    icon: MyLeave,
+    permissions: ["hris.leave.read"],
+  },
+  {
     titleKey: "myPayslips",
     href: "/me/payslips",
     icon: Receipt,
@@ -169,7 +187,20 @@ export const payrollNavItems: NavItem[] = [
     permissions: ["hris.payroll.payslip.read"],
   },
 ];
+export const APPROVAL_PERMISSIONS = [
+  "hris.leave.approve",
+  "hris.attendance.correction.approve",
+  "hris.developmentplan.approve",
+  "hris.payroll.run.approve",
+] as const;
+
 export const workNavItems: NavItem[] = [
+  {
+    titleKey: "approvals",
+    href: "/approvals",
+    icon: Approvals,
+    permissions: [...APPROVAL_PERMISSIONS],
+  },
   {
     titleKey: "notifications",
     href: "/notifications",

@@ -1,0 +1,393 @@
+import Link from "next/link";
+import type { Route } from "next";
+import { notFound, redirect } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/common/page-header";
+import { ApprovalDecisionForm } from "@/components/attendance/approval-decision-form";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  approvalActionTranslationKey,
+  approvalTaskStatusTranslationKey,
+  isCorrectionStatus,
+  isCorrectionType,
+  isLeaveRequestStatus,
+  workflowStepTranslationKey,
+} from "@/components/attendance/helpers";
+import {
+  getTenantTimezoneContext,
+  loadApprovalEntityDetail,
+  resolveCompanyTimezone,
+} from "@/components/attendance/queries";
+import { requireActor } from "@/lib/identity/actor";
+import { can, PermissionError } from "@/lib/identity/authorize";
+import { DomainError } from "@/lib/platform/errors";
+import { getWorkflowInstance, listMyApprovals } from "@/lib/workflow";
+
+function formatInstant(
+  value: string | null | undefined,
+  localeId: string,
+  timeZone: string,
+): string {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return new Intl.DateTimeFormat(localeId, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone,
+  }).format(parsed);
+}
+
+export default async function ApprovalDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const actor = await requireActor();
+  const { id } = await params;
+  let instance;
+  try {
+    instance = await getWorkflowInstance(actor, id);
+  } catch (error) {
+    if (
+      error instanceof PermissionError ||
+      (error instanceof DomainError &&
+        (error.code === "FORBIDDEN_SCOPE" ||
+          error.code === "TENANT_SCOPE_VIOLATION"))
+    ) {
+      redirect("/403");
+    }
+    if (error instanceof DomainError && error.code === "NOT_FOUND") {
+      notFound();
+    }
+    throw error;
+  }
+  const [t, tApprovals, locale, timezoneContext] = await Promise.all([
+    getTranslations("approvals.detail"),
+    getTranslations("approvals"),
+    getLocale(),
+    getTenantTimezoneContext(actor),
+  ]);
+  const detail = await loadApprovalEntityDetail(actor, {
+    instanceId: instance.id,
+    type: instance.type,
+    entityId: instance.entityId,
+  });
+  const leave = detail.leave;
+  const correction = detail.correction;
+  const timezone = resolveCompanyTimezone(
+    timezoneContext,
+    instance.companyId ?? null,
+  );
+  const localeId = locale === "id" ? "id-ID" : "en-US";
+  const format = (value: string | null | undefined): string =>
+    formatInstant(value, localeId, timezone);
+  const pendingTasks = instance.tasks.filter(
+    (task) => task.status === "PENDING",
+  );
+  const myPendingTasks = await listMyApprovals(actor, { status: "PENDING" });
+  const actionableTaskIds = new Set(
+    myPendingTasks
+      .filter((task) => task.instance.id === instance.id)
+      .map((task) => task.id),
+  );
+  const actorPendingTask = pendingTasks.find((task) =>
+    actionableTaskIds.has(task.id),
+  );
+  const canDecideLeave =
+    leave !== null &&
+    instance.status === "IN_REVIEW" &&
+    actorPendingTask !== undefined &&
+    can(actor, "hris.leave.approve", { tenantId: actor.tenantId });
+  const canDecideCorrection =
+    correction !== null &&
+    instance.status === "IN_REVIEW" &&
+    actorPendingTask !== undefined &&
+    can(actor, "hris.attendance.correction.approve", {
+      tenantId: actor.tenantId,
+    });
+  const showDecision = canDecideLeave || canDecideCorrection;
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={t("title")}
+        description={t("description", { id: instance.id })}
+        actions={
+          <Button asChild variant="outline">
+            <Link href={"/approvals" as Route}>{t("back")}</Link>
+          </Button>
+        }
+      />
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("summaryTitle")}</CardTitle>
+          <CardDescription>
+            {t("workflowType")}:{" "}
+            {instance.type === "LEAVE_REQUEST"
+              ? tApprovals("types.LEAVE_REQUEST")
+              : instance.type === "ATTENDANCE_CORRECTION"
+                ? tApprovals("types.ATTENDANCE_CORRECTION")
+                : instance.type}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-muted-foreground">{t("status")}</dt>
+              <dd>
+                <Badge variant="secondary">
+                  {t(`workflowStatuses.${instance.status}` as never)}
+                </Badge>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t("currentStep")}</dt>
+              <dd>
+                {(() => {
+                  const stepKey = workflowStepTranslationKey(
+                    instance.currentStep,
+                  );
+                  return stepKey
+                    ? tApprovals(stepKey as never)
+                    : (instance.currentStep ?? "—");
+                })()}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t("requestedBy")}</dt>
+              <dd>{instance.requestedBy}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t("startedAt")}</dt>
+              <dd>{format(instance.startedAt.toISOString())}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t("completedAt")}</dt>
+              <dd>{format(instance.completedAt?.toISOString() ?? null)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t("cancelledAt")}</dt>
+              <dd>{format(instance.cancelledAt?.toISOString() ?? null)}</dd>
+            </div>
+          </dl>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("entityTitle")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {leave ? (
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-muted-foreground">
+                  {t("labels.employee")}
+                </dt>
+                <dd>{leave.employeeId}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">
+                  {t("labels.leaveType")}
+                </dt>
+                <dd>{leave.leaveType.name}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{t("labels.dates")}</dt>
+                <dd>
+                  {leave.startDate} → {leave.endDate}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{t("labels.days")}</dt>
+                <dd>{leave.daysRequested}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{t("labels.status")}</dt>
+                <dd>
+                  {isLeaveRequestStatus(leave.status)
+                    ? tApprovals(`leaveStatuses.${leave.status}` as never)
+                    : leave.status}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">
+                  {t("labels.requestedBy")}
+                </dt>
+                <dd>{leave.requestedBy}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-muted-foreground">{t("labels.reason")}</dt>
+                <dd>{leave.reason}</dd>
+              </div>
+            </dl>
+          ) : correction ? (
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-muted-foreground">
+                  {t("labels.employee")}
+                </dt>
+                <dd>{correction.employeeId}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">
+                  {t("labels.workDate")}
+                </dt>
+                <dd>{correction.workDate}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">
+                  {t("labels.correctionType")}
+                </dt>
+                <dd>
+                  {isCorrectionType(correction.correctionType)
+                    ? tApprovals(
+                        `correctionTypes.${correction.correctionType}` as never,
+                      )
+                    : correction.correctionType}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">
+                  {t("labels.proposedTime")}
+                </dt>
+                <dd>{format(correction.proposedTime)}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{t("labels.status")}</dt>
+                <dd>
+                  {isCorrectionStatus(correction.status)
+                    ? tApprovals(
+                        `correctionStatuses.${correction.status}` as never,
+                      )
+                    : correction.status}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">
+                  {t("labels.requestedBy")}
+                </dt>
+                <dd>{correction.requestedBy}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-muted-foreground">{t("labels.reason")}</dt>
+                <dd>{correction.reason}</dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {t("entityUnavailable")}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+      {showDecision ? (
+        <ApprovalDecisionForm
+          kind={canDecideLeave ? "leave" : "correction"}
+          entityId={instance.entityId}
+        />
+      ) : instance.status === "IN_REVIEW" &&
+        (instance.type === "LEAVE_REQUEST" ||
+          instance.type === "ATTENDANCE_CORRECTION") ? (
+        <p className="text-sm text-muted-foreground">{t("noDecision")}</p>
+      ) : null}
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("timelineTitle")}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-5">
+          {instance.tasks.length === 0 && instance.actions.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("noTimeline")}</p>
+          ) : (
+            <>
+              {instance.tasks.length > 0 ? (
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-sm font-medium">{t("tasksTitle")}</h3>
+                  <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+                    {instance.tasks.map((task) => (
+                      <li
+                        key={task.id}
+                        className="flex flex-col gap-1 p-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium">
+                            {(() => {
+                              const stepKey = workflowStepTranslationKey(
+                                task.stepKey,
+                              );
+                              return stepKey
+                                ? tApprovals(stepKey as never)
+                                : task.stepKey;
+                            })()}
+                          </span>
+                          <Badge variant="secondary">
+                            {(() => {
+                              const statusKey =
+                                approvalTaskStatusTranslationKey(task.status);
+                              return statusKey
+                                ? tApprovals(statusKey as never)
+                                : task.status;
+                            })()}
+                          </Badge>
+                        </div>
+                        <span className="text-muted-foreground">
+                          {t("taskAssignee")}: {task.assigneeUserId ?? "—"} ·{" "}
+                          {t("taskDueAt")}:{" "}
+                          {format(task.dueAt?.toISOString() ?? null)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {instance.actions.length > 0 ? (
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-sm font-medium">{t("actionsTitle")}</h3>
+                  <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+                    {instance.actions.map((action) => (
+                      <li
+                        key={action.id}
+                        className="flex flex-col gap-1 p-3 text-sm"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium">
+                            {(() => {
+                              const actionKey = approvalActionTranslationKey(
+                                action.action,
+                              );
+                              return actionKey
+                                ? tApprovals(actionKey as never)
+                                : action.action;
+                            })()}
+                          </span>
+                          <span className="text-muted-foreground">
+                            {action.actorUserId}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {format(action.createdAt.toISOString())}
+                          </span>
+                        </div>
+                        {action.comment ? (
+                          <p className="text-muted-foreground">
+                            {action.comment}
+                          </p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
