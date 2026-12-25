@@ -1,0 +1,329 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+class RedirectSignal extends Error {
+  constructor(public readonly url: string) {
+    super(`REDIRECT:${url}`);
+    this.name = "RedirectSignal";
+  }
+}
+class NotFoundSignal extends Error {
+  constructor() {
+    super("NOT_FOUND");
+    this.name = "NotFoundSignal";
+  }
+}
+const mocks = vi.hoisted(() => ({
+  requireActor: vi.fn(),
+  redirect: vi.fn(),
+  notFound: vi.fn(),
+  listReportCatalog: vi.fn(),
+  canViewReport: vi.fn(),
+  runReport: vi.fn(),
+  getReportDefinition: vi.fn(),
+  listReportDefinitions: vi.fn(),
+  listSavedViews: vi.fn(),
+  listExports: vi.fn(),
+  getReportingTimezone: vi.fn(),
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => mocks.redirect(url),
+  notFound: () => mocks.notFound(),
+}));
+vi.mock("next-intl/server", () => ({
+  getTranslations: async () => (key: string) => key,
+  getLocale: async () => "en",
+}));
+vi.mock("@/lib/identity/actor", () => ({
+  requireActor: () => mocks.requireActor(),
+}));
+vi.mock("@/lib/reporting/queries", () => ({
+  listReportCatalog: (...args: unknown[]) => mocks.listReportCatalog(...args),
+  canViewReport: (...args: unknown[]) => mocks.canViewReport(...args),
+  runReport: (...args: unknown[]) => mocks.runReport(...args),
+}));
+vi.mock("@/lib/reporting/catalog", () => ({
+  getReportDefinition: (...args: unknown[]) =>
+    mocks.getReportDefinition(...args),
+  listReportDefinitions: (...args: unknown[]) =>
+    mocks.listReportDefinitions(...args),
+}));
+vi.mock("@/lib/reporting/saved-views", () => ({
+  listSavedViews: (...args: unknown[]) => mocks.listSavedViews(...args),
+}));
+vi.mock("@/lib/reporting/export", () => ({
+  listExports: (...args: unknown[]) => mocks.listExports(...args),
+}));
+vi.mock("@/components/reporting/queries", () => ({
+  getReportingTimezone: (...args: unknown[]) =>
+    mocks.getReportingTimezone(...args),
+}));
+vi.mock("@/components/reporting/report-filters-form", () => ({
+  ReportFiltersForm: () => null,
+}));
+vi.mock("@/components/reporting/report-table", () => ({
+  ReportTable: () => null,
+}));
+vi.mock("@/components/reporting/saved-view-dialogs", () => ({
+  SavedViewDialog: () => null,
+  DeleteSavedViewButton: () => null,
+}));
+vi.mock("@/components/reporting/export-request-dialog", () => ({
+  ExportRequestDialog: () => null,
+}));
+vi.mock("@/components/reporting/export-download-button", () => ({
+  ExportDownloadButton: () => null,
+}));
+import { PermissionError } from "@/lib/identity/authorize";
+import { DomainError } from "@/lib/platform/errors";
+import ExportsPage from "@/app/(app)/exports/page";
+import ReportDetailPage from "@/app/(app)/reports/[key]/page";
+import ReportsCatalogPage from "@/app/(app)/reports/page";
+const definition = {
+  key: "employee.headcount",
+  title: "reports.catalog.employee_headcount.title",
+  ownerModule: "people",
+  permission: "hris.report.view",
+  filters: ["orgUnitId", "status", "year"],
+  columns: [
+    { key: "month", label: "reports.columns.month" },
+    { key: "headcount", label: "reports.columns.headcount" },
+  ],
+  formats: ["CSV", "HTML"],
+  exportPermission: "hris.report.export",
+};
+const catalogEntry = {
+  ...definition,
+};
+const result = {
+  key: definition.key,
+  title: definition.title,
+  columns: definition.columns,
+  rows: [{ month: "2026-01", headcount: 12 }],
+  total: 1,
+  asOf: "2026-01-02T10:00:00.000Z",
+  maskedFields: [],
+  filters: { status: "ACTIVE" },
+};
+function actor(permissions: string[]) {
+  return {
+    userId: "user-1",
+    tenantId: "tenant-1",
+    companyIds: ["company-1"],
+    permissions: new Set(permissions),
+    scopes: [],
+    impersonation: null,
+    requestId: "req-reporting-page",
+  };
+}
+async function capture(promise: Promise<unknown>) {
+  return promise.catch((error: unknown) => error);
+}
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.redirect.mockImplementation((url: string) => {
+    throw new RedirectSignal(url);
+  });
+  mocks.notFound.mockImplementation(() => {
+    throw new NotFoundSignal();
+  });
+  mocks.getReportingTimezone.mockResolvedValue("Asia/Jakarta");
+  mocks.getReportDefinition.mockReturnValue(definition);
+  mocks.listReportDefinitions.mockReturnValue([definition]);
+  mocks.listReportCatalog.mockReturnValue([catalogEntry]);
+  mocks.canViewReport.mockReturnValue(true);
+  mocks.listSavedViews.mockResolvedValue([]);
+  mocks.runReport.mockResolvedValue(result);
+  mocks.listExports.mockResolvedValue({ data: [], nextCursor: null });
+});
+describe("reports catalog page guard", () => {
+  it("redirects /reports to /403 without hris.report.view", async () => {
+    mocks.requireActor.mockResolvedValue(actor(["hris.employee.read"]));
+    const caught = await capture(ReportsCatalogPage());
+    expect(caught).toBeInstanceOf(RedirectSignal);
+    expect((caught as RedirectSignal).url).toBe("/403");
+    expect(mocks.listReportCatalog).not.toHaveBeenCalled();
+  });
+  it("renders /reports for report viewers", async () => {
+    mocks.requireActor.mockResolvedValue(actor(["hris.report.view"]));
+    const caught = await capture(ReportsCatalogPage());
+    expect(caught).not.toBeInstanceOf(Error);
+    expect(mocks.listReportCatalog).toHaveBeenCalled();
+  });
+});
+describe("report detail page guards and error mapping", () => {
+  it("redirects /reports/[key] to /403 without hris.report.view", async () => {
+    mocks.requireActor.mockResolvedValue(actor(["hris.employee.read"]));
+    const caught = await capture(
+      ReportDetailPage({
+        params: Promise.resolve({ key: "employee.headcount" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(caught).toBeInstanceOf(RedirectSignal);
+    expect((caught as RedirectSignal).url).toBe("/403");
+    expect(mocks.runReport).not.toHaveBeenCalled();
+  });
+  it("maps unknown reports to notFound and forbidden definitions to /403", async () => {
+    mocks.requireActor.mockResolvedValue(actor(["hris.report.view"]));
+    mocks.getReportDefinition.mockReturnValueOnce(undefined);
+    const missing = await capture(
+      ReportDetailPage({
+        params: Promise.resolve({ key: "missing.report" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(missing).toBeInstanceOf(NotFoundSignal);
+    mocks.getReportDefinition.mockReturnValueOnce(definition);
+    mocks.canViewReport.mockReturnValueOnce(false);
+    const forbidden = await capture(
+      ReportDetailPage({
+        params: Promise.resolve({ key: definition.key }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(forbidden).toBeInstanceOf(RedirectSignal);
+    expect((forbidden as RedirectSignal).url).toBe("/403");
+  });
+  it("maps scope/tenant command errors to /403, missing to notFound and validation to inline state", async () => {
+    mocks.requireActor.mockResolvedValue(actor(["hris.report.view"]));
+    for (const error of [
+      new PermissionError("FORBIDDEN_SCOPE"),
+      new DomainError("TENANT_SCOPE_VIOLATION"),
+    ]) {
+      mocks.runReport.mockRejectedValueOnce(error);
+      const caught = await capture(
+        ReportDetailPage({
+          params: Promise.resolve({ key: definition.key }),
+          searchParams: Promise.resolve({}),
+        }),
+      );
+      expect(caught).toBeInstanceOf(RedirectSignal);
+      expect((caught as RedirectSignal).url).toBe("/403");
+    }
+    mocks.runReport.mockRejectedValueOnce(new DomainError("REPORT_NOT_FOUND"));
+    const missing = await capture(
+      ReportDetailPage({
+        params: Promise.resolve({ key: definition.key }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(missing).toBeInstanceOf(NotFoundSignal);
+    for (const code of [
+      "VALIDATION_FAILED",
+      "FILTER_NOT_ALLOWED",
+      "RANGE_TOO_LARGE",
+    ]) {
+      mocks.runReport.mockRejectedValueOnce(new DomainError(code));
+      const caught = await capture(
+        ReportDetailPage({
+          params: Promise.resolve({ key: definition.key }),
+          searchParams: Promise.resolve({ status: "BAD" }),
+        }),
+      );
+      expect(caught).not.toBeInstanceOf(Error);
+    }
+    mocks.runReport.mockRejectedValueOnce(new DomainError("BOOM"));
+    const unexpected = await capture(
+      ReportDetailPage({
+        params: Promise.resolve({ key: definition.key }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(unexpected).toBeInstanceOf(DomainError);
+    expect((unexpected as DomainError).code).toBe("BOOM");
+  });
+  it("maps saved view scope failures to /403 and renders applied views", async () => {
+    mocks.requireActor.mockResolvedValue(actor(["hris.report.view"]));
+    mocks.listSavedViews.mockRejectedValueOnce(
+      new PermissionError("FORBIDDEN_SCOPE"),
+    );
+    const caught = await capture(
+      ReportDetailPage({
+        params: Promise.resolve({ key: definition.key }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(caught).toBeInstanceOf(RedirectSignal);
+    expect((caught as RedirectSignal).url).toBe("/403");
+    mocks.listSavedViews.mockResolvedValueOnce([
+      {
+        id: "view-1",
+        userId: "user-1",
+        reportKey: definition.key,
+        name: "Active",
+        filters: { status: "ACTIVE" },
+        sort: null,
+        visibility: "PRIVATE",
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      },
+    ]);
+    const allowed = await capture(
+      ReportDetailPage({
+        params: Promise.resolve({ key: definition.key }),
+        searchParams: Promise.resolve({ view: "view-1" }),
+      }),
+    );
+    expect(allowed).not.toBeInstanceOf(Error);
+    expect(mocks.runReport).toHaveBeenCalledWith(
+      expect.any(Object),
+      definition.key,
+      { status: "ACTIVE" },
+    );
+  });
+});
+describe("exports page guard and error mapping", () => {
+  it("redirects /exports to /403 without report.view or export/audit permission", async () => {
+    mocks.requireActor.mockResolvedValue(actor(["hris.report.export"]));
+    const missingView = await capture(
+      ExportsPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(missingView).toBeInstanceOf(RedirectSignal);
+    expect((missingView as RedirectSignal).url).toBe("/403");
+    mocks.requireActor.mockResolvedValue(actor(["hris.report.view"]));
+    const missingExport = await capture(
+      ExportsPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(missingExport).toBeInstanceOf(RedirectSignal);
+    expect((missingExport as RedirectSignal).url).toBe("/403");
+    expect(mocks.listExports).not.toHaveBeenCalled();
+  });
+  it("renders jobs with export or audit permission and maps page errors", async () => {
+    mocks.requireActor.mockResolvedValue(
+      actor(["hris.report.view", "hris.report.export"]),
+    );
+    const allowed = await capture(
+      ExportsPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(allowed).not.toBeInstanceOf(Error);
+    expect(mocks.listExports).toHaveBeenCalledWith(expect.any(Object), {
+      limit: 50,
+      cursor: undefined,
+    });
+    mocks.listExports.mockRejectedValueOnce(
+      new PermissionError("FORBIDDEN_SCOPE"),
+    );
+    const forbidden = await capture(
+      ExportsPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(forbidden).toBeInstanceOf(RedirectSignal);
+    expect((forbidden as RedirectSignal).url).toBe("/403");
+    mocks.requireActor.mockResolvedValue(
+      actor(["hris.report.view", "hris.audit.read"]),
+    );
+    mocks.listExports.mockResolvedValueOnce({ data: [], nextCursor: null });
+    const auditAllowed = await capture(
+      ExportsPage({ searchParams: Promise.resolve({ cursor: "cursor-1" }) }),
+    );
+    expect(auditAllowed).not.toBeInstanceOf(Error);
+    expect(mocks.listExports).toHaveBeenLastCalledWith(expect.any(Object), {
+      limit: 50,
+      cursor: "cursor-1",
+    });
+    mocks.listExports.mockRejectedValueOnce(new DomainError("NOT_FOUND"));
+    const missing = await capture(
+      ExportsPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(missing).toBeInstanceOf(NotFoundSignal);
+  });
+});

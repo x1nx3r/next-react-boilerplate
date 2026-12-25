@@ -95,6 +95,8 @@ describe("navigation configuration", () => {
       "/performance/competency",
       "/performance/development",
       "/performance/career",
+      "/reports",
+      "/exports",
     ]);
     const hrefs = allItems(navGroups).map((item) => item.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
@@ -117,6 +119,7 @@ describe("navigation configuration", () => {
       "payroll",
       "hiring",
       "performance",
+      "reports",
       "admin",
     ]);
     const adminItems =

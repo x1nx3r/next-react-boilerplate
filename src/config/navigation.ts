@@ -1,6 +1,8 @@
 import {
   AlarmClockIcon as Attendance,
+  BarChart02Icon as Reports,
   BarChartSquare03Icon as PerformanceCycles,
+  FileDownload01Icon as Exports,
   Briefcase01Icon as HiringVacancies,
   CalendarCheck01Icon as HiringInterviews,
   Columns03Icon as HiringPipeline,
@@ -65,6 +67,7 @@ export type NavTitleKey =
   | "development"
   | "career"
   | "reports"
+  | "exports"
   | "access"
   | "audit"
   | "notifications";
@@ -256,6 +259,20 @@ export const performanceNavItems: NavItem[] = [
     permissions: ["hris.performance.cycle.read", "hris.careerpath.manage"],
   },
 ];
+export const reportsNavItems: NavItem[] = [
+  {
+    titleKey: "reports",
+    href: "/reports",
+    icon: Reports,
+    permissions: ["hris.report.view"],
+  },
+  {
+    titleKey: "exports",
+    href: "/exports",
+    icon: Exports,
+    permissions: ["hris.report.export", "hris.audit.read"],
+  },
+];
 export const adminNavItems: NavItem[] = [
   {
     titleKey: "users",
@@ -340,7 +357,8 @@ export const navGroups: NavGroup[] = [
   {
     key: "reports",
     titleKey: "reports",
-    items: [],
+    permissions: ["hris.report.view"],
+    items: reportsNavItems,
   },
   {
     key: "admin",
