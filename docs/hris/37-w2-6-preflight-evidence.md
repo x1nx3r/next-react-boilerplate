@@ -175,11 +175,11 @@ and conflict):
 ## Gate evidence
 
 - Exact command `make db-start && make db-migrate && make db-seed && make lint
-&& make test && npm run build`: exit 0, 77s (lint, i18n parity 3005 keys,
-  Prettier, typecheck, 112 test files / 1023 tests, production build green).
-- Second `make test`: exit 0, 36s (112 files / 1023 tests); dev DB row counts
+&& make test && npm run build`: exit 0, 82s (lint, i18n parity 3005 keys,
+  Prettier, typecheck, 113 test files / 1024 tests, production build green).
+- Second `make test`: exit 0, 33s (113 files / 1024 tests); dev DB row counts
   identical before/after and seeded STC/TCN rows untouched.
-- `make test-e2e`: exit 0, 26s (10 passed).
+- `make test-e2e`: exit 0, 28s (10 passed).
 - Base commit: `02ba2dae725d65417b31b4d4b420892575d96fef`.
 - Attachment boundary probes: exact 10MB file → 201 with `documentId`;
   10MB+1 → 422 `VALIDATION_FAILED` `fields.file=file_too_large`; 10500KB →
