@@ -174,6 +174,11 @@ describe("W8.D heading, dialog, boundary and token hygiene", () => {
     const sheet = read("src/components/ui/sheet.tsx");
     expect(sheet).toContain('useTranslations("common")');
     expect(sheet).toContain('t("close")');
+    expect(read("src/components/ui/dialog.tsx")).not.toContain(">Close<");
+    const pagination = read("src/components/ui/pagination.tsx");
+    expect(pagination).toContain('useTranslations("common")');
+    expect(pagination).not.toContain("Go to previous page");
+    expect(pagination).not.toContain("More pages");
     const spinner = read("src/components/ui/spinner.tsx");
     expect(spinner).toContain('useTranslations("common")');
     expect(spinner).toContain('t("loading")');
