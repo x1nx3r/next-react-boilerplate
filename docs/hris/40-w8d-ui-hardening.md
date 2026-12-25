@@ -68,10 +68,11 @@ Exact gate (run verbatim from the repository root):
 make db-start && make db-migrate && make db-seed && make lint && make test && npm run build
 ```
 
-Result: `EXIT=0`, 282s on this 4-vCPU sandbox (verified on the final branch
-state; host load average ~20 during the run). Observed timings: db
-boot/migrate/seed ~9s, `make lint` ~25s, `make test` ~112s (115 files, 1041
-tests passed), `npm run build` ~130s.
+Result: `EXIT=0` in 207s on this 4-vCPU sandbox (final code state
+`d12edcc5657870e6c2dd9c8dcdadad2217f09540`; subsequent commit is this evidence
+doc only). Timings vary with shared-host load (observed 207-337s across
+repeated runs): db boot/migrate/seed ~9s, `make lint` ~25s, `make test`
+~94-162s (115 files, 1041 tests passed every run), `npm run build` ~110-130s.
 
 Additional separate probes:
 
