@@ -105,8 +105,11 @@ DB tests) plus one platform-level concurrency probe.
    - Expiry uses company/tenant timezone day boundaries: test sets company
      timezone `Asia/Jakarta` and shows `2026-06-01T18:00Z` (June 2 local)
      expires a June 1 offer while `10:00Z` (June 1 local) does not.
-   - Workflow completion (`VACANCY_PUBLISH`) projects to `Vacancy.status = OPEN`
-     with audit `VACANCY_PUBLISHED`; no stuck workflow/domain state.
+   - Workflow completion (`VACANCY_PUBLISH`) publishes only the linked
+     `instance.entityId` vacancy (payload ids are ignored), enforcing the same
+     `hris.hiring.vacancy.edit`, writable-actor and company/tenant scope checks
+     as `publishVacancy`; unauthorized, cross-company and cross-tenant links
+     fail closed with the linked vacancy left `DRAFT`.
 
 8. **Audit & PII**
    - Actions written inside the command transaction: `INTERVIEW_SCHEDULED/UPDATED/
@@ -140,6 +143,15 @@ CANCELLED`, `SCORECARD_SUBMITTED/RESUBMITTED`, `OFFER_TEMPLATE_CREATED/UPDATED`,
     - W4.B adds no UI routes or components; W4.5 owns the hiring screens. The
       API route/error envelope and i18n parity (`npm run check:i18n`) checks
       remain green.
+
+## Deliberate business-decision deviations (docs 13 ambiguity resolved)
+
+- **Interview reminder cadence**: `docs/hris/13-module-hiring.md` requires
+  reminders to be queued as notifications but specifies no cadence. W4.B uses
+  the documented default of **one reminder 24 hours before interview start**,
+  queued once per interview (idempotent via existing reminder messages) and
+  skipped when the interview is already in the past. See
+  `runInterviewReminders` in `src/lib/hiring/interviews.ts`.
 
 ## Verification
 

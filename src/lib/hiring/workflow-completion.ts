@@ -1,33 +1,63 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
 import { domainError } from "@/lib/platform/errors";
+import { requirePermission } from "@/lib/identity/authorize";
+import { assertActorWritable, requireActorIdentity } from "@/lib/hiring/access";
 import { assertPublishableVacancyConfig } from "@/lib/hiring/state";
 import type { CompletionHandlerContext } from "@/lib/workflow/completion";
 
 /**
- * Workflow completion projection for VACANCY_PUBLISH: publishes the linked
- * vacancy once the approval workflow reaches APPROVED/COMPLETED. Idempotent
- * when the vacancy is already OPEN and fails closed on archived/closed rows.
+ * Workflow completion projection for VACANCY_PUBLISH: publishes the vacancy
+ * linked by the workflow instance (`instance.entityId`), never a payload-
+ * supplied id. Enforces the same actor/permission/company-scope checks as the
+ * direct publish command and fails closed on cross-company or cross-tenant
+ * links. Idempotent when the linked vacancy is already OPEN.
  */
 export async function applyVacancyPublishFromCompletion(
   tx: Prisma.TransactionClient,
   context: CompletionHandlerContext,
 ): Promise<void> {
-  const payload =
-    context.payload &&
-    typeof context.payload === "object" &&
-    !Array.isArray(context.payload)
-      ? (context.payload as Record<string, unknown>)
-      : {};
+  requireActorIdentity(context.actor);
+  assertActorWritable(context.actor);
+  const entityType =
+    typeof context.instance.entityType === "string"
+      ? context.instance.entityType.trim().toLowerCase()
+      : "";
+  if (entityType !== "vacancy") {
+    throw domainError("CONFLICT_STATE", {
+      entityType: "must_be_vacancy",
+    });
+  }
   const vacancyId =
-    typeof payload.vacancyId === "string" && payload.vacancyId.trim().length > 0
-      ? payload.vacancyId.trim()
-      : context.instance.entityId;
-  if (!vacancyId) return;
-  const vacancy = await tx.vacancy.findFirst({
-    where: { id: vacancyId, tenantId: context.tenantId },
+    typeof context.instance.entityId === "string"
+      ? context.instance.entityId.trim()
+      : "";
+  if (!vacancyId) {
+    throw domainError("VALIDATION_FAILED", {
+      vacancyId: "must_not_be_empty",
+    });
+  }
+  const vacancy = await tx.vacancy.findUnique({
+    where: { id: vacancyId },
   });
-  if (!vacancy) return;
+  if (!vacancy) throw domainError("NOT_FOUND");
+  if (vacancy.tenantId !== context.tenantId) {
+    throw domainError("TENANT_SCOPE_VIOLATION", {
+      vacancyId: "not_in_tenant",
+    });
+  }
+  if (
+    context.instance.companyId &&
+    vacancy.companyId !== context.instance.companyId
+  ) {
+    throw domainError("FORBIDDEN_SCOPE", {
+      companyId: "workflow_company_mismatch",
+    });
+  }
+  requirePermission(context.actor, "hris.hiring.vacancy.edit", {
+    tenantId: vacancy.tenantId,
+    companyId: vacancy.companyId,
+  });
   if (vacancy.status === "OPEN") return;
   if (vacancy.status !== "DRAFT" && vacancy.status !== "ON_HOLD") {
     throw domainError("CONFLICT_STATE", {
@@ -38,13 +68,21 @@ export async function applyVacancyPublishFromCompletion(
     vacancy.pipelineConfig,
     vacancy.scorecardConfig,
   );
-  const updated = await tx.vacancy.update({
-    where: { id: vacancy.id },
-    data: {
-      status: "OPEN",
-      publishedAt: vacancy.publishedAt ?? context.completedAt,
+  const publishedAt = vacancy.publishedAt ?? context.completedAt;
+  const updateResult = await tx.vacancy.updateMany({
+    where: {
+      id: vacancy.id,
+      tenantId: context.tenantId,
+      companyId: vacancy.companyId,
+      status: { in: ["DRAFT", "ON_HOLD"] },
     },
+    data: { status: "OPEN", publishedAt },
   });
+  if (updateResult.count === 0) {
+    throw domainError("CONFLICT_STATE", {
+      status: "vacancy_not_publishable",
+    });
+  }
   await writeAudit(tx, {
     ctx: context.actor,
     tenantId: context.tenantId,
@@ -54,10 +92,8 @@ export async function applyVacancyPublishFromCompletion(
     entityId: vacancy.id,
     before: { status: vacancy.status },
     after: {
-      status: updated.status,
-      publishedAt: updated.publishedAt
-        ? updated.publishedAt.toISOString()
-        : null,
+      status: "OPEN",
+      publishedAt: publishedAt.toISOString(),
       workflowInstanceId: context.instance.id,
     },
     reason: "workflow_completion",

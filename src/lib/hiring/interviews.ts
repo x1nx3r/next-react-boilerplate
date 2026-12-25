@@ -1074,12 +1074,17 @@ export async function submitScorecard(
  * next 24 hours. Idempotent per interview via an existing interview.reminder
  * notification message carrying the interview id; safe to run repeatedly.
  */
+// Deliberate documented business default (docs/hris/33 business deviations):
+// one reminder 24 hours before an interview starts; already-past interviews
+// are skipped. The docs specify no cadence beyond reminder notifications.
+const INTERVIEW_REMINDER_LEAD_MS = 24 * HOUR_MS;
+
 export async function runInterviewReminders(
   now: Date = new Date(),
   tx?: Prisma.TransactionClient,
 ): Promise<{ checked: number; reminded: number }> {
   const db = (tx ?? getPlatformPrisma()) as Prisma.TransactionClient;
-  const until = new Date(now.getTime() + 24 * HOUR_MS);
+  const until = new Date(now.getTime() + INTERVIEW_REMINDER_LEAD_MS);
   const interviews = await db.interview.findMany({
     where: {
       status: "SCHEDULED",

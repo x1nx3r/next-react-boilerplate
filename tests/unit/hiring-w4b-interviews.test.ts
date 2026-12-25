@@ -31,6 +31,7 @@ import {
   listInterviewScorecards,
 } from "@/lib/hiring/interview-queries";
 import { listMyApplications } from "@/lib/hiring/application-queries";
+import { DEFAULT_PIPELINE_STAGES } from "@/lib/hiring/state";
 import { startWorkflow } from "@/lib/workflow/engine";
 import {
   assertSeededBaselineUnchanged,
@@ -895,11 +896,28 @@ describe("W4.B interviews, scorecards, reminders and workflow completion", () =>
     });
   });
 
-  it("projects VACANCY_PUBLISH workflow completion onto the vacancy", async () => {
+  it("publishes only the linked VACANCY_PUBLISH vacancy with publish authz and company scope", async () => {
     await withRollback(async (tx) => {
       const fixture = await createFixture(tx, "WF");
-      const vacancy = await createVacancyForFixture(tx, fixture, {
+      const linked = await createVacancyForFixture(tx, fixture, {
         status: "DRAFT",
+      });
+      const decoy = await createVacancyForFixture(tx, fixture, {
+        status: "DRAFT",
+      });
+      const companyBVacancy = await tx.vacancy.create({
+        data: {
+          tenantId: fixture.tenantId,
+          companyId: fixture.companyBId,
+          title: `Company B Role ${fixture.runMarker}`,
+          description: "Company B description",
+          pipelineConfig: toJsonValue([...DEFAULT_PIPELINE_STAGES]),
+          scorecardConfig: toJsonValue([
+            { key: "fit", label: "Fit", weight: 100, maxScore: 5 },
+          ]),
+          status: "DRAFT",
+          createdBy: fixture.recruiterUserId,
+        },
       });
       await tx.workflowDefinition.create({
         data: {
@@ -916,27 +934,144 @@ describe("W4.B interviews, scorecards, reminders and workflow completion", () =>
         {
           type: "VACANCY_PUBLISH",
           entityType: "Vacancy",
-          entityId: vacancy.id,
-          payload: { vacancyId: vacancy.id },
+          entityId: linked.id,
+          payload: {
+            vacancyId: decoy.id,
+            companyId: fixture.companyBId,
+          },
           companyId: fixture.companyId,
         },
         { tx },
       );
       expect(instance.status).toBe("COMPLETED");
       const updated = await tx.vacancy.findUniqueOrThrow({
-        where: { id: vacancy.id },
+        where: { id: linked.id },
       });
       expect(updated.status).toBe("OPEN");
       expect(updated.publishedAt).not.toBeNull();
       expect(
+        (await tx.vacancy.findUniqueOrThrow({ where: { id: decoy.id } }))
+          .status,
+      ).toBe("DRAFT");
+      expect(
+        (
+          await tx.vacancy.findUniqueOrThrow({
+            where: { id: companyBVacancy.id },
+          })
+        ).status,
+      ).toBe("DRAFT");
+      expect(
         await tx.auditEvent.count({
           where: {
             tenantId: fixture.tenantId,
-            entityId: vacancy.id,
+            entityId: linked.id,
             action: "VACANCY_PUBLISHED",
           },
         }),
       ).toBe(1);
+      expect(
+        await tx.auditEvent.count({
+          where: {
+            tenantId: fixture.tenantId,
+            entityId: decoy.id,
+            action: "VACANCY_PUBLISHED",
+          },
+        }),
+      ).toBe(0);
+
+      // Cross-company linked vacancy fails closed even with a payload pointing at an allowed vacancy.
+      const allowedVacancy = await createVacancyForFixture(tx, fixture, {
+        status: "DRAFT",
+      });
+      const crossCompany = await startWorkflow(
+        actor,
+        {
+          type: "VACANCY_PUBLISH",
+          entityType: "Vacancy",
+          entityId: companyBVacancy.id,
+          payload: { vacancyId: allowedVacancy.id },
+          companyId: fixture.companyId,
+        },
+        { tx },
+      );
+      expect(crossCompany.status).toBe("APPROVED");
+      expect(
+        (
+          await tx.vacancy.findUniqueOrThrow({
+            where: { id: companyBVacancy.id },
+          })
+        ).status,
+      ).toBe("DRAFT");
+      expect(
+        (
+          await tx.vacancy.findUniqueOrThrow({
+            where: { id: allowedVacancy.id },
+          })
+        ).status,
+      ).toBe("DRAFT");
+
+      // Zero-permission actor cannot publish through workflow completion.
+      const noPermissions = recruiterActor(fixture, {
+        permissions: new Set(),
+      });
+      const denied = await startWorkflow(
+        noPermissions,
+        {
+          type: "VACANCY_PUBLISH",
+          entityType: "Vacancy",
+          entityId: allowedVacancy.id,
+          payload: { vacancyId: decoy.id },
+          companyId: fixture.companyId,
+        },
+        { tx },
+      );
+      expect(denied.status).toBe("APPROVED");
+      expect(
+        (
+          await tx.vacancy.findUniqueOrThrow({
+            where: { id: allowedVacancy.id },
+          })
+        ).status,
+      ).toBe("DRAFT");
+      expect(
+        (await tx.vacancy.findUniqueOrThrow({ where: { id: decoy.id } }))
+          .status,
+      ).toBe("DRAFT");
+
+      // Cross-tenant linked vacancy fails closed.
+      const otherTenantVacancy = await tx.vacancy.create({
+        data: {
+          tenantId: fixture.company2TenantId,
+          companyId: fixture.company2Id,
+          title: `Other Tenant Role ${fixture.runMarker}`,
+          description: "Other tenant description",
+          pipelineConfig: toJsonValue([...DEFAULT_PIPELINE_STAGES]),
+          scorecardConfig: toJsonValue([
+            { key: "fit", label: "Fit", weight: 100, maxScore: 5 },
+          ]),
+          status: "DRAFT",
+          createdBy: fixture.recruiterUserId,
+        },
+      });
+      const crossTenant = await startWorkflow(
+        actor,
+        {
+          type: "VACANCY_PUBLISH",
+          entityType: "Vacancy",
+          entityId: otherTenantVacancy.id,
+          payload: { vacancyId: allowedVacancy.id },
+          companyId: fixture.companyId,
+        },
+        { tx },
+      );
+      expect(crossTenant.status).toBe("APPROVED");
+      expect(
+        (
+          await tx.vacancy.findUniqueOrThrow({
+            where: { id: otherTenantVacancy.id },
+          })
+        ).status,
+      ).toBe("DRAFT");
     });
   });
 
