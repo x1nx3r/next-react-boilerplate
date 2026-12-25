@@ -25,12 +25,7 @@ export function leaveError(
   fields?: Record<string, string>,
   message?: string,
 ) {
-  return moduleError(
-    code,
-    httpStatus,
-    fields,
-    message ?? LEAVE_MESSAGES[code],
-  );
+  return moduleError(code, httpStatus, fields, message ?? LEAVE_MESSAGES[code]);
 }
 /** Allows any of the listed tokens, throwing the standard error otherwise. */
 export function requireLeavePermission(
