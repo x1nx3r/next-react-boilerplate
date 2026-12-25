@@ -1,11 +1,46 @@
 import type { AuditEvent, Prisma } from "@/generated/prisma/client";
+import { isEffective } from "@/lib/identity/actor-core";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
 
+type AuditQueryScope = {
+  scopeType: string;
+  companyId?: string | null;
+  effectiveFrom: Date;
+  effectiveTo: Date | null;
+};
 export type AuditQueryActor = {
   tenantId: string;
   permissions: ReadonlySet<string> | Set<string>;
+  companyIds?: readonly string[];
+  scopes?: readonly AuditQueryScope[];
 };
+/**
+ * Company boundary for audit reads when the caller supplies scope metadata.
+ * TENANT/GROUP scopes are tenant-wide; COMPANY and narrower scopes are limited
+ * to resolved companyIds (fail-closed when none). Legacy callers without
+ * scope metadata retain tenant-wide reads.
+ */
+function resolveAuditCompanyFilter(
+  actor: AuditQueryActor,
+  now: Date,
+): string[] | null {
+  if (!actor.scopes) return null;
+  const effective = actor.scopes.filter((scope) => isEffective(scope, now));
+  if (effective.length === 0) return [];
+  if (
+    effective.some(
+      (scope) => scope.scopeType === "TENANT" || scope.scopeType === "GROUP",
+    )
+  ) {
+    return null;
+  }
+  const ids = new Set<string>(actor.companyIds ?? []);
+  for (const scope of effective) {
+    if (scope.companyId) ids.add(scope.companyId);
+  }
+  return [...ids].sort();
+}
 
 export type ListAuditEventsFilters = {
   actorUserId?: string;
@@ -64,7 +99,9 @@ export async function listAuditEvents(
   }
 
   const limit = resolveLimit(filters.limit);
+  const companyFilter = resolveAuditCompanyFilter(actor, new Date());
   const where: Prisma.AuditEventWhereInput = { tenantId: actor.tenantId };
+  if (companyFilter !== null) where.companyId = { in: companyFilter };
 
   if (filters.actorUserId) where.actorUserId = filters.actorUserId;
   if (filters.action) where.action = filters.action;
@@ -82,7 +119,11 @@ export async function listAuditEvents(
 
   if (filters.cursor) {
     const cursorRow = await prisma.auditEvent.findFirst({
-      where: { id: filters.cursor, tenantId: actor.tenantId },
+      where: {
+        id: filters.cursor,
+        tenantId: actor.tenantId,
+        ...(companyFilter !== null ? { companyId: { in: companyFilter } } : {}),
+      },
       select: { id: true, occurredAt: true },
     });
     if (!cursorRow) {

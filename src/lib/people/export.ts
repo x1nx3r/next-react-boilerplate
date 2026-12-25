@@ -73,6 +73,7 @@ export type RunExportProcessJobOptions = {
   tx?: Prisma.TransactionClient;
   db?: PrismaClient;
   storage?: StorageAdapter;
+  jobIds?: string[];
 };
 
 export type RunExportExpireJobOptions = RunExportProcessJobOptions;
@@ -630,6 +631,9 @@ export async function runExportProcessJob(
     where: {
       status: "QUEUED",
       reportKey: EMPLOYEE_DIRECTORY_REPORT_KEY,
+      ...(options.jobIds && options.jobIds.length > 0
+        ? { id: { in: options.jobIds } }
+        : {}),
     },
     orderBy: { createdAt: "asc" },
     take: 25,

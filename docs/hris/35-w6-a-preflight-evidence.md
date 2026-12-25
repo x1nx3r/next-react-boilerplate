@@ -27,7 +27,8 @@ untouched.
   - `src/lib/hiring/report-queries.ts`
   - `src/lib/performance/report-queries.ts`
   - `src/lib/identity/report-queries.ts`
-  - `src/lib/audit/report-queries.ts`
+  - `src/lib/audit/report-queries.ts` (company/tenant scope delegated to the
+    audit query, which applies actor `companyIds` for COMPANY/narrow scopes)
 - Export pipeline (`src/lib/reporting/export.ts`, `render.ts`, `download.ts`,
   `mutation.ts`):
   - `requestExport`: validates report permission + `hris.report.export`
@@ -41,15 +42,20 @@ untouched.
     for sensitive reports), stores artifacts, sets `rowCount`,
     `artifactExpiresAt = now + DOCUMENTS.export_retention_hours`, audits
     `EXPORT_COMPLETED`; failures retry once, then store `FAILED` error code and
-    audit `EXPORT_FAILED`.
+    audit `EXPORT_FAILED`. Legacy `employee.directory` jobs created by
+    `src/lib/people/export.ts` (contract-expiring filter or `hris.bulk.export`
+    requester) are delegated to the people export processor with the same
+    transaction/storage, so the shared `export.process` built-in supports both
+    pipelines.
   - `runExportExpireJob` / `export.expire`: deletes artifacts and clears
     `artifactStorageKey`, audits `EXPORT_EXPIRED`.
   - Signed export download tokens use the same HMAC secret/mechanism as
     document tokens (`BETTER_AUTH_SECRET`, 5-minute expiry, `/api/v1/files/`
     URL); `GET /api/v1/exports/{id}/download` issues the signed token and
-    audits `EXPORT_DOWNLOADED`; raw artifact delivery is also supported and
     requires the requester or an `hris.audit.read` admin. Expired artifact ->
-    `EXPORT_EXPIRED` (410).
+    `EXPORT_EXPIRED` (410). Each artifact delivery through the signed file or
+    direct download path audits its own `EXPORT_DOWNLOADED` row (token issuance
+    itself is not counted as a download).
   - `GET /api/v1/exports` lists the caller's own jobs; `hris.audit.read`
     admins see jobs for users in their company/tenant scope.
 - Saved views (`src/lib/reporting/saved-views.ts`):
@@ -87,6 +93,11 @@ untouched.
      `createExportDownloadToken`, `runExportExpireJob`, saved-view commands) and
      proves the same permission/scope gates apply as routes; `runDueJobs`
      built-ins call the same exported job functions.
+   - Legacy people export reachability: `reporting-db.test.ts` creates an
+     `employee.directory` job via `requestEmployeeExport` with
+     `contractExpiringBefore` and `hris.bulk.export`, then runs the reporting
+     `export.process` entrypoint and asserts `DONE`, no error and a non-null
+     artifact key (delegated to the people export processor).
    - Direct commands and routes share `runReport` / `normalizeReportFilters`
      and `runReportingMutation`, so neither path bypasses filters, masking,
      scope or idempotency.
@@ -94,10 +105,12 @@ untouched.
    - `reporting-db.test.ts` probes full company-scoped HRD, a limited
      company-scoped actor (no `hris.statutory.view` / `hris.salary.view`), a
      `DIRECT_REPORTS` manager, cross-tenant explicit filter
-     (`TENANT_SCOPE_VIOLATION` 403), and out-of-scope manager employee filter
-     (`FORBIDDEN_SCOPE` 403). It also probes missing permissions for reports
-     (403), report export missing `report.export` / `hris.export` (403) and
-     role revocation (job `FAILED` `FORBIDDEN_SCOPE`).
+     (`TENANT_SCOPE_VIOLATION` 403), out-of-scope manager employee filter
+     (`FORBIDDEN_SCOPE` 403), and company-scoped `audit.events` reads (a
+     COMPANY actor sees only its company's audit rows while a TENANT actor sees
+     both). It also probes missing permissions for reports (403), report export
+     missing `report.export` / `hris.export` (403) and role revocation (job
+     `FAILED` `FORBIDDEN_SCOPE`).
    - Shared views are checked from another viewer's perspective; private views
      of other users are hidden and updates/deletes of another user's view return
      `FORBIDDEN_SCOPE`.
@@ -169,9 +182,10 @@ untouched.
      statutory, assessment or offer values. `before`/`after` snapshots pass
      through platform `redactSensitiveFields`; DB test scans export audit rows
      and audit.events report output for forbidden values.
-   - Retries/replays do not duplicate audit rows (`EXPORT_DOWNLOADED` is written
-     once per job across token/download paths; idempotent replays return stored
-     response without invoking the handler).
+   - Retries/replays do not duplicate audit rows (idempotent replays return the
+     stored response without invoking the handler); every artifact download
+     writes its own `EXPORT_DOWNLOADED` row (two downloads produce two rows,
+     asserted by the DB test).
 9. **Calculation & invariants**
    - Payroll summary totals reconcile (`gross - deductions = net`) from
      finalized runs/items/payslips; variance uses the owning payroll variance
@@ -226,9 +240,9 @@ Verification command (run from repository root):
 - Verification command: **exit 0**. `make db-start`, `make db-migrate`
   (all 4 migrations including `reporting_html_format`), `make db-seed`,
   `make lint` (ESLint, i18n parity 2197 keys across `en`/`id`, Prettier,
-  TypeScript), `make test` (94 test files, 901 tests passed) and
+  TypeScript), `make test` (94 test files, 903 tests passed) and
   `npm run build` (Next.js production build compiled 40 routes) all succeeded.
-- Separate second `make test`: **exit 0** — 94 files, 901 tests passed. Dev DB
+- Separate second `make test`: **exit 0** — 94 files, 903 tests passed. Dev DB
   row counts before/after were identical (`groups=1`, `tenants=3`,
   `companies=3`, `users=12`, `employees=12`, `audit_events=0`,
   `report_export_jobs=0`, `saved_report_views=0`, `idempotency_keys=0`,

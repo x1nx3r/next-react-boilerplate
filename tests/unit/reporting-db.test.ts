@@ -22,6 +22,7 @@ import {
   runExportExpireJob,
   runExportProcessJob,
 } from "@/lib/reporting/export";
+import { requestEmployeeExport } from "@/lib/people/export";
 import { listReportCatalog, runReport } from "@/lib/reporting/queries";
 import {
   createSavedView,
@@ -841,6 +842,71 @@ describe("W6.A reporting catalog and scoped queries", () => {
     DB_TEST_TIMEOUT,
   );
   it(
+    "limits audit.events report rows to the actor's company scope",
+    async () => {
+      await withRollback(async (tx) => {
+        const fixture = await seedReportingFixture(tx);
+        const otherCompany = await tx.company.create({
+          data: {
+            tenantId,
+            groupId,
+            code: `RPT-C2-${runMarker}`,
+            name: "Reporting Test Company B",
+            status: "ACTIVE",
+          },
+        });
+        const entityId = `probe-audit-${runMarker}`;
+        await tx.auditEvent.createMany({
+          data: [
+            {
+              tenantId,
+              companyId,
+              action: "PROBE_A",
+              entityType: "Probe",
+              entityId,
+              occurredAt: new Date(NOW.getTime() + 1000),
+            },
+            {
+              tenantId,
+              companyId: otherCompany.id,
+              action: "PROBE_B",
+              entityType: "Probe",
+              entityId,
+              occurredAt: new Date(NOW.getTime() + 2000),
+            },
+          ],
+        });
+        const companyActor = await seedActor(tx, {
+          permissions: ["hris.audit.read"],
+          scopeType: "COMPANY",
+        });
+        const report = await runReport(
+          companyActor,
+          "audit.events",
+          { entityId },
+          { tx },
+        );
+        expect(report.rows.map((row) => row.action)).toEqual(["PROBE_A"]);
+        const tenantActor = await seedActor(tx, {
+          permissions: ["hris.audit.read"],
+          scopeType: "TENANT",
+        });
+        const tenantReport = await runReport(
+          tenantActor,
+          "audit.events",
+          { entityId },
+          { tx },
+        );
+        expect(tenantReport.rows.map((row) => row.action)).toEqual([
+          "PROBE_B",
+          "PROBE_A",
+        ]);
+        expect(fixture.fullActor).toBeTruthy();
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
     "supports unknown-report 404, disallowed filter 422 and missing permission 403",
     async () => {
       await withRollback(async (tx) => {
@@ -952,6 +1018,15 @@ describe("W6.A export pipeline", () => {
         expect(Buffer.from(tokenDownload.bytes).toString("utf8")).toContain(
           "Report Employee",
         );
+        const csvDownloadAudits = await tx.auditEvent.findMany({
+          where: {
+            tenantId,
+            entityType: "ReportExportJob",
+            entityId: csvJob.id,
+            action: "EXPORT_DOWNLOADED",
+          },
+        });
+        expect(csvDownloadAudits).toHaveLength(2);
         const expired = await captureDomainError(
           createExportDownloadToken(fixture.limitedActor, csvJob.id, {
             tx,
@@ -1038,6 +1113,35 @@ describe("W6.A export pipeline", () => {
         });
         expect(audits).toHaveLength(1);
         expect(fixture.limitedActor).toBeTruthy();
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "processes legacy employee.directory jobs through the people export path",
+    async () => {
+      await withRollback(async (tx) => {
+        const fixture = await seedReportingFixture(tx);
+        const storage = getStorage();
+        const legacyActor = await seedActor(tx, {
+          permissions: ["hris.bulk.export", "hris.employee.read"],
+          scopeType: "COMPANY",
+        });
+        const jobId = await requestEmployeeExport(
+          legacyActor,
+          { contractExpiringBefore: "2030-01-01" },
+          "CSV",
+          { tx },
+        );
+        const result = await runExportProcessJob(NOW, { tx, storage });
+        expect(result.failed).toBe(0);
+        const stored = await tx.reportExportJob.findUniqueOrThrow({
+          where: { id: jobId },
+        });
+        expect(stored.status).toBe("DONE");
+        expect(stored.error).toBeNull();
+        expect(stored.artifactStorageKey).toBeTruthy();
+        expect(fixture.managerActor).toBeTruthy();
       });
     },
     DB_TEST_TIMEOUT,

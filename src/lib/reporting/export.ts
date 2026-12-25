@@ -447,15 +447,6 @@ export async function createExportDownloadToken(
     tenantId: job.tenantId,
     expiresAt,
   });
-  const definition = getReportDefinition(job.reportKey);
-  await runWithTransaction(db, options.tx, async (tx) => {
-    await ensureExportDownloadedAudit(
-      tx,
-      actor,
-      job,
-      definition?.sensitive ?? false,
-    );
-  });
   return { url: `/api/v1/files/${token}`, expiresAt };
 }
 export async function downloadExportArtifactByToken(
@@ -526,7 +517,7 @@ export async function downloadExportArtifactByToken(
       : "text/csv; charset=utf-8";
   const definition = getReportDefinition(job.reportKey);
   await runWithTransaction(db, options.tx, async (tx) => {
-    await ensureExportDownloadedAudit(
+    await writeExportDownloadedAudit(
       tx,
       actor,
       job,
@@ -580,7 +571,7 @@ export async function downloadExportJob(
       : "text/csv; charset=utf-8";
   const definition = getReportDefinition(job.reportKey);
   await runWithTransaction(db, options.tx, async (tx) => {
-    await ensureExportDownloadedAudit(
+    await writeExportDownloadedAudit(
       tx,
       actor,
       job,
@@ -596,7 +587,7 @@ export async function downloadExportJob(
     contentType,
   };
 }
-async function ensureExportDownloadedAudit(
+async function writeExportDownloadedAudit(
   tx: Prisma.TransactionClient,
   actor: ActorContext,
   job: {
@@ -608,16 +599,6 @@ async function ensureExportDownloadedAudit(
   },
   sensitive: boolean,
 ): Promise<void> {
-  const existing = await tx.auditEvent.findFirst({
-    where: {
-      tenantId: job.tenantId,
-      entityType: "ReportExportJob",
-      entityId: job.id,
-      action: "EXPORT_DOWNLOADED",
-    },
-    select: { id: true },
-  });
-  if (existing) return;
   await writeAudit(tx, {
     ctx: actor,
     action: "EXPORT_DOWNLOADED",
@@ -795,10 +776,50 @@ async function processExportJob(
   });
   return false;
 }
+async function isLegacyPeopleExportJob(
+  db: DbClient,
+  job: {
+    id: string;
+    tenantId: string;
+    requestedBy: string;
+    reportKey: string;
+    format: string;
+    filters: Prisma.JsonValue;
+  },
+  now: Date,
+): Promise<boolean> {
+  if (job.reportKey !== "employee.directory") return false;
+  const filters =
+    job.filters &&
+    typeof job.filters === "object" &&
+    !Array.isArray(job.filters)
+      ? (job.filters as FilterInput)
+      : {};
+  if (Object.prototype.hasOwnProperty.call(filters, "contractExpiringBefore")) {
+    return true;
+  }
+  const actor = await resolveRequesterActor(db as PrismaClient, {
+    userId: job.requestedBy,
+    tenantId: job.tenantId,
+    requestId: `job_export_legacy_check_${job.id}`,
+    now,
+  });
+  if (!actor) return false;
+  const hasReportingExport =
+    can(actor, "hris.report.export", { tenantId: job.tenantId }) &&
+    can(actor, "hris.export", { tenantId: job.tenantId });
+  const hasLegacyExport = can(actor, "hris.bulk.export", {
+    tenantId: job.tenantId,
+  });
+  return !hasReportingExport && hasLegacyExport;
+}
 /**
  * export.process job: picks QUEUED ReportExportJobs, re-evaluates the
  * requester's current permission and scope, renders CSV/HTML artifacts, and
  * audits EXPORT_COMPLETED (or EXPORT_FAILED after one automatic retry).
+ * Legacy employee.directory jobs created by people/export keep using the
+ * people export processor so their filter allowlist and bulk-export token
+ * continue to work through the platform job runner.
  */
 export async function runExportProcessJob(
   now: Date = new Date(),
@@ -825,10 +846,31 @@ export async function runExportProcessJob(
     },
   });
   const results: Array<{ jobId: string; status: string }> = [];
+  const legacyJobIds: string[] = [];
   for (const job of jobs) {
+    if (await isLegacyPeopleExportJob(db, job, now)) {
+      legacyJobIds.push(job.id);
+      continue;
+    }
     const ok = await processExportJob(db, options.tx, storage, job, now);
     if (ok === null) continue;
     results.push({ jobId: job.id, status: ok ? "DONE" : "FAILED" });
+  }
+  if (legacyJobIds.length > 0) {
+    const { runExportProcessJob: runPeopleExportProcessJob } =
+      await import("@/lib/people/export");
+    const legacy = await runPeopleExportProcessJob(now, {
+      tx: options.tx,
+      db: options.db,
+      storage,
+      jobIds: legacyJobIds,
+    });
+    results.push(
+      ...legacy.jobs.map((job) => ({
+        jobId: job.jobId,
+        status: job.status,
+      })),
+    );
   }
   return {
     processed: results.length,
