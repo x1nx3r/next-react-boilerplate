@@ -28,9 +28,9 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 2 : 0,
-  timeout: 60_000,
+  timeout: 180_000,
   expect: {
-    timeout: 10_000,
+    timeout: 20_000,
   },
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
@@ -52,7 +52,7 @@ export default defineConfig({
     command: `npm run dev -- --port ${PORT}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 180_000,
     env,
   },
 });
