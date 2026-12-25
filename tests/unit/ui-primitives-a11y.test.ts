@@ -14,6 +14,9 @@ vi.mock("next-intl", () => ({
         openMenu: "Buka menu",
         previous: "Sebelumnya",
         next: "Berikutnya",
+        pagination: "Navigasi halaman",
+        breadcrumb: "Jejak navigasi",
+        pageNumber: "Halaman {page}",
       }) as Record<string, string>
     )[key] ?? key,
 }));
@@ -151,13 +154,16 @@ describe("W8.D dialog and spinner accessibility", () => {
       "aria-current",
       "page",
     );
-    expect(screen.getByRole("navigation")).not.toHaveAttribute("aria-label");
+    expect(
+      screen.getByRole("navigation", { name: "Navigasi halaman" }),
+    ).toBeInTheDocument();
   });
 
-  it("does not emit hardcoded English landmark labels", () => {
+  it("labels the breadcrumb landmark from i18n, not English", () => {
     render(createElement(Breadcrumb));
-    const nav = screen.getByRole("navigation");
-    expect(nav).not.toHaveAttribute("aria-label");
+    expect(
+      screen.getByRole("navigation", { name: "Jejak navigasi" }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "breadcrumb" })).toBeNull();
   });
 

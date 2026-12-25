@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { parse as parseIcu } from "@formatjs/icu-messageformat-parser";
@@ -67,6 +68,131 @@ function readMessages(locale: "en" | "id"): unknown {
   messageCache.set(locale, parsed);
   return parsed;
 }
+function skipWhitespace(state: { text: string; i: number }): void {
+  while (state.i < state.text.length && /\s/.test(state.text[state.i])) {
+    state.i += 1;
+  }
+}
+function parseJsonString(state: { text: string; i: number }): string {
+  state.i += 1;
+  let value = "";
+  while (state.i < state.text.length) {
+    const char = state.text[state.i++];
+    if (char === '"') return value;
+    if (char === "\\") {
+      const escape = state.text[state.i++];
+      value +=
+        escape === "n"
+          ? "\n"
+          : escape === "t"
+            ? "\t"
+            : escape === "r"
+              ? "\r"
+              : escape === "b"
+                ? "\b"
+                : escape === "f"
+                  ? "\f"
+                  : escape;
+    } else {
+      value += char;
+    }
+  }
+  return value;
+}
+function skipJsonValue(state: { text: string; i: number }): void {
+  skipWhitespace(state);
+  const char = state.text[state.i];
+  if (char === "{") {
+    state.i += 1;
+    skipWhitespace(state);
+    if (state.text[state.i] === "}") {
+      state.i += 1;
+      return;
+    }
+    while (state.i < state.text.length) {
+      skipWhitespace(state);
+      parseJsonString(state);
+      skipWhitespace(state);
+      state.i += 1;
+      skipJsonValue(state);
+      skipWhitespace(state);
+      if (state.text[state.i] === ",") {
+        state.i += 1;
+        continue;
+      }
+      if (state.text[state.i] === "}") state.i += 1;
+      return;
+    }
+    return;
+  }
+  if (char === "[") {
+    state.i += 1;
+    skipWhitespace(state);
+    if (state.text[state.i] === "]") {
+      state.i += 1;
+      return;
+    }
+    while (state.i < state.text.length) {
+      skipJsonValue(state);
+      skipWhitespace(state);
+      if (state.text[state.i] === ",") {
+        state.i += 1;
+        continue;
+      }
+      if (state.text[state.i] === "]") state.i += 1;
+      return;
+    }
+    return;
+  }
+  if (char === '"') {
+    parseJsonString(state);
+    return;
+  }
+  while (state.i < state.text.length && !/[\s,\]}]/.test(state.text[state.i])) {
+    state.i += 1;
+  }
+}
+function findDuplicateKeys(raw: string): string[] {
+  const state = { text: raw, i: 0 };
+  const duplicates: string[] = [];
+  function parseObject(path: string): void {
+    state.i += 1;
+    const seen = new Set<string>();
+    skipWhitespace(state);
+    if (state.text[state.i] === "}") {
+      state.i += 1;
+      return;
+    }
+    while (state.i < state.text.length) {
+      skipWhitespace(state);
+      if (state.text[state.i] !== '"') return;
+      const key = parseJsonString(state);
+      const keyPath = path ? `${path}.${key}` : key;
+      if (seen.has(key)) duplicates.push(keyPath);
+      seen.add(key);
+      skipWhitespace(state);
+      state.i += 1;
+      skipWhitespace(state);
+      if (state.text[state.i] === "{") {
+        parseObject(keyPath);
+      } else if (state.text[state.i] === "[") {
+        skipJsonValue(state);
+      } else {
+        skipJsonValue(state);
+      }
+      skipWhitespace(state);
+      if (state.text[state.i] === ",") {
+        state.i += 1;
+        continue;
+      }
+      if (state.text[state.i] === "}") state.i += 1;
+      return;
+    }
+  }
+  skipWhitespace(state);
+  if (state.text[state.i] === "{") parseObject("");
+  return duplicates;
+}
 const appRoot = "src/app/(app)";
 const appFiles = walk(appRoot).filter((file) => file.endsWith(".tsx"));
 const componentFiles = walk("src/components").filter((file) =>
@@ -82,10 +208,32 @@ describe("W8.D i18n parity and ICU placeholders", () => {
   const enKeys = flattenKeys(en);
   const idKeys = flattenKeys(id);
 
-  it("preserves the 3005-key en/id baseline with parity", () => {
-    expect(enKeys).toHaveLength(3005);
-    expect(idKeys).toHaveLength(3005);
+  it("keeps all 3005 baseline keys plus the 3 landmark keys with parity", () => {
+    const added = [
+      "common.breadcrumb",
+      "common.pageNumber",
+      "common.pagination",
+    ];
+    for (const key of added) {
+      expect(enKeys, key).toContain(key);
+      expect(idKeys, key).toContain(key);
+    }
+    const baseline = enKeys.filter((key) => !added.includes(key)).sort();
+    expect(baseline).toHaveLength(3005);
+    expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
+      "bebbefa92ead6d92f209565df7814dd6b98f3512e4c145e0223a0393e37017c0",
+    );
+    expect(enKeys).toHaveLength(3008);
+    expect(idKeys).toHaveLength(3008);
     expect(idKeys.sort()).toEqual(enKeys.sort());
+  });
+
+  it("has no duplicate keys in raw en/id JSON", () => {
+    for (const locale of ["en", "id"] as const) {
+      const raw = read(`src/messages/${locale}.json`);
+      const duplicates = findDuplicateKeys(raw);
+      expect(duplicates, locale).toEqual([]);
+    }
   });
 
   it("has no empty messages and matching ICU placeholders", () => {
@@ -183,6 +331,9 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "common.toggleSidebar",
       "common.openMenu",
       "common.loading",
+      "common.pagination",
+      "common.breadcrumb",
+      "common.pageNumber",
       "approvals.correctionTypes.MISSING_IN",
       "approvals.correctionStatuses.PENDING",
     ]) {
@@ -340,10 +491,9 @@ describe("W8.D heading, dialog, boundary and token hygiene", () => {
     expect(paginationSource).toContain(
       'aria-current={isActive ? "page" : undefined}',
     );
-    expect(paginationSource).not.toContain('aria-label="pagination"');
-    expect(paginationSource).not.toContain('t("pagination")');
-    expect(read("src/components/ui/breadcrumb.tsx")).not.toContain(
-      'aria-label="breadcrumb"',
+    expect(paginationSource).toContain('t("pagination")');
+    expect(read("src/components/ui/breadcrumb.tsx")).toContain(
+      't("breadcrumb")',
     );
     for (const file of [
       "src/app/(app)/exports/page.tsx",
@@ -358,7 +508,7 @@ describe("W8.D heading, dialog, boundary and token hygiene", () => {
       expect(source, file).toContain("PaginationNext");
       expect(source, file).toContain("PaginationLink");
       expect(source, file).toContain("isActive");
-      expect(source, file).not.toContain("pageNumber");
+      expect(source, file).toContain("pageNumber");
     }
     for (const file of [
       "src/app/(app)/hiring/candidates/page.tsx",

@@ -47,7 +47,6 @@ import { can } from "@/lib/identity/authorize";
 import {
   encodeCursorHistory,
   parseCursorHistory,
-  popCursorHistory,
   pushCursorHistory,
 } from "@/lib/identity/schemas";
 import {
@@ -78,7 +77,9 @@ export default async function ExportsPage({
     redirect("/403");
   }
   const cursor = firstSearchParam(params.cursor);
-  const history = parseCursorHistory(firstSearchParam(params.history));
+  const history = parseCursorHistory(firstSearchParam(params.history)).filter(
+    Boolean,
+  );
   const effectiveCursor = cursor ?? null;
   const [tRaw, tAllRaw, locale, timezone, jobPage] = await Promise.all([
     getTranslations("reports"),
@@ -100,18 +101,17 @@ export default async function ExportsPage({
     const query = search.toString();
     return query ? `/exports?${query}` : "/exports";
   }
-  const currentPage = history.length + 1;
+  const currentPage = effectiveCursor ? history.length + 2 : 1;
   const currentHref = exportsHref(effectiveCursor, history);
+  const nextHistory = effectiveCursor
+    ? pushCursorHistory(history, effectiveCursor)
+    : history;
   const nextHref = jobPage.nextCursor
-    ? exportsHref(
-        jobPage.nextCursor,
-        pushCursorHistory(history, effectiveCursor),
-      )
+    ? exportsHref(jobPage.nextCursor, nextHistory)
     : null;
-  const previous = popCursorHistory(history);
   const previousHref =
     history.length > 0
-      ? exportsHref(previous.cursor, previous.history)
+      ? exportsHref(history[history.length - 1] ?? null, history.slice(0, -1))
       : cursor
         ? "/exports"
         : null;
@@ -277,7 +277,13 @@ export default async function ExportsPage({
                   </PaginationItem>
                 ) : null}
                 <PaginationItem>
-                  <PaginationLink href={currentHref} isActive>
+                  <PaginationLink
+                    href={currentHref}
+                    isActive
+                    aria-label={tAll("common.pageNumber", {
+                      page: currentPage,
+                    })}
+                  >
                     {currentPage}
                   </PaginationLink>
                 </PaginationItem>

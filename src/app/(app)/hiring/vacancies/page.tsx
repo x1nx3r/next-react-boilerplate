@@ -358,7 +358,11 @@ export default async function HiringVacanciesPage({
               ) : null}
             </PaginationItem>
             <PaginationItem>
-              <PaginationLink href={currentHref} isActive>
+              <PaginationLink
+                href={currentHref}
+                isActive
+                aria-label={tAll("common.pageNumber", { page: currentPage })}
+              >
                 {currentPage}
               </PaginationLink>
             </PaginationItem>

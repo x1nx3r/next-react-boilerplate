@@ -132,6 +132,7 @@ describe("audit invalid cursor reset", () => {
       "The pagination cursor expired; showing the first page.",
     );
     expect(html).toContain('href="/admin/audit"');
+    expect(html).toContain('aria-label="Page 1"');
     expect(html).toMatch(/aria-current="page"[^>]*>1</);
     expect(html).not.toMatch(/aria-current="page"[^>]*>2</);
     expect(html).not.toContain("bad-cursor");
