@@ -1204,6 +1204,91 @@ describe("W4.B interviews, scorecards, reminders and workflow completion", () =>
     });
   });
 
+  it("fails closed for omitted/mismatched workflow company scope on direct completion and retry", async () => {
+    await withRollback(async (tx) => {
+      const fixture = await createFixture(tx, "WFSCOPE");
+      const companyBVacancy = await tx.vacancy.create({
+        data: {
+          tenantId: fixture.tenantId,
+          companyId: fixture.companyBId,
+          title: `Company B Scope Role ${fixture.runMarker}`,
+          description: "Company B description",
+          pipelineConfig: toJsonValue([...DEFAULT_PIPELINE_STAGES]),
+          scorecardConfig: toJsonValue([
+            { key: "fit", label: "Fit", weight: 100, maxScore: 5 },
+          ]),
+          status: "DRAFT",
+          createdBy: fixture.recruiterUserId,
+        },
+      });
+      await tx.workflowDefinition.create({
+        data: {
+          tenantId: fixture.tenantId,
+          type: "VACANCY_PUBLISH",
+          version: 1,
+          config: toJsonValue({ steps: [], allowSelfApproval: false }),
+          active: true,
+        },
+      });
+      const actor = recruiterActor(fixture);
+      // Actor cannot even start a workflow scoped to a company outside their scope.
+      const scopedStart = await captureError(
+        startWorkflow(
+          actor,
+          {
+            type: "VACANCY_PUBLISH",
+            entityType: "Vacancy",
+            entityId: companyBVacancy.id,
+            payload: { vacancyId: companyBVacancy.id },
+            companyId: fixture.companyBId,
+          },
+          { tx },
+        ),
+      );
+      expect(scopedStart.code).toBe("FORBIDDEN_SCOPE");
+
+      // Omitted companyId is allowed to start but completion and retry fail closed.
+      const omitted = await startWorkflow(
+        actor,
+        {
+          type: "VACANCY_PUBLISH",
+          entityType: "Vacancy",
+          entityId: companyBVacancy.id,
+          payload: { vacancyId: companyBVacancy.id },
+          companyId: null,
+        },
+        { tx },
+      );
+      expect(omitted.status).toBe("APPROVED");
+      expect(
+        (
+          await tx.vacancy.findUniqueOrThrow({
+            where: { id: companyBVacancy.id },
+          })
+        ).status,
+      ).toBe("DRAFT");
+      const retry = await runWorkflowCompletionRetryJob(new Date(), {
+        tx,
+        tenantId: fixture.tenantId,
+      });
+      expect(retry).toEqual({ checked: 1, completed: 0, failed: 1 });
+      expect(
+        (
+          await tx.workflowInstance.findUniqueOrThrow({
+            where: { id: omitted.id },
+          })
+        ).status,
+      ).toBe("APPROVED");
+      expect(
+        (
+          await tx.vacancy.findUniqueOrThrow({
+            where: { id: companyBVacancy.id },
+          })
+        ).status,
+      ).toBe("DRAFT");
+    });
+  });
+
   it("exposes route error envelope for detail/update/cancel without session", async () => {
     routeState.actor = null;
     const detail = await interviewRoute.GET(

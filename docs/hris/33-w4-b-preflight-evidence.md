@@ -109,7 +109,15 @@ DB tests) plus one platform-level concurrency probe.
      `instance.entityId` vacancy (payload ids are ignored), enforcing the same
      `hris.hiring.vacancy.edit`, writable-actor and company/tenant scope checks
      as `publishVacancy`; unauthorized, cross-company and cross-tenant links
-     fail closed with the linked vacancy left `DRAFT`.
+     fail closed with the linked vacancy left `DRAFT`. Workflow instances must
+     carry a `companyId` matching the linked vacancy; `startWorkflow` rejects a
+     supplied `companyId` outside the initiating actor's company scope. The
+     trusted internal `workflow.retryCompletions` path marks its system context
+     so the handler completes without a human permission token while still
+     enforcing tenant/company scope; probes show a once-failed APPROVED
+     instance completes on retry and publishes the linked vacancy, while
+     omitted or cross-company workflow company fails closed on both direct
+     completion and retry.
 
 8. **Audit & PII**
    - Actions written inside the command transaction: `INTERVIEW_SCHEDULED/UPDATED/

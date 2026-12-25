@@ -48,10 +48,12 @@ export async function applyVacancyPublishFromCompletion(
       vacancyId: "not_in_tenant",
     });
   }
-  if (
-    context.instance.companyId &&
-    vacancy.companyId !== context.instance.companyId
-  ) {
+  if (!context.companyId) {
+    throw domainError("FORBIDDEN_SCOPE", {
+      companyId: "workflow_company_required",
+    });
+  }
+  if (vacancy.companyId !== context.companyId) {
     throw domainError("FORBIDDEN_SCOPE", {
       companyId: "workflow_company_mismatch",
     });

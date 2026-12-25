@@ -293,6 +293,14 @@ export async function startWorkflow(
           companyId: "not_found",
         });
       }
+      if (!(actor.companyIds ?? []).includes(company.id)) {
+        throw workflowError(
+          "FORBIDDEN_SCOPE",
+          403,
+          { companyId: "outside_scope" },
+          "Resource is outside the actor's company scope",
+        );
+      }
     }
     let hasLeaveRequestEntity = false;
     if (type === "LEAVE_REQUEST") {
