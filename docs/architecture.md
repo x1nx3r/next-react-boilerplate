@@ -1,22 +1,69 @@
 # Architecture
 
+Delivered HRIS architecture on main `70e697ffe50dab65e0540c3ebc75940e88bb1f73`.
+The product and module specifications live in [`docs/hris/`](hris/README.md);
+operational procedures live in [`docs/hris/40-ops-runbook.md`](hris/40-ops-runbook.md).
+
+## Shape
+
+One Next.js 16 modular monolith and one PostgreSQL database. Domain modules
+live under `src/lib/<module>/` and own their Prisma models; cross-module work
+goes through exported command/query functions, workflow completion handlers or
+the transactional outbox (no message broker). See
+[`docs/adr/0011-modular-monolith-module-boundaries.md`](adr/0011-modular-monolith-module-boundaries.md).
+
+| Module        | Directory                | Scope                                                                                            |
+| ------------- | ------------------------ | ------------------------------------------------------------------------------------------------ |
+| Platform      | `src/lib/platform/`      | tenancy/config, numbering, idempotency, outbox, jobs, errors, redaction, security headers        |
+| Identity      | `src/lib/identity/`      | users, roles, 100 permission tokens, scopes, masking, impersonation, actor/session               |
+| Audit         | `src/lib/audit/`         | append-only `AuditEvent` writer/queries/redaction                                                |
+| Workflow      | `src/lib/workflow/`      | definitions, instances, tasks, actions, delegation, SLA, completion retry                        |
+| Documents     | `src/lib/documents/`     | registry, versions, local storage adapter, HMAC signed downloads                                 |
+| Notifications | `src/lib/notifications/` | templates, messages, in-app + email adapters                                                     |
+| People        | `src/lib/people/`        | MOD-001: org, positions, masters, person, employee, employment events, onboarding, import/export |
+| Onboarding    | `src/lib/onboarding/`    | `employee.created` consumer generating onboarding tasks                                          |
+| Attendance    | `src/lib/attendance/`    | MOD-005: sites, shifts, schedules, punches, days, corrections, leave                             |
+| Payroll       | `src/lib/payroll/`       | MOD-002: components, compensation, periods, runs, calc, payslips, adjustments                    |
+| Hiring        | `src/lib/hiring/`        | MOD-003: vacancies, career portal, candidates, applications, interviews, offers, conversion      |
+| Performance   | `src/lib/performance/`   | MOD-004: cycles, goals, reviews, competency, development plans, career                           |
+| Reporting     | `src/lib/reporting/`     | MOD-008: 13-key catalog, report queries, saved views, exports                                    |
+
 ## Request lifecycle
 
-1. `/` is the public landing page. `src/proxy.ts` checks whether the session
-   cookie is present. It redirects guests away from every protected route
-   except the documented public career portal pages and public portal API
-   routes (`docs/routes-reference.md`) and never treats the cookie as proof of
-   a valid session.
-2. The authenticated layout calls `requireSession()`. That helper reads the
-   Better Auth session, loads the user and role from Postgres and redirects
-   pending or suspended users to login.
-3. Pages are Server Components. They query Prisma through
-   `src/lib/<domain>/queries.ts` and pass plain data to Client Components.
-4. Mutations are Server Actions in `src/lib/<domain>/actions.ts`. They validate
-   input with Zod, re-check the session and permission, write through Prisma and
-   call `revalidatePath`.
-5. Client forms use React Hook Form, `next-safe-action` and Sonner. The server
-   returns translation keys for application errors; the client translates them.
+1. `/` is the public landing page. `src/proxy.ts` is an optimistic cookie
+   redirect layer: it redirects guests to `/login?next=...` except public auth
+   pages, `/403`, the exact internal job runner path, the documented career
+   portal pages/API routes and `/api/v1/files/[token]` (all verify themselves).
+2. The authenticated `(app)` layout calls `requireSession()` and
+   `requireActor()`; inactive/pending/suspended users cannot hold a session and
+   the actor carries tenant, roles, permissions and scopes.
+3. Pages are Server Components; they call module queries (which apply tenant,
+   data scope and masking) and pass narrow serializable props to Client
+   Components.
+4. Mutations use Server Actions in `src/lib/<domain>/ui-actions.ts` or the
+   `/api/v1` route handlers. Both call the same module commands, validate with
+   Zod, enforce `requirePermission`, write audit/outbox in the transaction and
+   call `revalidatePath` where server-rendered lists change.
+5. Client forms use React Hook Form, `next-safe-action` and Sonner. Server
+   errors are translation keys/error codes; the client translates them.
+6. W8.A hardening adds same-origin checks for mutating API/Server Action
+   requests, session-row verification on every request, client/actor/token
+   rate limits on auth/sensitive/download routes, exact proxy path matching,
+   and signed-token scope re-validation. `X-Request-Id` is propagated on API
+   responses and stored on audit events. Errors use
+   `{ error: { code, message, requestId, fields? } }`.
+
+## Delivered surface
+
+- 64 pages (`src/app`): 52 authenticated `(app)` pages, 6 auth pages, landing,
+  3 career portal pages, `/403` and standalone `/payslips/[id]`.
+- 184 API route handlers: 181 under `/api/v1`, 1 internal job runner, 1 health
+  check and `/api/auth/[...all]`. See
+  [`docs/routes-reference.md`](routes-reference.md) for tables and counts.
+- 3005 i18n keys in each of `src/messages/en.json` and `id.json`.
+- 13 report keys, 13 registered jobs, 5 migrations and 12 seeded roles
+  (11 system + `LEAVE_HR_HEAD`). Current verified inventory:
+  [`docs/hris/39-evidence-and-completion-index.md`](hris/39-evidence-and-completion-index.md).
 
 ## Project structure
 
@@ -24,130 +71,97 @@
 src/
   app/
     (marketing)/             # public landing page
-    (auth)/                  # login, register, reset, 2FA, confirm password
+    (auth)/                  # login, forgot/reset password, verify, 2FA, confirm password
     careers/                 # public career portal (list, detail/apply, candidate profile)
     (app)/                   # authenticated shell
-      template.tsx           # per-route enter animation
-      dashboard/page.tsx     # dashboard
-      admin/users/           # list, create, edit
-      admin/roles/           # role and permission matrix
-      settings/              # profile, password, appearance, security
+      admin/                 # users, roles, roles/[id], access, audit
+      people/ organization/  # people directory/detail/new, org tree/positions/masters
+      me/                    # profile, attendance(+corrections), leave(+new), payslips
+      attendance/            # admin attendance, corrections, days, exceptions
+      corrections/           # decision and bulk correction forms
+      approvals/             # shared approval center
+      payroll/               # periods/runs, review, adjustments, payslips
+      hiring/                # vacancies, pipeline, candidates, interviews, offers
+      performance/           # cycles, my/team, competency, development, career
+      reports/ exports/      # reporting catalog/detail and export center
+      dashboard/ notifications/ settings/
+    payslips/[id]/           # standalone printable payslip
     api/auth/[...all]/       # Better Auth handler
-    api/health/              # Docker health check
-    api/v1/hiring/           # Hiring module routes (RBAC + idempotency)
-    api/v1/public/           # Unauthenticated career portal + candidate routes
-  components/
-    app-shell/               # sidebar, header, breadcrumbs, user menu
-    auth/                    # auth forms and auth-only primitives
-    common/                  # page header, stat card, pagination
-    dashboard/               # charts
-    hiring/                  # hiring UI components (candidate apply form)
-    marketing/               # landing hero, preview, theme rail
-    theme/                   # shared theme cards and pills
-    roles/ users/ settings/  # domain forms and tables
-    ui/                      # shadcn primitives (Altics icons)
+    api/health/              # health check
+    api/internal/jobs/run/   # token-protected job runner
+    api/v1/                  # module APIs (181 route handlers)
+  components/                # app shell, common, domain components, ui primitives
   config/                    # app name and navigation
   emails/                    # React Email templates
   i18n/                      # locale config and request config
-  lib/
-    auth/                    # Better Auth, session, confirm-password
-    dashboard/ db/ mail/     # queries, Prisma client, mail transport
-    hiring/                  # Hiring module (vacancies, portal, candidates, applications)
-    rbac/                    # roles, permissions, policies
-    roles/ settings/ users/  # schemas, queries, server actions
-    safe-action.ts           # auth and permission action clients
+  lib/                       # domain modules (see table above)
   messages/                  # en.json, id.json
   proxy.ts                   # optimistic cookie redirects
 prisma/
-  migrations/
+  migrations/                # 5 migrations
   schema.prisma
   seed.ts
 tests/
-  unit/
-  e2e/
+  unit/                      # 121 Vitest test files
+  e2e/                       # 3 Playwright specs
 docs/
-  adr/
+  hris/                      # spec, module docs, evidence, runbook
+  adr/                       # architecture decisions
 ```
 
-## Icons
+## Icons, UI and motion
 
-Icons come from `@x1nx3r/altics-react-icons`. Use named imports from the
-package root; the package sets `sideEffects` to `false`, so unused icons are
-tree-shaken.
-
-```tsx
-import { CheckIcon, SearchLgIcon } from "@x1nx3r/altics-react-icons";
-```
-
-The shadcn CLI config still says `iconLibrary: "lucide"` because the CLI has no
-Altics adapter. After adding a shadcn primitive, replace any `lucide-react`
-imports with the Altics equivalents. ESLint rejects `lucide-react` imports.
-
-## Motion
-
-The marketing page and auth layout use a display face (Instrument Serif) while
-the product screens stay on Inter. Motion is deliberately limited:
-
-- The landing hero runs one staggered page-load sequence (`.animate-rise`).
-- App route changes use a 180ms opacity fade through `(app)/template.tsx`.
-- Buttons use a fast press scale; theme cards use color and a small swatch
-  scale on hover.
-- The only ambient motion is a slow mesh drift on the landing hero.
-- Everything non-essential is gated with `motion-safe`, and a global
-  `prefers-reduced-motion` rule neutralizes the rest.
-- Animate `transform` and `opacity` only. Do not animate layout properties.
-
-## Server and client boundaries
-
-- Server Components are the default. A file gets `"use client"` only when it
-  needs state, effects, event handlers or browser APIs.
-- Server-only modules import `server-only` (`src/lib/auth/session.ts`,
-  `src/lib/db/prisma.ts`, queries and actions).
-- Client components receive narrow, serializable props. Do not pass password
-  hashes, session tokens or full Prisma rows to the client.
-- Route handlers are reserved for Better Auth, health checks, the internal job
-  runner and the `/api/v1/*` module routes (documents, employees, organization,
-  workflow, notifications, hiring and the public career portal). They call the
-  same module commands and queries as the pages instead of duplicating logic.
+- Icons come from `@x1nx3r/altics-react-icons` with named imports; ESLint blocks
+  `lucide-react`. The shadcn CLI config still says `iconLibrary: "lucide"`
+  because there is no Altics adapter; replace any Lucide imports after adding a
+  primitive.
+- Build on `src/components/ui` (shadcn) and semantic tokens from `DESIGN.md`;
+  product screens use Inter and marketing/auth editorial headings use
+  Instrument Serif via `font-display`.
+- Motion is CSS-only: animate `transform`/`opacity`, gate with `motion-safe`,
+  and keep the reduced-motion path fully usable.
 
 ## Authorization
 
-Authorization is deliberately not handled by the auth library. Better Auth
-authenticates; the app owns roles and permissions.
+Better Auth authenticates; the app owns HRIS RBAC (`src/lib/identity/`).
 
-- Coarse checks happen in pages with `requirePermission`.
-- Mutations use `permissionActionClient` or `authActionClient`.
-- Fine-grained rules live in `src/lib/rbac/authorize.ts` and are unit-tested.
-- The sidebar hides links the user cannot use, but hiding is never the only
-  protection.
+- Pages check permissions with `requireActor()`/`requirePermission` and redirect
+  out-of-scope actors to `/403`.
+- Commands/queries call `requirePermission` / `can`; tenant is taken from the
+  session, never request input. Scopes are `OWN`, `DIRECT_REPORTS`,
+  `DEPARTMENT`, `COMPANY`, `TENANT`, `GROUP`; field masking follows
+  `hris.statutory.view` / `hris.salary.view` / own-payslip rules.
+- Server Actions use the permission/auth action clients; sidebar filtering is
+  UX only. See [`docs/auth-and-rbac.md`](auth-and-rbac.md) and
+  [`docs/hris/02-identity-rbac.md`](hris/02-identity-rbac.md).
 
-## Validation and errors
+## Validation, data and jobs
 
-- Zod schemas are shared by the client form and the server action.
-- Validation messages are i18n keys (`validation.*`).
-- Application errors are thrown as `ActionError("errors.someKey")` and returned
-  by `next-safe-action` as `serverError`.
-- Forms show a `FormAlert` for form-level errors and `FieldError` for field
-  errors. Successful mutations use a Sonner toast.
-
-## Data
-
-- Prisma 7 uses the `prisma-client` generator, a generated client under
-  `src/generated/prisma` and the `@prisma/adapter-pg` driver adapter.
-- IDs are ULIDs. Timestamps are `timestamptz` in Postgres.
-- `users` has a single `role_id`. The role tables mirror the useful part of
-  `spatie/laravel-permission` without the polymorphic model.
-- The seed is idempotent: it upserts permissions, roles and the approval
-  setting, then creates demo users that do not exist yet.
+- Zod 4 schemas are shared by forms and commands; validation messages are i18n
+  keys (`validation.*`). Application errors map to the documented error codes
+  and `errors.*` translations.
+- Prisma 7 uses the `prisma-client` generator, generated client under
+  `src/generated/prisma` (never edit) and `@prisma/adapter-pg`. IDs are ULIDs,
+  timestamps `timestamptz`, money `Decimal(18,2)`, calendar dates UTC midnight.
+- Effective-dated employment history + immutable audit and idempotency/outbox
+  decisions are recorded in ADRs 0012–0014.
+- `POST /api/internal/jobs/run` (header `x-internal-job-token` vs
+  `INTERNAL_JOB_TOKEN` plus a required `Idempotency-Key`/`client_request_id`
+  under the W8.A hardening) runs all 13 registered jobs once and writes
+  `JobRun` rows; schedule it from cron with a unique key per run. Jobs include
+  outbox dispatch, idempotency cleanup, notification retry, import/export
+  processing, export expiry, workflow SLA/retry, leave accrual, scheduled
+  employment events, attendance missing-punch and hiring offer
+  expiry/interview reminders.
+- Documents use `StorageAdapter` under `UPLOAD_DIR` with 5-minute HMAC-signed
+  download tokens; exports use the same adapter and token mechanism. The
+  10 MB upload limit and the `next.config.ts`
+  `experimental.proxyClientMaxBodySize: "11mb"` exception are recorded in
+  [ADR 0016](adr/0016-upload-body-cap-and-tooling-config-freeze.md).
 
 ## Quality gates
 
-`make lint` runs:
-
-1. ESLint
-2. i18n key parity
-3. Prettier check
-4. `tsc --noEmit`
-
-`make test` runs Vitest. `make test-e2e` runs Playwright against a separate
-database on port 3100.
+`make lint` runs ESLint, i18n parity (3005 keys), Prettier and `tsc --noEmit`.
+`make test` runs Vitest unit/throwaway-tenant DB tests; `make test-e2e` runs
+Playwright against `next_boilerplate_test` on port 3100. The delivery gate is
+`make db-start && make db-migrate && make db-seed && make lint && make test && npm run build`.

@@ -1,100 +1,71 @@
 # Users and roles
 
-## Users
+Identity administration is the HRIS admin area under `/admin`. Roles,
+permission tokens, scopes and masking are defined in
+[`docs/hris/02-identity-rbac.md`](hris/02-identity-rbac.md); the identity model
+replaces the boilerplate single-role `users.role_id` model.
 
-The Users page is at `/admin/users` and requires `manage_users`.
+## Users — `/admin/users`
 
-### List
+- Requires `hris.identity.user.read` to view and
+  `hris.identity.user.manage` to create/update/assign roles
+  (`hris.identity.role.manage` for role assignment).
+- Lists users in the actor's tenant/scope with search, status/account-type/role
+  filters and cursor pagination; shows account type, status, roles and
+  effective access.
+- **Create** (`CreateUserDialog`, `createIdentityUserAction`): name, email,
+  account type, company/employee link where applicable, roles and initial
+  password (8–128 characters). The credential account is created with Better
+  Auth's password hasher in the same transaction; audit rows are written.
+- **Edit** (`updateIdentityUserAction`, `setIdentityUserStatusAction`,
+  `assignUserRoleAction`, `revokeUserRoleAction`): update profile/email,
+  status (`PENDING_ACTIVATION`, `ACTIVE`, `SUSPENDED`, `REVOKED`), account type
+  and effective-dated role assignments. Changing status away from `ACTIVE`
+  revokes sessions; role changes write audit rows and invalidate actor cache.
+- **Impersonation**: start/stop from the user screen with a reason and mode
+  (`READ_ONLY` default, max 60 minutes); the app shell renders the banner and
+  read-only impersonation refuses mutations (`hris.identity.impersonate`,
+  Platform/Tenant Admin account types).
+- Platform-admin accounts and roles are protected: only the platform-admin
+  account type can manage platform-admin accounts/roles, and self-escalation
+  is refused (`SELF_ESCALATION_FORBIDDEN`).
+- HR provisions internal accounts from this screen; the demo seed includes 12
+  accounts with assigned roles and scopes.
 
-- Search matches name or email (case-insensitive).
-- Filter by role and status.
-- Server-side pagination, ten rows per page.
-- The registration approval switch sits above the table.
-- Each row shows name/email, role, status, creation date and actions.
-- Pending users have a Verify action. Active and suspended users do not.
+## Roles — `/admin/roles`
 
-### Create
+- Requires `hris.identity.role.read`; create/edit/delete tenant custom roles
+  requires `hris.identity.role.manage`.
+- Lists the 11 system roles (`HRIS-ROLE-001..011`, kind `SYSTEM`) and tenant
+  custom roles (kind `TENANT`, e.g. seeded `LEAVE_HR_HEAD`), with code, kind,
+  description, permission count and assigned user count.
+- `/admin/roles/[id]` shows the role's permission tokens; system roles are
+  read-only. Tenant custom roles can be created/edited/deleted via
+  `createTenantRoleAction` / `updateTenantRoleAction` /
+  `deleteTenantRoleAction`; roles assigned to users cannot be deleted.
+- Permission tokens are picked from the 100-entry registry; invalid keys are
+  rejected and the role preset/registry tests cover the catalog.
 
-`/admin/users/create` renders the shared user form. Fields:
+## Access scopes — `/admin/access`
 
-- name, email, phone, job title, department
-- role (only roles the actor may assign)
-- status (`active`, `pending`, `suspended`)
-- password (required, 8–128 characters)
+- Requires `hris.identity.access.manage`.
+- Lists effective-dated `AccessScope` rows (`OWN`, `DIRECT_REPORTS`,
+  `DEPARTMENT`, `COMPANY`, `TENANT`, `GROUP`) with optional company/org-unit
+  constraints and `effectiveFrom`/`effectiveTo`.
+- Create/update actions (`createAccessScopeAction`, `updateAccessScopeAction`)
+  grant or revoke scoped access with audit rows; scope changes invalidate the
+  actor cache.
 
-The action hashes the password with Better Auth's password hasher, creates the
-user and the credential account in one Prisma transaction, and revalidates the
-list and dashboard.
+## Audit log — `/admin/audit`
 
-### Edit
+- Requires `hris.audit.read`.
+- Tenant-scoped, cursor-paginated `AuditEvent` list with actor/action/entity/
+  date filters. Audit rows are append-only (PostgreSQL trigger blocks
+  UPDATE/DELETE) and snapshots are redacted through the shared redaction
+  module; export uses the reporting export pipeline.
 
-`/admin/users/[id]/edit` reuses the form. The password field is optional; an
-empty value keeps the current password. Changing the email marks it
-unverified. Changing the status away from `active` deletes the user's sessions,
-so the next request needs a fresh login.
+## Adding or changing roles programmatically
 
-### Delete
-
-Deletion is confirmed with an `AlertDialog`. The action refuses to delete:
-
-- yourself,
-- another superadmin when you are not a superadmin,
-- the last superadmin.
-
-Deleting a user cascades sessions, accounts and 2FA records.
-
-### Protection rules
-
-| Rule                                                          | Where                                     |
-| ------------------------------------------------------------- | ----------------------------------------- |
-| HR can manage users but not roles                             | `canAssignRole`, `permissionActionClient` |
-| HR cannot edit or delete a superadmin                         | `canManageUser`                           |
-| Only `manage_roles` can assign `superadmin`                   | `canAssignRole`                           |
-| You cannot delete yourself                                    | `canDeleteUser`                           |
-| The last superadmin cannot be deleted                         | `canDeleteUser` + superadmin count        |
-| You cannot change your own role or status from the admin form | `updateUserAction`                        |
-
-## Roles
-
-The Roles page is at `/admin/roles` and requires `manage_roles`.
-
-### List
-
-- Name, label, description, assigned permissions and user count.
-- The `superadmin` row shows a Protected badge and has no actions.
-- Edit opens a dialog with the label, description and permission checkboxes.
-- Delete is disabled when the role is `superadmin`, the default `user` role, or
-  assigned to at least one user.
-
-### Create
-
-The create dialog validates:
-
-- name: lowercase letters, numbers and underscores, 2–60 characters
-- label: required, up to 80 characters
-- description: optional, up to 240 characters
-- permissions: any subset of the permission registry
-
-Role names are unique. Permissions are resolved by key before the join rows are
-created.
-
-### Edit
-
-- The superadmin role cannot be edited.
-- The default `user` role can change its label, description and permissions,
-  but not its name.
-- Renaming another role is allowed if the new name is unique.
-- Permission rows are replaced in a transaction.
-
-### Delete
-
-- The superadmin role is immutable.
-- The default `user` role cannot be deleted.
-- A role assigned to users cannot be deleted.
-- A custom role with no users can be deleted; its permission join rows cascade.
-
-## Adding a user or role programmatically
-
-Use `src/lib/users/actions.ts` and `src/lib/roles/actions.ts` from the UI. If a
-new module needs the same behavior, call the same schemas and policies instead
-of writing a second authorization path.
+Use the identity server actions in `src/lib/identity/actions.ts` or the shared
+registry in `src/lib/identity/permission-registry.ts`. Do not add a second
+authorization path or bypass `requirePermission`/`getActor()`.

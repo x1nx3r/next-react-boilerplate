@@ -21,17 +21,17 @@ Group (STC Group)
 
 ## 2. Authentication
 
-| Topic           | Decision                                                                                                                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Provider        | Better Auth, email + password kept for local, demo and E2E use; Google OIDC is a configuration of the same Better Auth provider when env credentials exist         |
-| Provisioning    | Accounts are created by HR provisioning or the activation gate (`FR-131`); public self-registration is disabled for the HRIS app                                   |
-| Account states  | `PENDING_ACTIVATION`, `ACTIVE`, `SUSPENDED`, `REVOKED`; only `ACTIVE` can hold a session                                                                           |
-| Activation gate | email domain in tenant allowlist, email matches employee record, tenant/company active, employment eligible; failures return `ACTIVATION_GATE_FAILED` with reasons |
-| Identity link   | `IdentityLink(tenantId, provider, externalSubject)` is the stable key; email changes do not break the link                                                         |
-| Sessions        | Better Auth session table; revocation by deleting sessions; role change or termination revokes sessions on the effective date                                      |
-| Impersonation   | `ImpersonationSession` with reason, mode (`READ_ONLY` default), expiry (max 60 min), banner, audit of start/stop and every action                                  |
-| MFA             | TOTP schema present (Better Auth twoFactor); enrollment UI stays; enforcement is deferred (`VO-IAM-002 = off`)                                                     |
-| SAML            | Deferred; `IdentityLink.provider` supports `SAML` later                                                                                                            |
+| Topic           | Decision                                                                                                                                                                                                               |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Provider        | Better Auth, email + password kept for local, demo and E2E use; Google OIDC is a configuration of the same Better Auth provider when env credentials exist                                                             |
+| Provisioning    | Accounts are created by HR provisioning or the activation gate (`FR-131`); public self-registration is disabled for the HRIS app                                                                                       |
+| Account states  | `PENDING_ACTIVATION`, `ACTIVE`, `SUSPENDED`, `REVOKED`; only `ACTIVE` can hold a session                                                                                                                               |
+| Activation gate | email domain in tenant allowlist, email matches employee record, tenant/company active, employment eligible; failures return `ACTIVATION_GATE_FAILED` with reasons                                                     |
+| Identity link   | `IdentityLink(tenantId, provider, externalSubject)` is the stable key; email changes do not break the link                                                                                                             |
+| Sessions        | Better Auth session table; revocation by deleting sessions. Setting a user's status away from `ACTIVE` in identity admin deletes their sessions immediately; there is no scheduled effective-date revocation job in v1 |
+| Impersonation   | `ImpersonationSession` with reason, mode (`READ_ONLY` default), expiry (max 60 min), banner, audit of start/stop and every action                                                                                      |
+| MFA             | TOTP schema present (Better Auth twoFactor); enrollment UI stays; enforcement is deferred (`VO-IAM-002 = off`)                                                                                                         |
+| SAML            | Deferred; `IdentityLink.provider` supports `SAML` later                                                                                                                                                                |
 
 The boilerplate's public sign-up, `registration_approval` setting and
 single-role `users.role_id` are removed by the identity rework. User
@@ -39,10 +39,11 @@ administration is the HRIS identity admin screen.
 
 ## 3. Role catalog
 
-Eleven canonical roles, seeded per tenant (`Role.tenantId` is null for the
-system catalog, which every tenant shares; tenant-local custom roles have
-`tenantId` set and a `CUSTOM_*` code). A user can hold multiple roles with
-effective dates; the default single role is `EMPLOYEE`.
+Eleven canonical system roles (shared catalog with `Role.tenantId` null) plus
+the seed's tenant custom `LEAVE_HR_HEAD` role on tenant STC (12 seeded roles
+total; tenant-local custom roles have `tenantId` set, and user-created custom
+roles use a `CUSTOM_*` code). A user can hold multiple roles with effective
+dates; the default single role is `EMPLOYEE`.
 
 | Code          | Role                   | Persona                                               | Data scope default | Summary of permissions                                                     |
 | ------------- | ---------------------- | ----------------------------------------------------- | ------------------ | -------------------------------------------------------------------------- |
@@ -69,9 +70,10 @@ that resolves to users holding `hris.leave.approve` and an assigned
 
 ## 4. Permission token registry
 
-Every authorization check uses one of these tokens. Tokens are the only
-vocabulary: no module invents another. `tenant` and `scope` are always applied
-on top of the token.
+Every authorization check uses one of these 100 tokens
+(`src/lib/identity/permission-registry.ts`). Tokens are the only vocabulary:
+no module invents another. `tenant` and `scope` are always applied on top of
+the token.
 
 ### Identity and platform
 
@@ -267,13 +269,17 @@ applies the same masking.
 
 - Screen groups: users, roles and permissions, access scopes, audit log,
   impersonation, notifications.
-- Provisioning on `employment.started`: create/activate `User`,
-  `IdentityLink`, default `EMPLOYEE` `UserRole`, employee `AccessScope(OWN)`.
-- `employment.status.changed` to TERMINATED with effective date schedules
-  revocation: delete sessions and mark `REVOKED` on the effective date.
-- Purge (`hris.employee.purge`): two-step confirmation; anonymizes PII fields
-  on Person/Employee, keeps IDs and history; blocked by active employment or
-  legal hold.
+- Internal accounts are provisioned by HR/identity admin actions
+  (`createIdentityUserAction`, `assignUserRoleAction`, `createAccessScopeAction`).
+  There is no `employment.started` provisioning consumer registered in v1;
+  the outbox registers only `employee.created` -> onboarding
+  (`src/lib/platform/events/registry.ts`).
+- There is no scheduled effective-date revocation job in v1. Admin status
+  changes away from `ACTIVE` delete the user's sessions immediately
+  (`setIdentityUserStatusAction`), and actor permissions/scopes are
+  re-evaluated on each request.
+- Purge token `hris.employee.purge` is registered in the permission registry,
+  but no purge endpoint/action is delivered in v1.
 - Role assignment refuses self-escalation (`SELF_ESCALATION_FORBIDDEN`).
 - Payroll SoD: verify, approve and finalize actors must differ
   (`SEPARATION_OF_DUTIES_VIOLATION`).

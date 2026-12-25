@@ -1,120 +1,118 @@
 # Routes reference
 
-## Public
+Delivered surface on main `70e697ffe50dab65e0540c3ebc75940e88bb1f73`:
+**184 `route.ts` handlers** (181 under `/api/v1`, 1 internal job runner, 1
+health check, 1 Better Auth catch-all) and **64 `page.tsx` pages** (52 in the
+authenticated `(app)` shell, 6 auth pages, 1 landing page, 3 career portal
+pages, `/403`, `/payslips/[id]`). Module details live in
+`docs/hris/10`–`15` and `docs/hris/20-ui-and-navigation.md`.
 
-| Method     | Path                                               | Purpose                                            |
-| ---------- | -------------------------------------------------- | -------------------------------------------------- |
-| GET        | `/`                                                | Public landing page                                |
-| GET        | `/login`                                           | Sign in                                            |
-| GET        | `/register`                                        | Self-registration                                  |
-| GET        | `/forgot-password`                                 | Request a reset link                               |
-| GET        | `/reset-password?token=...`                        | Choose a new password                              |
-| GET        | `/verify-email`                                    | Verification result page                           |
-| GET        | `/two-factor`                                      | TOTP or backup-code challenge                      |
-| GET        | `/403`                                             | Forbidden page                                     |
-| ANY        | `/api/auth/*`                                      | Better Auth handler                                |
-| GET        | `/api/health`                                      | Database health check                              |
-| GET        | `/careers/[tenant]`                                | Public career portal job list                      |
-| GET        | `/careers/[tenant]/jobs/[id]`                      | Public vacancy detail and apply entry              |
-| GET        | `/careers/[tenant]/me/profile`                     | Candidate profile and own applications             |
-| GET        | `/api/v1/public/[tenant]/vacancies`                | Published vacancy list (unauthenticated)           |
-| GET        | `/api/v1/public/[tenant]/vacancies/[id]`           | Published vacancy detail (unauthenticated)         |
-| POST       | `/api/v1/public/[tenant]/vacancies/[id]/apply`     | Candidate application (candidate session)          |
-| POST       | `/api/v1/public/[tenant]/candidate/register`       | Candidate account registration (unauthenticated)   |
-| GET, PATCH | `/api/v1/public/[tenant]/me/profile`               | Candidate profile read/update (candidate session)  |
-| GET        | `/api/v1/public/[tenant]/me/applications`          | Candidate's own applications (candidate session)   |
-| POST       | `/api/v1/public/[tenant]/offers/[offerId]/respond` | Candidate offer accept/decline (candidate session) |
+## Route tree counts
 
-The proxy requires a session cookie for every other path except the documented
-public portal routes listed under Proxy behavior. `/` is public and shows a
-dashboard link when a valid session exists. `/confirm-password` also requires a
-session, checked by the page itself.
+| Area                                   | Handlers | Path prefix                                                                                                                                                                                                                           |
+| -------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Better Auth                            | 1        | `/api/auth/[...all]`                                                                                                                                                                                                                  |
+| Health                                 | 1        | `/api/health`                                                                                                                                                                                                                         |
+| Internal job runner                    | 1        | `/api/internal/jobs/run`                                                                                                                                                                                                              |
+| Employees                              | 15       | `/api/v1/employees/*`                                                                                                                                                                                                                 |
+| Organization / positions / assignments | 8        | `/api/v1/organization`, `/positions`, `/reporting-assignments`                                                                                                                                                                        |
+| Attendance                             | 17       | `/api/v1/attendance/*`                                                                                                                                                                                                                |
+| Leave                                  | 15       | `/api/v1/leave/*`, `/api/v1/leaves*`, `/api/v1/leave-balances`                                                                                                                                                                        |
+| Payroll                                | 21       | `/api/v1/payroll/*`                                                                                                                                                                                                                   |
+| Hiring                                 | 24       | `/api/v1/hiring/*`                                                                                                                                                                                                                    |
+| Hiring aliases                         | 8        | `/api/v1/interviews/*`, `/api/v1/offers/*`, `/api/v1/applications/[applicationId]/convert`                                                                                                                                            |
+| Performance                            | 31       | `/api/v1/performance/*`                                                                                                                                                                                                               |
+| Reporting                              | 12       | `/api/v1/reports`, `/report-views`, `/exports`, `/files/[token]`                                                                                                                                                                      |
+| Platform / identity / workflow         | 23       | `/api/v1/approvals` (1), `/config` (1), `/delegations` (2), `/documents` (5), `/job-definitions` (2), `/notification-templates` (1), `/notifications` (3), `/onboarding-templates` (2), `/workflow-definitions` (1), `/workflows` (5) |
+| Public career portal                   | 7        | `/api/v1/public/[tenantCode]/*`                                                                                                                                                                                                       |
+| **Total `/api/v1`**                    | **181**  | `src/app/api/v1`                                                                                                                                                                                                                      |
 
-## Authenticated
+Exact counts are verified with:
 
-| Method | Path                         | Access          | Purpose                                                          |
-| ------ | ---------------------------- | --------------- | ---------------------------------------------------------------- |
-| GET    | `/dashboard`                 | any active user | Dashboard (team view with `view_admin`, personal view otherwise) |
-| GET    | `/settings`                  | any active user | Redirect to `/settings/profile`                                  |
-| GET    | `/settings/profile`          | any active user | Profile form and danger zone                                     |
-| GET    | `/settings/password`         | any active user | Change password                                                  |
-| GET    | `/settings/appearance`       | any active user | Theme and locale                                                 |
-| GET    | `/settings/security`         | any active user | Enable/disable 2FA                                               |
-| GET    | `/confirm-password?next=...` | any active user | Recent password confirmation                                     |
+```bash
+find src/app -name route.ts | wc -l          # 184
+find src/app/api/v1 -name route.ts | wc -l   # 181
+find src/app -name page.tsx | wc -l          # 64
+```
 
-## Admin
+## Public pages
 
-| Method | Path                     | Access         | Purpose                             |
-| ------ | ------------------------ | -------------- | ----------------------------------- |
-| GET    | `/admin/users`           | `manage_users` | User list, filters, approval switch |
-| GET    | `/admin/users/create`    | `manage_users` | Create user                         |
-| GET    | `/admin/users/[id]/edit` | `manage_users` | Edit user                           |
-| GET    | `/admin/roles`           | `manage_roles` | Role and permission management      |
+| Method | Path                           | Purpose                                |
+| ------ | ------------------------------ | -------------------------------------- |
+| GET    | `/`                            | Public landing page                    |
+| GET    | `/login`                       | Sign in (no public self-registration)  |
+| GET    | `/forgot-password`             | Request a reset link                   |
+| GET    | `/reset-password?token=...`    | Choose a new password                  |
+| GET    | `/verify-email`                | Verification result page               |
+| GET    | `/two-factor`                  | TOTP or backup-code challenge          |
+| GET    | `/403`                         | Forbidden page                         |
+| GET    | `/careers/[tenant]`            | Public career portal job list          |
+| GET    | `/careers/[tenant]/jobs/[id]`  | Public vacancy detail and apply entry  |
+| GET    | `/careers/[tenant]/me/profile` | Candidate profile and own applications |
 
-## Hiring (MOD-003)
+## Public API
 
-Internal hiring routes require an HRIS session with the listed permission and
-reject candidate portal sessions with `FORBIDDEN_SCOPE`. Mutating routes
-require `Idempotency-Key` or body `client_request_id`. Responses use
-`{ data, nextCursor? }` or `{ error: { code, message, requestId, fields? } }`
-with an `X-Request-Id` header.
+| Method     | Path                                                      | Purpose                                            |
+| ---------- | --------------------------------------------------------- | -------------------------------------------------- |
+| ANY        | `/api/auth/*`                                             | Better Auth handler                                |
+| GET        | `/api/health`                                             | Database health check                              |
+| GET        | `/api/v1/public/[tenantCode]/vacancies`                   | Published vacancy list (unauthenticated)           |
+| GET        | `/api/v1/public/[tenantCode]/vacancies/[vacancyId]`       | Published vacancy detail (unauthenticated)         |
+| POST       | `/api/v1/public/[tenantCode]/vacancies/[vacancyId]/apply` | Candidate application (candidate session)          |
+| POST       | `/api/v1/public/[tenantCode]/candidate/register`          | Candidate account registration (unauthenticated)   |
+| GET, PATCH | `/api/v1/public/[tenantCode]/me/profile`                  | Candidate profile read/update (candidate session)  |
+| GET        | `/api/v1/public/[tenantCode]/me/applications`             | Candidate's own applications (candidate session)   |
+| POST       | `/api/v1/public/[tenantCode]/offers/[offerId]/respond`    | Candidate offer accept/decline (candidate session) |
+| GET        | `/api/v1/files/[token]`                                   | Signed document/export file download               |
+| POST       | `/api/internal/jobs/run`                                  | Token-protected job runner                         |
 
-| Method | Path                                                | Permission                                                                             |
-| ------ | --------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/hiring/vacancies`                          | `hris.hiring.vacancy.read`                                                             |
-| POST   | `/api/v1/hiring/vacancies`                          | `hris.hiring.vacancy.edit`                                                             |
-| GET    | `/api/v1/hiring/vacancies/[vacancyId]`              | `hris.hiring.vacancy.read`                                                             |
-| PATCH  | `/api/v1/hiring/vacancies/[vacancyId]`              | `hris.hiring.vacancy.edit`                                                             |
-| POST   | `/api/v1/hiring/vacancies/[vacancyId]/publish`      | `hris.hiring.vacancy.edit`                                                             |
-| POST   | `/api/v1/hiring/vacancies/[vacancyId]/hold`         | `hris.hiring.vacancy.edit`                                                             |
-| POST   | `/api/v1/hiring/vacancies/[vacancyId]/close`        | `hris.hiring.vacancy.edit`                                                             |
-| POST   | `/api/v1/hiring/vacancies/[vacancyId]/archive`      | `hris.hiring.vacancy.edit`                                                             |
-| GET    | `/api/v1/hiring/vacancies/[vacancyId]/pipeline`     | `hris.hiring.vacancy.read`                                                             |
-| GET    | `/api/v1/hiring/config`                             | `hris.hiring.vacancy.read`, `hris.hiring.config.manage` or `hris.hiring.portal.manage` |
-| PATCH  | `/api/v1/hiring/config`                             | `hris.hiring.config.manage` / `hris.hiring.portal.manage` (or `hris.config.manage`)    |
-| GET    | `/api/v1/hiring/candidates`                         | `hris.hiring.candidate.read`                                                           |
-| GET    | `/api/v1/hiring/candidates/[candidateId]`           | `hris.hiring.candidate.read`                                                           |
-| GET    | `/api/v1/hiring/applications`                       | `hris.hiring.candidate.read`                                                           |
-| GET    | `/api/v1/hiring/applications/[applicationId]`       | `hris.hiring.candidate.read`                                                           |
-| POST   | `/api/v1/hiring/applications/[applicationId]/stage` | `hris.hiring.application.manage` or assigned hiring manager                            |
+Candidate portal sessions hold no HRIS permissions and cannot call internal
+`/api/v1` endpoints (`FORBIDDEN_SCOPE`). Internal hiring routes require an
+HRIS session and the listed `hris.hiring.*` token; see
+`docs/hris/13-module-hiring.md` for the canonical `/api/v1/hiring/*` routes
+and alias compatibility routes (`/api/v1/interviews/*`, `/api/v1/offers/*`,
+`/api/v1/applications/[applicationId]/convert`).
 
-## Server actions
+## Authenticated pages
 
-Actions are not public routes; Next.js exposes them through the page that
-imports them.
+| Area             | Route(s)                                                                                                                                                         | Access / purpose                                                         |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Dashboard        | `/dashboard`                                                                                                                                                     | any active session; admin/team or personal view                          |
+| Settings         | `/settings`, `/settings/profile`, `/settings/password`, `/settings/appearance`, `/settings/security`                                                             | any active session; `/settings` redirects to profile                     |
+| Confirm password | `/confirm-password?next=...`                                                                                                                                     | any active session; recent password confirmation                         |
+| Identity admin   | `/admin/users`, `/admin/roles`, `/admin/roles/[id]`, `/admin/access`, `/admin/audit`                                                                             | `hris.identity.*`, `hris.audit.read`                                     |
+| People           | `/people`, `/people/new`, `/people/[id]`                                                                                                                         | `hris.employee.*`, `hris.self.*`, tabs for timeline/documents/onboarding |
+| Organization     | `/organization`                                                                                                                                                  | `hris.org.read` / manage tokens                                          |
+| Self service     | `/me/profile`, `/me/attendance`, `/me/attendance/corrections`, `/me/leave`, `/me/leave/new`, `/me/payslips`                                                      | own records; permission-gated sections                                   |
+| Attendance admin | `/attendance`, `/attendance/corrections`, `/attendance/days`, `/attendance/exceptions`                                                                           | attendance admin tokens/scopes                                           |
+| Corrections      | `/corrections/[correctionId]/decision`, `/corrections/bulk`                                                                                                      | approver / admin correction tokens                                       |
+| Approvals        | `/approvals`, `/approvals/[id]`                                                                                                                                  | `hris.*.approve` approval queue                                          |
+| Notifications    | `/notifications`                                                                                                                                                 | own notifications                                                        |
+| Payroll          | `/payroll`, `/payroll/runs/[id]`, `/payroll/adjustments`, `/payroll/payslips`, `/payroll/payslips/[id]`, `/payslips/[id]`                                        | payroll tokens/scopes; printable payslip                                 |
+| Hiring           | `/hiring/vacancies`, `/hiring/vacancies/[id]`, `/hiring/pipeline`, `/hiring/candidates`, `/hiring/candidates/[id]`, `/hiring/interviews`, `/hiring/offers`       | `hris.hiring.*`                                                          |
+| Performance      | `/performance`, `/performance/cycles/[id]`, `/performance/my`, `/performance/team`, `/performance/competency`, `/performance/development`, `/performance/career` | performance/competency tokens                                            |
+| Reporting        | `/reports`, `/reports/[key]`, `/exports`                                                                                                                         | `hris.report.view` / `hris.report.export`                                |
 
-| Action                          | Permission                | Purpose                                            |
-| ------------------------------- | ------------------------- | -------------------------------------------------- |
-| `createUserAction`              | `manage_users`            | Create a user and credential account               |
-| `updateUserAction`              | `manage_users`            | Update profile, role, status and optional password |
-| `deleteUserAction`              | `manage_users`            | Delete a user                                      |
-| `verifyUserAction`              | `manage_users`            | Move a pending user to active                      |
-| `setRegistrationApprovalAction` | `manage_users`            | Toggle the approval gate                           |
-| `createRoleAction`              | `manage_roles`            | Create a role                                      |
-| `updateRoleAction`              | `manage_roles`            | Update a role and its permissions                  |
-| `deleteRoleAction`              | `manage_roles`            | Delete an unused custom role                       |
-| `updateProfileAction`           | session                   | Update the current user's profile                  |
-| `deleteAccountAction`           | session + recent password | Delete the current account                         |
-| `setLocale`                     | none                      | Set the locale cookie                              |
-| `confirmPasswordAction`         | session                   | Verify the password and set the 15-minute cookie   |
+Every authenticated page is a Server Component guarded by `requireActor()` /
+permission checks that redirect out-of-scope actors to `/403`; mutations go
+through Server Actions in `src/lib/<domain>/ui-actions.ts` (and
+`me-actions.ts`, `identity/actions.ts`, `settings/actions.ts`) or the
+`/api/v1` routes.
 
 ## Proxy behavior
 
-`src/proxy.ts`:
+`src/proxy.ts` is an optimistic redirect layer only:
 
 - redirects guests to `/login?next=<path>` for protected paths,
 - lets public auth pages and `/403` through,
-- exempts the token-protected internal job runner `/api/internal/jobs/run`
-  (the route handler enforces `x-internal-job-token` itself),
-- exempts exactly the documented public portal pages and API routes listed
-  under Public: `/careers/[tenant]`, `/careers/[tenant]/jobs/[id]`,
-  `/careers/[tenant]/me/profile`, `/api/v1/public/[tenant]/vacancies`,
-  `/api/v1/public/[tenant]/vacancies/[id]`,
-  `/api/v1/public/[tenant]/vacancies/[id]/apply`,
-  `/api/v1/public/[tenant]/candidate/register`,
-  `/api/v1/public/[tenant]/me/profile`,
-  `/api/v1/public/[tenant]/me/applications` and
-  `/api/v1/public/[tenant]/offers/[offerId]/respond`; every other subpath
-  still redirects,
+- exempts the exact token-protected internal job runner
+  `/api/internal/jobs/run` (the handler enforces `x-internal-job-token` plus
+  `Idempotency-Key`/`client_request_id`),
+- exempts exactly the public career portal pages and public portal API routes
+  listed above, plus `/api/v1/files/[token]` (the route verifies the HMAC
+  signature, expiry, tenant and permissions itself),
 - never validates the session against the database,
 - skips `/api/auth`, `/api/health`, Next.js assets and static files.
+
+Every page, action and route handler re-checks the session and permission
+close to the data.

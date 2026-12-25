@@ -48,13 +48,10 @@ NOTICE_PERIOD | TERMINATED`; `ACTIVE -> NOTICE_PERIOD | TERMINATED | ACTIVE`
 (no-op not allowed); `NOTICE_PERIOD -> TERMINATED | ACTIVE` (withdrawed
 resignation); `TERMINATED -> ARCHIVED`; any other -> `CONFLICT_STATE`.
 
-Contract expiry: the `employment.contractAlerts` job finds active employments
-with `contractEndDate` inside the configured alert window (working days count
-skipping Saturdays? default working week Mon–Fri from config; calendar days
-when unit is DAYS/WEEKS/MONTHS per config `contract_alert_window`), enqueues
-`contract.expiry.upcoming` once and notifies HR + PRIMARY manager; contract
-change or `ACK` stops repeats. Alert acknowledgement is stored as a
-notification state plus `contractAlertAcknowledgedAt` on `Employment`.
+Contract expiry: `contract_alert_window` and the `contract.expiry.upcoming`
+template are seeded, and contract changes cancel pending contract-expiry
+notifications; the scheduled contract-alert job is not registered in v1 (see
+`03-platform.md` §4 and `39-evidence-and-completion-index.md`).
 
 Onboarding activation gate: when `EMPLOYMENT.onboarding_gate_activation` is
 true and an employment is moved `PREBOARDING -> PROBATION/ACTIVE` while required
@@ -62,16 +59,16 @@ onboarding tasks are open -> `ONBOARDING_INCOMPLETE` (409).
 
 ## 3. Queries
 
-| Query                                                                           | Permission                     | Notes                                                                                                                                                                                                                                                         |
-| ------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `listEmployees` (`GET /api/v1/employees`)                                       | `hris.employee.read`           | Filters `q`, `orgUnitId`, `status`, `employmentTypeId`, `contractExpiringBefore`, `cursor`, `limit`; whitelist only; applies data scope; list rows contain non-sensitive summary (`employeeId, employeeCode, legalName, orgUnitId, position, status, email?`) |
-| `getEmployee` (`GET /api/v1/employees/{id}`)                                    | `hris.employee.read`           | Full profile with field masking groups and `maskedFields` array; `404` if out of tenant                                                                                                                                                                       |
-| `getEmployeeTimeline` (`GET /api/v1/employees/{id}/timeline`)                   | `hris.timeline.read`           | Applied + pending events ordered by `effectiveDate`; scope checked                                                                                                                                                                                            |
-| `getOrgTree` (`GET /api/v1/organization/tree`)                                  | `hris.org.read`                | Nested nodes with computed occupancy; positions never marked vacant                                                                                                                                                                                           |
-| `listPositions` (`GET /api/v1/positions`)                                       | `hris.position.read`           | With occupancy count                                                                                                                                                                                                                                          |
-| `listMasters` (`GET /api/v1/job-definitions`)                                   | `hris.master.read`             | `?type=` filter                                                                                                                                                                                                                                               |
-| `listReportingAssignments` (`GET /api/v1/employees/{id}/reporting-assignments`) | `hris.employee.read`           | Effective-dated history, PRIMARY/SECONDARY                                                                                                                                                                                                                    |
-| `listOnboardingTasks` (`GET /api/v1/employees/{id}/onboarding-tasks`)           | `hris.onboarding.read` or self |                                                                                                                                                                                                                                                               |
+| Query                                                                        | Permission                     | Notes                                                                                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `listEmployees` (`GET /api/v1/employees`)                                    | `hris.employee.read`           | Filters `q`, `orgUnitId`, `status`, `employmentTypeId`, `contractExpiringBefore`, `cursor`, `limit`; whitelist only; applies data scope; list rows contain non-sensitive summary (`employeeId, employeeCode, legalName, orgUnitId, position, status, email?`) |
+| `getEmployee` (`GET /api/v1/employees/{id}`)                                 | `hris.employee.read`           | Full profile with field masking groups and `maskedFields` array; `404` if out of tenant                                                                                                                                                                       |
+| `getEmployeeTimeline` (`GET /api/v1/employees/{id}/timeline`)                | `hris.timeline.read`           | Applied + pending events ordered by `effectiveDate`; scope checked                                                                                                                                                                                            |
+| `getOrgTree` (`GET /api/v1/organization/tree`)                               | `hris.org.read`                | Nested nodes with computed occupancy; positions never marked vacant                                                                                                                                                                                           |
+| `listPositions` (`GET /api/v1/positions`)                                    | `hris.position.read`           | With occupancy count                                                                                                                                                                                                                                          |
+| `listMasters` (`GET /api/v1/job-definitions`)                                | `hris.master.read`             | `?type=` filter                                                                                                                                                                                                                                               |
+| `listReportingAssignments` (`GET /api/v1/reporting-assignments?employeeId=`) | `hris.employee.read`           | Effective-dated history, PRIMARY/SECONDARY (create at `POST /api/v1/reporting-assignments`, end at `PATCH .../{id}`, manager change at `POST .../change-manager`)                                                                                             |
+| `listOnboardingTasks` (`GET /api/v1/employees/{id}/onboarding-tasks`)        | `hris.onboarding.read` or self |                                                                                                                                                                                                                                                               |
 
 ## 4. Screens
 
@@ -109,8 +106,9 @@ onboarding tasks are open -> `ONBOARDING_INCOMPLETE` (409).
 10. Rehire for a former employee reuses the Person, creates a new Employee
     with a new code and a new Employment, and keeps old history visible.
 11. `TERMINATED` event emits `employment.status.changed` and
-    `employee.terminated`, and the effective-date revocation job revokes the
-    user's sessions on the effective date.
+    `employee.terminated`; no scheduled effective-date revocation job is
+    implemented in v1 (admin status changes away from `ACTIVE` delete sessions
+    immediately; see `02-identity-rbac.md` §7).
 12. Onboarding tasks generate from the template; completing all required tasks
     clears the activation gate; waiving a required task without
     `hris.onboarding.waive` -> `APPROVAL_REQUIRED`.

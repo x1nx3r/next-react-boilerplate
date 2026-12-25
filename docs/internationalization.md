@@ -17,12 +17,18 @@ browser language is not used automatically; set the cookie to change language.
 
 ## Message files
 
-`src/messages/en.json` and `src/messages/id.json` share the same key tree.
+`src/messages/en.json` and `src/messages/id.json` share the same key tree
+(3005 leaf keys each; parity enforced by `npm run check:i18n`).
+
 Sections:
 
 - `common`, `nav`, `auth`, `validation`, `errors`
-- `dashboard`, `users`, `roles`, `settings`
-- `permissions`, `preferences`, `errorPages`
+- `dashboard`, `users`, `roles`, `settings`, `permissions`, `preferences`,
+  `errorPages`, `landing`
+- `access`, `audit`, `notifications`, `impersonation`
+- `organization`, `people`, `me`, `attendance`, `careers`
+- `payroll`, `performance`, `hiring`, `reports`, `approvals`
+- `enums`
 
 Use nested sections and section-scoped keys. Do not use dots inside a key; the
 dot is the path separator.
@@ -71,7 +77,7 @@ message path.
 ## Checks
 
 `npm run check:i18n` compares the key sets and fails on missing keys, extra
-keys or empty values. It is part of `make lint`.
+keys, duplicate keys or empty values. It is part of `make lint`.
 
 ## Time zone
 

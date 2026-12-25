@@ -1,128 +1,106 @@
-# Auth and RBAC
+# Authentication and RBAC
+
+The HRIS uses Better Auth for authentication and an app-owned RBAC model in
+`src/lib/identity/`. The full role catalog, permission registry, scopes and
+masking rules are specified in
+[`docs/hris/02-identity-rbac.md`](hris/02-identity-rbac.md).
 
 ## Authentication
 
-Better Auth is configured in `src/lib/auth/auth.ts`.
-
-- Email/password is enabled.
-- Email verification is sent on sign-up but is not required to sign in.
+- Better Auth lives at `src/lib/auth/auth.ts` and handles `/api/auth/*`.
+- Email/password is enabled; public self-registration is disabled
+  (`disableSignUp: true`). HR provisions internal accounts from
+  `/admin/users`; candidate accounts are created by
+  `POST /api/v1/public/[tenantCode]/candidate/register` with
+  `accountType = CANDIDATE` and no HRIS roles/permissions.
+- Account statuses are `PENDING_ACTIVATION`, `ACTIVE`, `SUSPENDED`,
+  `REVOKED`; only `ACTIVE` can hold a session. The `session.create.before`
+  Better Auth hook rejects other statuses, and `getSession()` re-checks them.
+- Sessions live in Postgres; cookie name prefix is `next-boilerplate`, session
+  lifetime is 7 days with a 5-minute cookie cache. Since W8.A, `getSession()`
+  also verifies the live `Session` row (`id`, `userId`, `expiresAt`) on every
+  request, so a revoked/deleted session fails closed immediately.
 - Password reset uses a one-hour token and revokes other sessions.
-- Two-factor authentication uses TOTP and ten single-use backup codes.
-- Sessions are stored in Postgres (`sessions`), with a five-minute cookie
-  cache for the session payload.
-- Rate limiting is enabled outside tests and E2E (`process.env.E2E !== "1"`).
-- `autoSignIn` is disabled so the registration flow can inspect the new
-  account's status before creating a session.
+- Two-factor authentication uses the Better Auth `twoFactor` plugin: 6-digit
+  30-second TOTP plus 10 backup codes; `/settings/security` enrolls/disables
+  it, `/two-factor` handles the challenge.
+- Rate limiting is enabled outside tests and E2E (`NODE_ENV !== "test"` and
+  `E2E !== "1"`); W8.A adds per-route auth, confirm-password (5/min),
+  sensitive-mutation and signed-download limits.
+- Mutating `/api/*` and Server Action requests enforce same-origin checks
+  (`Origin`/`Sec-Fetch-Site`) and reject cross-site browser requests;
+  server-to-server callers without an `Origin` header keep working. Login
+  redirects use `safeNextPath` (`src/lib/auth/safe-next-path.ts`).
+- Sensitive actions can require a recent password confirmation via
+  `/confirm-password` (15-minute `pwd_confirmed` cookie,
+  `hasRecentPasswordConfirmation()`).
+- Mail uses SMTP (`SMTP_HOST`/`SMTP_PORT`/`MAIL_FROM`); Mailpit is available at
+  `http://localhost:8025` in the Compose stack. Without SMTP, auth links are
+  logged instead of failing the request.
 
-## Registration and approval
+## Actors, roles and permissions
 
-1. The public registration form calls `authClient.signUp.email`.
-2. The Better Auth `user.create.before` hook reads
-   `settings.registration_approval` and sets `status` to `pending` or `active`.
-   It also assigns the default `user` role.
-3. With `autoSignIn: false`, no session is created during sign-up.
-4. The form reads `result.data.user.status`:
-   - `pending` → `/login?error=account_pending`
-   - `active` → explicit sign-in, then `/`
-5. A second database hook on `session.create.before` rejects pending and
-   suspended users. A direct login attempt gets `ACCOUNT_PENDING` or
-   `ACCOUNT_SUSPENDED`.
-6. HR verifies a pending account from the Users page. The account becomes
-   `active` and can sign in.
+- `getActor()` (`src/lib/identity/actor.ts` / `actor-core.ts`) resolves the
+  session user, tenant, effective-dated `UserRole`s, `AccessScope`s and the
+  effective permission set. Unknown assignments deny by default.
+- `requirePermission` / `can` in `src/lib/identity/authorize.ts` are the only
+  authorization entry points; tokens come from the 100-entry registry in
+  `src/lib/identity/permission-registry.ts`.
+- Seeded roles: 11 system roles `HRIS-ROLE-001..011` (Platform/Super Admin,
+  Tenant Admin, HRD/HR Admin, Payroll, Recruiter, Hiring Manager, Manager,
+  Employee, Finance, Attendance Admin, Auditor) plus tenant custom
+  `LEAVE_HR_HEAD` with `hris.leave.approve` (12 roles total). Account types
+  mirror the personas; `CANDIDATE` is portal-only.
+- Data scopes: `OWN`, `DIRECT_REPORTS` (PRIMARY `ReportingAssignment`),
+  `DEPARTMENT` (org subtree), `COMPANY`, `TENANT`, `GROUP`; `AccessScope` rows
+  can be effective-dated and company/org constrained.
+- Field masking: `hris.statutory.view` unmasks statutory/bank fields,
+  `hris.salary.view` unmasks salary/payroll amounts, and own-payslip reads use
+  `hris.payroll.payslip.read` within scope. Masked values are returned as
+  `null` with `maskedFields` (or `••••` in lists/exports).
+- Impersonation uses separate `ImpersonationSession` rows (reason required,
+  `READ_ONLY` default, max 60 minutes, banner shown); mutating actions are
+  refused in read-only mode.
+- Payroll separation of duties: verifier, approver, finance sign-off and
+  finalizer must be distinct (`SEPARATION_OF_DUTIES_VIOLATION`).
 
-The approval switch is stored in the `settings` table and is gated by
-`manage_users`.
+## Identity administration
 
-## Password reset and email verification
+Screens under `/admin`:
 
-- `sendResetPassword` and `sendVerificationEmail` render React Email templates
-  and send them through SMTP.
-- In development, Mailpit receives mail at `http://localhost:8025` when the
-  Compose stack is running. If SMTP is unavailable, the mailer logs the link
-  instead of failing the auth request.
-- Reset and verification links are handled by Better Auth under
-  `/api/auth/*`. The UI result pages are `/reset-password` and
-  `/verify-email`.
+- `/admin/users` — provision/update users, status, account type, role
+  assignments, impersonation start/stop (`hris.identity.user.*`).
+- `/admin/roles`, `/admin/roles/[id]` — view system roles; create/edit/delete
+  tenant custom roles (`hris.identity.role.*`).
+- `/admin/access` — effective-dated access scopes
+  (`hris.identity.access.manage`).
+- `/admin/audit` — tenant-scoped audit log queries (`hris.audit.read`).
 
-## Two-factor authentication
-
-- The `twoFactor` plugin is enabled with a 6-digit, 30-second TOTP and ten
-  backup codes.
-- The Security settings page asks for the password, returns the TOTP URI and
-  backup codes, shows a QR code and verifies the first code before the account
-  is marked as enabled.
-- Disabling 2FA also requires the password.
-- Successful sign-in with 2FA redirects to `/two-factor`; the temporary 2FA
-  cookie lasts ten minutes by default.
-
-## Confirm password
-
-Sensitive actions can require a fresh password confirmation:
-
-- `/confirm-password` calls `auth.api.verifyPassword` on the server.
-- On success it sets an httpOnly `pwd_confirmed` cookie for 15 minutes.
-- `hasRecentPasswordConfirmation()` is checked by account deletion.
-- The cookie is cleared when no longer needed.
-
-## RBAC model
-
-```text
-users.role_id ──> roles ──< role_permissions >── permissions
-```
-
-A user has one role. Roles and permissions are stored in Postgres and seeded
-from code:
-
-- `src/lib/rbac/permissions.ts` — permission keys, labels and helpers.
-- `src/lib/rbac/roles.ts` — role names, labels, descriptions and the default
-  permission set.
-- `src/lib/rbac/authorize.ts` — `can`, `canManageUser`, `canDeleteUser`,
-  `canAssignRole`, `canManageRole`.
-
-### Seeded roles
-
-| Role         | Permissions                                  |
-| ------------ | -------------------------------------------- |
-| `superadmin` | `view_admin`, `manage_users`, `manage_roles` |
-| `hr`         | `view_admin`, `manage_users`                 |
-| `user`       | none                                         |
-
-### Enforcement layers
-
-1. **Page guard** — `requirePermission("manage_users")` or similar in every
-   admin page.
-2. **Action guard** — `permissionActionClient("manage_users")` validates the
-   session, active status and permission before the handler runs.
-3. **Policy** — `canManageUser`, `canDeleteUser` and `canAssignRole` enforce
-   the fine rules:
-   - HR cannot manage a superadmin.
-   - Only `manage_roles` can assign `superadmin`.
-   - Nobody can delete themselves from the admin UI.
-   - The last superadmin cannot be deleted or demoted.
-   - The `superadmin` role is immutable.
-   - The default `user` role cannot be renamed or deleted.
-4. **Navigation** — `filterNavItems` hides links the user cannot use. This is
-   a UX layer, not the security boundary.
+Server actions live in `src/lib/identity/actions.ts` and enforce the same
+tenant, permission and privilege-escalation checks as the API. Only actors
+authorised for platform administration can manage platform-admin accounts;
+users cannot escalate their own roles; sessions are revoked when an account is
+suspended/revoked or its access ends.
 
 ## Adding a role or permission
 
-1. Add the permission key and label to `src/lib/rbac/permissions.ts`.
-2. Add the role or adjust the permission set in `src/lib/rbac/roles.ts`.
-3. Update the seed and run `npm run db:seed`.
-4. Add the key to both message catalogues under `permissions.*`.
-5. Gate the page with `requirePermission` and the actions with
-   `permissionActionClient`.
-6. Add a unit test in `tests/unit/rbac.test.ts`.
+1. Add the token to `PERMISSION_REGISTRY` in
+   `src/lib/identity/permission-registry.ts` and any role preset in
+   `SYSTEM_ROLE_SEEDS`.
+2. Update the matching table in `docs/hris/02-identity-rbac.md`.
+3. Add permission labels in both `src/messages/en.json` and
+   `src/messages/id.json`.
+4. Update `prisma/seed.ts` behaviour only via the registry; run
+   `make db-seed`.
+5. Add/adjust unit tests under `tests/unit/identity-*` or
+   `tests/unit/permission-registry.test.ts`.
 
 ## Career portal candidate accounts
 
-The career portal uses Better Auth users with `accountType = CANDIDATE` and
-`status = ACTIVE`. They are created by
-`POST /api/v1/public/[tenant]/candidate/register`
-(`src/lib/hiring/candidates.ts`), which inserts the user, a `PASSWORD`
-`IdentityLink`, a credential `Account` with a Better Auth password hash and
-the `Candidate` row. Candidate accounts hold no HRIS roles, permissions or
-access scopes, so candidate portal sessions cannot call internal `/api/v1`
-endpoints (`FORBIDDEN_SCOPE`). The foundation schema has no `Candidate.userId`
-column; the candidate<->user link is stored in
-`Candidate.externalSubject = User.id`.
+Candidate accounts are Better Auth users with `accountType = CANDIDATE` and
+`status = ACTIVE`. Registration creates the user, a `PASSWORD` `IdentityLink`,
+a credential `Account` with the Better Auth password hash and the `Candidate`
+row (linked by `Candidate.externalSubject = User.id`; there is no
+`Candidate.userId` column). Candidate sessions hold no HRIS roles or
+permissions and internal `/api/v1` handlers reject them with
+`FORBIDDEN_SCOPE`.

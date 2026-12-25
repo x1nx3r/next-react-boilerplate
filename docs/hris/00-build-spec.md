@@ -21,8 +21,9 @@ waves (see `30-delivery-plan.md`):
 | MOD-008  | Reporting & analytics                                                    | FR-166..180      | 6          |
 
 Deferred beyond the current programme: native mobile apps, offline attendance
-queue, WhatsApp/push providers, MFA enforcement, certified e-signature, AI
-recommendations (models/tables stay, endpoints are stubs), 9-box/succession UI,
+queue, WhatsApp/push providers, mandatory MFA enforcement (2FA enrollment is
+available), certified e-signature, AI recommendations (models/tables stay,
+endpoints are stubs), 9-box/succession UI,
 scheduled reports, SaaS billing, external payroll service integration (built as
 a local engine behind an interface), SAML IdP configuration UI.
 
@@ -42,6 +43,7 @@ src/lib/
   documents/     registry, versions, storage adapter, signed download tokens
   notifications/ templates, messages, in-app + email adapters
   people/        MOD-001: org, positions, masters, person, employee, events, onboarding
+  onboarding/    employee.created consumer that generates onboarding tasks
   attendance/    MOD-005: sites, shifts, schedules, events, days, corrections, leave
   payroll/       MOD-002: components, compensation, periods, runs, calc, payslips
   hiring/        MOD-003: vacancies, candidates, applications, interviews, offers
@@ -65,10 +67,14 @@ Promise<Result>`, where `ctx` carries `userId`, `tenantId`, role/scope
   scope helpers in `src/lib/identity/scope.ts`.
 - **Server Actions** (`"use server"`) are thin wrappers: validate FormData via
   Zod, call the command/query, `revalidatePath`, return an `ActionError` code.
-- **Route handlers** live only under `src/app/api/v1/**` (public API contract)
-  and `src/app/api/internal/**` (job runner, health). Handlers parse request,
-  build `ctx`, call the same command/query, map domain errors to the error
-  envelope. Better Auth stays at `/api/auth/*`.
+- **Route handlers** live under `src/app/api/v1/**` (public API contract),
+  `src/app/api/internal/**` (job runner), `src/app/api/health` (health check)
+  and `src/app/api/auth/**` (Better Auth). The delivered tree has 184 route
+  handlers: 181 under `/api/v1`, 1 internal job runner, 1 health check and 1
+  Better Auth catch-all. Handlers parse the request, build `ctx`, call the
+  same command/query and map domain errors to the error envelope. See
+  `docs/routes-reference.md` for the route table and counts, and
+  `docs/hris/39-evidence-and-completion-index.md` for the verified inventory.
 - **Domain events** are written to the outbox inside the same transaction as
   the state change. In-process consumers run after commit through the
   dispatcher (see `03-platform.md`). There is no message broker.
@@ -190,3 +196,8 @@ A slice is done when:
 4. Translation keys exist in both catalogues.
 5. The slice's stated acceptance flow works end-to-end in the browser.
 6. No unrelated module's files were modified.
+
+Operational setup, migrations, jobs, storage and backup steps live in
+`docs/hris/40-ops-runbook.md`. The final delivered inventory and evidence
+index live in `docs/hris/39-evidence-and-completion-index.md`; the W8.E
+reconciliation record is `docs/hris/41-w8e-docs-reconciliation.md`.

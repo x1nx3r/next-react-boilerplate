@@ -4,6 +4,8 @@ The programme is delivered in waves. Each wave is a set of independently
 mergeable slices; each slice is one developer session (target <= 8 points, see
 `31-timeline-and-allocation.md`) and one QA audit. The master creates slices,
 summons developers and prompts them with the slice and its acceptance checks.
+All waves are delivered and merged on main; the final delivered inventory and
+slice/evidence mapping are in `39-evidence-and-completion-index.md`.
 
 ## 1. Slice rules
 

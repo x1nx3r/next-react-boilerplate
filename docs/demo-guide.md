@@ -2,49 +2,64 @@
 
 ## Accounts
 
-All demo accounts use the password `password`.
+All demo accounts use the password `password` and belong to tenant/company
+`STC` (seed data in `docs/hris/01-domain-model.md` §12).
 
-| Role       | Email                    | What to look at                         |
-| ---------- | ------------------------ | --------------------------------------- |
-| superadmin | `superadmin@example.com` | Everything, including Roles             |
-| hr         | `hr@example.com`         | Users, approval switch, no Roles        |
-| user       | `user@example.com`       | Personal dashboard, settings            |
-| pending    | `nabila@example.com`     | Blocked login with an approval message  |
-| suspended  | `hendra@example.com`     | Blocked login with a suspension message |
+| Role / account type | Email                        | What to look at                                           |
+| ------------------- | ---------------------------- | --------------------------------------------------------- |
+| Platform Admin      | `platform@example.com`       | Full platform/identity administration, impersonation      |
+| Tenant Admin        | `tenant.admin@example.com`   | Tenant config, roles, org, masters, audit                 |
+| HR Admin (HRD)      | `hrd@example.com`            | People, org, documents, onboarding, leave policy, reports |
+| Payroll Officer     | `payroll@example.com`        | Payroll periods/runs, calculation, review, payslips       |
+| Recruiter           | `recruiter@example.com`      | Vacancies, pipeline, candidates, interviews, offers       |
+| Hiring Manager      | `hiring.manager@example.com` | Assigned requisitions, pipeline, scorecards, offer input  |
+| Manager             | `manager@example.com`        | Direct reports, approvals, leave/correction, performance  |
+| Employee            | `employee@example.com`       | Self-service profile, attendance, leave, payslips         |
+| Finance             | `finance@example.com`        | Payroll finance sign-off, payout recording, reports       |
+| Attendance Admin    | `attendance@example.com`     | Sites/geofences, shifts/schedules, corrections            |
+| Auditor             | `auditor@example.com`        | Read-only audit log, reports and scoped module reads      |
+| HR Head             | `hr.head@example.com`        | HRD plus `LEAVE_HR_HEAD` leave approval tier              |
 
-## Script
+## Suggested walkthrough
 
-1. **Open the landing page.** Click "Buka demo", sign in as superadmin and
-   continue to `/dashboard`. The dashboard shows totals, role distribution,
-   30-day user growth and recent users.
-2. **Open Users.** Search for `Andi`, filter by status `pending`, then clear the
-   filters. The table is server-rendered and paginated.
-3. **Create a user.** Use the Create user button, fill the profile, pick a role
-   and status, set a password and submit. The new user appears at the top.
-4. **Edit the user.** Change the name or department and save. The list
-   refreshes from the server.
-5. **Delete the user.** Use the row menu, confirm the destructive dialog and
-   verify the row disappears.
-6. **Open Roles.** Create a role with `view_admin`, edit its label, then delete
-   it. Try to edit the superadmin row: it is protected.
-7. **Toggle registration approval.** On Users, turn on "Require approval".
-   Sign out and register a new account. The account is created as pending and
-   login is blocked. Sign back in as superadmin, verify the account, then sign
-   in as the new user.
-8. **Open Settings.** Update the profile, switch to English, try an OpenCode
-   color theme (or use the live palette strip on the landing page), switch to
-   dark mode, then open Security and enable 2FA. Scan the QR code with an
-   authenticator app, verify a code, sign out and sign back in to see the
-   challenge page.
-9. **Try a forbidden route.** Sign in as the regular user and open
-   `/admin/users` directly. The page guard redirects to `/403`.
-10. **Delete an account.** On the Profile danger zone, confirm the password and
-    delete the account. The session ends and login shows the deletion notice.
+1. **Sign in** as `platform@example.com`; `/login` redirects to `/dashboard`.
+   The dashboard shows admin totals for users who can read identity users and
+   a personal view otherwise.
+2. **Identity admin**: open `/admin/users`, `/admin/roles`, `/admin/access`
+   and `/admin/audit`. Inspect roles (11 system + tenant custom
+   `LEAVE_HR_HEAD`) and the permission matrix on `/admin/roles/[id]`.
+3. **People**: as `hrd@example.com`, open `/people`, `/people/new` and
+   `/people/[id]` for profile, timeline, documents and onboarding tabs;
+   `/organization` has tree, positions and masters tabs.
+4. **Attendance & leave**: as `employee@example.com`, use `/me/attendance`
+   (today card, check-in/out, history, corrections) and `/me/leave` (quota,
+   requests, request form). As `manager@example.com`, review `/approvals`.
+5. **Payroll**: as `payroll@example.com`, open `/payroll`, create/calculate a
+   run, verify it, then use `finance@example.com` for finance sign-off and
+   finalize/payout controls; inspect `/payroll/payslips` and `/me/payslips`.
+6. **Hiring**: as `recruiter@example.com`, open `/hiring/vacancies`, publish a
+   vacancy, open the public `/careers/STC` portal, apply as a candidate and
+   walk the pipeline, interviews/scorecards and offers screens.
+7. **Performance**: as `hrd@example.com` or `manager@example.com`, open
+   `/performance` and the cycle/assessment screens; `/performance/competency`,
+   `/performance/development` and `/performance/career` cover competency and
+   career features.
+8. **Reporting**: open `/reports` (13 report keys), `/reports/[key]` and
+   `/exports`; request a CSV/HTML export and download it from the export
+   center.
+9. **Forbidden route**: sign in as a limited role and open an out-of-scope page
+   such as `/admin/users`; it redirects to `/403`.
+10. **Settings & 2FA**: `/settings/profile`, `/settings/password`,
+    `/settings/appearance` (theme + 37 OpenCode palettes + locale) and
+    `/settings/security` (TOTP enrollment with QR code and backup codes).
 
 ## Notes
 
 - Verification and reset emails go to Mailpit at `http://localhost:8025` when
-  the Compose stack is running. Without SMTP, the link is logged by the app.
-- The approval setting is global. The E2E suite resets it after its test.
-- The seed is idempotent. `npm run db:seed` does not delete existing users or
-  custom roles.
+  the Compose stack runs; without SMTP the link is logged by the app.
+- Candidate portal accounts are created through
+  `POST /api/v1/public/[tenantCode]/candidate/register`; they hold no HRIS
+  permissions.
+- The seed is idempotent: `make db-seed` upserts by natural key and does not
+  delete existing records.
+- See `docs/hris/40-ops-runbook.md` for setup, jobs and backup commands.

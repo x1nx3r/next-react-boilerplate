@@ -57,27 +57,30 @@ Consumers are registered in `src/lib/platform/events/registry.ts`:
 `registerConsumer(eventType, consumerName, handler)`. Handlers must be
 idempotent and must not throw for business rejections.
 
-Event catalogue (type -> producer -> consumers):
+Event catalogue (types declared in `src/lib/platform/events/catalogue.ts`):
 
-| Event                           | Producer         | Consumers                                                                                         |
-| ------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------- |
-| `employee.created`              | people           | identity (pending account), onboarding (generate tasks), reporting                                |
-| `employment.started`            | people           | identity (activate), attendance (eligibility, schedule defaults), payroll (population), reporting |
-| `employment.assignment.changed` | people           | payroll (compensation sync), attendance (approver), performance (assessor), reporting             |
-| `employment.status.changed`     | people           | identity (revoke on effective date), payroll, attendance, reporting                               |
-| `employee.terminated`           | people           | identity (revoke), payroll (final settlement flag), attendance, reporting                         |
-| `contract.expiry.upcoming`      | people (job)     | notifications                                                                                     |
-| `candidate.hired`               | hiring           | people (joiner conversion), reporting                                                             |
-| `leave.approved`                | attendance/leave | payroll (unpaid leave input), notifications, reporting                                            |
-| `leave.cancelled`               | attendance/leave | payroll, reporting                                                                                |
-| `attendance.exception.approved` | attendance       | payroll, notifications, reporting                                                                 |
-| `payroll.finalized`             | payroll          | notifications (payslip available), reporting, identity (audit sync)                               |
-| `payroll.adjustment.applied`    | payroll          | reporting                                                                                         |
-| `payroll.payment.recorded`      | payroll          | reporting                                                                                         |
-| `performance.cycle.published`   | performance      | payroll (bonus feed), notifications, reporting                                                    |
-| `competency.gap.generated`      | performance      | reporting                                                                                         |
-| `identity.access.changed`       | identity         | audit, reporting                                                                                  |
+| Event                           | Producer         | Registered outbox consumers                    |
+| ------------------------------- | ---------------- | ---------------------------------------------- |
+| `employee.created`              | people           | onboarding (generate tasks)                    |
+| `employment.started`            | people           | —                                              |
+| `employment.assignment.changed` | people           | —                                              |
+| `employment.status.changed`     | people           | —                                              |
+| `employee.terminated`           | people           | —                                              |
+| `contract.expiry.upcoming`      | people           | — (catalogue only in v1; no producer call/job) |
+| `candidate.hired`               | hiring           | —                                              |
+| `leave.approved`                | attendance/leave | —                                              |
+| `leave.cancelled`               | attendance/leave | —                                              |
+| `attendance.exception.approved` | attendance       | —                                              |
+| `payroll.finalized`             | payroll          | —                                              |
+| `payroll.adjustment.applied`    | payroll          | —                                              |
+| `payroll.payment.recorded`      | payroll          | —                                              |
+| `performance.cycle.published`   | performance      | —                                              |
+| `competency.gap.generated`      | performance      | —                                              |
+| `identity.access.changed`       | identity         | — (catalogue only in v1; no producer call)     |
 
+Only `employee.created` has an in-process consumer registered in
+`registerBuiltInConsumers()`; other cross-module side effects run inside the
+owning command/workflow completion handlers and their module query helpers.
 Every payload includes `eventId`, `occurredAt`, `producer`, `tenantId`,
 `entityId`, `schemaVersion`, `correlationId` and is JSON-serializable. No
 secrets or unmasked PII.
@@ -86,28 +89,36 @@ secrets or unmasked PII.
 
 - Route handler `POST /api/internal/jobs/run` (header
   `x-internal-job-token` compared to `INTERNAL_JOB_TOKEN`; disabled when unset)
-  runs all due jobs. Production calls it from cron; tests call the exported
-  `runDueJobs(now)` function directly.
+  runs all due jobs. Since W8.A it also requires `Idempotency-Key` or body
+  `client_request_id`; the response is stored for 24 hours so an identical
+  retry replays the stored summary without re-running jobs (changed payload ->
+  `IDEMPOTENCY_CONFLICT`). Production calls it from cron with a fresh key per
+  scheduled run; tests call the exported `runDueJobs(now)` function directly.
 - Each job writes a `JobRun` row with counts/errors.
-- Job registry and default cadence:
+- Registered jobs (13, `src/lib/platform/jobs/builtins.ts`). `runDueJobs()`
+  executes every registered job once per invocation; schedule the internal
+  route from cron (for example every 1–5 minutes). Jobs are idempotent and
+  safe to run repeatedly; each writes a `JobRun` row.
 
-| Job                                  | Type                  | What it does                                                                                                                 |
-| ------------------------------------ | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `outbox.dispatch`                    | every run             | drain pending `DomainEvent`s                                                                                                 |
-| `employment.applyScheduledEvents`    | every run             | apply `SCHEDULED` events whose `effectiveDate <= today`                                                                      |
-| `employment.contractAlerts`          | daily                 | emit `contract.expiry.upcoming` inside the alert window, once per contract+window; stop after acknowledge or contract change |
-| `probation.alerts`                   | daily                 | notify HR/manager when `probationEndDate` approaches (within 14 days)                                                        |
-| `attendance.missingPunch`            | daily after shift end | create idempotent `AttendanceException(MISSING_IN/OUT)` for shifts with one side missing                                     |
-| `attendance.recomputeDays`           | event-driven + daily  | recompute `AttendanceDay` for affected dates                                                                                 |
-| `leave.accrual`                      | monthly (1st)         | grant monthly accrual, apply carry-forward/expiry at period start                                                            |
-| `workflow.sla`                       | every run             | mark overdue tasks, send reminders/escalations per definition                                                                |
-| `workflow.applyEffectiveRevocations` | daily                 | revoke access for terminated employees on effective date                                                                     |
-| `export.process`                     | every run             | pick `QUEUED` `ReportExportJob`s and generate artifacts                                                                      |
-| `export.expire`                      | hourly                | delete expired artifacts, mark rows                                                                                          |
-| `idempotency.cleanup`                | hourly                | delete expired `IdempotencyKey`s                                                                                             |
-| `notification.retry`                 | every run             | retry `FAILED` email messages up to 3 attempts                                                                               |
+| Job                               | What it does                                                                |
+| --------------------------------- | --------------------------------------------------------------------------- |
+| `outbox.dispatch`                 | drain pending `DomainEvent`s                                                |
+| `idempotency.cleanup`             | delete expired `IdempotencyKey`s                                            |
+| `notification.retry`              | retry `FAILED` email messages                                               |
+| `people.import`                   | execute queued `ImportJob` rows                                             |
+| `export.process`                  | pick `QUEUED` `ReportExportJob`s and generate CSV/HTML artifacts            |
+| `export.expire`                   | delete expired export artifacts and mark rows                               |
+| `workflow.sla`                    | mark overdue tasks, send reminders/escalations per definition               |
+| `leave.accrual`                   | monthly accrual, carry-forward and expiry at period start                   |
+| `workflow.retryCompletions`       | retry failed workflow completion handlers                                   |
+| `employment.applyScheduledEvents` | apply `SCHEDULED` events whose `effectiveDate <= today`                     |
+| `attendance.missingPunch`         | create idempotent `AttendanceException(MISSING_IN/OUT)` for missing punches |
+| `hiring.expireOffers`             | expire stale `SENT` offers                                                  |
+| `hiring.interviewReminders`       | enqueue due interview reminders                                             |
 
-Effective dates use the company/tenant timezone to decide "today".
+Effective dates use the company/tenant timezone to decide "today". There are
+no separate registered handlers for contract alerts, probation alerts,
+attendance day recomputation or effective-date session revocation in v1.
 
 ## 5. Numbering
 
@@ -248,8 +259,14 @@ branches. Every transition writes an `ApprovalAction` (append-only).
   token, re-checks tenant and audit-logs access for sensitive types.
 - `DocumentType` seeds: `CONTRACT`, `SK`, `ID_CARD`, `NPWP`, `BPJS`, `CV`,
   `CERTIFICATE`, `ATTENDANCE_PHOTO`, `PAYSLIP`, `OFFER_LETTER`, `OTHER`.
-- Upload limits: `max_upload_mb` config; MIME allowlist (pdf, png, jpeg, docx,
-  xlsx); checksum sha256 stored per version.
+- Upload limits: `DOCUMENTS.max_upload_mb` (seeded 10 MB) enforced on the
+  decoded file bytes; MIME allowlist (pdf, png, jpeg, docx, xlsx); checksum
+  sha256 stored per version. Next 16's proxy default body cap is 10 MB
+  including multipart overhead, so `next.config.ts` sets
+  `experimental.proxyClientMaxBodySize: "11mb"` (the W2.6 exception; see
+  `docs/adr/0016-upload-body-cap-and-tooling-config-freeze.md`). The leave
+  attachment route pre-checks `content-length` against `10 MB + 64 KB` and
+  returns `VALIDATION_FAILED` with `fields.file = "file_too_large"`.
 - Retention/legal hold fields exist (`retentionDays`, `legalHold`); purge
   anonymizes registry metadata and marks versions disposed only when retention
   allows.

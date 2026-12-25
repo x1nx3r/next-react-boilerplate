@@ -37,26 +37,29 @@ type ReportDefinition = {
   unknown report `REPORT_NOT_FOUND` (404); oversized ranges
   `RANGE_TOO_LARGE` (422).
 
-## 2. Report catalog (v1)
+## 2. Report catalog (v1 — 13 report keys)
 
-| Key                               | Owner       | Permission                                     | Content / filters                                                           | Sensitive columns                                                                          |
-| --------------------------------- | ----------- | ---------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `employee.directory`              | people      | `hris.employee.read`                           | Active employees, filters: q, orgUnitId, status, employmentTypeId           | Columns flagged sensitive (statutory/bank/salary) are omitted without their token          |
-| `employee.headcount`              | people      | `hris.report.view`                             | Headcount by org/status/type/date; trend by month                           | none                                                                                       |
-| `attendance.recap`                | attendance  | `hris.attendance.read`                         | Day rows + summary by employee/period; filters employee, date range, status | none                                                                                       |
-| `leave.balances`                  | attendance  | `hris.leave.read`                              | Balances per type/year; filters employee, type, year                        | none                                                                                       |
-| `leave.recap`                     | attendance  | `hris.leave.read`                              | Leave requests by period/status/type                                        | none                                                                                       |
-| `payroll.summary`                 | payroll     | `hris.payroll.run.read`                        | Per finalized run: employees, gross, deductions, net totals by company      | amounts require `hris.salary.view`                                                         |
-| `payroll.variance`                | payroll     | `hris.payroll.run.read`                        | Variance rows for a run vs previous                                         | amounts require `hris.salary.view`                                                         |
-| `hiring.pipeline`                 | hiring      | `hris.hiring.vacancy.read`                     | Applications per vacancy/stage/source                                       | none                                                                                       |
-| `hiring.candidates`               | hiring      | `hris.hiring.candidate.read`                   | Candidate list with filters; export needs `hris.export`                     | candidate contact fields masked in export? no, masked without `hris.hiring.candidate.read` |
-| `performance.rating_distribution` | performance | `hris.report.view`                             | Rating distribution by org/cycle                                            | ratings require `hris.performance.cycle.read`                                              |
-| `performance.competency_gap`      | performance | `hris.competency.gap.read`                     | Gap rows by org/cycle                                                       | none                                                                                       |
-| `identity.access_review`          | identity    | `hris.identity.user.read` or `hris.audit.read` | Users with roles and scopes, users without roles, expiring access           | none                                                                                       |
-| `audit.events`                    | audit       | `hris.audit.read`                              | Audit rows by actor/action/entity/date                                      | masked snapshots                                                                           |
+| Key                               | Owner       | Permission                                                        | Content / filters                                                           | Sensitive columns                                                                          |
+| --------------------------------- | ----------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `employee.directory`              | people      | `hris.employee.read`                                              | Active employees, filters: q, orgUnitId, status, employmentTypeId           | Columns flagged sensitive (statutory/bank/salary) are omitted without their token          |
+| `employee.headcount`              | people      | `hris.report.view`                                                | Headcount by org/status/type/date; trend by month                           | none                                                                                       |
+| `attendance.recap`                | attendance  | `hris.attendance.read`                                            | Day rows + summary by employee/period; filters employee, date range, status | none                                                                                       |
+| `leave.balances`                  | attendance  | `hris.leave.read`                                                 | Balances per type/year; filters employee, type, year                        | none                                                                                       |
+| `leave.recap`                     | attendance  | `hris.leave.read`                                                 | Leave requests by period/status/type                                        | none                                                                                       |
+| `payroll.summary`                 | payroll     | `hris.payroll.run.read`                                           | Per finalized run: employees, gross, deductions, net totals by company      | amounts require `hris.salary.view`                                                         |
+| `payroll.variance`                | payroll     | `hris.payroll.run.read`                                           | Variance rows for a run vs previous                                         | amounts require `hris.salary.view`                                                         |
+| `hiring.pipeline`                 | hiring      | `hris.hiring.vacancy.read`                                        | Applications per vacancy/stage/source                                       | none                                                                                       |
+| `hiring.candidates`               | hiring      | `hris.hiring.candidate.read`                                      | Candidate list with filters; export needs `hris.export`                     | candidate contact fields masked in export? no, masked without `hris.hiring.candidate.read` |
+| `performance.rating_distribution` | performance | `hris.report.view`                                                | Rating distribution by org/cycle                                            | ratings require `hris.performance.cycle.read`                                              |
+| `performance.competency_gap`      | performance | `hris.competency.gap.read`                                        | Gap rows by org/cycle                                                       | none                                                                                       |
+| `identity.access_review`          | identity    | `hris.identity.user.read` or `hris.audit.read` (`anyPermissions`) | Users with roles and scopes, users without roles, expiring access           | none                                                                                       |
+| `audit.events`                    | audit       | `hris.audit.read`                                                 | Audit rows by actor/action/entity/date                                      | masked snapshots                                                                           |
 
 Every report supports `format: CSV` and `HTML` export. Export permission is
-`hris.report.export` (sensitive reports also require `hris.export`).
+`hris.report.export` (sensitive reports also require `hris.export`). The
+catalog in `src/lib/reporting/catalog.ts` defines exactly these 13 keys; each
+key has `ownerModule`, `permission`, column-level masking permissions,
+`formats: ["CSV", "HTML"]` and `exportPermission: "hris.report.export"`.
 
 ## 3. Saved views
 
