@@ -31,6 +31,9 @@ const PUBLIC_PORTAL_PATTERNS = [
   /^\/api\/v1\/public\/[^/]+\/me\/profile\/?$/,
   /^\/api\/v1\/public\/[^/]+\/me\/applications\/?$/,
   /^\/api\/v1\/public\/[^/]+\/offers\/[^/]+\/respond\/?$/,
+  // HMAC-signed document/export file tokens; the route verifies signature,
+  // expiry, tenant and permission itself, so no session cookie is required.
+  /^\/api\/v1\/files\/[^/]+\/?$/,
 ];
 function matches(pathname: string, routes: string[]) {
   return routes.some(

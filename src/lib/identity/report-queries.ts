@@ -137,8 +137,9 @@ export async function identityAccessReviewReport(
     ].filter((id): id is string => typeof id === "string" && id.length > 0);
     if (companyFilter) {
       if (!companyBindings.includes(companyFilter)) continue;
-    } else if (!tenantWide && companyBindings.length > 0) {
+    } else if (!tenantWide) {
       if (
+        companyBindings.length === 0 ||
         !companyBindings.some((companyId) => allowedCompanies.has(companyId))
       ) {
         continue;
@@ -228,7 +229,7 @@ export async function listUserIdsInActorScope(
       ...user.accessScopes.map((scope) => scope.companyId),
     ].filter((id): id is string => typeof id === "string" && id.length > 0);
     if (
-      bindings.length === 0 ||
+      bindings.length > 0 &&
       bindings.some((companyId) => allowedCompanies.has(companyId))
     ) {
       visible.push(user.id);

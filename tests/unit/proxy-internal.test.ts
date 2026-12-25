@@ -79,3 +79,20 @@ describe("proxy public career portal exemption", () => {
     }
   });
 });
+
+describe("proxy signed file token exemption", () => {
+  it("lets cookie-less signed file token requests reach the file route", () => {
+    const response = proxy(
+      new NextRequest(
+        "http://localhost/api/v1/files/eyJwYXlsb2FkIjoiMSJ9.signature",
+      ),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    const nested = proxy(
+      new NextRequest("http://localhost/api/v1/files/token/extra"),
+    );
+    expect(nested.status).toBe(307);
+    expect(nested.headers.get("location")).toContain("/login");
+  });
+});

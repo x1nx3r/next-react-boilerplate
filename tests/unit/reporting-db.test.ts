@@ -19,6 +19,7 @@ import {
   downloadExportArtifactByToken,
   downloadExportJob,
   getExportJob,
+  listExports,
   requestExport,
   runExportExpireJob,
   runExportProcessJob,
@@ -1215,6 +1216,73 @@ describe("W6.A export pipeline", () => {
         });
         const visible = await getExportJob(tenantAdmin, job.id, { tx });
         expect(visible.id).toBe(job.id);
+        const unboundUser = await tx.user.create({
+          data: {
+            name: "Tenant Wide Unbound User",
+            email: `tenant-wide-unbound-${runMarker}@example.com`,
+            tenantId,
+            status: "ACTIVE",
+            accountType: "TENANT_ADMIN",
+          },
+        });
+        const unboundJob = await tx.reportExportJob.create({
+          data: {
+            tenantId,
+            requestedBy: unboundUser.id,
+            reportKey: "employee.directory",
+            format: "CSV",
+            filters: {},
+            origin: "REPORTING",
+            status: "DONE",
+            rowCount: 0,
+            artifactStorageKey: `tenants/${tenantId}/exports/unbound-${runMarker}.csv`,
+            artifactExpiresAt: new Date(NOW.getTime() + 60 * 60 * 1000),
+          },
+        });
+        const companyList = await listExports(admin, { tx });
+        expect(companyList.data.map((item) => item.id)).not.toContain(
+          unboundJob.id,
+        );
+        const unboundGet = await capturePermissionError(
+          getExportJob(admin, unboundJob.id, { tx }),
+        );
+        expect(unboundGet.code).toBe("FORBIDDEN_SCOPE");
+        const unboundToken = await capturePermissionError(
+          createExportDownloadToken(admin, unboundJob.id, { tx, now: NOW }),
+        );
+        expect(unboundToken.code).toBe("FORBIDDEN_SCOPE");
+        const tenantList = await listExports(tenantAdmin, { tx });
+        expect(tenantList.data.map((item) => item.id)).toContain(unboundJob.id);
+        const tenantUnboundGet = await getExportJob(
+          tenantAdmin,
+          unboundJob.id,
+          {
+            tx,
+          },
+        );
+        expect(tenantUnboundGet.id).toBe(unboundJob.id);
+        const accessReviewActor = await seedActor(tx, {
+          permissions: ["hris.identity.user.read"],
+          scopeType: "COMPANY",
+        });
+        const companyReview = await runReport(
+          accessReviewActor,
+          "identity.access_review",
+          {},
+          { tx },
+        );
+        expect(companyReview.rows.map((row) => row.userId)).not.toContain(
+          unboundUser.id,
+        );
+        const tenantReview = await runReport(
+          tenantAdmin,
+          "identity.access_review",
+          {},
+          { tx },
+        );
+        expect(tenantReview.rows.map((row) => row.userId)).toContain(
+          unboundUser.id,
+        );
         expect(fixture.limitedActor).toBeTruthy();
       });
     },

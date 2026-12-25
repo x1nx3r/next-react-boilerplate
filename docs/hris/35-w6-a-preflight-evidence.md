@@ -75,7 +75,9 @@ untouched.
     `PATCH/DELETE /api/v1/reports/{key}/views/{viewId}`
   - flat aliases `GET/POST /api/v1/report-views`,
     `PATCH/DELETE /api/v1/report-views/{viewId}`
-  - `/api/v1/files/{token}` now also serves signed export tokens.
+  - `/api/v1/files/{token}` now also serves signed export tokens; `src/proxy.ts`
+    exempts the single-segment signed file token path from the login redirect so
+    cookie-less signed download links reach the verifying route.
   - Schema/migrations: `ExportFormat` gains `HTML`
     (`prisma/migrations/20261225000000_reporting_html_format`) and
     `ReportExportJob.origin` records the producing pipeline
@@ -120,7 +122,11 @@ untouched.
      COMPANY actor sees only its company's audit rows while a TENANT actor sees
      both). It also probes missing permissions for reports (403), report export
      missing `report.export` / `hris.export` (403) and role revocation (job
-     `FAILED` `FORBIDDEN_SCOPE`).
+     `FAILED` `FORBIDDEN_SCOPE`). Unbound tenant-wide users (no company
+     binding) are hidden from COMPANY-scoped export lists/job metadata/token
+     download and from `identity.access_review`, while TENANT-scoped admins
+     still see them; `listUserIdsInActorScope` and the access-review query fail
+     closed for zero bindings.
    - Shared views are checked from another viewer's perspective; private views
      of other users are hidden and updates/deletes of another user's view return
      `FORBIDDEN_SCOPE`.
@@ -230,8 +236,10 @@ untouched.
   documents-token pattern (issues a signed `/api/v1/files/<token>` URL, 5
   minute token TTL, 24h artifact retention by default); raw download is also
   available by requesting the download with `download=1`/`Accept: text/csv|html`.
-  Signed delivery does not require a browser session; token principal is
-  re-resolved against DB status/permissions.
+  Signed delivery does not require a browser session: `src/proxy.ts` lets
+  `/api/v1/files/<token>` through without a cookie and the file route verifies
+  the HMAC signature, expiry, tenant and current principal scope itself; token
+  principal is re-resolved against DB status/permissions and company scope.
 - **Export formats**: `XLSX`/`PDF` are rejected with
   `EXPORT_FORMAT_UNSUPPORTED` 422 (90-pack-deviations D-07); `HTML` is added to
   the `ExportFormat` enum by migration.
@@ -251,9 +259,9 @@ Verification command (run from repository root):
   (all 5 migrations including `reporting_html_format` and
   `report_export_origin`), `make db-seed`,
   `make lint` (ESLint, i18n parity 2197 keys across `en`/`id`, Prettier,
-  TypeScript), `make test` (94 test files, 906 tests passed) and
+  TypeScript), `make test` (94 test files, 907 tests passed) and
   `npm run build` (Next.js production build compiled 40 routes) all succeeded.
-- Separate second `make test`: **exit 0** — 94 files, 906 tests passed. Dev DB
+- Separate second `make test`: **exit 0** — 94 files, 907 tests passed. Dev DB
   row counts before/after were identical (`groups=1`, `tenants=3`,
   `companies=3`, `users=12`, `employees=12`, `audit_events=0`,
   `report_export_jobs=0`, `saved_report_views=0`, `idempotency_keys=0`,
