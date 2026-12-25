@@ -1444,6 +1444,7 @@ describe("jobs and internal route", () => {
     async () => {
       const previous = process.env.INTERNAL_JOB_TOKEN;
       const token = `token-${ulid()}`;
+      const idempotencyKey = `internal-route-${runMarker}`;
       process.env.INTERNAL_JOB_TOKEN = token;
       try {
         const response = await jobsRoute.POST(
@@ -1452,6 +1453,7 @@ describe("jobs and internal route", () => {
             headers: {
               "x-internal-job-token": token,
               "x-request-id": "req_route_ok",
+              "idempotency-key": idempotencyKey,
             },
           }),
         );
@@ -1469,6 +1471,12 @@ describe("jobs and internal route", () => {
         );
         trackJobRuns(body);
       } finally {
+        await prisma.idempotencyKey.deleteMany({
+          where: {
+            scopeKey: "POST /api/internal/jobs/run",
+            key: idempotencyKey,
+          },
+        });
         if (previous === undefined) {
           delete process.env.INTERNAL_JOB_TOKEN;
         } else {

@@ -113,8 +113,13 @@ add the following boundary actors and fail-closed outcomes:
   `requestedBy === actor.userId`: `REPORTING` jobs require current
   `hris.report.export` + the report's view permission (+ `hris.export` for
   sensitive reports); legacy `PEOPLE_EXPORT` jobs require current
-  `hris.bulk.export`. Audit-admin access keeps its tenant/company scope check.
-  (`src/lib/reporting/export.ts` `assertJobAccess`, `loadAuthorizedJob`.)
+  `hris.bulk.export`. The job's company filter (`filters.companyId`) is also
+  re-checked against the actor's **current** `companyIds` for every actor
+  (requester, audit admin, session and signed-token paths) and in export
+  processing, so narrowing scope from company-1 to company-2 denies download,
+  token issuance and artifact processing with `FORBIDDEN_SCOPE`.
+  (`src/lib/reporting/export.ts` `assertJobFiltersInCompanyScope`,
+  `assertJobAccess`, `loadAuthorizedJob`, `processExportJob`.)
 - Document download tokens re-check the current DB user (`ACTIVE`, same tenant),
   account type, `hris.document.read` and employee/company scope before reading
   storage; signed export tokens now also reject candidate accounts
@@ -128,22 +133,24 @@ add the following boundary actors and fail-closed outcomes:
 ## 4. Idempotency coverage
 
 The mutating-route scan now finds zero POST/PATCH/PUT/DELETE handlers without
-`Idempotency-Key` header or body `client_request_id` handling. W8.A closes the
-10 previously uncovered routes and fixes DELETE body-key handling:
+`Idempotency-Key` header or body `client_request_id` handling (including the
+internal job runner). W8.A closes the previously uncovered routes and fixes
+DELETE body-key handling:
 
-| Route                                        | Change                                                                                                                              |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/v1/config`                        | requires key, strips `client_request_id`, wraps `setConfig(actor, input, tx)` in `withIdempotency` (scope `POST /api/v1/config`)    |
-| `POST /api/v1/documents`                     | multipart/JSON `client_request_id` parsed; key required; request hash includes SHA-256 file digest; wraps `createDocument(..., tx)` |
-| `POST /api/v1/documents/[id]/archive`        | optional body key; wraps `archiveDocument(..., tx)`                                                                                 |
-| `POST /api/v1/documents/[id]/versions`       | upload `client_request_id` supported; digest in hash; wraps `addDocumentVersion(..., tx)`                                           |
-| `POST /api/v1/documents/[id]/download-token` | body/header key required; wraps `createDownloadToken(..., tx)`                                                                      |
-| `POST /api/v1/notification-templates`        | key required; wraps `upsertTemplate(..., tx)`                                                                                       |
-| `POST /api/v1/notifications`                 | key required after manage permission; wraps `notify(..., tx)`                                                                       |
-| `POST /api/v1/notifications/[id]/read`       | optional body key; wraps `markNotificationRead(..., tx)`                                                                            |
-| `POST /api/v1/notifications/read-all`        | optional body key; wraps `markAllNotificationsRead(actor, tx)`                                                                      |
-| `PATCH /api/v1/employees/[employeeId]`       | header/body key required; HR and self-service branches both wrapped with tx                                                         |
-| `DELETE /api/v1/delegations/[id]`            | now reads optional JSON body so body `client_request_id` works for DELETE as well as header                                         |
+| Route                                        | Change                                                                                                                                                                                                                                                                                                                   |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /api/v1/config`                        | requires key, strips `client_request_id`, wraps `setConfig(actor, input, tx)` in `withIdempotency` (scope `POST /api/v1/config`)                                                                                                                                                                                         |
+| `POST /api/v1/documents`                     | multipart/JSON `client_request_id` parsed; key required; request hash includes SHA-256 file digest; wraps `createDocument(..., tx)`                                                                                                                                                                                      |
+| `POST /api/v1/documents/[id]/archive`        | optional body key; wraps `archiveDocument(..., tx)`                                                                                                                                                                                                                                                                      |
+| `POST /api/v1/documents/[id]/versions`       | upload `client_request_id` supported; digest in hash; wraps `addDocumentVersion(..., tx)`                                                                                                                                                                                                                                |
+| `POST /api/v1/documents/[id]/download-token` | body/header key required; wraps `createDownloadToken(..., tx)`                                                                                                                                                                                                                                                           |
+| `POST /api/v1/notification-templates`        | key required; wraps `upsertTemplate(..., tx)`                                                                                                                                                                                                                                                                            |
+| `POST /api/v1/notifications`                 | key required after manage permission; wraps `notify(..., tx)`                                                                                                                                                                                                                                                            |
+| `POST /api/v1/notifications/[id]/read`       | optional body key; wraps `markNotificationRead(..., tx)`                                                                                                                                                                                                                                                                 |
+| `POST /api/v1/notifications/read-all`        | optional body key; wraps `markAllNotificationsRead(actor, tx)`                                                                                                                                                                                                                                                           |
+| `PATCH /api/v1/employees/[employeeId]`       | header/body key required; HR and self-service branches both wrapped with tx                                                                                                                                                                                                                                              |
+| `DELETE /api/v1/delegations/[id]`            | now reads optional JSON body so body `client_request_id` works for DELETE as well as header                                                                                                                                                                                                                              |
+| `POST /api/internal/jobs/run`                | token-validated runner now requires `Idempotency-Key` or body `client_request_id`, hashes the non-key payload and wraps `runDueJobs()` in `withIdempotency` (scope `POST /api/internal/jobs/run`); replay returns the stored run summary without re-invoking jobs and changed payload returns 409 `IDEMPOTENCY_CONFLICT` |
 
 - All other DELETE routes (`attendance/geofences`, `attendance/schedules`,
   `attendance/shifts`, `leave/types`, `onboarding-templates`,
@@ -273,11 +280,15 @@ New/updated unit coverage in `tests/unit` (E2E is QA-owned and untouched):
   enforcement, DELETE body key, prototype-key rejection.
 - `w8a-token-boundary.test.ts` — signed export token permission re-check
   (allowed/revoked), expected job id mismatch, candidate/inactive requester
-  denial, live session row validation.
+  denial, live session row validation, matching company-filter download
+  allowed, and narrowed requester company scope denying both signed-token
+  download and token issuance with `FORBIDDEN_SCOPE`.
 - `w8a-auth-rate-limit.test.ts` — password confirmation attempt limit.
 - `w8a-internal-jobs.test.ts` — 120 wrong-token probes all return 401 and a
   subsequent valid internal token still returns 200 (shared bucket not
-  exhaustible by attackers).
+  exhaustible by attackers); missing key returns 422; body `client_request_id`
+  accepted; replay returns the stored summary without invoking `runDueJobs`
+  again; changed payload under the same key returns 409 `IDEMPOTENCY_CONFLICT`.
 - `w8a-download-rate-limit.test.ts` — 120 invalid token requests to
   `/api/v1/files/[token]` and `/api/v1/exports/[id]/download?token=...` all
   return 401 and a valid signed token still downloads 200; repeated valid
@@ -299,7 +310,7 @@ make db-start && make db-migrate && make db-seed && make lint && make test && np
 Results:
 
 - Exit code `0`. `make lint` (ESLint, i18n 3005 keys en/id, Prettier,
-  `tsc --noEmit`), `make test` (120 files / 1058 tests) and `npm run build`
+  `tsc --noEmit`), `make test` (120 files / 1064 tests) and `npm run build`
   (compile + TypeScript + static generation) all green. The first full gate
   run measured 265s; a final confirmation run after the last edits also exited
   `0` (the shared host had load average >20 during that run, so wall time was

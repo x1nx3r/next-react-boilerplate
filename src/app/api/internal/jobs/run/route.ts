@@ -5,8 +5,15 @@ import {
   getRequestId,
   toErrorResponse,
 } from "@/lib/platform/errors";
+import { getPlatformPrisma } from "@/lib/platform/db";
+import {
+  hashRequest,
+  requireMutationIdempotencyKey,
+  withIdempotency,
+} from "@/lib/platform/idempotency";
 import { runDueJobs } from "@/lib/platform/jobs";
 import { enforceClientRateLimit } from "@/lib/platform/rate-limit";
+import { readOptionalJsonObject } from "@/lib/platform/request-body";
 
 export const dynamic = "force-dynamic";
 
@@ -45,9 +52,37 @@ export async function POST(request: Request) {
     return toErrorResponse(error, requestId);
   }
   try {
-    const summary = await runDueJobs();
-    return NextResponse.json(summary, {
-      status: 200,
+    const body = await readOptionalJsonObject(request);
+    const idempotencyKey = requireMutationIdempotencyKey(request, body);
+    const payload = { ...body };
+    delete payload.client_request_id;
+    const prisma = getPlatformPrisma();
+    const tenant = await prisma.tenant.findFirst({
+      orderBy: { createdAt: "asc" },
+      select: { id: true },
+    });
+    if (!tenant) {
+      throw domainError(
+        "INTERNAL_ERROR",
+        undefined,
+        "No tenant is available for internal job idempotency.",
+      );
+    }
+    const result = await withIdempotency(
+      prisma,
+      {
+        tenantId: tenant.id,
+        scopeKey: "POST /api/internal/jobs/run",
+        key: idempotencyKey,
+        requestHash: hashRequest({ payload }),
+      },
+      async () => ({
+        status: 200,
+        body: await runDueJobs(),
+      }),
+    );
+    return NextResponse.json(result.body, {
+      status: result.status,
       headers: { "X-Request-Id": requestId },
     });
   } catch (error) {

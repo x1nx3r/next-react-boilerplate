@@ -4,7 +4,10 @@ import type { StorageAdapter } from "@/lib/documents/storage";
 import { resolveRequesterActor } from "@/lib/people/import-actor";
 import { isLiveSessionRecord } from "@/lib/identity/actor-core";
 import { signExportDownloadToken } from "@/lib/reporting/download";
-import { downloadExportArtifactByToken } from "@/lib/reporting/export";
+import {
+  createExportDownloadToken,
+  downloadExportArtifactByToken,
+} from "@/lib/reporting/export";
 
 const SECRET = "w8a-token-test-secret-1234567890";
 const PAST = new Date("2020-01-01T00:00:00.000Z");
@@ -14,6 +17,7 @@ function fakeDb(options: {
   accountType?: string;
   status?: string;
   permissions?: string[];
+  companyId?: string;
 }) {
   return {
     user: {
@@ -48,7 +52,7 @@ function fakeDb(options: {
         {
           id: "scope-1",
           scopeType: "COMPANY",
-          companyId: "company-1",
+          companyId: options.companyId ?? "company-1",
           orgUnitId: null,
           effectiveFrom: PAST,
           effectiveTo: null,
@@ -58,7 +62,7 @@ function fakeDb(options: {
     tenant: {
       findUnique: async () => ({
         groupId: "group-1",
-        companies: [{ id: "company-1" }],
+        companies: [{ id: "company-1" }, { id: "company-2" }],
       }),
     },
     company: { findMany: async () => [] },
@@ -75,9 +79,14 @@ function exportToken() {
   });
 }
 
-function exportDb(options: { permissions: string[] }) {
+function exportDb(options: {
+  permissions: string[];
+  companyId?: string;
+  filters?: Record<string, unknown>;
+}) {
   const base = fakeDb({
     permissions: options.permissions,
+    companyId: options.companyId,
   }) as unknown as Record<string, unknown>;
   base.reportExportJob = {
     findUnique: async () => ({
@@ -86,7 +95,7 @@ function exportDb(options: { permissions: string[] }) {
       requestedBy: "user-1",
       reportKey: "employee.headcount",
       format: "CSV",
-      filters: {},
+      filters: options.filters ?? {},
       origin: "REPORTING",
       status: "DONE",
       rowCount: 1,
@@ -142,6 +151,57 @@ describe("W8.A token and session principal checks", () => {
         storage: {
           get: async () => Buffer.from("csv"),
         } as unknown as StorageAdapter,
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN_SCOPE" });
+  });
+  it("allows download when the job company filter remains inside the actor scope", async () => {
+    const allowed = await downloadExportArtifactByToken(exportToken(), {
+      tx: exportDb({
+        permissions: ["hris.report.view", "hris.report.export"],
+        companyId: "company-1",
+        filters: { companyId: "company-1" },
+      }),
+      now: NOW,
+      storage: {
+        get: async () => Buffer.from("employee_from_company_1"),
+      } as unknown as StorageAdapter,
+    });
+    expect(Buffer.from(allowed.bytes).toString("utf8")).toContain(
+      "employee_from_company_1",
+    );
+  });
+  it("denies export download when the requester scope narrows away from the job company filter", async () => {
+    await expect(
+      downloadExportArtifactByToken(exportToken(), {
+        tx: exportDb({
+          permissions: ["hris.report.view", "hris.report.export"],
+          companyId: "company-2",
+          filters: { companyId: "company-1" },
+        }),
+        now: NOW,
+        storage: {
+          get: async () => Buffer.from("employee_from_company_1"),
+        } as unknown as StorageAdapter,
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN_SCOPE" });
+  });
+  it("denies export download-token issuance when the requester scope no longer covers the job company", async () => {
+    const actor = await resolveRequesterActor(
+      fakeDb({
+        companyId: "company-2",
+        permissions: ["hris.report.view", "hris.report.export"],
+      }),
+      { userId: "user-1", tenantId: "tenant-1", requestId: "req-1", now: NOW },
+    );
+    expect(actor?.companyIds).toEqual(["company-2"]);
+    await expect(
+      createExportDownloadToken(actor!, "job-1", {
+        tx: exportDb({
+          permissions: ["hris.report.view", "hris.report.export"],
+          companyId: "company-2",
+          filters: { companyId: "company-1" },
+        }),
+        now: NOW,
       }),
     ).rejects.toMatchObject({ code: "FORBIDDEN_SCOPE" });
   });

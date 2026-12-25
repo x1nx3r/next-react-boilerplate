@@ -364,6 +364,24 @@ export async function listExports(
         : null,
   };
 }
+function assertJobFiltersInCompanyScope(
+  actor: ActorContext,
+  filters: Prisma.JsonValue | FilterInput | unknown,
+): void {
+  if (!filters || typeof filters !== "object" || Array.isArray(filters)) {
+    return;
+  }
+  const rawCompanyId = (filters as FilterInput).companyId;
+  if (typeof rawCompanyId !== "string") return;
+  const companyId = rawCompanyId.trim();
+  if (companyId.length === 0) return;
+  if (!(actor.companyIds ?? []).includes(companyId)) {
+    throw new PermissionError(
+      "FORBIDDEN_SCOPE",
+      "Export job is outside the actor's current company scope.",
+    );
+  }
+}
 async function assertJobAccess(
   actor: ActorContext,
   job: {
@@ -371,9 +389,11 @@ async function assertJobAccess(
     requestedBy: string;
     reportKey: string;
     origin: string;
+    filters?: Prisma.JsonValue | FilterInput;
   },
   db: DbClient,
 ): Promise<void> {
+  assertJobFiltersInCompanyScope(actor, job.filters);
   if (job.requestedBy === actor.userId) {
     // Re-check the requester's present permissions so a revoked role or
     // narrowed field/export grant cannot keep using a previously issued job
@@ -694,6 +714,7 @@ async function processExportJob(
         );
       }
       const currentActor = actor;
+      assertJobFiltersInCompanyScope(currentActor, job.filters);
       const definition = getReportDefinition(job.reportKey);
       if (!definition) {
         throw domainError("REPORT_NOT_FOUND");
