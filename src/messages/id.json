@@ -333,7 +333,14 @@
     "RANGE_TOO_LARGE": "Rentang tanggal yang diminta terlalu besar.",
     "RATE_LIMITED": "Terlalu banyak permintaan.",
     "REASON_REQUIRED": "Alasan wajib diisi.",
-    "SESSION_REVOKED": "Sesi telah dicabut."
+    "SESSION_REVOKED": "Sesi telah dicabut.",
+    "LEAVE_OVERLAP": "Sudah ada permintaan cuti yang bertumpang tindih dengan tanggal ini.",
+    "OVERRIDE_FORBIDDEN": "Izin override cuti dan alasan wajib diisi.",
+    "ATTACHMENT_REQUIRED": "Lampiran wajib untuk permintaan cuti ini.",
+    "LEAVE_TYPE_INACTIVE": "Jenis cuti tidak aktif.",
+    "LEAVE_TYPE_NOT_ELIGIBLE": "Jenis cuti tidak memenuhi syarat untuk jenis kepegawaian ini.",
+    "NO_WORKING_DAYS": "Rentang yang dipilih tidak memiliki hari kerja.",
+    "BACKDATING_NOT_ALLOWED": "Permintaan cuti mundur tidak diizinkan."
   },
   "dashboard": {
     "title": "Dasbor",
