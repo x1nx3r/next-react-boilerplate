@@ -1114,9 +1114,9 @@
       "MASTER_IN_USE": "Nilai ini sedang dipakai dan tidak dapat diarsipkan.",
       "NOT_FOUND": "Data tersebut sudah tidak ada.",
       "ASSIGNMENT_CONFLICT": "Sudah ada penetapan atasan yang bertentangan.",
-      "EMPLOYEE_CODE_CONFLICT": "Could not allocate a unique employee code. Try again.",
-      "EMPLOYEE_DUPLICATE": "An employee with this contact already exists.",
-      "FIELD_RESTRICTED": "One or more fields are outside the caller's field scope.",
+      "EMPLOYEE_CODE_CONFLICT": "Tidak dapat menentukan kode karyawan unik. Coba lagi.",
+      "EMPLOYEE_DUPLICATE": "Karyawan dengan kontak ini sudah ada.",
+      "FIELD_RESTRICTED": "Satu atau lebih kolom di luar cakupan yang diizinkan.",
       "MANAGER_INACTIVE": "Atasan yang dipilih tidak aktif.",
       "SELF_MANAGER_INVALID": "Karyawan tidak dapat menjadi atasannya sendiri."
     },

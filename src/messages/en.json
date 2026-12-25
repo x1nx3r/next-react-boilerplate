@@ -1116,7 +1116,7 @@
       "ASSIGNMENT_CONFLICT": "A conflicting reporting assignment already exists.",
       "EMPLOYEE_CODE_CONFLICT": "Could not allocate a unique employee code. Try again.",
       "EMPLOYEE_DUPLICATE": "An employee with this contact already exists.",
-      "FIELD_RESTRICTED": "One or more fields are outside the caller's field scope.",
+      "FIELD_RESTRICTED": "One or more fields are outside your allowed scope.",
       "MANAGER_INACTIVE": "The selected manager is not active.",
       "SELF_MANAGER_INVALID": "An employee cannot be their own manager."
     },
