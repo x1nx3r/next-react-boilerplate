@@ -325,7 +325,15 @@
     "SCORECARD_INCOMPLETE": "All scorecard criteria must be scored.",
     "TEMPLATE_NOT_FOUND": "Offer template was not found.",
     "CHANNEL_DISABLED": "Delivery channel is not enabled.",
-    "IDENTITY_AMBIGUOUS": "The candidate matches multiple or conflicting existing identities."
+    "IDENTITY_AMBIGUOUS": "The candidate matches multiple or conflicting existing identities.",
+    "AUDIT_UNAVAILABLE": "Audit logging is unavailable.",
+    "EMPLOYMENT_INACTIVE": "Employment is not active.",
+    "EXPORT_EXPIRED": "Export artifact has expired.",
+    "NO_OPEN_CHECK_IN": "No open check-in was found.",
+    "RANGE_TOO_LARGE": "The requested date range is too large.",
+    "RATE_LIMITED": "Too many requests.",
+    "REASON_REQUIRED": "A reason is required.",
+    "SESSION_REVOKED": "Session has been revoked."
   },
   "dashboard": {
     "title": "Dashboard",

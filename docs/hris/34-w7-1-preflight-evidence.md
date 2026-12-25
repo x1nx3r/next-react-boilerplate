@@ -27,9 +27,11 @@ acceptance baseline without editing it.
   phone/address, statutory (`nik`, `npwp`, BPJS), bank, payroll amounts,
   assessment values (scores/comments/ratings/calibration notes), and offer
   values (`offeredSalary`, `offerAmount`, `totalCompensation`, `offerFields`,
-  ...). Key normalization ignores case, spaces, underscores and hyphens so
-  snake_case payloads such as `candidate_name` and `bank_account_number` are
-  redacted too.
+  ...), plus development/assessment notes such as `evaluationNote` (and its
+  variants, competency levels, gaps). Key normalization ignores case, spaces,
+  underscores and hyphens so snake_case payloads such as `candidate_name` and
+  `bank_account_number` are redacted too. `closeDevelopmentPlan` also stores
+  its `evaluationNote` audit `reason` as `[REDACTED]`.
 - Evidence tests:
   - `tests/unit/redaction-shared.test.ts` — identity of exported lists,
     identical results from mask/audit/shared functions, nested and
@@ -71,6 +73,14 @@ acceptance baseline without editing it.
     `DomainError` `SELF_APPROVAL_FORBIDDEN`, plus stale-version fields, are
     asserted through `toErrorResponse` and all seven module route mappers;
     statuses are 403/409, never 500.
+  - `src/lib/platform/error-message-keys.ts` is the shared client-safe mapping
+    for session/permission/global codes (`SESSION_REVOKED` -> `errors.unauthorized`,
+    `FIELD_RESTRICTED` -> `errors.FIELD_RESTRICTED`, rate-limit/export/audit
+    codes) used by safe-action and all UI resolvers.
+  - `tests/unit/i18n-error-keys.test.ts` verifies every registry code exists in
+    both `en.json` and `id.json`, organization error keys are translated in
+    `id.json`, and every resolver maps global codes to existing keys in both
+    locales.
   - `tests/unit/safe-action-mapping.test.ts` — all PermissionError codes,
     DomainError mappings, fields retention and unknown-error pass-through
     without leaking internals.
@@ -158,13 +168,17 @@ acceptance baseline without editing it.
   (including `baseSalary` now flowing through the masker).
 - Statutory/bank columns require `hris.statutory.view`; salary requires
   `hris.salary.view`; contact/identity/administrative fields follow the same
-  `FIELD_GROUPS` rules as the rest of the app.
+  `FIELD_GROUPS` rules as the rest of the app. The relation-derived employment
+  cells (`orgUnitCode`, `orgUnitName`, `positionTitle`, `employmentTypeCode`,
+  `startDate`) are gated by the ADMINISTRATIVE decision reported in
+  `maskPersonFields.maskedFields`, so no exported cell bypasses masking.
 - Evidence tests (DB, `withRollback`):
   - `tests/unit/people-export.test.ts` existing masking/ownership/tenant/
     expiry tests updated for real HR context, plus new test
     "does not force HR field visibility for a non-HR export requester"
-    asserting no identity, contact, statutory, bank or salary values leak for
-    a `hris.bulk.export` + `hris.employee.read` requester without
+    asserting no identity, contact, statutory, bank, salary, org-unit,
+    position, employment-type or start-date values leak for a
+    `hris.bulk.export` + `hris.employee.read` requester without
     `hris.employee.update` or statutory/salary tokens.
 
 ## Pre-flight checklist mapping (docs/hris/32)

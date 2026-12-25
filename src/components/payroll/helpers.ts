@@ -1,3 +1,4 @@
+import { sharedActionErrorKey } from "@/lib/platform/error-message-keys";
 import {
   evaluateRunSeparationOfDuties,
   type RunSeparationAction,
@@ -308,7 +309,6 @@ const PAYROLL_ERROR_CODES: readonly string[] = [
   "FORBIDDEN_SCOPE",
   "TENANT_SCOPE_VIOLATION",
   "UNAUTHORIZED",
-  "SESSION_REVOKED",
   "FIELD_RESTRICTED",
   "INTERNAL_ERROR",
   "INPUT_DATA_MISSING",
@@ -330,10 +330,8 @@ export function resolvePayrollActionError(
   if (code.startsWith("errors.") || code.startsWith("payroll.")) {
     return code;
   }
-  if (code === "FORBIDDEN_SCOPE" || code === "TENANT_SCOPE_VIOLATION") {
-    return "errors.forbidden";
-  }
-  if (code === "UNAUTHORIZED") return "errors.unauthorized";
+  const shared = sharedActionErrorKey(code);
+  if (shared) return shared;
   if (PAYROLL_ERROR_CODES.includes(code)) return `errors.${code}`;
   return "errors.unexpected";
 }

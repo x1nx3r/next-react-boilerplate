@@ -479,6 +479,11 @@ async function generateEmployeeDirectoryCsv(
       isManager: directReportIds.includes(employee.id),
     });
     const data = masked.data as Record<string, unknown>;
+    // Employment summary cells belong to the ADMINISTRATIVE field group; when
+    // maskPersonFields masks that group, do not bypass it with raw relations.
+    const administrativeVisible = !masked.maskedFields.includes("status");
+    const administrative = (value: unknown) =>
+      administrativeVisible ? toCell(value) : "";
     const record: Record<string, string> = {
       employeeCode: toCell(data.employeeCode),
       legalName: toCell(data.legalName),
@@ -486,11 +491,13 @@ async function generateEmployeeDirectoryCsv(
       personalEmail: toCell(data.personalEmail),
       phone: toCell(data.phone),
       status: toCell(data.status),
-      orgUnitCode: toCell(employee.employment?.orgUnit?.code),
-      orgUnitName: toCell(employee.employment?.orgUnit?.name),
-      positionTitle: toCell(employee.employment?.position?.title),
-      employmentTypeCode: toCell(employee.employment?.employmentType?.code),
-      startDate: toCell(employee.employment?.startDate),
+      orgUnitCode: administrative(employee.employment?.orgUnit?.code),
+      orgUnitName: administrative(employee.employment?.orgUnit?.name),
+      positionTitle: administrative(employee.employment?.position?.title),
+      employmentTypeCode: administrative(
+        employee.employment?.employmentType?.code,
+      ),
+      startDate: administrative(employee.employment?.startDate),
       nik: toCell(data.nik),
       npwp: toCell(data.npwp),
       bpjsKesehatanNo: toCell(data.bpjsKesehatanNo),

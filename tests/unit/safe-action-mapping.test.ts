@@ -48,6 +48,16 @@ describe("safe-action error mapping", () => {
     expect(actionKeyForDomainCode("ORG_CYCLE_DETECTED")).toBe(
       "errors.ORG_CYCLE_DETECTED",
     );
+    expect(actionKeyForDomainCode("FIELD_RESTRICTED")).toBe(
+      "errors.FIELD_RESTRICTED",
+    );
+    expect(actionKeyForDomainCode("RATE_LIMITED")).toBe("errors.RATE_LIMITED");
+    expect(actionKeyForDomainCode("EXPORT_EXPIRED")).toBe(
+      "errors.EXPORT_EXPIRED",
+    );
+    expect(actionKeyForDomainCode("AUDIT_UNAVAILABLE")).toBe(
+      "errors.AUDIT_UNAVAILABLE",
+    );
   });
 
   it("leaves unknown errors for redacted logging instead of echoing internals", () => {

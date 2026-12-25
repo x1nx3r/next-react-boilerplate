@@ -453,6 +453,10 @@ describe("employee export", () => {
         );
         expect(row?.values.legalName).toBe("Masked Employee");
         expect(row?.values.phone).toBe("08123456789");
+        expect(row?.values.orgUnitCode).toBe(orgUnitCode);
+        expect(row?.values.orgUnitName).toBe("Engineering");
+        expect(row?.values.positionTitle).toBe(positionTitle);
+        expect(row?.values.employmentTypeCode).toBe("FULL_TIME");
         expect(text).not.toContain("3273010101010001");
         expect(text).not.toContain("9876543210");
         expect(text).not.toContain("Masked Holder");
@@ -633,10 +637,28 @@ describe("employee export", () => {
         expect(parsed.header).not.toContain("nik");
         expect(parsed.header).not.toContain("bankAccountNumber");
         expect(parsed.header).not.toContain("baseSalary");
-        const row = parsed.records.find(
-          (record) => record.values.legalName || record.values.personalEmail,
+        const dataRows = parsed.records.filter(
+          (record) =>
+            record.cells.length === parsed.header.length &&
+            !record.cells[0]?.startsWith("# "),
         );
-        expect(row).toBeUndefined();
+        expect(dataRows).toHaveLength(1);
+        const row = dataRows[0];
+        for (const column of [
+          "employeeCode",
+          "legalName",
+          "preferredName",
+          "personalEmail",
+          "phone",
+          "status",
+          "orgUnitCode",
+          "orgUnitName",
+          "positionTitle",
+          "employmentTypeCode",
+          "startDate",
+        ]) {
+          expect(row.values[column], column).toBe("");
+        }
         for (const secret of [
           seeded.employeeCode,
           "Hidden Identity",
@@ -647,6 +669,11 @@ describe("employee export", () => {
           "9988776655",
           "Hidden Holder",
           "17500000",
+          orgUnitCode,
+          "Engineering",
+          positionTitle,
+          "FULL_TIME",
+          "2024-01-01",
         ]) {
           expect(text).not.toContain(secret);
         }

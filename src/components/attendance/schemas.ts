@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { shiftWindowErrors, timeToMinutes } from "@/lib/attendance/rules";
+import { sharedActionErrorKey } from "@/lib/platform/error-message-keys";
 
 const requiredId = z.string().trim().min(1, "validation.required");
 const nullableId = requiredId.nullable();
@@ -186,12 +187,8 @@ export function resolveAttendanceActionError(
   if (code.startsWith("errors.") || code.startsWith("attendance.")) {
     return code;
   }
-  if (code === "FORBIDDEN_SCOPE" || code === "TENANT_SCOPE_VIOLATION") {
-    return "errors.forbidden";
-  }
-  if (code === "UNAUTHORIZED" || code === "SESSION_REVOKED") {
-    return "errors.unauthorized";
-  }
+  const shared = sharedActionErrorKey(code);
+  if (shared) return shared;
   if (ATTENDANCE_ERROR_CODES.includes(code)) {
     return `attendance.errors.${code}`;
   }

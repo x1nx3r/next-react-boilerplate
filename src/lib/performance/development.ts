@@ -9,6 +9,7 @@ import {
 } from "@/lib/identity/scope";
 import { notify } from "@/lib/notifications/notify";
 import { domainError } from "@/lib/platform/errors";
+import { REDACTED_VALUE } from "@/lib/platform/redaction";
 import { toJsonValue } from "@/lib/platform/json";
 import {
   closeDevelopmentPlanSchema,
@@ -490,7 +491,7 @@ export async function closeDevelopmentPlan(
           intermediateStatus: completed.status,
           evaluationNote: parsed.evaluationNote ?? null,
         },
-        reason: parsed.evaluationNote ?? null,
+        reason: parsed.evaluationNote ? REDACTED_VALUE : null,
       });
       const employeeUserId = await resolveUserIdForEmployee(
         tx,

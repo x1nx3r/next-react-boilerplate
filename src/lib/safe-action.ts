@@ -3,6 +3,7 @@ import { createSafeActionClient } from "next-safe-action";
 import { getActor } from "@/lib/identity/actor";
 import { PermissionError, requirePermission } from "@/lib/identity/authorize";
 import { DomainError, type ErrorFields } from "@/lib/platform/errors";
+import { sharedActionErrorKey } from "@/lib/platform/error-message-keys";
 import { logUnexpectedError } from "@/lib/platform/logging";
 
 export class ActionError extends Error {
@@ -21,17 +22,9 @@ export class ActionError extends Error {
  * `errors.<CODE>` so known domain failures never fall through as unexpected.
  */
 export function actionKeyForDomainCode(code: string): string {
-  switch (code) {
-    case "UNAUTHORIZED":
-    case "SESSION_REVOKED":
-      return "errors.unauthorized";
-    case "FORBIDDEN_SCOPE":
-    case "TENANT_SCOPE_VIOLATION":
-    case "FIELD_RESTRICTED":
-      return "errors.forbidden";
-    default:
-      return code ? `errors.${code}` : "errors.unexpected";
-  }
+  const shared = sharedActionErrorKey(code);
+  if (shared) return shared;
+  return code ? `errors.${code}` : "errors.unexpected";
 }
 
 /** Converts supported server errors into an ActionError, or null if unknown. */

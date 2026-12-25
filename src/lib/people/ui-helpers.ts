@@ -1,3 +1,4 @@
+import { sharedActionErrorKey } from "@/lib/platform/error-message-keys";
 import { z } from "zod";
 import {
   encodeCursorHistory,
@@ -716,12 +717,8 @@ const KNOWN_ERROR_CODES = new Set([
 export function serverErrorMessageKey(code: string | undefined): string {
   if (!code) return "errors.unexpected";
   if (code.startsWith("errors.")) return code;
-  if (code === "FORBIDDEN_SCOPE" || code === "TENANT_SCOPE_VIOLATION") {
-    return "errors.forbidden";
-  }
-  if (code === "UNAUTHORIZED" || code === "SESSION_REVOKED") {
-    return "errors.unauthorized";
-  }
+  const shared = sharedActionErrorKey(code);
+  if (shared) return shared;
   if (KNOWN_ERROR_CODES.has(code)) return `errors.${code}`;
   return "errors.unexpected";
 }

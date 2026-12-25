@@ -35,6 +35,7 @@ const SECRET_VALUES = [
   "14000000.00",
   "Strong performer",
   "Calibration note",
+  "Evaluation note secret",
   "25.000.000",
 ];
 
@@ -63,6 +64,7 @@ const PAYLOAD = {
   overallRating: "4.5",
   calibratedRating: "4.3",
   calibrationNotes: "Calibration note",
+  evaluationNote: "Evaluation note secret",
   offeredSalary: "25000000",
   offerAmount: "25.000.000",
   totalCompensation: "25.000.000",

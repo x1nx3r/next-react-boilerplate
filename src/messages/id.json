@@ -325,7 +325,15 @@
     "SCORECARD_INCOMPLETE": "Semua kriteria scorecard harus dinilai.",
     "TEMPLATE_NOT_FOUND": "Templat penawaran tidak ditemukan.",
     "CHANNEL_DISABLED": "Saluran pengiriman tidak diaktifkan.",
-    "IDENTITY_AMBIGUOUS": "Kandidat cocok dengan beberapa identitas yang ada atau bertentangan."
+    "IDENTITY_AMBIGUOUS": "Kandidat cocok dengan beberapa identitas yang ada atau bertentangan.",
+    "AUDIT_UNAVAILABLE": "Pencatatan audit tidak tersedia.",
+    "EMPLOYMENT_INACTIVE": "Data kepegawaian tidak aktif.",
+    "EXPORT_EXPIRED": "Artefak ekspor sudah kedaluwarsa.",
+    "NO_OPEN_CHECK_IN": "Tidak ada check-in yang masih terbuka.",
+    "RANGE_TOO_LARGE": "Rentang tanggal yang diminta terlalu besar.",
+    "RATE_LIMITED": "Terlalu banyak permintaan.",
+    "REASON_REQUIRED": "Alasan wajib diisi.",
+    "SESSION_REVOKED": "Sesi telah dicabut."
   },
   "dashboard": {
     "title": "Dasbor",

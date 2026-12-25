@@ -913,6 +913,10 @@ describe("development plans and workflow completion", () => {
           },
         });
         expect(closeAudit).not.toBeNull();
+        expect(
+          (closeAudit?.after as Record<string, unknown>)?.evaluationNote,
+        ).toBe("[REDACTED]");
+        expect(closeAudit?.reason).toBe("[REDACTED]");
         const closedAgain = await captureDomainError(
           closeDevelopmentPlan(employeeActor(), created.id, {}, tx),
         );
