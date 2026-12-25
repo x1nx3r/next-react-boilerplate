@@ -836,6 +836,14 @@ describe("W4.B interviews, scorecards, reminders and workflow completion", () =>
         }),
       ).not.toBeNull();
 
+      const allAuditText = JSON.stringify(
+        await tx.auditEvent.findMany({ where: { tenantId: fixture.tenantId } }),
+      );
+      expect(allAuditText).not.toContain("Candidate One");
+      expect(allAuditText).not.toContain(fixture.candidateEmail);
+      expect(allAuditText).not.toContain("0812000001");
+      expect(allAuditText).not.toContain("private reviewer note");
+
       // Candidate-facing application list never includes raw scores/recommendation.
       const mine = await listMyApplications(
         candidateSession(fixture),

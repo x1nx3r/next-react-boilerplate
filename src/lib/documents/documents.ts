@@ -320,9 +320,8 @@ export async function createDocument(
           documentTypeCode: documentType.code,
           entityType,
           entityId,
-          title: input.title ?? null,
+          hasTitle: Boolean(input.title),
           versionNumber: 1,
-          fileName: file.fileName,
           mimeType: file.mimeType,
           sizeBytes: file.sizeBytes,
           checksumSha256: file.checksumSha256,
@@ -417,7 +416,6 @@ export async function addDocumentVersion(
         entityId: document.id,
         after: {
           versionNumber,
-          fileName: file.fileName,
           mimeType: file.mimeType,
           sizeBytes: file.sizeBytes,
           checksumSha256: file.checksumSha256,
@@ -788,9 +786,8 @@ export async function createGeneratedDocument(
         documentTypeCode: documentType.code,
         entityType,
         entityId,
-        title: input.title ?? null,
+        hasTitle: Boolean(input.title),
         versionNumber: 1,
-        fileName,
         mimeType,
         sizeBytes: bytes.byteLength,
         checksumSha256,
@@ -912,7 +909,6 @@ export async function reuseDocumentForEntity(
       documentTypeCode: source.documentType.code,
       entityType,
       entityId,
-      storageKey: source.currentVersion.storageKey,
     },
   });
   return { documentId: document.id, created: true };

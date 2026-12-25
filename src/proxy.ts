@@ -30,6 +30,7 @@ const PUBLIC_PORTAL_PATTERNS = [
   /^\/api\/v1\/public\/[^/]+\/candidate\/register\/?$/,
   /^\/api\/v1\/public\/[^/]+\/me\/profile\/?$/,
   /^\/api\/v1\/public\/[^/]+\/me\/applications\/?$/,
+  /^\/api\/v1\/public\/[^/]+\/offers\/[^/]+\/respond\/?$/,
 ];
 function matches(pathname: string, routes: string[]) {
   return routes.some(

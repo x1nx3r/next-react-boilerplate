@@ -50,12 +50,10 @@ test-e2e: db-create-postgres
 	npm run test:e2e
 
 lint:
-	@pids=(); \
-	npm run lint:check & pids+=($$!); \
-	npm run check:i18n & pids+=($$!); \
-	npm run format:check & pids+=($$!); \
-	npm run typecheck & pids+=($$!); \
-	status=0; for pid in "$${pids[@]}"; do wait "$$pid" || status=1; done; exit "$$status"
+	npm run lint:check
+	npm run check:i18n
+	npm run format:check
+	npm run typecheck
 
 format:
 	npm run format

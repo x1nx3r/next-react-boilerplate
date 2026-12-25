@@ -44,6 +44,7 @@ describe("proxy public career portal exemption", () => {
       "http://localhost/api/v1/public/STC/candidate/register",
       "http://localhost/api/v1/public/STC/me/profile",
       "http://localhost/api/v1/public/STC/me/applications",
+      "http://localhost/api/v1/public/STC/offers/offer-1/respond",
     ];
     for (const url of paths) {
       const response = proxy(new NextRequest(url));
@@ -67,6 +68,8 @@ describe("proxy public career portal exemption", () => {
       "http://localhost/api/v1/public/STC/vacancies/vac-1/extra",
       "http://localhost/api/v1/public/STC/vacancies/vac-1/apply/extra",
       "http://localhost/api/v1/public/STC/me/other",
+      "http://localhost/api/v1/public/STC/offers/offer-1/respond/extra",
+      "http://localhost/api/v1/public/STC/offers/offer-1/other",
     ];
     for (const url of paths) {
       const response = proxy(new NextRequest(url, { method: "POST" }));

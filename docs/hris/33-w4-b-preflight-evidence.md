@@ -124,11 +124,15 @@ DB tests) plus one platform-level concurrency probe.
 CANCELLED`, `SCORECARD_SUBMITTED/RESUBMITTED`, `OFFER_TEMPLATE_CREATED/UPDATED`,
      `OFFER_CREATED/SENT/RESPONDED/EXPIRED`, `CANDIDATE_CONVERTED`,
      `VACANCY_PUBLISHED` (workflow).
-   - Audit snapshots redact `scores` and `offeredSalary` with `[REDACTED]`;
-     interview audit snapshots omit candidate names/vacancy titles entirely,
-     and score comments/reviewer notes and candidate email/name are not present
-     in audit rows. Replay/no-op paths produce no duplicate audit rows; the
-     append-only trigger remains unchanged.
+   - Audit snapshots redact `scores`, `offeredSalary` and `candidateName`;
+     interview audit snapshots omit candidate names/vacancy titles entirely.
+     Offer documents use the neutral title `Offer letter`, and document
+     generation/upload/reuse audit snapshots omit title, fileName and
+     storageKey so candidate or original filename identity cannot leak. Tests
+     scan every audit row produced by offer creation, interview flow and
+     conversion/document reuse and assert candidate name, email, phone and
+     filename never appear. Replay/no-op paths produce no duplicate audit rows;
+     the append-only trigger remains unchanged.
 
 9. **Calculation & invariants**
    - `hiring-w4b-unit.test.ts` covers money validation/normalization (Decimal(18,2)

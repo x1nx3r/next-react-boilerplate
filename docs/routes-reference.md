@@ -2,27 +2,28 @@
 
 ## Public
 
-| Method     | Path                                           | Purpose                                           |
-| ---------- | ---------------------------------------------- | ------------------------------------------------- |
-| GET        | `/`                                            | Public landing page                               |
-| GET        | `/login`                                       | Sign in                                           |
-| GET        | `/register`                                    | Self-registration                                 |
-| GET        | `/forgot-password`                             | Request a reset link                              |
-| GET        | `/reset-password?token=...`                    | Choose a new password                             |
-| GET        | `/verify-email`                                | Verification result page                          |
-| GET        | `/two-factor`                                  | TOTP or backup-code challenge                     |
-| GET        | `/403`                                         | Forbidden page                                    |
-| ANY        | `/api/auth/*`                                  | Better Auth handler                               |
-| GET        | `/api/health`                                  | Database health check                             |
-| GET        | `/careers/[tenant]`                            | Public career portal job list                     |
-| GET        | `/careers/[tenant]/jobs/[id]`                  | Public vacancy detail and apply entry             |
-| GET        | `/careers/[tenant]/me/profile`                 | Candidate profile and own applications            |
-| GET        | `/api/v1/public/[tenant]/vacancies`            | Published vacancy list (unauthenticated)          |
-| GET        | `/api/v1/public/[tenant]/vacancies/[id]`       | Published vacancy detail (unauthenticated)        |
-| POST       | `/api/v1/public/[tenant]/vacancies/[id]/apply` | Candidate application (candidate session)         |
-| POST       | `/api/v1/public/[tenant]/candidate/register`   | Candidate account registration (unauthenticated)  |
-| GET, PATCH | `/api/v1/public/[tenant]/me/profile`           | Candidate profile read/update (candidate session) |
-| GET        | `/api/v1/public/[tenant]/me/applications`      | Candidate's own applications (candidate session)  |
+| Method     | Path                                               | Purpose                                            |
+| ---------- | -------------------------------------------------- | -------------------------------------------------- |
+| GET        | `/`                                                | Public landing page                                |
+| GET        | `/login`                                           | Sign in                                            |
+| GET        | `/register`                                        | Self-registration                                  |
+| GET        | `/forgot-password`                                 | Request a reset link                               |
+| GET        | `/reset-password?token=...`                        | Choose a new password                              |
+| GET        | `/verify-email`                                    | Verification result page                           |
+| GET        | `/two-factor`                                      | TOTP or backup-code challenge                      |
+| GET        | `/403`                                             | Forbidden page                                     |
+| ANY        | `/api/auth/*`                                      | Better Auth handler                                |
+| GET        | `/api/health`                                      | Database health check                              |
+| GET        | `/careers/[tenant]`                                | Public career portal job list                      |
+| GET        | `/careers/[tenant]/jobs/[id]`                      | Public vacancy detail and apply entry              |
+| GET        | `/careers/[tenant]/me/profile`                     | Candidate profile and own applications             |
+| GET        | `/api/v1/public/[tenant]/vacancies`                | Published vacancy list (unauthenticated)           |
+| GET        | `/api/v1/public/[tenant]/vacancies/[id]`           | Published vacancy detail (unauthenticated)         |
+| POST       | `/api/v1/public/[tenant]/vacancies/[id]/apply`     | Candidate application (candidate session)          |
+| POST       | `/api/v1/public/[tenant]/candidate/register`       | Candidate account registration (unauthenticated)   |
+| GET, PATCH | `/api/v1/public/[tenant]/me/profile`               | Candidate profile read/update (candidate session)  |
+| GET        | `/api/v1/public/[tenant]/me/applications`          | Candidate's own applications (candidate session)   |
+| POST       | `/api/v1/public/[tenant]/offers/[offerId]/respond` | Candidate offer accept/decline (candidate session) |
 
 The proxy requires a session cookie for every other path except the documented
 public portal routes listed under Proxy behavior. `/` is public and shows a
@@ -111,8 +112,9 @@ imports them.
   `/api/v1/public/[tenant]/vacancies/[id]`,
   `/api/v1/public/[tenant]/vacancies/[id]/apply`,
   `/api/v1/public/[tenant]/candidate/register`,
-  `/api/v1/public/[tenant]/me/profile` and
-  `/api/v1/public/[tenant]/me/applications`; every other subpath still
-  redirects,
+  `/api/v1/public/[tenant]/me/profile`,
+  `/api/v1/public/[tenant]/me/applications` and
+  `/api/v1/public/[tenant]/offers/[offerId]/respond`; every other subpath
+  still redirects,
 - never validates the session against the database,
 - skips `/api/auth`, `/api/health`, Next.js assets and static files.

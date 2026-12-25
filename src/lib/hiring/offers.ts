@@ -342,7 +342,7 @@ export async function createOffer(
           documentTypeCode: "OFFER_LETTER",
           entityType: "Offer",
           entityId: offer.id,
-          title: `Offer letter - ${candidate.fullName}`,
+          title: "Offer letter",
           fileName: `offer-${offer.id}.txt`,
           mimeType: "text/plain",
           bytes: Buffer.from(bodyText, "utf8"),

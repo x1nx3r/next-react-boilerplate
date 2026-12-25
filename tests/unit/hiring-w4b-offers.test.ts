@@ -200,6 +200,7 @@ async function seedCandidateDocument(
   fixture: W4BFixture,
   typeCode: string,
   title: string,
+  fileName = `${typeCode}.pdf`,
 ) {
   const docType = await tx.documentType.upsert({
     where: { tenantId_code: { tenantId: fixture.tenantId, code: typeCode } },
@@ -228,8 +229,8 @@ async function seedCandidateDocument(
       tenantId: fixture.tenantId,
       documentId: document.id,
       versionNumber: 1,
-      storageKey: `tenants/${fixture.tenantId}/documents/${document.id}/v1-${typeCode}.pdf`,
-      fileName: `${typeCode}.pdf`,
+      storageKey: `tenants/${fixture.tenantId}/documents/${document.id}/v1-${fileName}`,
+      fileName,
       mimeType: "application/pdf",
       sizeBytes: 12,
       checksumSha256: "checksum",
@@ -422,6 +423,24 @@ describe("W4.B offer templates, offers, send/respond, expiry and conversion", ()
         "[REDACTED]",
       );
       expect(JSON.stringify(auditRow.after)).not.toContain("5000000");
+      const documentAudit = await tx.auditEvent.findFirstOrThrow({
+        where: {
+          tenantId: fixture.tenantId,
+          entityId: createdBody.data.documentId ?? "",
+          action: "DOCUMENT_GENERATED",
+        },
+      });
+      const documentAuditAfter = documentAudit.after as Record<string, unknown>;
+      expect(documentAuditAfter.title).toBeUndefined();
+      expect(documentAuditAfter.fileName).toBeUndefined();
+      expect(documentAuditAfter.storageKey).toBeUndefined();
+      const offerAuditText = JSON.stringify(
+        await tx.auditEvent.findMany({ where: { tenantId: fixture.tenantId } }),
+      );
+      expect(offerAuditText).not.toContain("Candidate One");
+      expect(offerAuditText).not.toContain(fixture.candidateEmail);
+      expect(offerAuditText).not.toContain("0812000001");
+      expect(offerAuditText).not.toContain("Offer letter -");
 
       // Salary-visible actor sees the amount; auditor gets masked values + maskedFields.
       const salaryActor = recruiterActor(fixture, {
@@ -951,7 +970,8 @@ describe("W4.B offer templates, offers, send/respond, expiry and conversion", ()
         tx,
         fixture,
         "CV",
-        "Candidate CV",
+        "Candidate One CV",
+        "Candidate One - CV.pdf",
       );
       const contractDoc = await seedCandidateDocument(
         tx,
@@ -1061,6 +1081,24 @@ describe("W4.B offer templates, offers, send/respond, expiry and conversion", ()
       const auditText = JSON.stringify(auditRows[0].after);
       expect(auditText).not.toContain(fixture.candidateEmail);
       expect(auditText).not.toContain("Candidate One");
+      const reusedAudit = await tx.auditEvent.findFirstOrThrow({
+        where: {
+          tenantId: fixture.tenantId,
+          entityId: reusedDocs[0].id,
+          action: "DOCUMENT_REUSED",
+        },
+      });
+      const reusedAfter = reusedAudit.after as Record<string, unknown>;
+      expect(reusedAfter.storageKey).toBeUndefined();
+      expect(reusedAfter.fileName).toBeUndefined();
+      expect(reusedAfter.title).toBeUndefined();
+      const conversionAuditAll = JSON.stringify(
+        await tx.auditEvent.findMany({ where: { tenantId: fixture.tenantId } }),
+      );
+      expect(conversionAuditAll).not.toContain("Candidate One");
+      expect(conversionAuditAll).not.toContain("Candidate One - CV.pdf");
+      expect(conversionAuditAll).not.toContain(fixture.candidateEmail);
+      expect(conversionAuditAll).not.toContain("0812000001");
       const convertedMessages = await tx.notificationMessage.findMany({
         where: {
           tenantId: fixture.tenantId,
