@@ -2,13 +2,13 @@
 
 - **Slice:** W7.1 Hardening (security & consistency)
 - **Branch:** `w7-1-hardening-security-consistency`
-- **Base commit:** `8a0e142b23cd6a690af5ef73294889c8c31f57fc` (origin/main,
-  including W1.8 and W5.C; rebased onto main)
+- **Base commit:** `cc06be933fd2518a21298e458c78828ebab91a97` (origin/main,
+  including W1.8, W5.C and W2.5; rebased onto main)
 - **Scope:** audit redaction unification, error/status registry and mapping,
   redacted error logging, CSP/Permissions-Policy hardening, employee export
   masking alignment.
 - **Protected file:** `docs/hris/32-qa-preflight-checklist.md` is untouched
-  (`git diff --name-only 8a0e142b23cd6a690af5ef73294889c8c31f57fc -- 'docs/hris/32*'` is empty).
+  (`git diff --name-only cc06be933fd2518a21298e458c78828ebab91a97 -- 'docs/hris/32*'` is empty).
 
 This document records the pre-flight evidence for the W7.1 hardening slice.
 The QA checklist in `docs/hris/32-qa-preflight-checklist.md` was used as the
@@ -72,6 +72,11 @@ acceptance baseline without editing it.
   `errors.<CODE>`. Module UI action rethrow helpers use the same shared
   mapping for global codes and keep their namespace-specific translations for
   module codes instead of falling through to `errors.unexpected`.
+- W2.5 leave behavior is preserved on rebase: `src/lib/attendance/leave-errors.ts`
+  keeps the full W2.5 `LEAVE_MESSAGES` map while `leaveError` constructs via
+  the cast-free `moduleError` helper; `leave-http.ts` delegates to the shared
+  `toErrorResponse`. The seven W2.5 leave codes are registered in
+  `ERROR_REGISTRY` and translated in both locales.
 - Evidence tests:
   - `tests/unit/error-mapping.test.ts` — `PermissionError` both codes and
     `DomainError` `SELF_APPROVAL_FORBIDDEN`, plus stale-version fields, are
@@ -93,7 +98,7 @@ acceptance baseline without editing it.
 
 ## 3. DomainError/status helper and registry
 
-- `src/lib/platform/errors.ts` now owns `ERROR_REGISTRY` (69 global and
+- `src/lib/platform/errors.ts` now owns `ERROR_REGISTRY` (76 global and
   module codes with status + default message), derives
   `ERROR_HTTP_STATUS`/`DEFAULT_ERROR_MESSAGES` from it, and provides
   `moduleError(code, httpStatus, fields?, message?)` plus the extended
@@ -211,37 +216,43 @@ acceptance baseline without editing it.
    sensitive groups and no secret appears in stored JSON; logs are redacted.
 9. **Calculation & invariants** — no calculation logic changed; existing
    calculation tests pass unchanged.
-10. **Hygiene** — `tests/e2e` untouched; DB tests use throwaway tenants and
-    `withRollback`; full verification command below exits 0 and `make test`
-    is run twice; work committed on the slice branch. Verification budget:
-    the jest-dom matcher import is scoped to the four UI test files that use
-    its matchers (global setup file removed), Vitest uses `maxWorkers: 8`, `make lint` runs its
-    four independent checks concurrently, ESLint/Prettier use local caches
-    (git-ignored). All checks are unchanged in coverage; `next build` keeps
-    its full TypeScript check enabled.
+10. **Hygiene** — `tests/e2e` untouched by W7.1; DB tests use throwaway tenants
+    and `withRollback`; full verification commands below exit 0 and `make test`
+    is run twice; work committed on the slice branch. Tooling configs
+    (`Makefile`, `package.json`, `vitest.config.ts`, `.gitignore`,
+    `tests/unit/setup.ts`, `playwright.config.ts`) are identical to origin/main
+    `cc06be933fd2518a21298e458c78828ebab91a97` (Vitest's main setup file,
+    `maxWorkers: 6`, and extended hook timeout are preserved). The only W7.1
+    test-enabling config addition is a named `nextConfig` export alongside the
+    default export in `next.config.ts`, used by
+    `tests/unit/security-headers.test.ts` to assert CSP/Permissions-Policy
+    wiring and that build-time TypeScript checking remains enabled; it weakens
+    nothing and no checks are skipped.
 
 ## Verification commands run
 
 ```sh
 make db-start && make db-migrate && make db-seed && make lint && make test && npm run build
-make test  # separate second stability run
+make test       # separate second stability run
+make test-e2e   # Playwright against the test database and fresh production build
 ```
 
 Results:
 
 - `make db-start && make db-migrate && make db-seed && make lint && make test && npm run build`
   — exit 0; migrations/seed complete (100 permissions, 12 roles, 12 demo
-  users), ESLint/i18n parity/Prettier/TypeScript clean (i18n parity: 2110 keys
-  across en/id with no duplicate JSON keys, preserving all 2064 main keys
-  plus W7.1 error keys), 92 test
-  files / 846 tests passed on the rebased tree, production build completed
-  with build-time TypeScript checking enabled.
-- `make test` (second, separate stability run) — exit 0; 92 test files, 846
+  users), ESLint/i18n parity/Prettier/TypeScript clean (i18n parity: 2117 keys
+  across en/id with no duplicate JSON keys, preserving all 2064 main keys plus
+  W7.1 error keys), 95 test files / 881 tests passed on the rebased tree,
+  production build completed with build-time TypeScript checking enabled.
+- `make test` (second, separate stability run) — exit 0; 95 test files, 881
   tests passed on the rebased tree.
+- `make test-e2e` — exit 0; 10 Playwright tests passed against the test
+  database using the fresh production build.
 - Runtime CSP/API check — `GET /login` 200, `GET /api/health` 200
   `{"status":"ok"}`, both with `Content-Security-Policy` and
   `Permissions-Policy: camera=(self), geolocation=(self), microphone=()`.
 - `docs/hris/32-qa-preflight-checklist.md` — unchanged versus
-  `8a0e142b23cd6a690af5ef73294889c8c31f57fc`.
+  `cc06be933fd2518a21298e458c78828ebab91a97`.
 - Final head SHA is reported in the delivery report after committing the
   slice branch.
