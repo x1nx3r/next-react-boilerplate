@@ -234,8 +234,8 @@ Results:
 - `make db-start && make db-migrate && make db-seed` — exit 0; migrations
   applied, seed complete (100 permissions, 12 roles, 12 demo users).
 - `make lint` — exit 0 (ESLint, i18n parity, Prettier check, TypeScript).
-- `make test` (run 1) — exit 0; 86 test files, 791 tests passed.
-- `make test` (run 2) — exit 0; 86 test files, 791 tests passed.
+- `make test` (run 1) — exit 0; 86 test files, 792 tests passed.
+- `make test` (run 2) — exit 0; 86 test files, 792 tests passed.
 - `npm run build` — exit 0; Next.js 16.4.6 production build completed with
   build-time TypeScript checking enabled, routes compiled.
 - Runtime CSP/API check — `GET /login` 200, `GET /api/health` 200
