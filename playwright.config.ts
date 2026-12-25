@@ -49,7 +49,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `sh -c 'if [ -f .next/BUILD_ID ]; then npm run start -- -p ${PORT}; else npm run dev -- --port ${PORT}; fi'`,
+    command: `npm run dev -- --port ${PORT}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
