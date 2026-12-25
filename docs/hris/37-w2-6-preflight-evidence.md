@@ -4,8 +4,10 @@ This document records how Slice W2.6 (`w2-6-attendance-leave-ui`, rebased onto
 base `02ba2dae725d65417b31b4d4b420892575d96fef`) satisfies the eleven items in
 `docs/hris/32-qa-preflight-checklist.md`. `docs/hris/32` itself is untouched.
 
-Verified slice head SHA: `6cb62907b5ec661ff6e2524a70c47ecbaa22d74` (this
-evidence sync commit sits directly on top of that verified head).
+Verified slice code commit: `6cb62907b5ec661ff6e2524a70c47ecbaa228d74`
+(full 40-char SHA; the evidence addendum commits are direct children of this
+verified slice commit). The final delivered branch tip SHA and clean-tree
+status are reported with the delivery handoff.
 
 ## Scope delivered
 
@@ -55,8 +57,11 @@ evidence sync commit sits directly on top of that verified head).
        but not `Cuti saya`; `/me/leave` and `/me/leave/new` → `/403`;
        `/me/attendance` omits history/quota sections.
      - Employee: sees leave balances/requests and attendance history/quota.
-     - Approve-only `LEAVE_HR_HEAD` actor (no leave/attendance read): loads
-       and decides leave and correction approval details.
+     - Approve-only `LEAVE_HR_HEAD` actor (`hris.leave.approve` only, no
+       leave/attendance read tokens): loads and decides leave approval details;
+       correction approvals require `hris.attendance.correction.approve`
+       (verified with that token granted to the probe approver), matching the
+       seeded role presets in `docs/hris/02-identity-rbac.md` §4.
      - Delegated manager tasks (`hrd` delegate): listed and actionable in
        detail; decisions complete the workflow.
    - Existing unit/route suites cover cross-company, cross-tenant, OWN,
