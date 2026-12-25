@@ -3,13 +3,6 @@ import type { ScorecardCriterionConfig } from "@/lib/hiring/state";
 import { toIsoDateTime } from "./helpers";
 import type { PipelineStageFormRow, ScorecardCriterionFormRow } from "./types";
 
-export const VACANCY_STATUS_VALUES_FORM = [
-  "DRAFT",
-  "OPEN",
-  "ON_HOLD",
-  "CLOSED",
-  "ARCHIVED",
-] as const;
 export const INTERVIEW_MODE_VALUES = ["ONLINE", "OFFLINE"] as const;
 export const SCORECARD_RECOMMENDATION_VALUES = [
   "HIRE",

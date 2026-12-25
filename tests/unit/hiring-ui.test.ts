@@ -10,13 +10,11 @@ import {
   interviewDefaults,
   isFieldMasked,
   newClientRequestId,
-  offerDefaults,
   parseBooleanFilter,
   parseHistoryParam,
   parseInterviewStatusFilter,
   parseOfferStatusFilter,
   parseProfileEntries,
-  parseScorecardCriteria,
   parseVacancyStatusFilter,
   serializeHistoryParam,
   stageLabel,
@@ -155,16 +153,7 @@ describe("hiring UI helpers", () => {
     expect(stageLabel([], "USER_REVIEW")).toBe("User Review");
   });
 
-  it("parses scorecard criteria and candidate profile entries safely", () => {
-    expect(
-      parseScorecardCriteria([
-        { key: "tech", label: "Tech", weight: 60, maxScore: 5 },
-        { key: "bad", label: "Bad", weight: -1, maxScore: 5 },
-        { key: "", label: "Empty", weight: 1, maxScore: 1 },
-        null,
-      ]),
-    ).toEqual([{ key: "tech", label: "Tech", weight: 60, maxScore: 5 }]);
-    expect(parseScorecardCriteria(null)).toEqual([]);
+  it("parses candidate profile entries safely", () => {
     expect(
       parseProfileEntries({
         education: "S1",
@@ -223,14 +212,6 @@ describe("hiring UI helpers", () => {
     expect(interviewDefaultsValue.durationMinutes).toBe(45);
     expect(interviewDefaultsValue.interviewerEmployeeIds).toEqual(["e1"]);
     expect(interviewDefaults(null).mode).toBe("ONLINE");
-    const offerDefaultsValue = offerDefaults({
-      offeredSalary: "8500000.00",
-      proposedStartDate: "2026-07-01",
-      expiryDate: null,
-      status: "READY_TO_SEND",
-    } as never);
-    expect(offerDefaultsValue.status).toBe("READY_TO_SEND");
-    expect(offerDefaultsValue.expiryDate).toBe("");
     expect(newClientRequestId().length).toBeGreaterThan(4);
   });
 });

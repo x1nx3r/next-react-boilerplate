@@ -2632,7 +2632,9 @@
       "next": "Next",
       "enabled": "Enabled",
       "disabled": "Disabled",
-      "maskedTooltip": "Hidden because your role cannot view this field"
+      "maskedTooltip": "Hidden because your role cannot view this field",
+      "add": "Add",
+      "remove": "Remove"
     },
     "enums": {
       "vacancyStatus": {
@@ -2988,7 +2990,7 @@
       "title": "Offer templates",
       "listDescription": "Templates available for offer letters.",
       "description": "Define the offer letter body with placeholders.",
-      "placeholders": "Placeholders: {{candidate_name}}, {{position}}, {{start_date}}, {{salary}}, plus custom offer fields.",
+      "placeholders": "Placeholders: candidate_name, position, start_date, salary, plus custom offer fields.",
       "empty": "No offer templates yet.",
       "create": "New template",
       "createTitle": "Create offer template",

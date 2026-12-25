@@ -2632,7 +2632,9 @@
       "next": "Berikutnya",
       "enabled": "Aktif",
       "disabled": "Nonaktif",
-      "maskedTooltip": "Disembunyikan karena peran Anda tidak dapat melihat bidang ini"
+      "maskedTooltip": "Disembunyikan karena peran Anda tidak dapat melihat bidang ini",
+      "add": "Tambah",
+      "remove": "Hapus"
     },
     "enums": {
       "vacancyStatus": {
@@ -2988,7 +2990,7 @@
       "title": "Templat penawaran",
       "listDescription": "Templat yang tersedia untuk surat penawaran.",
       "description": "Tentukan isi surat penawaran dengan placeholder.",
-      "placeholders": "Placeholder: {{candidate_name}}, {{position}}, {{start_date}}, {{salary}}, serta bidang penawaran kustom.",
+      "placeholders": "Placeholder: candidate_name, position, start_date, salary, serta bidang penawaran kustom.",
       "empty": "Belum ada templat penawaran.",
       "create": "Templat baru",
       "createTitle": "Buat templat penawaran",

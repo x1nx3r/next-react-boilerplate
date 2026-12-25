@@ -1,7 +1,5 @@
 import type { VacancyView } from "@/lib/hiring/vacancies";
 import type { InterviewView } from "@/lib/hiring/interviews";
-import type { OfferView } from "@/lib/hiring/offers";
-import type { ScorecardCriterionConfig } from "@/lib/hiring/state";
 import type {
   CompanyOption,
   PipelineStageFormRow,
@@ -232,40 +230,6 @@ export function isFieldMasked(
   return Boolean(maskedFields?.includes(field));
 }
 
-export function parseScorecardCriteria(
-  value: unknown,
-): ScorecardCriterionConfig[] {
-  if (!Array.isArray(value)) return [];
-  const criteria: ScorecardCriterionConfig[] = [];
-  for (const raw of value) {
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
-    const record = raw as Record<string, unknown>;
-    const key = typeof record.key === "string" ? record.key.trim() : "";
-    const label = typeof record.label === "string" ? record.label.trim() : "";
-    const weight = record.weight;
-    const maxScore = record.maxScore;
-    if (!key || !label) continue;
-    if (
-      typeof weight !== "number" ||
-      !Number.isFinite(weight) ||
-      weight <= 0 ||
-      weight > 1000
-    ) {
-      continue;
-    }
-    if (
-      typeof maxScore !== "number" ||
-      !Number.isFinite(maxScore) ||
-      maxScore <= 0 ||
-      maxScore > 1000
-    ) {
-      continue;
-    }
-    criteria.push({ key, label, weight, maxScore });
-  }
-  return criteria;
-}
-
 export function parseProfileEntries(
   profile: Record<string, unknown> | null | undefined,
 ): Array<{ key: string; value: string }> {
@@ -376,16 +340,6 @@ export function vacancyFormDefaults(
   };
 }
 
-export function stageOptionsForVacancy(
-  vacancy: Pick<VacancyView, "pipelineConfig">,
-): StageOption[] {
-  return vacancy.pipelineConfig.map((stage) => ({
-    key: stage.key,
-    label: stage.label,
-    terminal: stage.terminal,
-  }));
-}
-
 export function stageLabel(
   stages: readonly StageOption[],
   key: string,
@@ -418,27 +372,5 @@ export function interviewDefaults(interview: InterviewView | null): {
     mode: interview.mode === "OFFLINE" ? "OFFLINE" : "ONLINE",
     locationOrUrl: interview.locationOrUrl ?? "",
     interviewerEmployeeIds: [...interview.interviewerEmployeeIds],
-  };
-}
-
-export function offerDefaults(offer: OfferView | null): {
-  offeredSalary: string;
-  proposedStartDate: string;
-  expiryDate: string;
-  status: "DRAFT" | "READY_TO_SEND";
-} {
-  if (!offer) {
-    return {
-      offeredSalary: "",
-      proposedStartDate: "",
-      expiryDate: "",
-      status: "DRAFT",
-    };
-  }
-  return {
-    offeredSalary: offer.offeredSalary ?? "",
-    proposedStartDate: offer.proposedStartDate,
-    expiryDate: offer.expiryDate ?? "",
-    status: offer.status === "READY_TO_SEND" ? "READY_TO_SEND" : "DRAFT",
   };
 }
