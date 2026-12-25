@@ -83,6 +83,7 @@ function exportDb(options: {
   permissions: string[];
   companyId?: string;
   filters?: Record<string, unknown>;
+  requestedCompanyIds?: string[] | null;
 }) {
   const base = fakeDb({
     permissions: options.permissions,
@@ -97,6 +98,10 @@ function exportDb(options: {
       format: "CSV",
       filters: options.filters ?? {},
       origin: "REPORTING",
+      requestedCompanyIds:
+        options.requestedCompanyIds === undefined
+          ? ["company-1"]
+          : options.requestedCompanyIds,
       status: "DONE",
       rowCount: 1,
       artifactStorageKey: "tenants/tenant-1/exports/job-1.csv",
@@ -181,6 +186,38 @@ describe("W8.A token and session principal checks", () => {
         now: NOW,
         storage: {
           get: async () => Buffer.from("employee_from_company_1"),
+        } as unknown as StorageAdapter,
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN_SCOPE" });
+  });
+  it("denies export download with no company filter when the stored company snapshot is outside current scope", async () => {
+    await expect(
+      downloadExportArtifactByToken(exportToken(), {
+        tx: exportDb({
+          permissions: ["hris.report.view", "hris.report.export"],
+          companyId: "company-2",
+          filters: {},
+          requestedCompanyIds: ["company-1"],
+        }),
+        now: NOW,
+        storage: {
+          get: async () => Buffer.from("company1-secret"),
+        } as unknown as StorageAdapter,
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN_SCOPE" });
+  });
+  it("denies a legacy null-snapshot job to a company-scoped actor", async () => {
+    await expect(
+      downloadExportArtifactByToken(exportToken(), {
+        tx: exportDb({
+          permissions: ["hris.report.view", "hris.report.export"],
+          companyId: "company-1",
+          filters: {},
+          requestedCompanyIds: null,
+        }),
+        now: NOW,
+        storage: {
+          get: async () => Buffer.from("company1-secret"),
         } as unknown as StorageAdapter,
       }),
     ).rejects.toMatchObject({ code: "FORBIDDEN_SCOPE" });

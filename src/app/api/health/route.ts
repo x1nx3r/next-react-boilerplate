@@ -1,5 +1,9 @@
 import { prisma } from "@/lib/db/prisma";
-import { getRequestId } from "@/lib/platform/errors";
+import {
+  domainError,
+  getRequestId,
+  toErrorResponse,
+} from "@/lib/platform/errors";
 import { logUnexpectedError } from "@/lib/platform/logging";
 export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
@@ -12,9 +16,9 @@ export async function GET(request: Request) {
     );
   } catch (error) {
     logUnexpectedError("health", error, { requestId });
-    return Response.json(
-      { status: "error" },
-      { status: 503, headers: { "X-Request-Id": requestId } },
+    return toErrorResponse(
+      domainError("INTERNAL_ERROR", undefined, undefined, 503),
+      requestId,
     );
   }
 }

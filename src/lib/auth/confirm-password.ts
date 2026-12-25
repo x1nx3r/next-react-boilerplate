@@ -1,28 +1,22 @@
 import "server-only";
 import { cookies } from "next/headers";
-import {
-  CONFIRM_PASSWORD_MAX_AGE_SECONDS,
-  signPasswordConfirmation,
-  verifyPasswordConfirmationToken,
-} from "@/lib/auth/confirm-password-token";
 const CONFIRM_PASSWORD_COOKIE = "pwd_confirmed";
+const CONFIRM_PASSWORD_MAX_AGE = 15 * 60;
 export async function hasRecentPasswordConfirmation() {
   const cookieStore = await cookies();
   const value = cookieStore.get(CONFIRM_PASSWORD_COOKIE)?.value;
-  return verifyPasswordConfirmationToken(value, process.env.BETTER_AUTH_SECRET);
+  if (!value) return false;
+  const timestamp = Number(value);
+  if (!Number.isFinite(timestamp)) return false;
+  return Date.now() - timestamp < CONFIRM_PASSWORD_MAX_AGE * 1000;
 }
 export async function setPasswordConfirmed() {
   const cookieStore = await cookies();
-  const timestamp = Date.now();
-  const value = signPasswordConfirmation(
-    timestamp,
-    process.env.BETTER_AUTH_SECRET ?? "",
-  );
-  cookieStore.set(CONFIRM_PASSWORD_COOKIE, value, {
+  cookieStore.set(CONFIRM_PASSWORD_COOKIE, String(Date.now()), {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    maxAge: CONFIRM_PASSWORD_MAX_AGE_SECONDS,
+    maxAge: CONFIRM_PASSWORD_MAX_AGE,
     secure: process.env.NODE_ENV === "production",
   });
 }

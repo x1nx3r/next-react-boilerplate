@@ -20,6 +20,7 @@ import {
   resolveActorEmployeeId,
   type ScopeDb,
 } from "@/lib/identity/scope";
+import { assertExportJobCompanyScope } from "@/lib/reporting/export-scope";
 import { getConfig } from "@/lib/platform/config";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError, DomainError } from "@/lib/platform/errors";
@@ -221,6 +222,7 @@ export async function requestEmployeeExport(
         format: "CSV",
         filters: toJsonValue(normalizedFilters),
         origin: "PEOPLE_EXPORT",
+        requestedCompanyIds: toJsonValue([...actor.companyIds].sort()),
         status: "QUEUED",
       },
     });
@@ -337,6 +339,7 @@ async function generateEmployeeDirectoryCsv(
     tenantId: string;
     requestedBy: string;
     filters: Prisma.JsonValue;
+    requestedCompanyIds?: Prisma.JsonValue | null;
   },
   now: Date,
 ): Promise<{
@@ -358,6 +361,7 @@ async function generateEmployeeDirectoryCsv(
       "Requester no longer has hris.bulk.export.",
     );
   }
+  assertExportJobCompanyScope(actor, job);
   const filters = normalizeEmployeeExportFilters(job.filters);
   const scopeDb = db as unknown as ScopeDb;
   const scopeWhere = await employeeScopeWhere(actor, scopeDb);
@@ -551,6 +555,7 @@ async function processExportJob(
     reportKey: string;
     format: ExportFormat;
     filters: Prisma.JsonValue;
+    requestedCompanyIds?: Prisma.JsonValue | null;
   },
   now: Date,
 ): Promise<boolean> {
@@ -645,6 +650,7 @@ export async function runExportProcessJob(
       reportKey: true,
       format: true,
       filters: true,
+      requestedCompanyIds: true,
     },
   });
   const results: Array<{ jobId: string; status: ExportJobStatus }> = [];
@@ -842,6 +848,7 @@ export async function downloadExportJob(
       "Export job belongs to another user.",
     );
   }
+  assertExportJobCompanyScope(actor, job);
   if (
     job.artifactExpiresAt &&
     job.artifactExpiresAt.getTime() <= now.getTime()

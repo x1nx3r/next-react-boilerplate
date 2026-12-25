@@ -59,21 +59,18 @@
 - Verified by `tests/unit/security-origin.test.ts` and the existing
   `tests/unit/proxy-internal.test.ts`.
 
-### Session revocation and forged password confirmation
+### Session revocation, redirect safety and password-confirmation boundary
 
 - `src/lib/identity/session.ts` now verifies the Better Auth session row in
   Postgres (`Session.id`, `userId`, `expiresAt`) in addition to the cookie
   cache through `isLiveSessionRecord` (`src/lib/identity/actor-core.ts`). A
   revoked/deleted session row fails closed immediately instead of remaining
   valid for the 5-minute cookie cache, while still requiring `UserStatus ACTIVE`.
-- `src/lib/auth/confirm-password.ts` previously trusted a client-writable bare
-  timestamp cookie (`pwd_confirmed=<ms>`), allowing anyone to forge recent
-  password confirmation. The cookie is now an HMAC-SHA256 token with timestamp
-  bound to `BETTER_AUTH_SECRET` and constant-time signature verification
-  (`src/lib/auth/confirm-password-token.ts`, 15-minute TTL); bare timestamps,
-  wrong-secret tokens, tampered payloads and future timestamps are rejected.
-- `confirmPasswordAction` now rate-limits repeated password confirmations per
-  authenticated user (5/minute, `errors.RATE_LIMITED`).
+- The pre-existing `hasRecentPasswordConfirmation()` helper has no sensitive
+  caller in this slice (there is no account-deletion action in this
+  boilerplate rework); a provisional signed-cookie variant was removed rather
+  than left unreachable/inert. `confirmPasswordAction` keeps its reachable
+  per-user rate limit (5/minute, `errors.RATE_LIMITED`).
 - `safeNextPath` moved to `src/lib/auth/safe-next-path.ts` and rejects
   scheme-relative, backslash, control-character, traversal and repeated
   percent-encoded redirect tricks by decoding iteratively (bounded) until
@@ -90,18 +87,18 @@ Existing suites continue to cover the seeded/cross-company/cross-tenant/OWN/
 DIRECT_REPORTS/HRD/auditor/service actor matrix for every module; W8.A probes
 add the following boundary actors and fail-closed outcomes:
 
-| Actor/probe                                                                          | Expected                                                                                                                          | Evidence                                                                              |
-| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Cross-origin browser client (evil `Origin`) on mutating API route                    | 403 `FORBIDDEN_SCOPE` envelope before any handler/idempotency work                                                                | `tests/unit/security-origin.test.ts` (helper, proxy, route-key helper, config route)  |
-| Anonymous/non-browser API client (no `Origin`)                                       | unchanged (401/422/redirect as before)                                                                                            | existing route suites, `tests/e2e`                                                    |
-| Candidate account resolved through token-only principal paths                        | denied (`resolveRequesterActor` returns null; document token actor throws `FORBIDDEN_SCOPE` via `assertInternalAccountType`)      | `tests/unit/w8a-token-boundary.test.ts`, `tests/unit/candidate-session-gate.test.ts`  |
-| Suspended/inactive user with previously issued export token                          | denied (token principal inactive)                                                                                                 | `tests/unit/w8a-token-boundary.test.ts`                                               |
-| Requester whose export/report permission was revoked after queueing                  | denied `FORBIDDEN_SCOPE` on metadata, download token and token download                                                           | `tests/unit/w8a-token-boundary.test.ts`, existing `tests/unit/reporting-db.test.ts`   |
-| Exported signed token for job A used against `/exports/B/download?token=A`           | 404 `NOT_FOUND` (token/job id mismatch)                                                                                           | `tests/unit/w8a-token-boundary.test.ts`                                               |
-| Revoked DB session (cookie cache still present)                                      | `getSession` returns null -> 401/redirect                                                                                         | `isLiveSessionRecord` unit tests; `getSession` loads row on every request             |
-| Forged `pwd_confirmed` cookie                                                        | rejected; only HMAC-signed fresh token accepted                                                                                   | `tests/unit/confirm-password-token.test.ts`                                           |
-| Repeated wrong password confirmation                                                 | 6th attempt `errors.RATE_LIMITED`                                                                                                 | `tests/unit/w8a-auth-rate-limit.test.ts`                                              |
-| Cross-tenant/cross-company/OWN/manager/HRD/auditor/read-only impersonation on routes | unchanged fail-closed behavior exercised by existing module suites; W8.A route idempotency tests preserve actor/self-scope checks | existing `tests/unit/*` route/DB suites + `tests/unit/w8a-idempotency-routes.test.ts` |
+| Actor/probe                                                                                                 | Expected                                                                                                                          | Evidence                                                                              |
+| ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Cross-origin browser client (evil `Origin`) on mutating API route                                           | 403 `FORBIDDEN_SCOPE` envelope before any handler/idempotency work                                                                | `tests/unit/security-origin.test.ts` (helper, proxy, route-key helper, config route)  |
+| Anonymous/non-browser API client (no `Origin`)                                                              | unchanged (401/422/redirect as before)                                                                                            | existing route suites, `tests/e2e`                                                    |
+| Candidate account resolved through token-only principal paths                                               | denied (`resolveRequesterActor` returns null; document token actor throws `FORBIDDEN_SCOPE` via `assertInternalAccountType`)      | `tests/unit/w8a-token-boundary.test.ts`, `tests/unit/candidate-session-gate.test.ts`  |
+| Suspended/inactive user with previously issued export token                                                 | denied (token principal inactive)                                                                                                 | `tests/unit/w8a-token-boundary.test.ts`                                               |
+| Requester whose export/report permission was revoked after queueing                                         | denied `FORBIDDEN_SCOPE` on metadata, download token and token download                                                           | `tests/unit/w8a-token-boundary.test.ts`, existing `tests/unit/reporting-db.test.ts`   |
+| Exported signed token for job A used against `/exports/B/download?token=A`                                  | 404 `NOT_FOUND` (token/job id mismatch)                                                                                           | `tests/unit/w8a-token-boundary.test.ts`                                               |
+| Export job creator scope narrowed from company-1 to company-2 (reporting, legacy, signed token, processing) | denied `FORBIDDEN_SCOPE`; legacy null-scope snapshots denied to company-scoped actors                                             | `tests/unit/w8a-token-boundary.test.ts`, `tests/unit/reporting-db.test.ts`            |
+| Revoked DB session (cookie cache still present)                                                             | `getSession` returns null -> 401/redirect                                                                                         | `isLiveSessionRecord` unit tests; `getSession` loads row on every request             |
+| Repeated wrong password confirmation                                                                        | 6th attempt `errors.RATE_LIMITED`                                                                                                 | `tests/unit/w8a-auth-rate-limit.test.ts`                                              |
+| Cross-tenant/cross-company/OWN/manager/HRD/auditor/read-only impersonation on routes                        | unchanged fail-closed behavior exercised by existing module suites; W8.A route idempotency tests preserve actor/self-scope checks | existing `tests/unit/*` route/DB suites + `tests/unit/w8a-idempotency-routes.test.ts` |
 
 ## 3. Tenant / company scope isolation
 
@@ -113,13 +110,16 @@ add the following boundary actors and fail-closed outcomes:
   `requestedBy === actor.userId`: `REPORTING` jobs require current
   `hris.report.export` + the report's view permission (+ `hris.export` for
   sensitive reports); legacy `PEOPLE_EXPORT` jobs require current
-  `hris.bulk.export`. The job's company filter (`filters.companyId`) is also
-  re-checked against the actor's **current** `companyIds` for every actor
-  (requester, audit admin, session and signed-token paths) and in export
-  processing, so narrowing scope from company-1 to company-2 denies download,
-  token issuance and artifact processing with `FORBIDDEN_SCOPE`.
-  (`src/lib/reporting/export.ts` `assertJobFiltersInCompanyScope`,
-  `assertJobAccess`, `loadAuthorizedJob`, `processExportJob`.)
+  `hris.bulk.export`. Every export job (reporting and legacy people) now stores
+  the requesting actor's company scope snapshot in
+  `report_export_jobs.requested_company_ids` (JSONB migration). Download,
+  metadata, token issuance, signed-token download and export processing call
+  `assertExportJobCompanyScope` (`src/lib/reporting/export-scope.ts`), which
+  re-checks both the job's `filters.companyId` and the creator-scope snapshot
+  against the actor's **current** `companyIds`. Narrowing scope from company-1
+  to company-2 denies reporting downloads/tokens/processing, legacy people
+  downloads/processing and legacy null-snapshot jobs for company-scoped actors
+  with `FORBIDDEN_SCOPE`; tenant/group-wide actors remain provably in scope.
 - Document download tokens re-check the current DB user (`ACTIVE`, same tenant),
   account type, `hris.document.read` and employee/company scope before reading
   storage; signed export tokens now also reject candidate accounts
@@ -175,7 +175,10 @@ DELETE body-key handling:
 
 - All route responses continue to use `{ error: { code, message, requestId,
 fields? } }` with `X-Request-Id`; the proxy cross-origin rejection uses the
-  same envelope. `GET /api/health` now also returns `X-Request-Id`.
+  same envelope. `GET /api/health` now returns `X-Request-Id` on success and
+  the standard `{ error: { code: "INTERNAL_ERROR", message, requestId } }`
+  503 envelope on database failure (logged only through redacted
+  `logUnexpectedError`; no raw error/path details).
 - Untrusted `x-request-id` values are only echoed if they match a safe bounded
   charset (`^[A-Za-z0-9._:-]{1,128}$`), otherwise a fresh `req_<ulid>` is
   generated (`src/lib/platform/errors.ts`).
@@ -270,9 +273,9 @@ New/updated unit coverage in `tests/unit` (E2E is QA-owned and untouched):
   throw/allow, proxy 403 envelope, unsafe `x-request-id` non-reflection,
   same-origin pass-through, exact public route redirects, malformed portal
   segment rejection.
-- `confirm-password-token.test.ts` — signed token round-trip, bare timestamp
-  forgery rejection, tamper/wrong-secret/expiry/future rejection, `safeNextPath`
-  open-redirect cases including double-encoded `//` and `../` bypasses.
+- `safe-next-path.test.ts` — `safeNextPath` open-redirect cases covering
+  `/\evil.example`, `/%2F%5Cevil.example`, `https:`, `javascript:`, `//`,
+  `/%252f%252f...`, `/%252e%252e//...`, traversal and fallback behavior.
 - `w8a-idempotency-routes.test.ts` — all 10 newly covered mutating routes:
   missing header/body key 422, header key accepted with scope/hash, body
   `client_request_id` accepted, replay without re-executing command, 409
@@ -283,12 +286,22 @@ New/updated unit coverage in `tests/unit` (E2E is QA-owned and untouched):
   denial, live session row validation, matching company-filter download
   allowed, and narrowed requester company scope denying both signed-token
   download and token issuance with `FORBIDDEN_SCOPE`.
+- `reporting-db.test.ts` — DB rollback tests for `requested_company_ids`
+  snapshots: narrowed scope denies report download, token issuance and
+  processing; legacy people export download/processing denied after narrowing;
+  legacy null-snapshot job denied to company-scoped actors; unchanged
+  authorized report/legacy flows still succeed.
+- `w8a-health.test.ts` — `/api/health` database failure returns the standard
+  503 `INTERNAL_ERROR` envelope with no raw error/path details.
 - `w8a-auth-rate-limit.test.ts` — password confirmation attempt limit.
 - `w8a-internal-jobs.test.ts` — 120 wrong-token probes all return 401 and a
   subsequent valid internal token still returns 200 (shared bucket not
   exhaustible by attackers); missing key returns 422; body `client_request_id`
   accepted; replay returns the stored summary without invoking `runDueJobs`
   again; changed payload under the same key returns 409 `IDEMPOTENCY_CONFLICT`.
+  Operator contract (headers, payload signature, replay/conflict and cron key
+  reuse) is documented in `docs/hris/03-platform.md`, `docs/adr/0014-*.md`,
+  `docs/routes-reference.md` and the section 4 table above.
 - `w8a-download-rate-limit.test.ts` — 120 invalid token requests to
   `/api/v1/files/[token]` and `/api/v1/exports/[id]/download?token=...` all
   return 401 and a valid signed token still downloads 200; repeated valid
@@ -310,7 +323,7 @@ make db-start && make db-migrate && make db-seed && make lint && make test && np
 Results:
 
 - Exit code `0`. `make lint` (ESLint, i18n 3005 keys en/id, Prettier,
-  `tsc --noEmit`), `make test` (120 files / 1064 tests) and `npm run build`
+  `tsc --noEmit`), `make test` (121 files / 1064 tests) and `npm run build`
   (compile + TypeScript + static generation) all green. The first full gate
   run measured 265s; a final confirmation run after the last edits also exited
   `0` (the shared host had load average >20 during that run, so wall time was

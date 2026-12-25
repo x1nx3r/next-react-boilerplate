@@ -87,7 +87,13 @@ secrets or unmasked PII.
 - Route handler `POST /api/internal/jobs/run` (header
   `x-internal-job-token` compared to `INTERNAL_JOB_TOKEN`; disabled when unset)
   runs all due jobs. Production calls it from cron; tests call the exported
-  `runDueJobs(now)` function directly.
+  `runDueJobs(now)` function directly. The route is idempotent: callers send
+  `Idempotency-Key` header or body `client_request_id`; the payload signature
+  is the SHA-256 of the body with `client_request_id` removed. Missing key is
+  `VALIDATION_FAILED` 422, an identical retry replays the stored run summary
+  without invoking jobs again, and a changed payload under the same key is
+  `IDEMPOTENCY_CONFLICT` 409. Cron callers should reuse the same key when
+  retrying one scheduled trigger and use a fresh key for the next tick.
 - Each job writes a `JobRun` row with counts/errors.
 - Job registry and default cadence:
 

@@ -24,7 +24,11 @@ import {
   runExportExpireJob,
   runExportProcessJob,
 } from "@/lib/reporting/export";
-import { requestEmployeeExport } from "@/lib/people/export";
+import {
+  downloadExportJob as downloadPeopleExportJob,
+  requestEmployeeExport,
+  runExportProcessJob as runPeopleExportProcessJob,
+} from "@/lib/people/export";
 import { listReportCatalog, runReport } from "@/lib/reporting/queries";
 import {
   createSavedView,
@@ -1443,6 +1447,176 @@ describe("W6.A export pipeline", () => {
           { tx, now: NOW },
         );
         expect(allowed.status).toBe("QUEUED");
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "re-checks the requesting company scope snapshot for report and legacy export download/token/processing",
+    async () => {
+      await withRollback(async (tx) => {
+        const fixture = await seedReportingFixture(tx);
+        const storage = getStorage();
+        const otherCompany = await tx.company.create({
+          data: {
+            tenantId,
+            groupId,
+            code: `RPT-OTHER-${runMarker.slice(-6)}`,
+            name: "Reporting Other Company",
+          },
+        });
+        const reportJob = await requestExport(
+          fixture.limitedActor,
+          {
+            reportKey: "employee.headcount",
+            format: "CSV",
+            filters: {},
+            clientRequestId: `scope-report-${runMarker}`,
+          },
+          { tx, now: NOW },
+        );
+        const storedReport = await tx.reportExportJob.findUniqueOrThrow({
+          where: { id: reportJob.id },
+        });
+        expect(storedReport.requestedCompanyIds).toEqual([companyId]);
+        const processed = await runExportProcessJob(NOW, { tx, storage });
+        expect(processed.failed).toBe(0);
+        const issued = await createExportDownloadToken(
+          fixture.limitedActor,
+          reportJob.id,
+          { tx, now: NOW },
+        );
+        const token = issued.url.split("/").pop()!;
+        const authorizedDownload = await downloadExportArtifactByToken(token, {
+          tx,
+          now: NOW,
+          storage,
+        });
+        expect(authorizedDownload.bytes.byteLength).toBeGreaterThan(0);
+
+        const scope = await tx.accessScope.findFirstOrThrow({
+          where: { userId: fixture.limitedActor.userId },
+        });
+        await tx.accessScope.update({
+          where: { id: scope.id },
+          data: { companyId: otherCompany.id },
+        });
+        const narrowedActor = {
+          ...fixture.limitedActor,
+          companyIds: [otherCompany.id],
+          scopes: fixture.limitedActor.scopes.map((item) => ({
+            ...item,
+            companyId: otherCompany.id,
+          })),
+        };
+        await expect(
+          createExportDownloadToken(narrowedActor, reportJob.id, {
+            tx,
+            now: NOW,
+          }),
+        ).rejects.toMatchObject({ code: "FORBIDDEN_SCOPE" });
+        await expect(
+          downloadExportArtifactByToken(token, { tx, now: NOW, storage }),
+        ).rejects.toMatchObject({ code: "FORBIDDEN_SCOPE" });
+
+        const queuedAfterNarrow = await requestExport(
+          fixture.limitedActor,
+          {
+            reportKey: "employee.headcount",
+            format: "CSV",
+            filters: {},
+            clientRequestId: `scope-queued-${runMarker}`,
+          },
+          { tx, now: NOW },
+        );
+        const processedAfterNarrow = await runExportProcessJob(NOW, {
+          tx,
+          storage,
+        });
+        expect(processedAfterNarrow.failed).toBeGreaterThanOrEqual(1);
+        const failedJob = await tx.reportExportJob.findUniqueOrThrow({
+          where: { id: queuedAfterNarrow.id },
+        });
+        expect(failedJob.status).toBe("FAILED");
+        expect(failedJob.error).toBe("FORBIDDEN_SCOPE");
+
+        const legacyActor = await seedActor(tx, {
+          permissions: [
+            "hris.employee.read",
+            "hris.employee.update",
+            "hris.bulk.export",
+          ],
+          scopeType: "COMPANY",
+        });
+        const legacyJobId = await requestEmployeeExport(
+          legacyActor,
+          {},
+          "CSV",
+          {
+            tx,
+          },
+        );
+        const legacyStored = await tx.reportExportJob.findUniqueOrThrow({
+          where: { id: legacyJobId },
+        });
+        expect(legacyStored.requestedCompanyIds).toEqual([companyId]);
+        const legacyProcessed = await runPeopleExportProcessJob(NOW, {
+          tx,
+          storage,
+        });
+        expect(legacyProcessed.failed).toBe(0);
+        const legacyDownload = await downloadPeopleExportJob(
+          legacyActor,
+          legacyJobId,
+          { tx, now: NOW, storage },
+        );
+        expect(Buffer.from(legacyDownload.bytes).toString("utf8")).toContain(
+          "employeeCode",
+        );
+        const legacyScope = await tx.accessScope.findFirstOrThrow({
+          where: { userId: legacyActor.userId },
+        });
+        await tx.accessScope.update({
+          where: { id: legacyScope.id },
+          data: { companyId: otherCompany.id },
+        });
+        const narrowedLegacyActor = {
+          ...legacyActor,
+          companyIds: [otherCompany.id],
+          scopes: legacyActor.scopes.map((item) => ({
+            ...item,
+            companyId: otherCompany.id,
+          })),
+        };
+        await expect(
+          downloadPeopleExportJob(narrowedLegacyActor, legacyJobId, {
+            tx,
+            now: NOW,
+            storage,
+          }),
+        ).rejects.toMatchObject({ code: "FORBIDDEN_SCOPE" });
+
+        const legacyNullJob = await tx.reportExportJob.create({
+          data: {
+            tenantId,
+            requestedBy: legacyActor.userId,
+            reportKey: "employee.directory",
+            format: "CSV",
+            filters: {},
+            origin: "PEOPLE_EXPORT",
+            status: "DONE",
+            rowCount: 0,
+            artifactStorageKey: `tenants/${tenantId}/exports/legacy-null-${runMarker}.csv`,
+            artifactExpiresAt: new Date(NOW.getTime() + 60 * 60 * 1000),
+          },
+        });
+        await expect(
+          downloadPeopleExportJob(narrowedLegacyActor, legacyNullJob.id, {
+            tx,
+            now: NOW,
+            storage,
+          }),
+        ).rejects.toMatchObject({ code: "FORBIDDEN_SCOPE" });
       });
     },
     DB_TEST_TIMEOUT,

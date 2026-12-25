@@ -27,6 +27,7 @@ import {
   normalizeReportFilters,
   parseReportFormat,
 } from "@/lib/reporting/filters";
+import { assertExportJobCompanyScope } from "@/lib/reporting/export-scope";
 import {
   runReportingMutation,
   type ReportingMutationOptions,
@@ -251,6 +252,7 @@ export async function requestExport(
         format,
         filters: toJsonValue(normalizedFilters),
         origin: "REPORTING",
+        requestedCompanyIds: toJsonValue([...actor.companyIds].sort()),
         status: "QUEUED",
       },
     });
@@ -364,24 +366,6 @@ export async function listExports(
         : null,
   };
 }
-function assertJobFiltersInCompanyScope(
-  actor: ActorContext,
-  filters: Prisma.JsonValue | FilterInput | unknown,
-): void {
-  if (!filters || typeof filters !== "object" || Array.isArray(filters)) {
-    return;
-  }
-  const rawCompanyId = (filters as FilterInput).companyId;
-  if (typeof rawCompanyId !== "string") return;
-  const companyId = rawCompanyId.trim();
-  if (companyId.length === 0) return;
-  if (!(actor.companyIds ?? []).includes(companyId)) {
-    throw new PermissionError(
-      "FORBIDDEN_SCOPE",
-      "Export job is outside the actor's current company scope.",
-    );
-  }
-}
 async function assertJobAccess(
   actor: ActorContext,
   job: {
@@ -390,10 +374,11 @@ async function assertJobAccess(
     reportKey: string;
     origin: string;
     filters?: Prisma.JsonValue | FilterInput;
+    requestedCompanyIds?: Prisma.JsonValue | null;
   },
   db: DbClient,
 ): Promise<void> {
-  assertJobFiltersInCompanyScope(actor, job.filters);
+  assertExportJobCompanyScope(actor, job);
   if (job.requestedBy === actor.userId) {
     // Re-check the requester's present permissions so a revoked role or
     // narrowed field/export grant cannot keep using a previously issued job
@@ -437,6 +422,7 @@ async function loadAuthorizedJob(
   requestedBy: string;
   reportKey: string;
   origin: string;
+  requestedCompanyIds: Prisma.JsonValue | null;
   format: string;
   filters: Prisma.JsonValue;
   status: string;
@@ -689,6 +675,7 @@ async function processExportJob(
     reportKey: string;
     format: string;
     filters: Prisma.JsonValue;
+    requestedCompanyIds?: Prisma.JsonValue | null;
   },
   now: Date,
 ): Promise<boolean | null> {
@@ -714,7 +701,7 @@ async function processExportJob(
         );
       }
       const currentActor = actor;
-      assertJobFiltersInCompanyScope(currentActor, job.filters);
+      assertExportJobCompanyScope(currentActor, job);
       const definition = getReportDefinition(job.reportKey);
       if (!definition) {
         throw domainError("REPORT_NOT_FOUND");
@@ -878,6 +865,7 @@ export async function runExportProcessJob(
       format: true,
       filters: true,
       origin: true,
+      requestedCompanyIds: true,
     },
   });
   const results: Array<{ jobId: string; status: string }> = [];
