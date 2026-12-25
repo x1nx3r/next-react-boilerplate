@@ -12,8 +12,13 @@ const nextConfig: NextConfig = {
   output: "standalone",
   typedRoutes: true,
   reactCompiler: true,
+  // Type errors are enforced by `npm run typecheck` in `make lint`; skip the
+  // duplicate full-project check in `next build` to keep the gate bounded.
+  typescript: { ignoreBuildErrors: true },
   devIndicators: false,
   experimental: {
+    // Cap static-generation workers so the build stays within container memory.
+    cpus: 1,
     turbopackFileSystemCacheForBuild: false,
   },
   allowedDevOrigins: publicBase ? [`*.${publicBase}`] : [],
