@@ -1921,7 +1921,7 @@
       "description": "Terapkan atau uji koreksi admin dalam batch hingga 200 baris.",
       "reason": "Alasan batch",
       "rows": "Baris (JSON)",
-      "rowsHint": "Array dari { employeeId, workDate, correctionType, proposedTime, reason? }.",
+      "rowsHint": "Array dari '{' employeeId, workDate, correctionType, proposedTime, reason? '}'.",
       "dryRun": "Hanya uji coba",
       "submit": "Kirim batch",
       "result": "Batch {batchId}: {applied} diterapkan, {failed} gagal.",
@@ -2696,7 +2696,7 @@
       "description": "Deskripsi",
       "levels": "Level",
       "levelsJson": "Level (JSON)",
-      "levelsPlaceholder": "Array JSON opsional: [{\"level\": 1, \"label\": \"Dasar\", \"description\": \"…\"}]",
+      "levelsPlaceholder": "Array JSON opsional: ['{'\"level\": 1, \"label\": \"Dasar\", \"description\": \"…\"'}']",
       "submitCreate": "Buat kompetensi",
       "submitSave": "Simpan perubahan"
     },

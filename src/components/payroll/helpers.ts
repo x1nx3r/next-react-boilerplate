@@ -227,6 +227,35 @@ export function formatDateTime(
   }
 }
 
+export type PayrollPeriodOptionLabelInput = {
+  periodMonth: string;
+  companyName: string;
+  status: string;
+};
+/** Formats a period select option without exposing raw status enum codes. */
+export function formatPayrollPeriodOptionLabel(
+  period: PayrollPeriodOptionLabelInput,
+  locale: string,
+  translatePayroll: (key: string) => string,
+): string {
+  const status = translatePayroll(`statuses.${period.status}`);
+  return `${periodMonthLabel(period.periodMonth, locale)} · ${period.companyName} · ${status}`;
+}
+export type AdjustableRunLabelInput = {
+  periodMonth: string;
+  companyName: string;
+  runType: string;
+  status: string;
+};
+/** Formats an adjustable run option with translated run type and status. */
+export function formatAdjustableRunOptionLabel(
+  run: AdjustableRunLabelInput,
+  translatePayroll: (key: string) => string,
+): string {
+  const runType = translatePayroll(`runTypes.${run.runType}`);
+  const status = translatePayroll(`statuses.${run.status}`);
+  return `${run.periodMonth} · ${run.companyName} · ${runType} · ${status}`;
+}
 export function periodMonthLabel(periodMonth: string, locale: string): string {
   const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(periodMonth.trim());
   if (!match) return periodMonth;

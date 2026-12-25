@@ -1,6 +1,11 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
+import { parse as parseIcu } from "@formatjs/icu-messageformat-parser";
 import { describe, expect, it } from "vitest";
+import {
+  formatAdjustableRunOptionLabel,
+  formatPayrollPeriodOptionLabel,
+} from "@/components/payroll/helpers";
 import {
   canSeeNavItem,
   filterNavItems,
@@ -13,8 +18,13 @@ import {
 } from "@/config/navigation";
 
 const root = process.cwd();
+const fileCache = new Map<string, string>();
 function read(relative: string): string {
-  return readFileSync(path.join(root, relative), "utf8");
+  const cached = fileCache.get(relative);
+  if (cached !== undefined) return cached;
+  const content = readFileSync(path.join(root, relative), "utf8");
+  fileCache.set(relative, content);
+  return content;
 }
 function exists(relative: string): boolean {
   return existsSync(path.join(root, relative));
@@ -49,6 +59,14 @@ function icuPlaceholders(value: string): string[] {
     .map((match) => match[1])
     .sort();
 }
+const messageCache = new Map<string, unknown>();
+function readMessages(locale: "en" | "id"): unknown {
+  const cached = messageCache.get(locale);
+  if (cached !== undefined) return cached;
+  const parsed = JSON.parse(read(`src/messages/${locale}.json`)) as unknown;
+  messageCache.set(locale, parsed);
+  return parsed;
+}
 const appRoot = "src/app/(app)";
 const appFiles = walk(appRoot).filter((file) => file.endsWith(".tsx"));
 const componentFiles = walk("src/components").filter((file) =>
@@ -59,8 +77,8 @@ const productFiles = [...appFiles, ...componentFiles].filter(
 );
 
 describe("W8.D i18n parity and ICU placeholders", () => {
-  const en = JSON.parse(read("src/messages/en.json")) as unknown;
-  const id = JSON.parse(read("src/messages/id.json")) as unknown;
+  const en = readMessages("en");
+  const id = readMessages("id");
   const enKeys = flattenKeys(en);
   const idKeys = flattenKeys(id);
 
@@ -82,6 +100,67 @@ describe("W8.D i18n parity and ICU placeholders", () => {
         icuPlaceholders(enValue as string),
       );
     }
+  });
+
+  it("parses every en and id message with the ICU parser", () => {
+    for (const locale of ["en", "id"] as const) {
+      const messages = readMessages(locale);
+      for (const key of flattenKeys(messages)) {
+        const value = getValue(messages, key);
+        expect(typeof value, `${locale}:${key}`).toBe("string");
+        expect(
+          () => parseIcu(value as string),
+          `${locale}:${key} is invalid ICU`,
+        ).not.toThrow();
+      }
+    }
+  });
+
+  it("formats payroll option labels through i18n keys, never raw enums", () => {
+    const en = readMessages("en") as {
+      payroll: Record<string, Record<string, string>>;
+    };
+    const translatePayroll = (key: string): string => {
+      const [group, code] = key.split(".");
+      return en.payroll[group]?.[code] ?? key;
+    };
+    expect(
+      formatPayrollPeriodOptionLabel(
+        { periodMonth: "2026-12", companyName: "STC", status: "CLOSED" },
+        "en",
+        translatePayroll,
+      ),
+    ).toBe("December 2026 · STC · Closed");
+    expect(
+      formatPayrollPeriodOptionLabel(
+        { periodMonth: "2026-12", companyName: "STC", status: "OPEN" },
+        "en",
+        translatePayroll,
+      ),
+    ).not.toContain("OPEN");
+    const runLabel = formatAdjustableRunOptionLabel(
+      {
+        periodMonth: "2026-12",
+        companyName: "STC",
+        runType: "SPECIAL",
+        status: "PAID",
+      },
+      translatePayroll,
+    );
+    expect(runLabel).toBe("2026-12 · STC · Special · Paid");
+    expect(runLabel).not.toContain("SPECIAL");
+    expect(runLabel).not.toContain("PAID");
+    const createRun = read("src/components/payroll/create-run-dialog.tsx");
+    expect(createRun).toContain("formatPayrollPeriodOptionLabel");
+    expect(createRun).not.toMatch(/·\s*\{period\.status\}/);
+    const adjustmentDialog = read(
+      "src/components/payroll/adjustment-dialog.tsx",
+    );
+    expect(adjustmentDialog).toContain("formatAdjustableRunOptionLabel");
+    expect(adjustmentDialog).not.toContain("{run.label}");
+    const queries = read("src/components/payroll/queries.ts");
+    expect(queries).not.toContain("${run.runType}");
+    expect(queries).not.toContain("${run.status}");
   });
 
   it("exposes the shared labels reused by hardened chrome", () => {

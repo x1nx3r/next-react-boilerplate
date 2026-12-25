@@ -197,7 +197,10 @@ export async function listAdjustableRunOptions(
     }
     return {
       id: run.id,
-      label: `${run.period.periodMonth} · ${run.company.name} · ${run.runType} · ${run.status}`,
+      periodMonth: run.period.periodMonth,
+      companyName: run.company.name,
+      runType: run.runType,
+      status: run.status,
       expectedVersion: run.version,
       employees,
     };

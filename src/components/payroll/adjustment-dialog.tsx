@@ -37,6 +37,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { createAdjustmentAction } from "@/lib/payroll/ui-actions";
 import {
+  formatAdjustableRunOptionLabel,
   generateClientRequestId,
   resolvePayrollActionError,
   translatePayrollFieldError,
@@ -182,7 +183,10 @@ export function AdjustmentDialog({
                   <SelectContent>
                     {runs.map((run) => (
                       <SelectItem key={run.id} value={run.id}>
-                        {run.label}
+                        {formatAdjustableRunOptionLabel(
+                          run,
+                          tPayroll as unknown as Translate,
+                        )}
                       </SelectItem>
                     ))}
                   </SelectContent>

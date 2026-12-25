@@ -207,9 +207,10 @@ export default async function PayrollRunPage({
       ? [
           {
             id: run.id,
-            label: `${periodLabel} · ${company?.name ?? run.companyId} · ${tp(
-              `runTypes.${run.runType}`,
-            )} · ${tp(`statuses.${run.status}`)}`,
+            periodMonth: run.period.periodMonth,
+            companyName: company?.name ?? run.companyId,
+            runType: run.runType,
+            status: run.status,
             expectedVersion: run.version,
             employees: employeeIds.map((id) => {
               const label = employeeLabels.get(id);

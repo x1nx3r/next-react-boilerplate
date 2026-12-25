@@ -1921,7 +1921,7 @@
       "description": "Apply or dry-run admin corrections in batches of up to 200 rows.",
       "reason": "Batch reason",
       "rows": "Rows (JSON)",
-      "rowsHint": "Array of { employeeId, workDate, correctionType, proposedTime, reason? }.",
+      "rowsHint": "Array of '{' employeeId, workDate, correctionType, proposedTime, reason? '}'.",
       "dryRun": "Dry run only",
       "submit": "Submit batch",
       "result": "Batch {batchId}: {applied} applied, {failed} failed.",
@@ -2696,7 +2696,7 @@
       "description": "Description",
       "levels": "Levels",
       "levelsJson": "Levels (JSON)",
-      "levelsPlaceholder": "Optional JSON array: [{\"level\": 1, \"label\": \"Basic\", \"description\": \"…\"}]",
+      "levelsPlaceholder": "Optional JSON array: ['{'\"level\": 1, \"label\": \"Basic\", \"description\": \"…\"'}']",
       "submitCreate": "Create competency",
       "submitSave": "Save changes"
     },

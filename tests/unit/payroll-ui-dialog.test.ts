@@ -81,7 +81,10 @@ const closedPeriod: PayrollPeriodOption = {
 };
 const adjustableRun: AdjustableRunOption = {
   id: "run-1",
-  label: "December 2026 · STC",
+  periodMonth: "2026-12",
+  companyName: "STC",
+  runType: "REGULAR",
+  status: "FINALIZED",
   expectedVersion: 2,
   employees: [{ id: "emp-1", label: "STC-00001 — Employee" }],
 };

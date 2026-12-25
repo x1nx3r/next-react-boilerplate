@@ -37,8 +37,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { createRunAction } from "@/lib/payroll/ui-actions";
 import type { Route } from "next";
 import {
+  formatPayrollPeriodOptionLabel,
   generateClientRequestId,
-  periodMonthLabel,
   resolvePayrollActionError,
   translatePayrollFieldError,
 } from "./helpers";
@@ -160,8 +160,11 @@ export function CreateRunDialog({
                   <SelectContent>
                     {periods.map((period) => (
                       <SelectItem key={period.id} value={period.id}>
-                        {periodMonthLabel(period.periodMonth, locale)} ·{" "}
-                        {period.companyName} · {period.status}
+                        {formatPayrollPeriodOptionLabel(
+                          period,
+                          locale,
+                          tPayroll as unknown as Translate,
+                        )}
                       </SelectItem>
                     ))}
                   </SelectContent>

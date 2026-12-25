@@ -64,7 +64,10 @@ export type AdjustableRunEmployeeOption = {
 
 export type AdjustableRunOption = {
   id: string;
-  label: string;
+  periodMonth: string;
+  companyName: string;
+  runType: string;
+  status: string;
   expectedVersion: number;
   employees: AdjustableRunEmployeeOption[];
 };
