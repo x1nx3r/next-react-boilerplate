@@ -13,6 +13,7 @@ import { getConfig } from "@/lib/platform/config";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
 import { hashRequest, withIdempotency } from "@/lib/platform/idempotency";
+import { logUnexpectedError } from "@/lib/platform/logging";
 import { dispatchEvents } from "@/lib/platform/outbox";
 import { projectLeaveCancellation } from "@/lib/attendance/leave-request-completion";
 import {
@@ -93,7 +94,7 @@ async function dispatchEventsBestEffort(): Promise<void> {
   try {
     await dispatchEvents();
   } catch (error) {
-    console.error("[leave] outbox dispatch failed", error);
+    logUnexpectedError("leave.outbox", error);
   }
 }
 

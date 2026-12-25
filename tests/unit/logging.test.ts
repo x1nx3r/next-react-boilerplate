@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   describeUnexpectedError,
@@ -59,5 +61,25 @@ describe("redacted unexpected error logging", () => {
     expect(serialized).not.toContain("siti@example.com");
     expect(serialized).not.toContain("Siti Rahma");
     expect(serialized).not.toContain("3173010101900001");
+  });
+});
+
+function collectSourceFiles(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir)) {
+    if (entry === "generated" || entry === "node_modules") continue;
+    const full = join(dir, entry);
+    const stat = statSync(full);
+    if (stat.isDirectory()) collectSourceFiles(full, out);
+    else if (/\.(ts|tsx)$/.test(entry)) out.push(full);
+  }
+  return out;
+}
+
+describe("server error logging guard", () => {
+  it("routes all server console.error calls through the redacted logger", () => {
+    const offenders = collectSourceFiles("src")
+      .filter((file) => !file.endsWith("src/lib/platform/logging.ts"))
+      .filter((file) => /console\.error\s*\(/.test(readFileSync(file, "utf8")));
+    expect(offenders).toEqual([]);
   });
 });

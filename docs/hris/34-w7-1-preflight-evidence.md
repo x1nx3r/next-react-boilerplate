@@ -124,8 +124,9 @@ acceptance baseline without editing it.
 - All server `console.error` calls were routed through the logger: platform
   response handler, safe-action handler, health route, mail sender (recipient
   email removed from log context), notifications notify/retry, onboarding,
-  people/performance outbox dispatch, settings email and the app error
-  boundary. The only remaining `console.error` is inside the logger itself.
+  people/performance outbox dispatch, settings email, the W2.5 leave request
+  outbox dispatch and the app error boundary. The only remaining
+  `console.error` is inside the logger itself, guarded by a unit test.
 - Evidence test: `tests/unit/logging.test.ts` — asserts the log arguments do
   not include the raw error object, message text, emails, NIK, bank account,
   token or cause; `tests/unit/error-mapping.test.ts` asserts the platform
@@ -243,9 +244,9 @@ Results:
   — exit 0; migrations/seed complete (100 permissions, 12 roles, 12 demo
   users), ESLint/i18n parity/Prettier/TypeScript clean (i18n parity: 2117 keys
   across en/id with no duplicate JSON keys, preserving all 2064 main keys plus
-  W7.1 error keys), 95 test files / 881 tests passed on the rebased tree,
+  W7.1 error keys), 95 test files / 882 tests passed on the rebased tree,
   production build completed with build-time TypeScript checking enabled.
-- `make test` (second, separate stability run) — exit 0; 95 test files, 881
+- `make test` (second, separate stability run) — exit 0; 95 test files, 882
   tests passed on the rebased tree.
 - `make test-e2e` — exit 0; 10 Playwright tests passed against the test
   database using the fresh production build.
