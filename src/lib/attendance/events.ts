@@ -8,7 +8,7 @@ import type { ActorContext } from "@/lib/identity/actor-core";
 import { requirePermission } from "@/lib/identity/authorize";
 import { getConfig } from "@/lib/platform/config";
 import { getPlatformPrisma } from "@/lib/platform/db";
-import { DomainError, domainError } from "@/lib/platform/errors";
+import { DomainError, domainError, moduleError } from "@/lib/platform/errors";
 import {
   assertEmployeeAccessible,
   loadAttendanceEmployee,
@@ -101,10 +101,8 @@ function attendanceErrorWithStatus(
   httpStatus: number,
   fields?: Record<string, string>,
   message?: string,
-): DomainError {
-  const error = new DomainError(code, fields, message);
-  (error as { httpStatus: number }).httpStatus = httpStatus;
-  return error;
+) {
+  return moduleError(code, httpStatus, fields, message);
 }
 
 async function storeAttendancePhoto(

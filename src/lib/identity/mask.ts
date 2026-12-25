@@ -195,56 +195,10 @@ export function maskPersonFields<T extends object>(
   return { data: output as T, maskedFields };
 }
 
-export const AUDIT_REDACTED_KEYS = [
-  "nik",
-  "npwp",
-  "bpjsKesehatanNo",
-  "bpjsTkNo",
-  "bankAccountNumber",
-  "bankAccountHolder",
-  "bankName",
-  "baseSalary",
-  "salary",
-  "gross",
-  "net",
-  "allowances",
-  "deductions",
-] as const;
-
-const AUDIT_REDACTED = "[REDACTED]";
-
-function normalizeAuditKey(key: string): string {
-  return key.replace(/[_\-\s]/g, "").toLowerCase();
-}
-
-const SENSITIVE_AUDIT_KEYS: ReadonlySet<string> = new Set(
-  AUDIT_REDACTED_KEYS.map(normalizeAuditKey),
-);
-
-function redactValue(value: unknown): unknown {
-  if (value === null || value === undefined) return value;
-  if (value instanceof Date) return new Date(value.getTime());
-  if (Array.isArray(value)) return value.map(redactValue);
-  if (typeof value !== "object") return value;
-  const withToJson = value as { toJSON?: unknown };
-  if (typeof withToJson.toJSON === "function") {
-    return redactValue((withToJson.toJSON as () => unknown).call(value));
-  }
-  const source = value as Record<string, unknown>;
-  const output: Record<string, unknown> = {};
-  for (const [key, nested] of Object.entries(source)) {
-    output[key] = SENSITIVE_AUDIT_KEYS.has(normalizeAuditKey(key))
-      ? AUDIT_REDACTED
-      : redactValue(nested);
-  }
-  return output;
-}
-
-/**
- * Deep-clones a JSON-like audit payload and replaces sensitive statutory,
- * bank and payroll keys with "[REDACTED]". Key matching ignores case, spaces,
- * underscores and hyphens so snake_case payloads are covered too.
- */
-export function redactForAudit<T>(value: T): T {
-  return redactValue(value) as T;
-}
+export {
+  SENSITIVE_AUDIT_KEYS as AUDIT_REDACTED_KEYS,
+  REDACTED_VALUE,
+  isSensitiveAuditKey,
+  redactForAudit,
+  redactSensitiveFields,
+} from "@/lib/platform/redaction";

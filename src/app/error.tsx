@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
+import { logUnexpectedError } from "@/lib/platform/logging";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +22,7 @@ export default function ErrorPage({
   const t = useTranslations("errorPages.server");
 
   useEffect(() => {
-    console.error(error);
+    logUnexpectedError("app.error-boundary", error);
   }, [error]);
 
   return (

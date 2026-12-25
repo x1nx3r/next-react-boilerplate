@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import {
-  DomainError,
   domainError,
+  moduleError as platformModuleError,
   toErrorResponse,
 } from "@/lib/platform/errors";
 import type { ActorContext } from "@/lib/identity/actor-core";
@@ -16,15 +16,18 @@ export function moduleError(
   httpStatus: number,
   fields?: Record<string, string>,
   message?: string,
-): DomainError {
-  const error = new DomainError(code, fields, message);
-  (error as { httpStatus: number }).httpStatus = httpStatus;
-  return error;
+) {
+  return platformModuleError(code, httpStatus, fields, message);
 }
 
 export function mapErrorForResponse(error: unknown): unknown {
   if (error instanceof PermissionError) {
-    return domainError(error.code, undefined, error.message);
+    return platformModuleError(
+      error.code,
+      error.status,
+      undefined,
+      error.message,
+    );
   }
   return error;
 }

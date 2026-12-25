@@ -1,3 +1,4 @@
+import { logUnexpectedError } from "@/lib/platform/logging";
 import type { OnboardingTask, Prisma } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
 import type { ActorContext } from "@/lib/identity/actor-core";
@@ -117,7 +118,7 @@ async function notifySafely(
   try {
     await notify(input, tx);
   } catch (error) {
-    console.error("[onboarding] notification failed", error);
+    logUnexpectedError("onboarding.notification", error);
   }
 }
 

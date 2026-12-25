@@ -1,4 +1,4 @@
-import { DomainError } from "@/lib/platform/errors";
+import { moduleError } from "@/lib/platform/errors";
 
 /**
  * Module-specific payroll error codes carry their own HTTP status. Global
@@ -10,10 +10,8 @@ export function payrollModuleError(
   httpStatus: number,
   fields?: Record<string, string>,
   message?: string,
-): DomainError {
-  const error = new DomainError(code, fields, message);
-  (error as { httpStatus: number }).httpStatus = httpStatus;
-  return error;
+) {
+  return moduleError(code, httpStatus, fields, message);
 }
 
 export function isUniqueViolation(error: unknown): boolean {

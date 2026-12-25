@@ -1,11 +1,6 @@
 import { NextResponse } from "next/server";
 import type { ActorContext } from "@/lib/identity/actor-core";
-import { PermissionError } from "@/lib/identity/authorize";
-import {
-  DomainError,
-  domainError,
-  toErrorResponse,
-} from "@/lib/platform/errors";
+import { domainError, toErrorResponse } from "@/lib/platform/errors";
 export function requireLeaveRouteActor(
   actor: ActorContext | null,
   requestId: string,
@@ -85,9 +80,5 @@ export function leaveErrorResponse(
   error: unknown,
   requestId: string,
 ): NextResponse {
-  const mapped =
-    error instanceof PermissionError
-      ? new DomainError(error.code, undefined, error.message)
-      : error;
-  return toErrorResponse(mapped, requestId);
+  return toErrorResponse(error, requestId);
 }

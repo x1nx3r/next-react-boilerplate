@@ -1,22 +1,11 @@
 import { PERMISSION_REGISTRY } from "@/lib/identity/permission-registry";
+import {
+  PermissionError,
+  type PermissionErrorCode,
+} from "@/lib/platform/errors";
 
-export type PermissionErrorCode = "FORBIDDEN_SCOPE" | "TENANT_SCOPE_VIOLATION";
-
-/**
- * Typed authorization failure with the HTTP 403 semantics from the HRIS
- * error-code table (docs/hris/00-build-spec.md §2.4).
- */
-export class PermissionError extends Error {
-  readonly code: PermissionErrorCode;
-  readonly status = 403 as const;
-  readonly httpStatus = 403 as const;
-
-  constructor(code: PermissionErrorCode, message?: string) {
-    super(message ?? code);
-    this.name = "PermissionError";
-    this.code = code;
-  }
-}
+export { PermissionError };
+export type { PermissionErrorCode };
 
 export type AuthorizeActor = {
   tenantId?: string | null;

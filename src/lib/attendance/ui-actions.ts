@@ -14,7 +14,11 @@ import {
 } from "@/components/attendance/schemas";
 import { PermissionError } from "@/lib/identity/authorize";
 import { DomainError } from "@/lib/platform/errors";
-import { ActionError, permissionActionClient } from "@/lib/safe-action";
+import {
+  ActionError,
+  actionKeyForDomainCode,
+  permissionActionClient,
+} from "@/lib/safe-action";
 import { timeToMinutes } from "./rules";
 import { archiveSchedule, createSchedule, updateSchedule } from "./schedules";
 import { archiveShift, createShift, updateShift } from "./shifts";
@@ -27,16 +31,11 @@ function rethrowActionError(error: unknown): never {
     throw new ActionError("errors.forbidden");
   }
   if (error instanceof DomainError) {
-    if (
-      error.code === "FORBIDDEN_SCOPE" ||
-      error.code === "TENANT_SCOPE_VIOLATION"
-    ) {
-      throw new ActionError("errors.forbidden");
+    const mapped = resolveAttendanceActionError(error.code);
+    if (mapped !== "errors.unexpected") {
+      throw new ActionError(mapped, error.fields);
     }
-    if (error.code === "UNAUTHORIZED") {
-      throw new ActionError("errors.unauthorized");
-    }
-    throw new ActionError(resolveAttendanceActionError(error.code));
+    throw new ActionError(actionKeyForDomainCode(error.code), error.fields);
   }
   throw new ActionError("errors.unexpected");
 }

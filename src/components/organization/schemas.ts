@@ -93,6 +93,12 @@ const ORGANIZATION_ERROR_CODES: readonly string[] = [
   "VALIDATION_FAILED",
   "MASTER_IN_USE",
   "NOT_FOUND",
+  "ASSIGNMENT_CONFLICT",
+  "MANAGER_INACTIVE",
+  "SELF_MANAGER_INVALID",
+  "EMPLOYEE_DUPLICATE",
+  "EMPLOYEE_CODE_CONFLICT",
+  "FIELD_RESTRICTED",
 ];
 
 /**
@@ -106,6 +112,12 @@ export function resolveOrganizationActionError(
   if (!code) return "errors.unexpected";
   if (code.startsWith("errors.") || code.startsWith("organization.")) {
     return code;
+  }
+  if (code === "FORBIDDEN_SCOPE" || code === "TENANT_SCOPE_VIOLATION") {
+    return "errors.forbidden";
+  }
+  if (code === "UNAUTHORIZED" || code === "SESSION_REVOKED") {
+    return "errors.unauthorized";
   }
   if (ORGANIZATION_ERROR_CODES.includes(code)) {
     return `organization.errors.${code}`;

@@ -1,3 +1,4 @@
+import { logUnexpectedError } from "@/lib/platform/logging";
 import type {
   Company,
   MasterValue,
@@ -173,7 +174,7 @@ async function dispatchEventsBestEffort(): Promise<void> {
   try {
     await dispatchEvents();
   } catch (error) {
-    console.error("[people] outbox dispatch failed", error);
+    logUnexpectedError("people.outbox", error);
   }
 }
 

@@ -162,6 +162,21 @@ const ATTENDANCE_ERROR_CODES: readonly string[] = [
   "SHIFT_CODE_CONFLICT",
   "VALIDATION_FAILED",
   "NOT_FOUND",
+  "OUTSIDE_GEOFENCE",
+  "GEOFENCE_NOT_CONFIGURED",
+  "NO_OPEN_CHECK_IN",
+  "WFH_NOT_ELIGIBLE",
+  "WFH_QUOTA_EXCEEDED",
+  "CAMERA_PERMISSION_REQUIRED",
+  "CORRECTION_WINDOW_EXPIRED",
+  "CORRECTION_ALREADY_EXISTS",
+  "BATCH_LIMIT_EXCEEDED",
+  "SELF_APPROVAL_FORBIDDEN",
+  "COMMENT_REQUIRED",
+  "REASON_REQUIRED",
+  "RANGE_TOO_LARGE",
+  "EMPLOYMENT_INACTIVE",
+  "CONFLICT_STATE",
 ];
 
 export function resolveAttendanceActionError(
@@ -170,6 +185,12 @@ export function resolveAttendanceActionError(
   if (!code) return "errors.unexpected";
   if (code.startsWith("errors.") || code.startsWith("attendance.")) {
     return code;
+  }
+  if (code === "FORBIDDEN_SCOPE" || code === "TENANT_SCOPE_VIOLATION") {
+    return "errors.forbidden";
+  }
+  if (code === "UNAUTHORIZED" || code === "SESSION_REVOKED") {
+    return "errors.unauthorized";
   }
   if (ATTENDANCE_ERROR_CODES.includes(code)) {
     return `attendance.errors.${code}`;

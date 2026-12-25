@@ -685,6 +685,7 @@ const KNOWN_ERROR_CODES = new Set([
   "EMPLOYEE_DUPLICATE",
   "IDENTITY_ALREADY_REGISTERED",
   "EMPLOYEE_CODE_CONFLICT",
+  "EMPLOYEE_CODE_TEMPLATE_MISSING",
   "FIELD_RESTRICTED",
   "CONFLICT_STATE",
   "VALIDATION_FAILED",
@@ -692,10 +693,24 @@ const KNOWN_ERROR_CODES = new Set([
   "IDEMPOTENCY_CONFLICT",
   "EVENT_DOCUMENT_REQUIRED",
   "EFFECTIVE_DATE_INVALID",
+  "ACTIVE_EMPLOYMENT_EXISTS",
+  "ASSIGNMENT_CONFLICT",
+  "MANAGER_INACTIVE",
+  "SELF_MANAGER_INVALID",
+  "ORG_CYCLE_DETECTED",
+  "ORG_DEPTH_EXCEEDED",
+  "ORG_UNIT_CODE_CONFLICT",
+  "MASTER_IN_USE",
   "ONBOARDING_INCOMPLETE",
   "APPROVAL_REQUIRED",
   "DOCUMENT_TYPE_NOT_ALLOWED",
   "URL_EXPIRED",
+  "EXPORT_EXPIRED",
+  "EXPORT_FORMAT_UNSUPPORTED",
+  "IMPORT_FORMAT_UNSUPPORTED",
+  "RATE_LIMITED",
+  "AUDIT_UNAVAILABLE",
+  "INTERNAL_ERROR",
 ]);
 
 export function serverErrorMessageKey(code: string | undefined): string {
@@ -704,7 +719,9 @@ export function serverErrorMessageKey(code: string | undefined): string {
   if (code === "FORBIDDEN_SCOPE" || code === "TENANT_SCOPE_VIOLATION") {
     return "errors.forbidden";
   }
-  if (code === "UNAUTHORIZED") return "errors.unauthorized";
+  if (code === "UNAUTHORIZED" || code === "SESSION_REVOKED") {
+    return "errors.unauthorized";
+  }
   if (KNOWN_ERROR_CODES.has(code)) return `errors.${code}`;
   return "errors.unexpected";
 }

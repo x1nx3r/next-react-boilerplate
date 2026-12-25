@@ -30,13 +30,15 @@ describe("error status map", () => {
     }
   });
 
-  it("falls back to 400 for unknown/module-specific codes", () => {
-    expect(statusForErrorCode("EMPLOYEE_CODE_CONFLICT")).toBe(400);
-    const error = domainError("EMPLOYEE_CODE_CONFLICT");
+  it("maps registered module codes and falls back to 400 for unknown codes", () => {
+    expect(statusForErrorCode("EMPLOYEE_CODE_CONFLICT")).toBe(409);
+    expect(statusForErrorCode("SELF_APPROVAL_FORBIDDEN")).toBe(403);
+    expect(statusForErrorCode("SOMETHING_UNKNOWN")).toBe(400);
+    const error = domainError("SOMETHING_UNKNOWN");
     expect(error).toBeInstanceOf(DomainError);
-    expect(error.code).toBe("EMPLOYEE_CODE_CONFLICT");
+    expect(error.code).toBe("SOMETHING_UNKNOWN");
     expect(error.httpStatus).toBe(400);
-    expect(error.message).toBe("EMPLOYEE_CODE_CONFLICT");
+    expect(error.message).toBe("SOMETHING_UNKNOWN");
   });
 
   it("builds a DomainError with fields and message", () => {

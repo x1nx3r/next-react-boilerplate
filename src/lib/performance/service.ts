@@ -1,3 +1,4 @@
+import { logUnexpectedError } from "@/lib/platform/logging";
 import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { getPlatformPrisma } from "@/lib/platform/db";
@@ -42,7 +43,7 @@ async function dispatchEventsBestEffort(): Promise<void> {
   try {
     await dispatchEvents();
   } catch (error) {
-    console.error("[performance] outbox dispatch failed", error);
+    logUnexpectedError("performance.outbox", error);
   }
 }
 

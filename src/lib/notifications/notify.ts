@@ -1,3 +1,4 @@
+import { logUnexpectedError } from "@/lib/platform/logging";
 import type { Prisma } from "@/generated/prisma/client";
 import { sendNotificationEmail } from "@/lib/notifications/email";
 import {
@@ -249,17 +250,12 @@ export async function notify(
           }
         } catch (error) {
           summary.failed += 1;
-          console.error("[notifications] notify channel failed", {
-            channel,
-            error: errorMessage(error),
-          });
+          logUnexpectedError("notifications.channel", error, { channel });
         }
       }
     }
   } catch (error) {
-    console.error("[notifications] notify failed", {
-      error: errorMessage(error),
-    });
+    logUnexpectedError("notifications.notify", error);
   }
   return summary;
 }
@@ -336,9 +332,7 @@ export async function retryFailedEmailNotifications(
       }
     }
   } catch (error) {
-    console.error("[notifications] retry failed", {
-      error: errorMessage(error),
-    });
+    logUnexpectedError("notifications.retry", error);
   }
   return summary;
 }

@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
-import { PermissionError } from "@/lib/identity/authorize";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError, toErrorResponse } from "@/lib/platform/errors";
+import { logUnexpectedError } from "@/lib/platform/logging";
 import { hashRequest, withIdempotency } from "@/lib/platform/idempotency";
 import { dispatchEvents } from "@/lib/platform/outbox";
 import {
@@ -41,11 +41,7 @@ export function hiringErrorResponse(
   error: unknown,
   requestId: string,
 ): NextResponse {
-  const mapped =
-    error instanceof PermissionError
-      ? domainError(error.code, undefined, error.message)
-      : error;
-  return toErrorResponse(mapped, requestId);
+  return toErrorResponse(error, requestId);
 }
 export function hiringJsonResponse(
   body: unknown,
@@ -181,7 +177,7 @@ async function dispatchEventsBestEffort(): Promise<void> {
   try {
     await dispatchEvents();
   } catch (error) {
-    console.error("[hiring] outbox dispatch failed", error);
+    logUnexpectedError("hiring.outbox", error);
   }
 }
 /**

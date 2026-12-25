@@ -410,6 +410,7 @@ describe("redactForAudit", () => {
   it("redacts every sensitive key in nested objects and arrays", () => {
     const payload = {
       legalName: "Siti Rahma",
+      candidateName: "Budi Candidate",
       nik: "3173010101900001",
       npwp: "09.123.456.7-890.000",
       bpjsKesehatanNo: "0001234567890",
@@ -441,9 +442,11 @@ describe("redactForAudit", () => {
     const redacted = redactForAudit(payload);
 
     for (const key of AUDIT_REDACTED_KEYS) {
-      expect(redacted[key as keyof typeof redacted]).toBe("[REDACTED]");
+      if (Object.prototype.hasOwnProperty.call(payload, key)) {
+        expect(redacted[key as keyof typeof redacted]).toBe("[REDACTED]");
+      }
     }
-    expect(redacted.legalName).toBe("Siti Rahma");
+    expect(redacted.legalName).toBe("[REDACTED]");
     expect(redacted.nested.employee).toEqual({
       nik: "[REDACTED]",
       bank_account_number: "[REDACTED]",
@@ -511,6 +514,6 @@ describe("redactForAudit", () => {
       gross: { toJSON: () => "99.00" },
       amount: { toJSON: () => "42.00" },
     });
-    expect(result).toEqual({ gross: "[REDACTED]", amount: "42.00" });
+    expect(result).toEqual({ gross: "[REDACTED]", amount: "[REDACTED]" });
   });
 });

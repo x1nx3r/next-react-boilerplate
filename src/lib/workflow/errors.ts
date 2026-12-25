@@ -1,21 +1,13 @@
 import type { ActorContext } from "@/lib/identity/actor-core";
-import { DomainError, domainError } from "@/lib/platform/errors";
-const MODULE_MESSAGES: Record<string, string> = {
-  WORKFLOW_TYPE_UNDEFINED: "Workflow type has no active definition.",
-  SELF_APPROVAL_FORBIDDEN: "The requester cannot approve their own workflow.",
-  COMMENT_REQUIRED: "A comment is required for this action.",
-  DELEGATION_CONFLICT: "An active delegation already covers this window.",
-};
+import { domainError, moduleError } from "@/lib/platform/errors";
 /** Builds a workflow DomainError with its module-specific HTTP status. */
 export function workflowError(
   code: string,
   httpStatus: number,
   fields?: Record<string, string>,
   message?: string,
-): DomainError {
-  const error = new DomainError(code, fields, message ?? MODULE_MESSAGES[code]);
-  (error as { httpStatus: number }).httpStatus = httpStatus;
-  return error;
+) {
+  return moduleError(code, httpStatus, fields, message);
 }
 export function requireWorkflowActor(actor: ActorContext): void {
   if (

@@ -392,7 +392,11 @@ describe("employee export", () => {
     async () => {
       await withRollback(async (tx) => {
         const { actor } = await seedRequester(tx, {
-          permissions: ["hris.bulk.export", "hris.employee.read"],
+          permissions: [
+            "hris.bulk.export",
+            "hris.employee.read",
+            "hris.employee.update",
+          ],
         });
         const seeded = await seedEmployee(tx, {
           legalName: "Masked Employee",
@@ -475,6 +479,7 @@ describe("employee export", () => {
           permissions: [
             "hris.bulk.export",
             "hris.employee.read",
+            "hris.employee.update",
             "hris.statutory.view",
             "hris.salary.view",
           ],
@@ -524,7 +529,11 @@ describe("employee export", () => {
     async () => {
       await withRollback(async (tx) => {
         const { actor } = await seedRequester(tx, {
-          permissions: ["hris.bulk.export", "hris.employee.read"],
+          permissions: [
+            "hris.bulk.export",
+            "hris.employee.read",
+            "hris.employee.update",
+          ],
         });
         const own = await seedEmployee(tx, {
           legalName: "Own Tenant Employee",
@@ -591,6 +600,56 @@ describe("employee export", () => {
         expect(codes).not.toContain(other.employeeCode);
         expect(text).not.toContain("Other Tenant Person");
         expect(dataRows).toHaveLength(1);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "does not force HR field visibility for a non-HR export requester",
+    async () => {
+      await withRollback(async (tx) => {
+        const { actor } = await seedRequester(tx, {
+          permissions: ["hris.bulk.export", "hris.employee.read"],
+        });
+        const seeded = await seedEmployee(tx, {
+          legalName: "Hidden Identity",
+          personalEmail: `hidden-${ulid()}@example.com`,
+          phone: "081200001111",
+          nik: "3273010101010099",
+          bankName: "Bank Hidden",
+          bankAccountNumber: "9988776655",
+          bankAccountHolder: "Hidden Holder",
+          baseSalary: 17500000,
+        });
+        const jobId = await requestEmployeeExport(actor, {}, "CSV", { tx });
+        await runExportProcessJob(NOW, { tx });
+        const download = await downloadExportJob(actor, jobId, {
+          tx,
+          now: NOW,
+        });
+        const text = exportText(download.bytes);
+        const parsed = parseCsv(new Uint8Array(download.bytes));
+        expect(parsed.header).not.toContain("nik");
+        expect(parsed.header).not.toContain("bankAccountNumber");
+        expect(parsed.header).not.toContain("baseSalary");
+        const row = parsed.records.find(
+          (record) => record.values.legalName || record.values.personalEmail,
+        );
+        expect(row).toBeUndefined();
+        for (const secret of [
+          seeded.employeeCode,
+          "Hidden Identity",
+          seeded.personId,
+          "081200001111",
+          "3273010101010099",
+          "Bank Hidden",
+          "9988776655",
+          "Hidden Holder",
+          "17500000",
+        ]) {
+          expect(text).not.toContain(secret);
+        }
       });
     },
     DB_TEST_TIMEOUT,

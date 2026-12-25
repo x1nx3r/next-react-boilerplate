@@ -15,7 +15,11 @@ import {
 import { prisma } from "@/lib/db/prisma";
 import { PermissionError } from "@/lib/identity/authorize";
 import { DomainError } from "@/lib/platform/errors";
-import { ActionError, permissionActionClient } from "@/lib/safe-action";
+import {
+  ActionError,
+  actionKeyForDomainCode,
+  permissionActionClient,
+} from "@/lib/safe-action";
 import {
   archiveMasterValue,
   updateMasterValue,
@@ -31,16 +35,11 @@ function rethrowActionError(error: unknown): never {
     throw new ActionError("errors.forbidden");
   }
   if (error instanceof DomainError) {
-    if (
-      error.code === "FORBIDDEN_SCOPE" ||
-      error.code === "TENANT_SCOPE_VIOLATION"
-    ) {
-      throw new ActionError("errors.forbidden");
+    const mapped = resolveOrganizationActionError(error.code);
+    if (mapped !== "errors.unexpected") {
+      throw new ActionError(mapped, error.fields);
     }
-    if (error.code === "UNAUTHORIZED") {
-      throw new ActionError("errors.unauthorized");
-    }
-    throw new ActionError(resolveOrganizationActionError(error.code));
+    throw new ActionError(actionKeyForDomainCode(error.code), error.fields);
   }
   throw new ActionError("errors.unexpected");
 }

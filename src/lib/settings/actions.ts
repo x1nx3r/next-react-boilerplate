@@ -1,4 +1,5 @@
 "use server";
+import { logUnexpectedError } from "@/lib/platform/logging";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/db/prisma";
@@ -55,7 +56,7 @@ export const updateProfileAction = authActionClient
           headers: await headers(),
         });
       } catch (error) {
-        console.error("Could not send verification email", error);
+        logUnexpectedError("settings.email", error);
       }
     }
 

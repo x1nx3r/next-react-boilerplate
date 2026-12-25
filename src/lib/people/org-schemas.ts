@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { getPlatformPrisma } from "@/lib/platform/db";
-import { DomainError, domainError } from "@/lib/platform/errors";
+import { domainError, moduleError } from "@/lib/platform/errors";
 
 export const ORG_UNIT_TYPES = ["DIVISION", "DEPARTMENT", "TEAM"] as const;
 export type OrgUnitTypeValue = (typeof ORG_UNIT_TYPES)[number];
@@ -33,10 +33,8 @@ export function peopleError(
   httpStatus: number,
   fields?: Record<string, string>,
   message?: string,
-): DomainError {
-  const error = new DomainError(code, fields, message);
-  (error as { httpStatus: number }).httpStatus = httpStatus;
-  return error;
+) {
+  return moduleError(code, httpStatus, fields, message);
 }
 
 export function isUniqueViolation(error: unknown): boolean {

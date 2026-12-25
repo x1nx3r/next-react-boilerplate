@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { getPlatformPrisma } from "@/lib/platform/db";
-import { DomainError, domainError } from "@/lib/platform/errors";
+import { domainError, moduleError } from "@/lib/platform/errors";
 
 const dateOnlyPattern = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -11,10 +11,8 @@ export function attendanceError(
   httpStatus: number,
   fields?: Record<string, string>,
   message?: string,
-): DomainError {
-  const error = new DomainError(code, fields, message);
-  (error as { httpStatus: number }).httpStatus = httpStatus;
-  return error;
+) {
+  return moduleError(code, httpStatus, fields, message);
 }
 
 export function isUniqueViolation(error: unknown): boolean {

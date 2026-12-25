@@ -4,7 +4,7 @@ import {
   requirePermission,
   type AuthorizeResource,
 } from "@/lib/identity/authorize";
-import { DomainError, domainError } from "@/lib/platform/errors";
+import { domainError, moduleError } from "@/lib/platform/errors";
 const LEAVE_MESSAGES: Record<string, string> = {
   DUPLICATE_LEAVE_TYPE: "A leave type with this code already exists.",
   REASON_REQUIRED: "A reason is required for this leave balance change.",
@@ -24,10 +24,13 @@ export function leaveError(
   httpStatus: number,
   fields?: Record<string, string>,
   message?: string,
-): DomainError {
-  const error = new DomainError(code, fields, message ?? LEAVE_MESSAGES[code]);
-  (error as { httpStatus: number }).httpStatus = httpStatus;
-  return error;
+) {
+  return moduleError(
+    code,
+    httpStatus,
+    fields,
+    message ?? LEAVE_MESSAGES[code],
+  );
 }
 /** Allows any of the listed tokens, throwing the standard error otherwise. */
 export function requireLeavePermission(

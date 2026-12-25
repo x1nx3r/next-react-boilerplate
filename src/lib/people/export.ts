@@ -13,8 +13,13 @@ import {
   PermissionError,
   requirePermission,
 } from "@/lib/identity/authorize";
-import { maskPersonFields } from "@/lib/identity/mask";
-import { employeeScopeWhere, type ScopeDb } from "@/lib/identity/scope";
+import { canViewGroup, maskPersonFields } from "@/lib/identity/mask";
+import {
+  employeeScopeWhere,
+  getDirectReportEmployeeIds,
+  resolveActorEmployeeId,
+  type ScopeDb,
+} from "@/lib/identity/scope";
 import { getConfig } from "@/lib/platform/config";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError, DomainError } from "@/lib/platform/errors";
@@ -352,7 +357,15 @@ async function generateEmployeeDirectoryCsv(
     );
   }
   const filters = normalizeEmployeeExportFilters(job.filters);
-  const scopeWhere = await employeeScopeWhere(actor, db as unknown as ScopeDb);
+  const scopeDb = db as unknown as ScopeDb;
+  const scopeWhere = await employeeScopeWhere(actor, scopeDb);
+  const [actorEmployeeId, directReportIds] = await Promise.all([
+    resolveActorEmployeeId(actor, scopeDb),
+    getDirectReportEmployeeIds(actor, scopeDb),
+  ]);
+  const isHr = can(actor, "hris.employee.update", {
+    tenantId: actor.tenantId,
+  });
   const employees = await db.employee.findMany({
     where: employeeExportWhere(scopeWhere, filters),
     orderBy: [{ employeeCode: "asc" }, { id: "asc" }],
@@ -388,12 +401,8 @@ async function generateEmployeeDirectoryCsv(
       },
     },
   });
-  const statutoryVisible = can(actor, "hris.statutory.view", {
-    tenantId: actor.tenantId,
-  });
-  const salaryVisible = can(actor, "hris.salary.view", {
-    tenantId: actor.tenantId,
-  });
+  const statutoryVisible = canViewGroup(actor, "STATUTORY");
+  const salaryVisible = canViewGroup(actor, "PAYROLL", { isSelf: false });
   const salaryByEmployee = new Map<string, string>();
   if (salaryVisible && employees.length > 0) {
     const compensations = await db.compensation.findMany({
@@ -460,10 +469,14 @@ async function generateEmployeeDirectoryCsv(
       orgUnitId: employee.employment?.orgUnitId ?? null,
       positionId: employee.employment?.positionId ?? null,
       status: employee.status,
+      baseSalary: salaryByEmployee.get(employee.id) ?? null,
     };
     const masked = maskPersonFields(source, actor, {
       subjectEmployeeId: employee.id,
-      isHr: true,
+      actorEmployeeId,
+      isHr,
+      isSelf: actorEmployeeId === employee.id,
+      isManager: directReportIds.includes(employee.id),
     });
     const data = masked.data as Record<string, unknown>;
     const record: Record<string, string> = {
@@ -485,7 +498,7 @@ async function generateEmployeeDirectoryCsv(
       bankName: toCell(data.bankName),
       bankAccountNumber: toCell(data.bankAccountNumber),
       bankAccountHolder: toCell(data.bankAccountHolder),
-      baseSalary: salaryByEmployee.get(employee.id) ?? "",
+      baseSalary: toCell(data.baseSalary),
     };
     rows.push(serializeCsvRow(columns.map((column) => record[column] ?? "")));
   }

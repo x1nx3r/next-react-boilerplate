@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
-import { PermissionError } from "@/lib/identity/authorize";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError, toErrorResponse } from "@/lib/platform/errors";
 import { hashRequest, withIdempotency } from "@/lib/platform/idempotency";
@@ -16,11 +15,7 @@ export function workflowErrorResponse(
   error: unknown,
   requestId: string,
 ): NextResponse {
-  const mapped =
-    error instanceof PermissionError
-      ? domainError(error.code, undefined, error.message)
-      : error;
-  return toErrorResponse(mapped, requestId);
+  return toErrorResponse(error, requestId);
 }
 export function workflowJsonResponse(
   body: unknown,

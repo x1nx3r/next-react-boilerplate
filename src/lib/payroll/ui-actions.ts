@@ -15,7 +15,11 @@ import {
 import { resolvePayrollActionError } from "@/components/payroll/helpers";
 import { PermissionError } from "@/lib/identity/authorize";
 import { DomainError } from "@/lib/platform/errors";
-import { ActionError, permissionActionClient } from "@/lib/safe-action";
+import {
+  ActionError,
+  actionKeyForDomainCode,
+  permissionActionClient,
+} from "@/lib/safe-action";
 import { createAdjustment } from "./adjustments";
 import {
   approveRun,
@@ -32,10 +36,11 @@ function rethrowPayrollActionError(error: unknown): never {
     throw new ActionError("errors.forbidden");
   }
   if (error instanceof DomainError) {
-    if (error.code === "UNAUTHORIZED") {
-      throw new ActionError("errors.unauthorized");
+    const mapped = resolvePayrollActionError(error.code);
+    if (mapped !== "errors.unexpected") {
+      throw new ActionError(mapped, error.fields);
     }
-    throw new ActionError(resolvePayrollActionError(error.code));
+    throw new ActionError(actionKeyForDomainCode(error.code), error.fields);
   }
   throw new ActionError("errors.unexpected");
 }

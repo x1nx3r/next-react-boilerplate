@@ -1,3 +1,4 @@
+import { logUnexpectedError } from "@/lib/platform/logging";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
@@ -79,7 +80,7 @@ async function dispatchBestEffort(): Promise<void> {
   try {
     await dispatchEvents();
   } catch (error) {
-    console.error("[people] outbox dispatch failed", error);
+    logUnexpectedError("people.outbox", error);
   }
 }
 

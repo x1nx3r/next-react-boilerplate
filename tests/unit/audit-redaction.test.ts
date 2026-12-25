@@ -72,8 +72,11 @@ describe("audit redaction", () => {
     };
     const redacted = redactSensitiveFields(input) as Record<string, unknown>;
     for (const key of SENSITIVE_AUDIT_KEYS) {
-      expect(redacted[key]).toBe(REDACTED_VALUE);
+      if (Object.prototype.hasOwnProperty.call(input, key)) {
+        expect(redacted[key]).toBe(REDACTED_VALUE);
+      }
     }
+    expect(redacted.candidateName).toBe(REDACTED_VALUE);
     expect(redacted.safeNote).toBe("Ada");
     expect(redacted.nested).toEqual({
       deeper: [

@@ -1,107 +1,15 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { domainError } from "@/lib/platform/errors";
+import { redactSensitiveFields } from "@/lib/platform/redaction";
 import { toJsonValue } from "@/lib/platform/json";
 
-export const REDACTED_VALUE = "[REDACTED]";
-
-/**
- * Sensitive keys from the serializer masking groups (02-identity-rbac §5) and
- * payroll amounts. Snapshots never persist these values; they are replaced
- * recursively with "[REDACTED]".
- */
-export const SENSITIVE_AUDIT_KEYS = [
-  // Statutory
-  "nik",
-  "npwp",
-  "bpjsKesehatanNo",
-  "bpjsTkNo",
-  // Bank
-  "bankAccountNumber",
-  "bankAccountHolder",
-  "bankName",
-  // Payroll / compensation
-  "baseSalary",
-  "defaultAmount",
-  "salary",
-  "gross",
-  "net",
-  "totalGross",
-  "totalNet",
-  "totalEmployerCost",
-  "allowances",
-  "deductions",
-  "compensation",
-  "grossAmount",
-  "netAmount",
-  "amount",
-  "takeHomePay",
-  "taxableIncome",
-  "pph21",
-  "bonus",
-  "overtimePay",
-  // Identity
-  "legalName",
-  "preferredName",
-  "fullName",
-  "dateOfBirth",
-  "gender",
-  "photo",
-  "photoDocumentId",
-  "candidateName",
-  // Contact
-  "personalEmail",
-  "email",
-  "phone",
-  "phoneNumber",
-  "address",
-  // Family / emergency / education
-  "maritalStatus",
-  "dependents",
-  "emergencyContact",
-  "education",
-  // Assessment
-  "overallRating",
-  "calibratedRating",
-  "weightedScore",
-  "scores",
-  "rating",
-  "comments",
-  "calibrationNotes",
-  // Offer
-  "offeredSalary",
-] as const;
-
-const SENSITIVE_KEY_SET = new Set<string>(
-  SENSITIVE_AUDIT_KEYS.map((key) => normalizeKey(key)),
-);
+export {
+  REDACTED_VALUE,
+  SENSITIVE_AUDIT_KEYS,
+  redactSensitiveFields,
+} from "@/lib/platform/redaction";
 
 const SCREAMING_SNAKE_CASE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/;
-
-function normalizeKey(key: string): string {
-  return key.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
-}
-
-function redactValue(value: unknown): unknown {
-  if (value === null || typeof value !== "object") return value;
-  if (value instanceof Date) return value;
-  if (Array.isArray(value)) return value.map(redactValue);
-  const maybeToJson = value as { toJSON?: () => unknown };
-  if (typeof maybeToJson.toJSON === "function") return value;
-  const result: Record<string, unknown> = {};
-  for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
-    if (SENSITIVE_KEY_SET.has(normalizeKey(key))) {
-      result[key] = REDACTED_VALUE;
-    } else {
-      result[key] = redactValue(item);
-    }
-  }
-  return result;
-}
-
-/** Recursively replaces sensitive keys in an audit snapshot with "[REDACTED]". */
-export function redactSensitiveFields(value: unknown): unknown {
-  return redactValue(value);
-}
 
 export type AuditActorContext = {
   tenantId: string;
