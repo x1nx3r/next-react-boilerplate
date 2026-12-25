@@ -39,8 +39,11 @@
     `Candidate.externalSubject` link, public apply/respond paths.
   - `15-module-reporting.md` — explicit 13 report keys and corrected
     `identity.access_review` permission.
-  - `20-ui-and-navigation.md` — 64-page route map and actual dashboard login
-    behavior; removed nonexistent admin config/notifications screens.
+  - `20-ui-and-navigation.md` — 64-page route map, actual dashboard login
+    behavior, and §1 sidebar table matching `src/config/navigation.ts`
+    (Users/Roles/Access/Audit only under Admin; Attendance under People;
+    Positions/Masters/Onboarding are tabs; My performance under Performance;
+    Reports separate from Payroll).
   - `30-delivery-plan.md` — link to completion index.
 - Reconciled root docs to the delivered system: `README.md`,
   `docs/architecture.md`, `docs/routes-reference.md` (accurate page/API tables

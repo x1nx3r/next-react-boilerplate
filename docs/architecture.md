@@ -1,6 +1,6 @@
 # Architecture
 
-Delivered HRIS architecture on main `70e697ffe50dab65e0540c3ebc75940e88bb1f73`.
+Delivered HRIS architecture on main `c009d878ab99cbcf4d38b17021ef19fcda343dc0` (W8.A merged).
 The product and module specifications live in [`docs/hris/`](hris/README.md);
 operational procedures live in [`docs/hris/40-ops-runbook.md`](hris/40-ops-runbook.md).
 

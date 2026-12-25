@@ -1,6 +1,6 @@
 # Routes reference
 
-Delivered surface on main `70e697ffe50dab65e0540c3ebc75940e88bb1f73`:
+Delivered surface on main `c009d878ab99cbcf4d38b17021ef19fcda343dc0` (W8.A merged):
 **184 `route.ts` handlers** (181 under `/api/v1`, 1 internal job runner, 1
 health check, 1 Better Auth catch-all) and **64 `page.tsx` pages** (52 in the
 authenticated `(app)` shell, 6 auth pages, 1 landing page, 3 career portal
