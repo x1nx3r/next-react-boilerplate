@@ -12,6 +12,9 @@ import { hashRequest, withIdempotency } from "@/lib/platform/idempotency";
 
 export const dynamic = "force-dynamic";
 
+// next.config.ts raises experimental.proxyClientMaxBodySize to 11mb so a file
+// at the seeded DOCUMENTS.max_upload_mb (10MB) plus multipart overhead reaches
+// this handler; this guard rejects oversized bodies before parsing.
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const MAX_MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 

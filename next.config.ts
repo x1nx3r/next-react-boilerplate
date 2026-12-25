@@ -16,6 +16,11 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   experimental: {
     turbopackFileSystemCacheForBuild: false,
+    // W2.6: leave attachment multipart uploads are capped at
+    // DOCUMENTS.max_upload_mb (seeded 10MB). The proxy default body cap is
+    // 10MB including multipart overhead, so give it 1MB headroom and let the
+    // route enforce the exact file limit.
+    proxyClientMaxBodySize: "11mb",
   },
   allowedDevOrigins: publicBase ? [`*.${publicBase}`] : [],
   turbopack: {
