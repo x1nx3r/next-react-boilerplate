@@ -953,18 +953,27 @@ export async function submitScorecard(
       } | null = null;
       if (existing) {
         const isResubmit = existing.status === "SUBMITTED";
-        saved = await tx.scorecard.update({
-          where: { id: existing.id },
+        const nextVersion = isResubmit
+          ? existing.version + 1
+          : Math.max(1, existing.version);
+        const updateResult = await tx.scorecard.updateMany({
+          where: { id: existing.id, version: existing.version },
           data: {
             scores: normalizedScores,
             recommendation: input.recommendation,
             notes,
             status: "SUBMITTED",
-            version: isResubmit
-              ? existing.version + 1
-              : Math.max(1, existing.version),
+            version: nextVersion,
             submittedAt: now,
           },
+        });
+        if (updateResult.count === 0) {
+          throw domainError("CONFLICT_STATE", {
+            scorecard: "concurrent_update",
+          });
+        }
+        saved = await tx.scorecard.findUniqueOrThrow({
+          where: { id: existing.id },
         });
         auditAction = isResubmit
           ? "SCORECARD_RESUBMITTED"
@@ -975,6 +984,7 @@ export async function submitScorecard(
           status: existing.status,
         };
       } else {
+        await tx.$executeRawUnsafe("SAVEPOINT scorecard_submit");
         try {
           saved = await tx.scorecard.create({
             data: {
@@ -989,7 +999,10 @@ export async function submitScorecard(
               submittedAt: now,
             },
           });
+          await tx.$executeRawUnsafe("RELEASE SAVEPOINT scorecard_submit");
         } catch (error) {
+          await tx.$executeRawUnsafe("ROLLBACK TO SAVEPOINT scorecard_submit");
+          await tx.$executeRawUnsafe("RELEASE SAVEPOINT scorecard_submit");
           if (!isUniqueViolation(error)) throw error;
           const raced = await tx.scorecard.findUnique({
             where: {
@@ -1005,18 +1018,27 @@ export async function submitScorecard(
             });
           }
           const isResubmit = raced.status === "SUBMITTED";
-          saved = await tx.scorecard.update({
-            where: { id: raced.id },
+          const nextVersion = isResubmit
+            ? raced.version + 1
+            : Math.max(1, raced.version);
+          const updateResult = await tx.scorecard.updateMany({
+            where: { id: raced.id, version: raced.version },
             data: {
               scores: normalizedScores,
               recommendation: input.recommendation,
               notes,
               status: "SUBMITTED",
-              version: isResubmit
-                ? raced.version + 1
-                : Math.max(1, raced.version),
+              version: nextVersion,
               submittedAt: now,
             },
+          });
+          if (updateResult.count === 0) {
+            throw domainError("CONFLICT_STATE", {
+              scorecard: "concurrent_update",
+            });
+          }
+          saved = await tx.scorecard.findUniqueOrThrow({
+            where: { id: raced.id },
           });
           auditAction = isResubmit
             ? "SCORECARD_RESUBMITTED"

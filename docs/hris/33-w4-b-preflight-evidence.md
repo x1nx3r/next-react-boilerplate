@@ -86,8 +86,9 @@ DB tests) plus one platform-level concurrency probe.
 - One scorecard per interview+interviewer enforced by the existing unique
   constraint; resubmission updates the row and increments `version` with a
   `SCORECARD_RESUBMITTED` audit row (no duplicate row). A concurrent create
-  that hits `P2002` falls back to the versioned update (or `CONFLICT_STATE`
-  409 if the row vanished), never a raw Prisma error.
+  that hits `P2002` rolls back to a savepoint so the aborted transaction can
+  recover, then falls back to the versioned update (or `CONFLICT_STATE` 409
+  if the row vanished), never a raw Prisma error.
 - Conversion locks the application row (`SELECT ... FOR UPDATE`), is
   idempotent per application, and translates active-employment/identity
   conflicts to `IDENTITY_AMBIGUOUS` 409.

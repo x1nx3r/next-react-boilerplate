@@ -775,7 +775,8 @@ describe("W4.B interviews, scorecards, reminders and workflow completion", () =>
       };
       expect(routeBody.data.version).toBe(3);
 
-      // Concurrent scorecard creation race (P2002) is resolved as a versioned resubmit, never raw P2002.
+      // Real PostgreSQL unique violation inside the transaction aborts it (25P02);
+      // the savepoint lets submitScorecard recover into a versioned resubmit.
       const raceInterview = await scheduleInterview(
         recruiter,
         {
@@ -788,24 +789,28 @@ describe("W4.B interviews, scorecards, reminders and workflow completion", () =>
         { tx },
       );
       const raceActor = interviewerActor(fixture, fixture.interviewer2);
-      const originalCreate = tx.scorecard.create.bind(tx.scorecard);
-      const createSpy = vi
-        .spyOn(tx.scorecard, "create")
-        .mockImplementationOnce((async (
-          args: Parameters<typeof originalCreate>[0],
-        ) => {
-          await originalCreate(args);
-          throw Object.assign(new Error("unique scorecard race"), {
-            code: "P2002",
-          });
-        }) as unknown as typeof tx.scorecard.create);
+      await tx.scorecard.create({
+        data: {
+          tenantId: fixture.tenantId,
+          interviewId: raceInterview.interviewId,
+          interviewerEmployeeId: fixture.interviewer2.employeeId,
+          scores: [{ key: "fit", score: 3, comment: null }],
+          recommendation: "HOLD",
+          status: "SUBMITTED",
+          version: 1,
+          submittedAt: new Date(),
+        },
+      });
+      const findUniqueSpy = vi
+        .spyOn(tx.scorecard, "findUnique")
+        .mockResolvedValueOnce(null as never);
       const raced = await submitScorecard(
         raceActor,
         raceInterview.interviewId,
         scoreInput,
         { tx },
       );
-      createSpy.mockRestore();
+      findUniqueSpy.mockRestore();
       expect(raced.status).toBe("SUBMITTED");
       expect(raced.version).toBe(2);
       expect(
@@ -822,6 +827,12 @@ describe("W4.B interviews, scorecards, reminders and workflow completion", () =>
           },
         }),
       ).toBe(1);
+      // Transaction is still usable after savepoint recovery.
+      expect(
+        await tx.scorecard.findUnique({
+          where: { id: raced.scorecardId },
+        }),
+      ).not.toBeNull();
 
       // Candidate-facing application list never includes raw scores/recommendation.
       const mine = await listMyApplications(
