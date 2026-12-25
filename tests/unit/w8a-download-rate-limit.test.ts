@@ -24,22 +24,65 @@ vi.mock("@/lib/documents/storage", () => ({
     get: async () => Buffer.from("hello"),
   }),
 }));
+function tokenMarker(token: string): string | null {
+  try {
+    const payload = token.split(".")[0];
+    const parsed = JSON.parse(
+      Buffer.from(payload, "base64url").toString("utf8"),
+    ) as { marker?: unknown };
+    return typeof parsed.marker === "string" ? parsed.marker : null;
+  } catch {
+    return null;
+  }
+}
 vi.mock("@/lib/reporting/export", () => ({
-  downloadExportArtifactByToken: async (
+  authorizeExportDownloadToken: async (
     token: string,
     options?: { expectedJobId?: string },
   ) => {
+    const { domainError } = await import("@/lib/platform/errors");
+    if (tokenMarker(token) === "tenant-mismatch") {
+      throw domainError("TENANT_SCOPE_VIOLATION");
+    }
+    if (token === "bad-token") throw domainError("UNAUTHORIZED");
     if (options?.expectedJobId && options.expectedJobId !== "job-1") {
-      const { domainError } = await import("@/lib/platform/errors");
       throw domainError("NOT_FOUND");
     }
     return {
-      jobId: "job-1",
-      bytes: new Uint8Array([1, 2, 3]),
-      fileName: `report-${token.slice(0, 4)}.csv`,
-      contentType: "text/csv; charset=utf-8",
+      job: {
+        id: "job-1",
+        tenantId: "tenant-1",
+        requestedBy: "user-1",
+        reportKey: "employee.headcount",
+        format: "CSV",
+        rowCount: 1,
+        artifactStorageKey: "tenants/tenant-1/exports/job-1.csv",
+        artifactExpiresAt: null,
+        origin: "REPORTING",
+        filters: {},
+      },
+      actor: {
+        userId: "user-1",
+        tenantId: "tenant-1",
+        companyIds: ["company-1"],
+        permissions: new Set<string>(),
+        scopes: [],
+        impersonation: null,
+        requestId: "req-test",
+      },
+      db: {},
+      now: new Date(),
+      definition: undefined,
     };
   },
+  completeAuthorizedExportDownload: async (authorized: {
+    job: { id: string };
+  }) => ({
+    jobId: authorized.job.id,
+    bytes: new Uint8Array([1, 2, 3]),
+    fileName: `report-${authorized.job.id}.csv`,
+    contentType: "text/csv; charset=utf-8",
+  }),
   createExportDownloadToken: async () => ({
     url: "/api/v1/files/token",
     expiresAt: new Date(Date.now() + 60_000).toISOString(),
@@ -51,7 +94,6 @@ vi.mock("@/lib/reporting/export", () => ({
     contentType: "text/csv; charset=utf-8",
   }),
 }));
-
 import * as filesRoute from "@/app/api/v1/files/[token]/route";
 import * as exportDownloadRoute from "@/app/api/v1/exports/[id]/download/route";
 import { signExportDownloadToken } from "@/lib/reporting/download";
@@ -75,6 +117,18 @@ beforeEach(() => {
 afterEach(() => {
   resetRateLimitStore();
 });
+
+function tenantMismatchToken() {
+  const payload = Buffer.from(
+    JSON.stringify({
+      type: "export",
+      exportJobId: "job-1",
+      marker: "tenant-mismatch",
+    }),
+    "utf8",
+  ).toString("base64url");
+  return `${payload}.sig`;
+}
 
 describe("W8.A signed download rate limiting", () => {
   it("does not let 120 invalid file tokens rate-limit a valid signed document token", async () => {
@@ -110,6 +164,36 @@ describe("W8.A signed download rate limiting", () => {
       { params: Promise.resolve({ id: "job-1" }) },
     );
     expect(valid.status).toBe(200);
+  });
+  it("does not let invalid-tenant/scope export tokens consume the valid token bucket on either download route", async () => {
+    const bad = tenantMismatchToken();
+    for (let i = 0; i < 120; i += 1) {
+      const fileDenied = await filesRoute.GET(
+        new Request(`http://localhost/api/v1/files/${encodeURIComponent(bad)}`),
+        { params: Promise.resolve({ token: bad }) },
+      );
+      expect(fileDenied.status).toBe(403);
+      const exportDenied = await exportDownloadRoute.GET(
+        new Request(
+          `http://localhost/api/v1/exports/job-1/download?token=${encodeURIComponent(bad)}`,
+        ),
+        { params: Promise.resolve({ id: "job-1" }) },
+      );
+      expect(exportDenied.status).toBe(403);
+    }
+    const token = validExportToken();
+    const fileAllowed = await filesRoute.GET(
+      new Request(`http://localhost/api/v1/files/${encodeURIComponent(token)}`),
+      { params: Promise.resolve({ token }) },
+    );
+    expect(fileAllowed.status).toBe(200);
+    const exportAllowed = await exportDownloadRoute.GET(
+      new Request(
+        `http://localhost/api/v1/exports/job-1/download?token=${encodeURIComponent(token)}`,
+      ),
+      { params: Promise.resolve({ id: "job-1" }) },
+    );
+    expect(exportAllowed.status).toBe(200);
   });
   it("still rate-limits repeated valid downloads per token", async () => {
     for (let i = 0; i < 120; i += 1) {

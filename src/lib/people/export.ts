@@ -20,7 +20,11 @@ import {
   resolveActorEmployeeId,
   type ScopeDb,
 } from "@/lib/identity/scope";
-import { assertExportJobCompanyScope } from "@/lib/reporting/export-scope";
+import {
+  assertExportJobCompanyScope,
+  stripRequestedCompanyScope,
+  withRequestedCompanyScope,
+} from "@/lib/reporting/export-scope";
 import { getConfig } from "@/lib/platform/config";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError, DomainError } from "@/lib/platform/errors";
@@ -220,9 +224,10 @@ export async function requestEmployeeExport(
         requestedBy: actor.userId,
         reportKey: EMPLOYEE_DIRECTORY_REPORT_KEY,
         format: "CSV",
-        filters: toJsonValue(normalizedFilters),
+        filters: toJsonValue(
+          withRequestedCompanyScope(normalizedFilters, actor.companyIds),
+        ),
         origin: "PEOPLE_EXPORT",
-        requestedCompanyIds: toJsonValue([...actor.companyIds].sort()),
         status: "QUEUED",
       },
     });
@@ -339,7 +344,6 @@ async function generateEmployeeDirectoryCsv(
     tenantId: string;
     requestedBy: string;
     filters: Prisma.JsonValue;
-    requestedCompanyIds?: Prisma.JsonValue | null;
   },
   now: Date,
 ): Promise<{
@@ -362,7 +366,9 @@ async function generateEmployeeDirectoryCsv(
     );
   }
   assertExportJobCompanyScope(actor, job);
-  const filters = normalizeEmployeeExportFilters(job.filters);
+  const filters = normalizeEmployeeExportFilters(
+    stripRequestedCompanyScope(job.filters),
+  );
   const scopeDb = db as unknown as ScopeDb;
   const scopeWhere = await employeeScopeWhere(actor, scopeDb);
   const [actorEmployeeId, directReportIds] = await Promise.all([
@@ -555,7 +561,6 @@ async function processExportJob(
     reportKey: string;
     format: ExportFormat;
     filters: Prisma.JsonValue;
-    requestedCompanyIds?: Prisma.JsonValue | null;
   },
   now: Date,
 ): Promise<boolean> {
@@ -650,7 +655,6 @@ export async function runExportProcessJob(
       reportKey: true,
       format: true,
       filters: true,
-      requestedCompanyIds: true,
     },
   });
   const results: Array<{ jobId: string; status: ExportJobStatus }> = [];
@@ -750,12 +754,7 @@ function summarizeExportJob(
     jobId: job.id,
     reportKey: job.reportKey,
     format: job.format,
-    filters:
-      job.filters &&
-      typeof job.filters === "object" &&
-      !Array.isArray(job.filters)
-        ? (job.filters as Record<string, unknown>)
-        : {},
+    filters: stripRequestedCompanyScope(job.filters),
     status: job.status,
     rowCount: job.rowCount,
     artifactExpiresAt: job.artifactExpiresAt,

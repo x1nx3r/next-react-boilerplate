@@ -22,11 +22,7 @@ broker, no worker process and no REST layer today.
   deduplication and bounded retries. Consumers are registered in code.
 - **Jobs**: a `runDueJobs(now)` registry invoked by
   `POST /api/internal/jobs/run` (token-protected) in production and directly
-  by tests. The internal runner route is idempotent (`Idempotency-Key` header
-  or body `client_request_id`, scope `POST /api/internal/jobs/run`): a retry
-  with the same key and payload replays the stored run summary without
-  re-running jobs, while a changed payload returns `IDEMPOTENCY_CONFLICT`.
-  `JobRun` rows record outcomes. No separate worker process.
+  by tests. `JobRun` rows record outcomes. No separate worker process.
 - **API surface**: Server Actions for the web UI and `/api/v1` route handlers
   for the public contract both call the same module command/query functions.
   Responses follow the documented envelope and cursor/pagination shapes.

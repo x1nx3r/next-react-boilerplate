@@ -27,7 +27,11 @@ import {
   normalizeReportFilters,
   parseReportFormat,
 } from "@/lib/reporting/filters";
-import { assertExportJobCompanyScope } from "@/lib/reporting/export-scope";
+import {
+  assertExportJobCompanyScope,
+  stripRequestedCompanyScope,
+  withRequestedCompanyScope,
+} from "@/lib/reporting/export-scope";
 import {
   runReportingMutation,
   type ReportingMutationOptions,
@@ -181,12 +185,7 @@ function summarizeJob(
     jobId: job.id,
     reportKey: job.reportKey,
     format: job.format,
-    filters:
-      job.filters &&
-      typeof job.filters === "object" &&
-      !Array.isArray(job.filters)
-        ? (job.filters as FilterInput)
-        : {},
+    filters: stripRequestedCompanyScope(job.filters),
     status: job.status,
     rowCount: job.rowCount,
     artifactExpiresAt: job.artifactExpiresAt
@@ -250,9 +249,10 @@ export async function requestExport(
         requestedBy: actor.userId,
         reportKey,
         format,
-        filters: toJsonValue(normalizedFilters),
+        filters: toJsonValue(
+          withRequestedCompanyScope(normalizedFilters, actor.companyIds),
+        ),
         origin: "REPORTING",
-        requestedCompanyIds: toJsonValue([...actor.companyIds].sort()),
         status: "QUEUED",
       },
     });
@@ -374,7 +374,6 @@ async function assertJobAccess(
     reportKey: string;
     origin: string;
     filters?: Prisma.JsonValue | FilterInput;
-    requestedCompanyIds?: Prisma.JsonValue | null;
   },
   db: DbClient,
 ): Promise<void> {
@@ -422,7 +421,6 @@ async function loadAuthorizedJob(
   requestedBy: string;
   reportKey: string;
   origin: string;
-  requestedCompanyIds: Prisma.JsonValue | null;
   format: string;
   filters: Prisma.JsonValue;
   status: string;
@@ -491,27 +489,46 @@ export async function createExportDownloadToken(
   });
   return { url: `/api/v1/files/${token}`, expiresAt };
 }
-export async function downloadExportArtifactByToken(
+export type AuthorizedExportDownload = {
+  job: {
+    id: string;
+    tenantId: string;
+    requestedBy: string;
+    reportKey: string;
+    format: string;
+    rowCount: number | null;
+    artifactStorageKey: string;
+    artifactExpiresAt: Date | null;
+    origin: string;
+    filters: Prisma.JsonValue;
+  };
+  actor: ActorContext;
+  db: DbClient;
+  tx?: Prisma.TransactionClient;
+  now: Date;
+  definition: ReturnType<typeof getReportDefinition>;
+};
+/**
+ * Verifies a signed export download token and authorizes the job for the
+ * token principal (HMAC/shape/expiry, job binding, tenant, current permissions
+ * and current company scope). Call this before any rate-limit bucket so an
+ * invalid or out-of-scope token cannot consume a legitimate token's bucket.
+ */
+export async function authorizeExportDownloadToken(
   token: string,
   options: {
     now?: Date;
-    storage?: StorageAdapter;
     tx?: Prisma.TransactionClient;
     expectedJobId?: string;
   } = {},
-): Promise<{
-  jobId: string;
-  bytes: Uint8Array;
-  fileName: string;
-  contentType: string;
-}> {
-  const payload = verifyExportDownloadToken(token, options.now ?? new Date());
+): Promise<AuthorizedExportDownload> {
+  const now = options.now ?? new Date();
+  const payload = verifyExportDownloadToken(token, now);
   const expectedJobId = options.expectedJobId?.trim();
   if (expectedJobId && payload.exportJobId !== expectedJobId) {
     throw domainError("NOT_FOUND");
   }
   const db = options.tx ?? getPlatformPrisma();
-  const now = options.now ?? new Date();
   const job = await db.reportExportJob.findUnique({
     where: { id: payload.exportJobId },
   });
@@ -545,7 +562,38 @@ export async function downloadExportArtifactByToken(
       "Export artifact is not ready.",
     );
   }
+  return {
+    job: {
+      id: job.id,
+      tenantId: job.tenantId,
+      requestedBy: job.requestedBy,
+      reportKey: job.reportKey,
+      format: job.format,
+      rowCount: job.rowCount,
+      artifactStorageKey: job.artifactStorageKey,
+      artifactExpiresAt: job.artifactExpiresAt,
+      origin: job.origin,
+      filters: job.filters,
+    },
+    actor,
+    db,
+    tx: options.tx,
+    now,
+    definition: getReportDefinition(job.reportKey),
+  };
+}
+/** Reads the artifact bytes after authorization and writes the download audit. */
+export async function completeAuthorizedExportDownload(
+  authorized: AuthorizedExportDownload,
+  options: { storage?: StorageAdapter } = {},
+): Promise<{
+  jobId: string;
+  bytes: Uint8Array;
+  fileName: string;
+  contentType: string;
+}> {
   const storage = options.storage ?? getStorage();
+  const job = authorized.job;
   const bytes = await storage.get(job.artifactStorageKey);
   const extension = job.format === "HTML" ? "html" : "csv";
   const safeReportKey = job.reportKey.replace(/[^a-zA-Z0-9._-]/g, "-");
@@ -553,13 +601,12 @@ export async function downloadExportArtifactByToken(
     extension === "html"
       ? "text/html; charset=utf-8"
       : "text/csv; charset=utf-8";
-  const definition = getReportDefinition(job.reportKey);
-  await runWithTransaction(db, options.tx, async (tx) => {
+  await runWithTransaction(authorized.db, authorized.tx, async (tx) => {
     await writeExportDownloadedAudit(
       tx,
-      actor,
+      authorized.actor,
       job,
-      definition?.sensitive ?? false,
+      authorized.definition?.sensitive ?? false,
     );
   });
   return {
@@ -570,6 +617,29 @@ export async function downloadExportArtifactByToken(
     ),
     contentType,
   };
+}
+export async function downloadExportArtifactByToken(
+  token: string,
+  options: {
+    now?: Date;
+    storage?: StorageAdapter;
+    tx?: Prisma.TransactionClient;
+    expectedJobId?: string;
+  } = {},
+): Promise<{
+  jobId: string;
+  bytes: Uint8Array;
+  fileName: string;
+  contentType: string;
+}> {
+  const authorized = await authorizeExportDownloadToken(token, {
+    now: options.now,
+    tx: options.tx,
+    expectedJobId: options.expectedJobId,
+  });
+  return completeAuthorizedExportDownload(authorized, {
+    storage: options.storage,
+  });
 }
 /** Direct download for the requester or an audit admin; audits EXPORT_DOWNLOADED. */
 export async function downloadExportJob(
@@ -675,7 +745,6 @@ async function processExportJob(
     reportKey: string;
     format: string;
     filters: Prisma.JsonValue;
-    requestedCompanyIds?: Prisma.JsonValue | null;
   },
   now: Date,
 ): Promise<boolean | null> {
@@ -707,7 +776,7 @@ async function processExportJob(
         throw domainError("REPORT_NOT_FOUND");
       }
       requireExportPermissions(currentActor, job.reportKey);
-      const filters = job.filters as FilterInput;
+      const filters = stripRequestedCompanyScope(job.filters);
       const result = await runReport(currentActor, job.reportKey, filters, {
         tx,
       });
@@ -865,7 +934,6 @@ export async function runExportProcessJob(
       format: true,
       filters: true,
       origin: true,
-      requestedCompanyIds: true,
     },
   });
   const results: Array<{ jobId: string; status: string }> = [];

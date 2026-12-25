@@ -2,18 +2,55 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { PermissionError } from "@/lib/identity/authorize";
 
+export const REQUESTED_COMPANY_IDS_KEY = "__requestedCompanyIds";
+
 export type ExportJobScopeFields = {
   filters?: Prisma.JsonValue | Record<string, unknown> | null;
-  requestedCompanyIds?: Prisma.JsonValue | null;
 };
 
-function parseRequestedCompanyIds(value: unknown): string[] | null {
-  if (value === null || value === undefined) return null;
-  if (!Array.isArray(value)) return null;
-  const ids = value
-    .filter((id): id is string => typeof id === "string" && id.trim() !== "")
-    .map((id) => id.trim());
-  return [...new Set(ids)];
+function normalizeCompanyIds(companyIds: readonly string[]): string[] {
+  return [
+    ...new Set(
+      companyIds
+        .map((id) => (typeof id === "string" ? id.trim() : ""))
+        .filter((id) => id.length > 0),
+    ),
+  ].sort();
+}
+
+/** Stores the creator's company scope inside the existing filters JSON. */
+export function withRequestedCompanyScope(
+  filters: Record<string, unknown>,
+  companyIds: readonly string[],
+): Record<string, unknown> {
+  return {
+    ...filters,
+    [REQUESTED_COMPANY_IDS_KEY]: normalizeCompanyIds(companyIds),
+  };
+}
+
+/** Returns job filters without the reserved company-scope metadata key. */
+export function stripRequestedCompanyScope(
+  filters: unknown,
+): Record<string, unknown> {
+  if (!filters || typeof filters !== "object" || Array.isArray(filters)) {
+    return {};
+  }
+  const record = { ...(filters as Record<string, unknown>) };
+  delete record[REQUESTED_COMPANY_IDS_KEY];
+  return record;
+}
+
+function readRequestedCompanyIds(filters: unknown): string[] | null {
+  if (!filters || typeof filters !== "object" || Array.isArray(filters)) {
+    return null;
+  }
+  const raw = (filters as Record<string, unknown>)[REQUESTED_COMPANY_IDS_KEY];
+  if (raw === undefined || raw === null) return null;
+  if (!Array.isArray(raw)) return null;
+  return normalizeCompanyIds(
+    raw.filter((id): id is string => typeof id === "string"),
+  );
 }
 
 function actorHasTenantWideScope(actor: ActorContext): boolean {
@@ -24,34 +61,30 @@ function actorHasTenantWideScope(actor: ActorContext): boolean {
 
 /**
  * Re-checks an export job's company filter and its creator-scope snapshot
- * against the actor's current companyIds. New jobs record the creator's
- * companyIds; legacy rows with a null snapshot are only allowed when the job
- * is provably confined to a currently allowed company filter or the actor
- * holds a tenant-wide/group-wide scope.
+ * against the actor's current companyIds. The snapshot lives in the existing
+ * filters JSON under a reserved metadata key; legacy rows without it are only
+ * allowed when the job is provably confined to a currently allowed company
+ * filter or the actor holds a tenant-wide/group-wide scope.
  */
 export function assertExportJobCompanyScope(
   actor: ActorContext,
   job: ExportJobScopeFields,
 ): void {
   const currentCompanyIds = new Set(actor.companyIds ?? []);
-  let filterCompanyId: string | null = null;
-  if (
-    job.filters &&
-    typeof job.filters === "object" &&
-    !Array.isArray(job.filters)
-  ) {
-    const raw = (job.filters as Record<string, unknown>).companyId;
-    if (typeof raw === "string" && raw.trim().length > 0) {
-      filterCompanyId = raw.trim();
-    }
-  }
+  const filters = stripRequestedCompanyScope(job.filters);
+  const rawFilterCompanyId = filters.companyId;
+  const filterCompanyId =
+    typeof rawFilterCompanyId === "string" &&
+    rawFilterCompanyId.trim().length > 0
+      ? rawFilterCompanyId.trim()
+      : null;
   if (filterCompanyId && !currentCompanyIds.has(filterCompanyId)) {
     throw new PermissionError(
       "FORBIDDEN_SCOPE",
       "Export job is outside the actor's current company scope.",
     );
   }
-  const snapshot = parseRequestedCompanyIds(job.requestedCompanyIds);
+  const snapshot = readRequestedCompanyIds(job.filters);
   if (snapshot === null) {
     if (filterCompanyId) return;
     if (actorHasTenantWideScope(actor)) return;

@@ -1478,7 +1478,9 @@ describe("W6.A export pipeline", () => {
         const storedReport = await tx.reportExportJob.findUniqueOrThrow({
           where: { id: reportJob.id },
         });
-        expect(storedReport.requestedCompanyIds).toEqual([companyId]);
+        expect(storedReport.filters).toMatchObject({
+          __requestedCompanyIds: [companyId],
+        });
         const processed = await runExportProcessJob(NOW, { tx, storage });
         expect(processed.failed).toBe(0);
         const issued = await createExportDownloadToken(
@@ -1559,7 +1561,9 @@ describe("W6.A export pipeline", () => {
         const legacyStored = await tx.reportExportJob.findUniqueOrThrow({
           where: { id: legacyJobId },
         });
-        expect(legacyStored.requestedCompanyIds).toEqual([companyId]);
+        expect(legacyStored.filters).toMatchObject({
+          __requestedCompanyIds: [companyId],
+        });
         const legacyProcessed = await runPeopleExportProcessJob(NOW, {
           tx,
           storage,

@@ -420,7 +420,10 @@ describe("employee export", () => {
         expect(stored.reportKey).toBe("employee.directory");
         expect(stored.format).toBe("CSV");
         expect(stored.status).toBe("QUEUED");
-        expect(stored.filters).toEqual({ orgUnitId });
+        expect(stored.filters).toEqual({
+          orgUnitId,
+          __requestedCompanyIds: [companyId],
+        });
         const result = await runExportProcessJob(NOW, { tx });
         expect(result.jobs.find((job) => job.jobId === jobId)?.status).toBe(
           "DONE",

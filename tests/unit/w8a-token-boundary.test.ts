@@ -89,6 +89,14 @@ function exportDb(options: {
     permissions: options.permissions,
     companyId: options.companyId,
   }) as unknown as Record<string, unknown>;
+  const snapshot =
+    options.requestedCompanyIds === undefined
+      ? ["company-1"]
+      : options.requestedCompanyIds;
+  const storedFilters: Record<string, unknown> = {
+    ...(options.filters ?? {}),
+    ...(snapshot === null ? {} : { __requestedCompanyIds: snapshot }),
+  };
   base.reportExportJob = {
     findUnique: async () => ({
       id: "job-1",
@@ -96,12 +104,8 @@ function exportDb(options: {
       requestedBy: "user-1",
       reportKey: "employee.headcount",
       format: "CSV",
-      filters: options.filters ?? {},
+      filters: storedFilters,
       origin: "REPORTING",
-      requestedCompanyIds:
-        options.requestedCompanyIds === undefined
-          ? ["company-1"]
-          : options.requestedCompanyIds,
       status: "DONE",
       rowCount: 1,
       artifactStorageKey: "tenants/tenant-1/exports/job-1.csv",

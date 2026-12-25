@@ -105,8 +105,7 @@ imports them.
 - redirects guests to `/login?next=<path>` for protected paths,
 - lets public auth pages and `/403` through,
 - exempts the token-protected internal job runner `/api/internal/jobs/run`
-  (the route handler enforces `x-internal-job-token` and its
-  `Idempotency-Key`/`client_request_id` contract itself),
+  (the route handler enforces `x-internal-job-token` itself),
 - exempts exactly the documented public portal pages and API routes listed
   under Public: `/careers/[tenant]`, `/careers/[tenant]/jobs/[id]`,
   `/careers/[tenant]/me/profile`, `/api/v1/public/[tenant]/vacancies`,

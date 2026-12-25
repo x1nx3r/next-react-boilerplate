@@ -110,16 +110,18 @@ add the following boundary actors and fail-closed outcomes:
   `requestedBy === actor.userId`: `REPORTING` jobs require current
   `hris.report.export` + the report's view permission (+ `hris.export` for
   sensitive reports); legacy `PEOPLE_EXPORT` jobs require current
-  `hris.bulk.export`. Every export job (reporting and legacy people) now stores
-  the requesting actor's company scope snapshot in
-  `report_export_jobs.requested_company_ids` (JSONB migration). Download,
-  metadata, token issuance, signed-token download and export processing call
-  `assertExportJobCompanyScope` (`src/lib/reporting/export-scope.ts`), which
-  re-checks both the job's `filters.companyId` and the creator-scope snapshot
-  against the actor's **current** `companyIds`. Narrowing scope from company-1
-  to company-2 denies reporting downloads/tokens/processing, legacy people
-  downloads/processing and legacy null-snapshot jobs for company-scoped actors
-  with `FORBIDDEN_SCOPE`; tenant/group-wide actors remain provably in scope.
+  `hris.bulk.export`. Every export job (reporting and legacy people) stores
+  the requesting actor's company scope snapshot in the existing `filters` JSON
+  under the reserved metadata key `__requestedCompanyIds` (no schema or
+  database changes); filter validation/query/render/summary paths strip or ignore the
+  key. Download, metadata, token issuance, signed-token download and export
+  processing call `assertExportJobCompanyScope`
+  (`src/lib/reporting/export-scope.ts`), which re-checks both the job's
+  `filters.companyId` and the creator-scope snapshot against the actor's
+  **current** `companyIds`. Narrowing scope from company-1 to company-2 denies
+  reporting downloads/tokens/processing, legacy people downloads/processing
+  and legacy snapshot-less jobs for company-scoped actors with
+  `FORBIDDEN_SCOPE`; tenant/group-wide actors remain provably in scope.
 - Document download tokens re-check the current DB user (`ACTIVE`, same tenant),
   account type, `hris.document.read` and employee/company scope before reading
   storage; signed export tokens now also reject candidate accounts
@@ -240,10 +242,15 @@ error.`, and storage read failures use the fixed `Import file is unavailable.`
   upload, report/export request + export download-token, notifications;
   verified-token limits (120/min) on signed file downloads and export token
   downloads, keyed by token fingerprint, plus actor-scoped limits for
-  authenticated export downloads. Signature/expiry/tenant/scope validation runs
-  before the limiter, so invalid-token spray cannot exhaust a shared bucket or
-  deny valid signed downloads; only repeated use of the same valid token is
-  limited. The internal job runner validates `x-internal-job-token` before
+  authenticated export downloads. `authorizeExportDownloadToken` performs the
+  complete signed-token validation and authorization (HMAC/shape/expiry, job
+  binding, tenant match, active principal, current permissions and current
+  company filter/snapshot scope) before the limiter; only after authorization
+  does `enforceTokenRateLimit` run, followed by
+  `completeAuthorizedExportDownload` (storage read + audit). Invalid-signature,
+  invalid-job-binding, invalid-tenant and out-of-scope tokens therefore cannot
+  exhaust the valid token bucket; only repeated use of the same authorized
+  token is limited. The internal job runner validates `x-internal-job-token` before
   applying its 120/min limiter, so wrong-token sprays return 401 without
   consuming the bucket and a legitimate token still succeeds after 120
   bad-token probes. Public portal rates stay scoped by canonical tenant code
@@ -286,11 +293,12 @@ New/updated unit coverage in `tests/unit` (E2E is QA-owned and untouched):
   denial, live session row validation, matching company-filter download
   allowed, and narrowed requester company scope denying both signed-token
   download and token issuance with `FORBIDDEN_SCOPE`.
-- `reporting-db.test.ts` — DB rollback tests for `requested_company_ids`
-  snapshots: narrowed scope denies report download, token issuance and
-  processing; legacy people export download/processing denied after narrowing;
-  legacy null-snapshot job denied to company-scoped actors; unchanged
-  authorized report/legacy flows still succeed.
+- `reporting-db.test.ts` — DB rollback tests for the
+  `__requestedCompanyIds` filters snapshot: narrowed scope denies report
+  download, token issuance and processing; legacy people export
+  download/processing denied after narrowing; legacy snapshot-less job denied
+  to company-scoped actors; unchanged authorized report/legacy flows still
+  succeed.
 - `w8a-health.test.ts` — `/api/health` database failure returns the standard
   503 `INTERNAL_ERROR` envelope with no raw error/path details.
 - `w8a-auth-rate-limit.test.ts` — password confirmation attempt limit.
@@ -299,14 +307,20 @@ New/updated unit coverage in `tests/unit` (E2E is QA-owned and untouched):
   exhaustible by attackers); missing key returns 422; body `client_request_id`
   accepted; replay returns the stored summary without invoking `runDueJobs`
   again; changed payload under the same key returns 409 `IDEMPOTENCY_CONFLICT`.
-  Operator contract (headers, payload signature, replay/conflict and cron key
-  reuse) is documented in `docs/hris/03-platform.md`, `docs/adr/0014-*.md`,
-  `docs/routes-reference.md` and the section 4 table above.
+  Operator contract: send `Idempotency-Key` header or body
+  `client_request_id`; the payload signature is the SHA-256 of the JSON body
+  with `client_request_id` removed; the IdempotencyKey row is stored under
+  scope `POST /api/internal/jobs/run` for 24 hours; missing key -> 422
+  `VALIDATION_FAILED`; identical same-key retry replays the stored run summary
+  without invoking `runDueJobs`; changed payload under the same key -> 409
+  `IDEMPOTENCY_CONFLICT`. Cron callers should reuse the same key when retrying
+  one scheduled trigger and use a fresh key for the next tick.
 - `w8a-download-rate-limit.test.ts` — 120 invalid token requests to
   `/api/v1/files/[token]` and `/api/v1/exports/[id]/download?token=...` all
-  return 401 and a valid signed token still downloads 200; repeated valid
-  downloads remain per-token rate-limited (121st -> 429 `RATE_LIMITED` with
-  `retryAfterSeconds`).
+  return 401 and a valid signed token still downloads 200; 120 invalid-tenant/
+  out-of-scope export tokens all return 403 without consuming the valid token
+  bucket on either route; repeated valid downloads remain per-token
+  rate-limited (121st -> 429 `RATE_LIMITED` with `retryAfterSeconds`).
 - `attendance-navigation-w2-6.test.ts` — live-clock self-service probe now
   freezes `Date` at a fixed Asia/Jakarta instant so the hardcoded
   `2026-12-25` expectations stay clock-stable across day rollovers (audited the
@@ -323,7 +337,7 @@ make db-start && make db-migrate && make db-seed && make lint && make test && np
 Results:
 
 - Exit code `0`. `make lint` (ESLint, i18n 3005 keys en/id, Prettier,
-  `tsc --noEmit`), `make test` (121 files / 1064 tests) and `npm run build`
+  `tsc --noEmit`), `make test` (121 files / 1065 tests) and `npm run build`
   (compile + TypeScript + static generation) all green. The first full gate
   run measured 265s; a final confirmation run after the last edits also exited
   `0` (the shared host had load average >20 during that run, so wall time was

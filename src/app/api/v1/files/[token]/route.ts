@@ -5,11 +5,11 @@ import { getStorage } from "@/lib/documents/storage";
 import { assertInternalAccountType } from "@/lib/identity/actor-core";
 import { getSession } from "@/lib/identity/session";
 import { getRequestId } from "@/lib/platform/errors";
+import { isExportDownloadTokenCandidate } from "@/lib/reporting/download";
 import {
-  isExportDownloadTokenCandidate,
-  verifyExportDownloadToken,
-} from "@/lib/reporting/download";
-import { downloadExportArtifactByToken } from "@/lib/reporting/export";
+  authorizeExportDownloadToken,
+  completeAuthorizedExportDownload,
+} from "@/lib/reporting/export";
 import { enforceTokenRateLimit } from "@/lib/platform/rate-limit";
 export const dynamic = "force-dynamic";
 export async function GET(
@@ -20,11 +20,12 @@ export async function GET(
   try {
     const { token } = await context.params;
     if (isExportDownloadTokenCandidate(token)) {
-      // Verify HMAC/expiry before touching a rate-limit bucket, then limit
-      // per token so invalid-token spray cannot deny other valid downloads.
-      verifyExportDownloadToken(token);
+      // Authorize HMAC/expiry/tenant/permission/current-scope before touching
+      // a rate-limit bucket, then limit per token so invalid-token spray
+      // cannot deny other valid downloads.
+      const authorized = await authorizeExportDownloadToken(token);
       enforceTokenRateLimit(token, "files:download");
-      const download = await downloadExportArtifactByToken(token);
+      const download = await completeAuthorizedExportDownload(authorized);
       const disposition = `attachment; filename="${download.fileName}"; filename*=UTF-8''${encodeURIComponent(download.fileName)}`;
       return new Response(download.bytes as unknown as BodyInit, {
         status: 200,

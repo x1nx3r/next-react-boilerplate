@@ -1,18 +1,18 @@
 import { getActor } from "@/lib/identity/actor";
-import { domainError, getRequestId } from "@/lib/platform/errors";
+import { getRequestId } from "@/lib/platform/errors";
 import {
   enforceActorRateLimit,
   enforceTokenRateLimit,
 } from "@/lib/platform/rate-limit";
-import { verifyExportDownloadToken } from "@/lib/reporting/download";
 import {
   reportingErrorResponse,
   reportingJsonResponse,
   requireReportingRouteActor,
 } from "@/lib/reporting/http";
 import {
+  authorizeExportDownloadToken,
+  completeAuthorizedExportDownload,
   createExportDownloadToken,
-  downloadExportArtifactByToken,
   downloadExportJob,
 } from "@/lib/reporting/export";
 export const dynamic = "force-dynamic";
@@ -26,17 +26,14 @@ export async function GET(
     const url = new URL(request.url);
     const token = url.searchParams.get("token");
     if (token) {
-      // Verify signature/expiry and job binding before touching a rate-limit
-      // bucket, then limit per token so invalid-token spray cannot deny valid
-      // downloads.
-      const payload = verifyExportDownloadToken(token);
-      if (payload.exportJobId !== id.trim()) {
-        throw domainError("NOT_FOUND");
-      }
-      enforceTokenRateLimit(token, "exports:download");
-      const download = await downloadExportArtifactByToken(token, {
+      // Authorize signature/expiry/job binding/tenant/permission/current-scope
+      // before touching a rate-limit bucket, then limit per token so
+      // invalid-token spray cannot deny valid downloads.
+      const authorized = await authorizeExportDownloadToken(token, {
         expectedJobId: id,
       });
+      enforceTokenRateLimit(token, "exports:download");
+      const download = await completeAuthorizedExportDownload(authorized);
       const disposition = `attachment; filename="${download.fileName}"; filename*=UTF-8''${encodeURIComponent(download.fileName)}`;
       return new Response(download.bytes as unknown as BodyInit, {
         status: 200,
