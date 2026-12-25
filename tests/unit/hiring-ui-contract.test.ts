@@ -219,6 +219,16 @@ describe("hiring UI navigation, i18n parity and icon hygiene", () => {
       expect((en.errors as Record<string, unknown>)[code]).toBeTruthy();
       expect((idn.errors as Record<string, unknown>)[code]).toBeTruthy();
     }
+    for (const loc of [en, idn]) {
+      const placeholders = (
+        (loc.hiring as Record<string, unknown>).templates as Record<
+          string,
+          unknown
+        >
+      ).placeholders as string;
+      expect(placeholders).toContain("'{{candidate_name}}'");
+      expect(placeholders).toContain("'{{salary}}'");
+    }
     for (const key of ["editTitle", "editDescription", "saved"]) {
       expect(
         (
