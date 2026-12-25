@@ -522,6 +522,7 @@ export default async function PayrollRunPage({
             {canAdjust && adjustableRuns.length > 0 ? (
               <AdjustmentDialog
                 runs={adjustableRuns}
+                locale={locale}
                 triggerVariant="outline"
               />
             ) : null}

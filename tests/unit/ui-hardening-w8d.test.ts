@@ -145,11 +145,25 @@ describe("W8.D i18n parity and ICU placeholders", () => {
         runType: "SPECIAL",
         status: "PAID",
       },
+      "en",
       translatePayroll,
     );
-    expect(runLabel).toBe("2026-12 · STC · Special · Paid");
+    expect(runLabel).toBe("December 2026 · STC · Special · Paid");
     expect(runLabel).not.toContain("SPECIAL");
     expect(runLabel).not.toContain("PAID");
+    expect(runLabel).not.toContain("2026-12");
+    expect(
+      formatAdjustableRunOptionLabel(
+        {
+          periodMonth: "2026-12",
+          companyName: "STC",
+          runType: "REGULAR",
+          status: "FINALIZED",
+        },
+        "id",
+        translatePayroll,
+      ),
+    ).toBe("Desember 2026 · STC · Regular · Finalized");
     const createRun = read("src/components/payroll/create-run-dialog.tsx");
     expect(createRun).toContain("formatPayrollPeriodOptionLabel");
     expect(createRun).not.toMatch(/·\s*\{period\.status\}/);
@@ -281,9 +295,13 @@ describe("W8.D heading, dialog, boundary and token hygiene", () => {
     const sheet = read("src/components/ui/sheet.tsx");
     expect(sheet).toContain('useTranslations("common")');
     expect(sheet).toContain('t("close")');
-    expect(read("src/components/ui/dialog.tsx")).not.toContain(">Close<");
+    const dialog = read("src/components/ui/dialog.tsx");
+    expect(dialog).not.toContain(">Close<");
+    expect(dialog).not.toMatch(/DialogFooter[\s\S]{0,400}showCloseButton/);
     const pagination = read("src/components/ui/pagination.tsx");
     expect(pagination).toContain('useTranslations("common")');
+    expect(pagination).toContain('t("previous")');
+    expect(pagination).toContain('t("next")');
     expect(pagination).not.toContain("Go to previous page");
     expect(pagination).not.toContain("More pages");
     const spinner = read("src/components/ui/spinner.tsx");
@@ -317,9 +335,21 @@ describe("W8.D heading, dialog, boundary and token hygiene", () => {
     ]) {
       expect(read(file), file).toContain('role="group"');
     }
-    expect(read("src/components/common/data-pagination.tsx")).toContain(
-      'aria-current={pageNumber === page ? "page" : undefined}',
+    expect(existsSync("src/components/common/data-pagination.tsx")).toBe(false);
+    expect(read("src/components/ui/pagination.tsx")).toContain(
+      'aria-current={isActive ? "page" : undefined}',
     );
+    for (const file of [
+      "src/app/(app)/exports/page.tsx",
+      "src/app/(app)/admin/audit/page.tsx",
+      "src/app/(app)/notifications/page.tsx",
+      "src/app/(app)/people/page.tsx",
+      "src/app/(app)/hiring/candidates/page.tsx",
+      "src/app/(app)/hiring/vacancies/page.tsx",
+    ]) {
+      expect(read(file), file).toContain("PaginationPrevious");
+      expect(read(file), file).toContain("PaginationNext");
+    }
     for (const file of [
       "src/components/app-shell/theme-toggle.tsx",
       "src/components/app-shell/locale-switcher.tsx",

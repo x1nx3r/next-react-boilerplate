@@ -100,7 +100,11 @@ export default async function PayrollAdjustmentsPage() {
       <PageHeader
         title={t("adjustments.title")}
         description={t("adjustments.description")}
-        actions={canAdjust ? <AdjustmentDialog runs={runOptions} /> : undefined}
+        actions={
+          canAdjust ? (
+            <AdjustmentDialog runs={runOptions} locale={locale} />
+          ) : undefined
+        }
       />
       {canAdjust && runOptions.length === 0 ? (
         <p className="text-sm text-muted-foreground">

@@ -21,6 +21,13 @@ import { getReportingTimezone } from "@/components/reporting/queries";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import {
   Empty,
   EmptyDescription,
   EmptyHeader,
@@ -222,26 +229,30 @@ export default async function ExportsPage({
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
             <span>{t("exports.showing", { count: jobs.length })}</span>
-            <div className="flex items-center gap-2">
-              {cursor ? (
-                <Button variant="ghost" size="sm" asChild>
-                  <Link href={"/exports" as Route}>
-                    {t("exports.pagePrevious")}
-                  </Link>
-                </Button>
-              ) : null}
-              {jobPage.nextCursor ? (
-                <Button variant="ghost" size="sm" asChild>
-                  <Link
-                    href={
-                      `/exports?cursor=${encodeURIComponent(jobPage.nextCursor)}` as Route
-                    }
-                  >
-                    {t("exports.pageNext")}
-                  </Link>
-                </Button>
-              ) : null}
-            </div>
+            <Pagination className="mx-0 w-auto justify-start sm:justify-end">
+              <PaginationContent>
+                {cursor ? (
+                  <PaginationItem>
+                    <PaginationPrevious
+                      href="/exports"
+                      text={t("exports.pagePrevious")}
+                      variant="ghost"
+                      size="sm"
+                    />
+                  </PaginationItem>
+                ) : null}
+                {jobPage.nextCursor ? (
+                  <PaginationItem>
+                    <PaginationNext
+                      href={`/exports?cursor=${encodeURIComponent(jobPage.nextCursor)}`}
+                      text={t("exports.pageNext")}
+                      variant="ghost"
+                      size="sm"
+                    />
+                  </PaginationItem>
+                ) : null}
+              </PaginationContent>
+            </Pagination>
           </div>
         </>
       )}

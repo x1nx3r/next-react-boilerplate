@@ -1,5 +1,3 @@
-import Link from "next/link";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
@@ -12,7 +10,13 @@ import {
   type AuditFilterValues,
 } from "@/components/identity/audit-filters";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import {
   Empty,
   EmptyDescription,
@@ -189,28 +193,26 @@ export default async function AuditPage({
             <p className="text-sm text-muted-foreground">
               {t("showing", { count: events.length })}
             </p>
-            <div className="flex items-center gap-2">
-              {previousHref ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link href={previousHref as Route}>
-                    {tCommon("previous")}
-                  </Link>
-                </Button>
-              ) : (
-                <Button variant="outline" size="sm" disabled>
-                  {tCommon("previous")}
-                </Button>
-              )}
-              {nextHref ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link href={nextHref as Route}>{tCommon("next")}</Link>
-                </Button>
-              ) : (
-                <Button variant="outline" size="sm" disabled>
-                  {tCommon("next")}
-                </Button>
-              )}
-            </div>
+            <Pagination className="mx-0 w-auto justify-start sm:justify-end">
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    href={previousHref ?? undefined}
+                    text={tCommon("previous")}
+                    variant="outline"
+                    size="sm"
+                  />
+                </PaginationItem>
+                <PaginationItem>
+                  <PaginationNext
+                    href={nextHref ?? undefined}
+                    text={tCommon("next")}
+                    variant="outline"
+                    size="sm"
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
           </div>
         </>
       )}

@@ -23,6 +23,7 @@ import {
 import { VacancyDialog } from "@/components/hiring/vacancy-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import {
   Empty,
   EmptyContent,
@@ -333,18 +334,22 @@ export default async function HiringVacanciesPage({
       {nextHref || previousHref ? (
         <div className="flex items-center justify-between gap-2">
           {previousHref ? (
-            <Button variant="ghost" size="sm" asChild>
-              <Link href={previousHref as Route}>
-                {tAll("common.previous")}
-              </Link>
-            </Button>
+            <PaginationPrevious
+              href={previousHref}
+              text={tAll("common.previous")}
+              variant="ghost"
+              size="sm"
+            />
           ) : (
             <span />
           )}
           {nextHref ? (
-            <Button variant="ghost" size="sm" asChild>
-              <Link href={nextHref as Route}>{tAll("common.next")}</Link>
-            </Button>
+            <PaginationNext
+              href={nextHref}
+              text={tAll("common.next")}
+              variant="ghost"
+              size="sm"
+            />
           ) : null}
         </div>
       ) : null}

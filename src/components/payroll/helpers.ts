@@ -247,14 +247,15 @@ export type AdjustableRunLabelInput = {
   runType: string;
   status: string;
 };
-/** Formats an adjustable run option with translated run type and status. */
+/** Formats an adjustable run option with translated period, type and status. */
 export function formatAdjustableRunOptionLabel(
   run: AdjustableRunLabelInput,
+  locale: string,
   translatePayroll: (key: string) => string,
 ): string {
   const runType = translatePayroll(`runTypes.${run.runType}`);
   const status = translatePayroll(`statuses.${run.status}`);
-  return `${run.periodMonth} · ${run.companyName} · ${runType} · ${status}`;
+  return `${periodMonthLabel(run.periodMonth, locale)} · ${run.companyName} · ${runType} · ${status}`;
 }
 export function periodMonthLabel(periodMonth: string, locale: string): string {
   const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(periodMonth.trim());

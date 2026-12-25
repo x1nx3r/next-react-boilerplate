@@ -17,6 +17,7 @@ import {
 import { listHiringSourcesForActor } from "@/components/hiring/queries";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import {
   Empty,
   EmptyDescription,
@@ -237,16 +238,22 @@ export default async function HiringCandidatesPage({
       {nextHref || previousHref ? (
         <div className="flex items-center justify-between gap-2">
           {previousHref ? (
-            <Button variant="ghost" size="sm" asChild>
-              <Link href={previousHref as Route}>{t("common.previous")}</Link>
-            </Button>
+            <PaginationPrevious
+              href={previousHref}
+              text={t("common.previous")}
+              variant="ghost"
+              size="sm"
+            />
           ) : (
             <span />
           )}
           {nextHref ? (
-            <Button variant="ghost" size="sm" asChild>
-              <Link href={nextHref as Route}>{t("common.next")}</Link>
-            </Button>
+            <PaginationNext
+              href={nextHref}
+              text={t("common.next")}
+              variant="ghost"
+              size="sm"
+            />
           ) : null}
         </div>
       ) : null}

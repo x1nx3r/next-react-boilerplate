@@ -9,6 +9,13 @@ import { MaskedValue } from "@/components/people/masked-value";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import {
   Empty,
   EmptyContent,
   EmptyDescription,
@@ -255,28 +262,26 @@ export default async function PeoplePage({
             <p className="text-sm text-muted-foreground">
               {t("showingRows", { count: rows.length })}
             </p>
-            <div className="flex items-center gap-2">
-              {previousHref ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link href={previousHref as Route}>
-                    {tCommon("previous")}
-                  </Link>
-                </Button>
-              ) : (
-                <Button variant="outline" size="sm" disabled>
-                  {tCommon("previous")}
-                </Button>
-              )}
-              {nextHref ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link href={nextHref as Route}>{tCommon("next")}</Link>
-                </Button>
-              ) : (
-                <Button variant="outline" size="sm" disabled>
-                  {tCommon("next")}
-                </Button>
-              )}
-            </div>
+            <Pagination className="mx-0 w-auto justify-start sm:justify-end">
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    href={previousHref ?? undefined}
+                    text={tCommon("previous")}
+                    variant="outline"
+                    size="sm"
+                  />
+                </PaginationItem>
+                <PaginationItem>
+                  <PaginationNext
+                    href={nextHref ?? undefined}
+                    text={tCommon("next")}
+                    variant="outline"
+                    size="sm"
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
           </div>
         </>
       )}

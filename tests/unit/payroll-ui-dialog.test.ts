@@ -19,7 +19,7 @@ vi.mock("next-safe-action/hooks", () => ({
   useAction: () => ({ execute: actionMocks.execute, isPending: false }),
 }));
 vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () => (key: string) => (key === "close" ? "Tutup" : key),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/payroll/ui-actions", () => ({
@@ -143,12 +143,13 @@ describe("payroll dialogs runtime state", () => {
     fireEvent.click(screen.getByRole("button", { name: "trigger" }));
     expect(screen.getByText("title")).toBeInTheDocument();
     expect(screen.getByLabelText("period")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tutup" })).toBeInTheDocument();
     expect(screen.queryByLabelText("reason")).not.toBeInTheDocument();
   });
 
   it("opens the adjustment dialog, resets on run change and disables without employees", async () => {
     const { rerender } = render(
-      createElement(AdjustmentDialog, { runs: [adjustableRun] }),
+      createElement(AdjustmentDialog, { runs: [adjustableRun], locale: "en" }),
     );
     fireEvent.click(screen.getByRole("button", { name: "trigger" }));
     expect(screen.getByText("title")).toBeInTheDocument();
@@ -158,6 +159,7 @@ describe("payroll dialogs runtime state", () => {
     rerender(
       createElement(AdjustmentDialog, {
         runs: [{ ...adjustableRun, expectedVersion: 3 }],
+        locale: "en",
       }),
     );
     await waitFor(() => {
@@ -169,6 +171,7 @@ describe("payroll dialogs runtime state", () => {
     render(
       createElement(AdjustmentDialog, {
         runs: [{ ...adjustableRun, employees: [] }],
+        locale: "en",
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "trigger" }));

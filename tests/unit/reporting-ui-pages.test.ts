@@ -1,3 +1,5 @@
+import type { ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 class RedirectSignal extends Error {
   constructor(public readonly url: string) {
@@ -29,9 +31,41 @@ vi.mock("next/navigation", () => ({
   redirect: (url: string) => mocks.redirect(url),
   notFound: () => mocks.notFound(),
 }));
-vi.mock("next-intl/server", () => ({
-  getTranslations: async () => (key: string) => key,
-  getLocale: async () => "en",
+vi.mock("next-intl/server", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const messages = JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), "src/messages/en.json"), "utf8"),
+  ) as Record<string, unknown>;
+  const resolve = (key: string): string | undefined => {
+    const value = key
+      .split(".")
+      .reduce<unknown>(
+        (current, segment) =>
+          current && typeof current === "object"
+            ? (current as Record<string, unknown>)[segment]
+            : undefined,
+        messages,
+      );
+    return typeof value === "string" ? value : undefined;
+  };
+  return {
+    getTranslations: async (namespace?: string) => {
+      return (key: string, values?: Record<string, unknown>) => {
+        const template =
+          resolve(namespace ? `${namespace}.${key}` : key) ?? key;
+        return template.replace(/\{(\w+)\}/g, (_, name: string) =>
+          String(values?.[name] ?? ""),
+        );
+      };
+    },
+    getLocale: async () => "en",
+  };
+});
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string) =>
+    (({ previous: "Previous", next: "Next" }) as Record<string, string>)[key] ??
+    key,
 }));
 vi.mock("@/lib/identity/actor", () => ({
   requireActor: () => mocks.requireActor(),
@@ -287,6 +321,39 @@ describe("exports page guard and error mapping", () => {
     expect(missingExport).toBeInstanceOf(RedirectSignal);
     expect((missingExport as RedirectSignal).url).toBe("/403");
     expect(mocks.listExports).not.toHaveBeenCalled();
+  });
+  it("renders localized pagination labels and urls on /exports", async () => {
+    mocks.requireActor.mockResolvedValue(
+      actor(["hris.report.view", "hris.report.export"]),
+    );
+    mocks.listExports.mockResolvedValue({
+      data: [
+        {
+          id: "job-1",
+          jobId: "job-1",
+          reportKey: definition.key,
+          format: "CSV",
+          filters: {},
+          status: "DONE",
+          rowCount: 2,
+          artifactExpiresAt: null,
+          artifactReady: true,
+          error: null,
+          createdAt: "2026-01-01T00:00:00.000Z",
+          startedAt: null,
+          finishedAt: null,
+        },
+      ],
+      nextCursor: "next-1",
+    });
+    const element = await ExportsPage({
+      searchParams: Promise.resolve({ cursor: "cursor-1" }),
+    });
+    const html = renderToStaticMarkup(element as ReactElement);
+    expect(html).toContain('aria-label="Newer jobs"');
+    expect(html).toContain('aria-label="Older jobs"');
+    expect(html).toContain('href="/exports"');
+    expect(html).toContain('href="/exports?cursor=next-1"');
   });
   it("renders jobs with export or audit permission and maps page errors", async () => {
     mocks.requireActor.mockResolvedValue(

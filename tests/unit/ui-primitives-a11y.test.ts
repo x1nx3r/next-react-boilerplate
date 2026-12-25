@@ -12,9 +12,25 @@ vi.mock("next-intl", () => ({
         loading: "Memuat...",
         toggleSidebar: "Alih sidebar",
         openMenu: "Buka menu",
+        previous: "Sebelumnya",
+        next: "Berikutnya",
       }) as Record<string, string>
     )[key] ?? key,
 }));
+vi.mock("next/link", async () => {
+  const React = await import("react");
+  return {
+    default: ({
+      href,
+      children,
+      ...props
+    }: {
+      href?: string;
+      children?: React.ReactNode;
+      [key: string]: unknown;
+    }) => React.createElement("a", { href: href ?? "", ...props }, children),
+  };
+});
 
 import {
   Dialog,
@@ -22,6 +38,14 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { Spinner } from "@/components/ui/spinner";
 
 if (!("ResizeObserver" in globalThis)) {
@@ -80,5 +104,83 @@ describe("W8.D dialog and spinner accessibility", () => {
     const status = screen.getByRole("status");
     expect(status).toHaveAttribute("aria-label", "Memuat...");
     expect(status.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("renders localized pagination link labels and current-page aria-current", () => {
+    render(
+      createElement(
+        Pagination,
+        null,
+        createElement(
+          PaginationContent,
+          null,
+          createElement(
+            PaginationItem,
+            null,
+            createElement(PaginationPrevious, { href: "/exports?cursor=prev" }),
+          ),
+          createElement(
+            PaginationItem,
+            null,
+            createElement(
+              PaginationLink,
+              {
+                href: "/exports?page=2",
+                isActive: true,
+                "aria-label": "Halaman 2",
+              },
+              "2",
+            ),
+          ),
+          createElement(
+            PaginationItem,
+            null,
+            createElement(PaginationNext, { href: "/exports?cursor=next" }),
+          ),
+        ),
+      ),
+    );
+    const previous = screen.getByRole("link", { name: "Sebelumnya" });
+    expect(previous).toHaveAttribute("href", "/exports?cursor=prev");
+    expect(previous).toHaveTextContent("Sebelumnya");
+    const next = screen.getByRole("link", { name: "Berikutnya" });
+    expect(next).toHaveAttribute("href", "/exports?cursor=next");
+    expect(next).toHaveTextContent("Berikutnya");
+    expect(screen.getByRole("link", { name: "Halaman 2" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("renders disabled pagination controls without links when no href exists", () => {
+    render(
+      createElement(
+        Pagination,
+        null,
+        createElement(
+          PaginationContent,
+          null,
+          createElement(
+            PaginationItem,
+            null,
+            createElement(PaginationPrevious, {
+              "aria-label": "disabled prev",
+            }),
+          ),
+          createElement(
+            PaginationItem,
+            null,
+            createElement(PaginationNext, { "aria-label": "disabled next" }),
+          ),
+        ),
+      ),
+    );
+    expect(
+      screen.getByRole("button", { name: "disabled prev" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "disabled next" }),
+    ).toBeDisabled();
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 });

@@ -66,10 +66,12 @@ function buildDefaults(runs: AdjustableRunOption[]): AdjustmentFormValues {
 
 export function AdjustmentDialog({
   runs,
+  locale,
   triggerVariant = "default",
   triggerSize = "sm",
 }: {
   runs: AdjustableRunOption[];
+  locale: string;
   triggerVariant?: "default" | "outline";
   triggerSize?: "default" | "sm";
 }) {
@@ -185,6 +187,7 @@ export function AdjustmentDialog({
                       <SelectItem key={run.id} value={run.id}>
                         {formatAdjustableRunOptionLabel(
                           run,
+                          locale,
                           tPayroll as unknown as Translate,
                         )}
                       </SelectItem>
