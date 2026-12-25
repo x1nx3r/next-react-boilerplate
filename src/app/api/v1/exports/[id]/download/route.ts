@@ -1,6 +1,10 @@
 import { getActor } from "@/lib/identity/actor";
-import { getRequestId } from "@/lib/platform/errors";
-import { enforceClientRateLimit } from "@/lib/platform/rate-limit";
+import { domainError, getRequestId } from "@/lib/platform/errors";
+import {
+  enforceActorRateLimit,
+  enforceTokenRateLimit,
+} from "@/lib/platform/rate-limit";
+import { verifyExportDownloadToken } from "@/lib/reporting/download";
 import {
   reportingErrorResponse,
   reportingJsonResponse,
@@ -18,11 +22,18 @@ export async function GET(
 ) {
   const requestId = getRequestId(request);
   try {
-    enforceClientRateLimit(request, "exports:download");
     const { id } = await context.params;
     const url = new URL(request.url);
     const token = url.searchParams.get("token");
     if (token) {
+      // Verify signature/expiry and job binding before touching a rate-limit
+      // bucket, then limit per token so invalid-token spray cannot deny valid
+      // downloads.
+      const payload = verifyExportDownloadToken(token);
+      if (payload.exportJobId !== id.trim()) {
+        throw domainError("NOT_FOUND");
+      }
+      enforceTokenRateLimit(token, "exports:download");
       const download = await downloadExportArtifactByToken(token, {
         expectedJobId: id,
       });
@@ -39,6 +50,7 @@ export async function GET(
       });
     }
     const actor = requireReportingRouteActor(await getActor(), requestId);
+    enforceActorRateLimit(actor, "exports:download");
     const accept = request.headers.get("accept") ?? "";
     const wantsRaw =
       url.searchParams.get("download") === "1" ||

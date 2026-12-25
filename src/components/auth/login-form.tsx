@@ -23,6 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth/auth-client";
+import { safeNextPath } from "@/lib/auth/safe-next-path";
 import { authErrorMessage } from "@/lib/auth/auth-error";
 import { translateFieldError } from "@/lib/i18n/translate-error";
 
@@ -33,12 +34,6 @@ const schema = z.object({
 });
 
 type LoginValues = z.infer<typeof schema>;
-
-function safeNextPath(next: string | undefined) {
-  if (!next) return "/dashboard";
-  if (!next.startsWith("/") || next.startsWith("//")) return "/dashboard";
-  return next;
-}
 
 export function LoginForm({
   next,
@@ -108,7 +103,7 @@ export function LoginForm({
       return;
     }
 
-    router.push(safeNextPath(next) as Route);
+    router.push(safeNextPath(next, "/dashboard") as Route);
     router.refresh();
   }
 

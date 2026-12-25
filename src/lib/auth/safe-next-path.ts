@@ -13,39 +13,42 @@ function hasUnsafeShape(value: string): boolean {
 /**
  * Accepts only same-origin absolute paths without scheme-relative, backslash,
  * control-character, traversal or encoded-encoding tricks; anything else falls
- * back to the profile page.
+ * back to the provided default path.
  */
-export function safeNextPath(next: string | undefined): string {
-  if (!next) return DEFAULT_NEXT_PATH;
+export function safeNextPath(
+  next: string | undefined,
+  fallback: string = DEFAULT_NEXT_PATH,
+): string {
+  if (!next) return fallback;
   const trimmed = next.trim();
   if (trimmed.length === 0 || trimmed.length > MAX_PATH_LENGTH) {
-    return DEFAULT_NEXT_PATH;
+    return fallback;
   }
   let candidate = trimmed;
   for (let round = 0; round <= MAX_DECODE_ROUNDS; round += 1) {
-    if (hasUnsafeShape(candidate)) return DEFAULT_NEXT_PATH;
+    if (hasUnsafeShape(candidate)) return fallback;
     let decoded: string;
     try {
       decoded = decodeURIComponent(candidate);
     } catch {
-      return DEFAULT_NEXT_PATH;
+      return fallback;
     }
     if (decoded === candidate) {
       try {
         const parsed = new URL(candidate, "https://app.invalid");
-        if (parsed.origin !== "https://app.invalid") return DEFAULT_NEXT_PATH;
+        if (parsed.origin !== "https://app.invalid") return fallback;
         if (
           parsed.pathname.startsWith("//") ||
           parsed.pathname.includes("\\")
         ) {
-          return DEFAULT_NEXT_PATH;
+          return fallback;
         }
       } catch {
-        return DEFAULT_NEXT_PATH;
+        return fallback;
       }
       return trimmed;
     }
     candidate = decoded;
   }
-  return DEFAULT_NEXT_PATH;
+  return fallback;
 }

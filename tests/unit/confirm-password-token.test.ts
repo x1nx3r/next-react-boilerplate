@@ -61,11 +61,19 @@ describe("safeNextPath", () => {
       "/settings\nprofile",
       "/%2f%2fevil.example",
       "/%5cevil.example",
+      "/%2F%5Cevil.example",
       "/%252f%252fevil.example",
       "/%252e%252e//evil.example",
       "/%25252f%25252fevil.example",
+      "/\\evil.example",
+      "https://evil.example",
+      "https:evil.example",
+      "javascript:alert(1)",
+      "//evil.example",
+      "%252f%252fevil.example",
     ]) {
       expect(safeNextPath(bad), String(bad)).toBe("/settings/profile");
+      expect(safeNextPath(bad, "/dashboard"), String(bad)).toBe("/dashboard");
     }
   });
 });

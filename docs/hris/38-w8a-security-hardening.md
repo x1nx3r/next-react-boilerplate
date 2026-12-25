@@ -77,8 +77,12 @@
 - `safeNextPath` moved to `src/lib/auth/safe-next-path.ts` and rejects
   scheme-relative, backslash, control-character, traversal and repeated
   percent-encoded redirect tricks by decoding iteratively (bounded) until
-  stable — covering `/%252f%252fevil.example` and
-  `/%252e%252e//evil.example` as well as single-encoded forms.
+  stable — covering `/%252f%252fevil.example`, `/%252e%252e//evil.example`,
+  `/%2F%5Cevil.example`, `https:`, `javascript:` and `//` forms. Both the
+  confirm-password action and the post-login redirect in
+  `src/components/auth/login-form.tsx` now use the shared helper (login keeps
+  its `/dashboard` fallback); the login form's old two-line local check that
+  allowed `/\evil.example` was removed.
 
 ## 2. Actor matrix
 
@@ -224,10 +228,14 @@ error.`, and storage read failures use the fixed `Import file is unavailable.`
   document upload/archive/version/download-token, notification send/read/
   read-all, employee profile patch, employee import/export, leave attachment
   upload, report/export request + export download-token, notifications;
-  client-scoped limits on signed file downloads (120/min) and export downloads
-  (120/min). The internal job runner validates `x-internal-job-token` before
-  applying its 120/min client-scoped limiter, so wrong-token sprays return 401
-  without consuming the bucket and a legitimate token still succeeds after 120
+  verified-token limits (120/min) on signed file downloads and export token
+  downloads, keyed by token fingerprint, plus actor-scoped limits for
+  authenticated export downloads. Signature/expiry/tenant/scope validation runs
+  before the limiter, so invalid-token spray cannot exhaust a shared bucket or
+  deny valid signed downloads; only repeated use of the same valid token is
+  limited. The internal job runner validates `x-internal-job-token` before
+  applying its 120/min limiter, so wrong-token sprays return 401 without
+  consuming the bucket and a legitimate token still succeeds after 120
   bad-token probes. Public portal rates stay scoped by canonical tenant code
   and route.
 - `confirmPasswordAction` is limited to 5 attempts/minute per session user.
@@ -270,6 +278,11 @@ New/updated unit coverage in `tests/unit` (E2E is QA-owned and untouched):
 - `w8a-internal-jobs.test.ts` — 120 wrong-token probes all return 401 and a
   subsequent valid internal token still returns 200 (shared bucket not
   exhaustible by attackers).
+- `w8a-download-rate-limit.test.ts` — 120 invalid token requests to
+  `/api/v1/files/[token]` and `/api/v1/exports/[id]/download?token=...` all
+  return 401 and a valid signed token still downloads 200; repeated valid
+  downloads remain per-token rate-limited (121st -> 429 `RATE_LIMITED` with
+  `retryAfterSeconds`).
 - `attendance-navigation-w2-6.test.ts` — live-clock self-service probe now
   freezes `Date` at a fixed Asia/Jakarta instant so the hardcoded
   `2026-12-25` expectations stay clock-stable across day rollovers (audited the
@@ -286,7 +299,7 @@ make db-start && make db-migrate && make db-seed && make lint && make test && np
 Results:
 
 - Exit code `0`. `make lint` (ESLint, i18n 3005 keys en/id, Prettier,
-  `tsc --noEmit`), `make test` (119 files / 1054 tests) and `npm run build`
+  `tsc --noEmit`), `make test` (120 files / 1058 tests) and `npm run build`
   (compile + TypeScript + static generation) all green. The first full gate
   run measured 265s; a final confirmation run after the last edits also exited
   `0` (the shared host had load average >20 during that run, so wall time was

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { domainError } from "@/lib/platform/errors";
 
 export type RateLimitRule = { limit: number; windowMs: number };
@@ -117,4 +118,12 @@ export function enforceActorRateLimit(
     `actor:${actor.tenantId}:${actor.userId}:${scopeKey}`,
     rule,
   );
+} /** Rate limit for verified signed download tokens keyed by token fingerprint. */
+export function enforceTokenRateLimit(
+  token: string,
+  scopeKey: string,
+  rule: RateLimitRule = SENSITIVE_READ_RATE_LIMIT,
+): RateLimitResult {
+  const fingerprint = createHash("sha256").update(token).digest("hex");
+  return enforceRateLimit(`${scopeKey}:token:${fingerprint}`, rule);
 }
