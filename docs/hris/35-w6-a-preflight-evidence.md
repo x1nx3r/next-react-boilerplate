@@ -1,7 +1,8 @@
 # W6.A reporting backend — QA pre-flight evidence (catalog, queries, exports)
 
 This document records how Slice W6.A (Combined W6.1+W6.2, branch
-`w6-a-reporting-catalog-exports`) satisfies the ten pre-flight checklist items
+`w6-a-reporting-catalog-exports`, rebased onto `origin/main` `438bd6ad` with
+W7.1 and W4.C included) satisfies the ten pre-flight checklist items
 in `docs/hris/32-qa-preflight-checklist.md`. Evidence is executable Vitest
 coverage (unit + throwaway-tenant `withRollback` DB tests) plus route-level
 tests for the mutating/idempotent surface. `docs/hris/32` and `tests/e2e` are
@@ -258,10 +259,10 @@ Verification command (run from repository root):
 - Verification command: **exit 0**. `make db-start`, `make db-migrate`
   (all 5 migrations including `reporting_html_format` and
   `report_export_origin`), `make db-seed`,
-  `make lint` (ESLint, i18n parity 2197 keys across `en`/`id`, Prettier,
-  TypeScript), `make test` (94 test files, 907 tests passed) and
+  `make lint` (ESLint, i18n parity 2568 keys across `en`/`id`, Prettier,
+  TypeScript), `make test` (106 test files, 978 tests passed) and
   `npm run build` (Next.js production build compiled 40 routes) all succeeded.
-- Separate second `make test`: **exit 0** — 94 files, 907 tests passed. Dev DB
+- Separate second `make test`: **exit 0** — 106 files, 978 tests passed. Dev DB
   row counts before/after were identical (`groups=1`, `tenants=3`,
   `companies=3`, `users=12`, `employees=12`, `audit_events=0`,
   `report_export_jobs=0`, `saved_report_views=0`, `idempotency_keys=0`,
