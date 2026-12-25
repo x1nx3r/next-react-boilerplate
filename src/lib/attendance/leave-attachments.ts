@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 import { ulid } from "ulid";
 import { writeAudit } from "@/lib/audit/write";
-import { sanitizeFileName } from "@/lib/documents/documents";
+import {
+  documentUploadAuditSnapshot,
+  sanitizeFileName,
+} from "@/lib/documents/documents";
 import { getStorage } from "@/lib/documents/storage";
 import { resolveActorEmployeeId, type ScopeDb } from "@/lib/identity/scope";
 import { getConfig } from "@/lib/platform/config";
@@ -168,17 +171,16 @@ export async function uploadOwnLeaveAttachment(
         action: "DOCUMENT_UPLOADED",
         entityType: "Document",
         entityId: documentId,
-        after: {
+        after: documentUploadAuditSnapshot({
           documentTypeCode: documentType.code,
           entityType: "EMPLOYEE",
           entityId: employee.id,
-          title: "Leave attachment",
+          hasTitle: true,
           versionNumber: 1,
-          fileName,
           mimeType,
           sizeBytes: bytes.byteLength,
           checksumSha256,
-        },
+        }),
       });
       return { documentId };
     } catch (error) {

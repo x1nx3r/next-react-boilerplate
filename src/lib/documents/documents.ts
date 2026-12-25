@@ -62,6 +62,33 @@ export function sanitizeFileName(fileName: string): string {
   return cleaned.length > 0 ? cleaned : "file";
 }
 
+export type DocumentAuditSnapshotInput = {
+  documentTypeCode: string;
+  entityType: string;
+  entityId: string;
+  hasTitle: boolean;
+  versionNumber?: number;
+  mimeType: string;
+  sizeBytes: number;
+  checksumSha256: string;
+};
+
+/** Shared document audit snapshot; never includes title, fileName or storageKey. */
+export function documentUploadAuditSnapshot(
+  input: DocumentAuditSnapshotInput,
+): Record<string, unknown> {
+  return {
+    documentTypeCode: input.documentTypeCode,
+    entityType: input.entityType,
+    entityId: input.entityId,
+    hasTitle: input.hasTitle,
+    versionNumber: input.versionNumber ?? 1,
+    mimeType: input.mimeType,
+    sizeBytes: input.sizeBytes,
+    checksumSha256: input.checksumSha256,
+  };
+}
+
 function assertWritable(actor: ActorContext): void {
   if (actor.impersonation?.mode === "READ_ONLY") {
     throw domainError(
@@ -316,7 +343,7 @@ export async function createDocument(
         action: "DOCUMENT_UPLOADED",
         entityType: "Document",
         entityId: documentId,
-        after: {
+        after: documentUploadAuditSnapshot({
           documentTypeCode: documentType.code,
           entityType,
           entityId,
@@ -325,7 +352,7 @@ export async function createDocument(
           mimeType: file.mimeType,
           sizeBytes: file.sizeBytes,
           checksumSha256: file.checksumSha256,
-        },
+        }),
       });
       return document;
     } catch (error) {
@@ -782,7 +809,7 @@ export async function createGeneratedDocument(
       action: "DOCUMENT_GENERATED",
       entityType: "Document",
       entityId: documentId,
-      after: {
+      after: documentUploadAuditSnapshot({
         documentTypeCode: documentType.code,
         entityType,
         entityId,
@@ -791,7 +818,7 @@ export async function createGeneratedDocument(
         mimeType,
         sizeBytes: bytes.byteLength,
         checksumSha256,
-      },
+      }),
     });
     return document;
   } catch (error) {

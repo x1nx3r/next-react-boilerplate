@@ -4,15 +4,12 @@ This document records how Slice W2.6 (`w2-6-attendance-leave-ui`, rebased onto
 base `02ba2dae725d65417b31b4d4b420892575d96fef`) satisfies the eleven items in
 `docs/hris/32-qa-preflight-checklist.md`. `docs/hris/32` itself is untouched.
 
-Verified slice code commit: `6cb62907b5ec661ff6e2524a70c47ecbaa228d74`.
-Evidence addendum chain to this document: `6cb62907b5ec661ff6e2524a70c47ecbaa228d74`
-→ `8c3926198151767e784c14521a8e34c1dd1e7081` →
-`3ac8fc90a73b056e4c71917d8df68c398d68a718` → the final evidence commit
-containing this document. All listed hashes are valid git commit objects.
-Because a Git commit SHA is computed over its tree, which contains this
-document, the final delivered tip SHA cannot be embedded inside itself
-(SHA-1 fixed-point); the tip SHA and clean-tree status are reported in the
-delivery handoff, matching the W6.A/W6.B evidence convention.
+Verified slice changes are the W2.6 commits on branch
+`w2-6-attendance-leave-ui`, rebased onto main base
+`02ba2dae725d65417b31b4d4b420892575d96fef`. The final delivered branch tip SHA
+is reported in the delivery handoff (a Git commit cannot embed the SHA of the
+commit that contains it without a SHA-1 fixed point), matching the W6.A/W6.B
+evidence convention.
 
 ## Scope delivered
 
@@ -118,8 +115,13 @@ requestId, fields } }` envelope: missing file/missing key/invalid form
 
 8. **Audit & PII**
    - Mutations audit through domain commands; attachment upload writes a
-     redacted `DOCUMENT_UPLOADED` audit row (type/title/file metadata/checksum
-     only). No secrets are logged; existing audit-redaction tests pass.
+     `DOCUMENT_UPLOADED` audit snapshot through the shared
+     `documentUploadAuditSnapshot` shape (`documentTypeCode`, `entityType`,
+     `entityId`, `hasTitle`, `versionNumber`, `mimeType`, `sizeBytes`,
+     `checksumSha256`) and omits `title`, `fileName` and `storageKey` so
+     filenames cannot carry identity; covered by
+     `tests/unit/attendance-attachment-audit.test.ts`. No secrets are logged;
+     existing audit-redaction tests pass.
 
 9. **Calculation & invariants**
    - Leave quota preview uses `computeLeaveDateCalculation` with per-year
@@ -158,11 +160,16 @@ multipart/headroom). The route pre-checks `content-length` against
 `fields.file = "file_too_large"`; the helper enforces the exact configured
 `DOCUMENTS.max_upload_mb` limit on the decoded file bytes.
 
-Boundary probes on the built app:
+Probe-verified boundary evidence on the built app (including idempotent replay
+and conflict):
 
 - 10 MB file (exactly `10240 KB`, `10485760` bytes): **201** with `documentId`.
 - 10 MB + 1 byte: **422** `VALIDATION_FAILED`, `fields.file = "file_too_large"`.
 - `10500 KB`: **422** `VALIDATION_FAILED`, `fields.file = "file_too_large"`.
+- 12 MB beyond proxy cap: **422** `VALIDATION_FAILED`,
+  `fields.file = "file_too_large"`.
+- Same upload idempotency key replays the same `documentId`; changed payload
+  under the same key returns **409** `IDEMPOTENCY_CONFLICT`.
 - No `413`, no `fields.body = "invalid_form_data"` at these boundaries.
 
 ## Gate evidence
