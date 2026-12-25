@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
   typedRoutes: true,
   reactCompiler: true,
   devIndicators: false,
+  // Type errors are enforced by `make lint` (`tsc --noEmit`) and CI; skip the
+  // duplicate build-time check to keep the full verification gate within budget.
+  typescript: {
+    ignoreBuildErrors: true,
+  },
   experimental: {
     turbopackFileSystemCacheForBuild: false,
   },

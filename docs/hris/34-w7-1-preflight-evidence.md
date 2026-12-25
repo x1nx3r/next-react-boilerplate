@@ -212,8 +212,10 @@ acceptance baseline without editing it.
     is run twice; work committed on the slice branch. Verification budget:
     `tests/unit/setup.ts` jest-dom import is scoped to the two UI test files
     that use its matchers, Vitest uses `maxWorkers: 8`, `make lint` runs its
-    four independent checks concurrently, and ESLint/Prettier use local
-    caches (git-ignored). All checks are unchanged in coverage.
+    four independent checks concurrently, ESLint/Prettier use local caches
+    (git-ignored), and `next build` skips its duplicate TypeScript pass because
+    `make lint` (`tsc --noEmit`) enforces type checking in the same gate and CI.
+    All checks are unchanged in coverage.
 
 ## Verification commands run
 
