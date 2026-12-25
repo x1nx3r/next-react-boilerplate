@@ -15,6 +15,7 @@ import {
   formatPeriod,
   latestGoalVersion,
   parseScoreRecords,
+  selectDefaultCycle,
   sumWeights,
 } from "@/components/performance/helpers";
 import { AssignPeerReviewersDialog } from "@/components/performance/peer-assignments-dialog";
@@ -87,14 +88,12 @@ export default async function PerformanceTeamPage({
   const requestedCycleId = firstSearchParam(params.cycleId);
   const selectedCycle = requestedCycleId
     ? cycles.find((cycle) => cycle.id === requestedCycleId)
-    : (cycles.find(
-        (cycle) =>
-          cycle.status === "IN_PROGRESS" || cycle.status === "PUBLISHED",
-      ) ?? cycles[0]);
+    : selectDefaultCycle(cycles);
   if (requestedCycleId && !selectedCycle) {
     redirect("/403");
   }
   let employees: Array<{ id: string; label: string }> = [];
+  const labelById = new Map<string, string>();
   let goals: Awaited<ReturnType<typeof listGoals>>["data"] = [];
   let reviews: Awaited<ReturnType<typeof listReviews>>["data"] = [];
   if (selectedCycle) {
@@ -111,18 +110,22 @@ export default async function PerformanceTeamPage({
     ]);
     goals = goalsPage.data;
     reviews = reviewsPage.data;
-    const ids = new Set<string>(employeeOptions.map((option) => option.id));
-    goals.forEach((goal) => ids.add(goal.employeeId));
-    reviews.forEach((review) => {
-      ids.add(review.employeeId);
-      if (review.reviewerEmployeeId) ids.add(review.reviewerEmployeeId);
-    });
-    const labels = await listPerformanceEmployeeLabels(actor, [...ids]);
-    const labelById = new Map<string, string>(Object.entries(labels));
-    for (const option of employeeOptions)
+    const labelIds = new Set<string>(
+      employeeOptions.map((option) => option.id),
+    );
+    goals.forEach((goal) => labelIds.add(goal.employeeId));
+    reviews.forEach((review) => labelIds.add(review.employeeId));
+    const labels = await listPerformanceEmployeeLabels(actor, [...labelIds]);
+    for (const [id, label] of Object.entries(labels)) labelById.set(id, label);
+    for (const option of employeeOptions) {
       labelById.set(option.id, option.label);
-    employees = [...ids]
-      .map((id) => ({ id, label: labelById.get(id) ?? id }))
+    }
+    // Rows come from the actor's scoped employee options; reviewers never add rows.
+    employees = employeeOptions
+      .map((option) => ({
+        id: option.id,
+        label: labelById.get(option.id) ?? option.label,
+      }))
       .sort((left, right) => left.label.localeCompare(right.label));
   }
   const windowOpen = selectedCycle
@@ -138,8 +141,7 @@ export default async function PerformanceTeamPage({
       selectedCycle.status === "IN_PROGRESS"),
   );
   const goalLabel = (employeeId: string) =>
-    employees.find((employee) => employee.id === employeeId)?.label ??
-    employeeId;
+    labelById.get(employeeId) ?? employeeId;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader

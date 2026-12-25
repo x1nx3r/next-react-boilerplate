@@ -358,6 +358,24 @@ export function cycleFormDefaults(
   };
 }
 
+export function selectDefaultCycle<T extends { status: string }>(
+  cycles: readonly T[],
+): T | undefined {
+  return (
+    cycles.find((cycle) => cycle.status === "IN_PROGRESS") ??
+    cycles.find((cycle) => cycle.status === "PUBLISHED") ??
+    cycles[0]
+  );
+}
+
+export function visiblePeerReviews<
+  T extends { reviewType: string; status: string },
+>(reviews: readonly T[]): T[] {
+  return reviews.filter(
+    (review) => review.reviewType === "PEER" && review.status !== "DRAFT",
+  );
+}
+
 export function readinessBadgeKey(status: string): string {
   if (status === "READY") return "ready";
   if (status === "NOT_READY") return "notReady";

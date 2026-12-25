@@ -69,13 +69,15 @@ export default async function PerformanceCycleDetailPage({
   if (!canManage && !(canCalibrate && canRead)) {
     redirect("/403");
   }
-  const [tRaw, tAllRaw, cycle] = await Promise.all([
+  const [tRaw, tAllRaw, tPeopleRaw, cycle] = await Promise.all([
     getTranslations("performance"),
     getTranslations(),
+    getTranslations("people"),
     getCycle(actor, id).catch(redirectPerformancePageError),
   ]);
   const t = tRaw as unknown as TranslateFn;
   const tAll = tAllRaw as unknown as TranslateFn;
+  const tPeople = tPeopleRaw as unknown as TranslateFn;
   const [reviewsPage, goalsPage, participants, companies] = await Promise.all([
     listReviews(actor, { cycleId: id, limit: 100 }).catch(
       redirectPerformancePageError,
@@ -333,7 +335,7 @@ export default async function PerformanceCycleDetailPage({
                         {participant.positionTitle ?? "—"}
                       </TableCell>
                       <TableCell className="text-sm">
-                        {participant.status}
+                        {tPeople(`statuses.${participant.status}`)}
                       </TableCell>
                     </TableRow>
                   ))}

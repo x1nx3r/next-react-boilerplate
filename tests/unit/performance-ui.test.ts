@@ -25,7 +25,9 @@ import {
   parseRequiredNumberInput,
   parseScoreRecords,
   readinessBadgeKey,
+  selectDefaultCycle,
   summarizeCycleReviews,
+  visiblePeerReviews,
   sumWeights,
 } from "@/components/performance/helpers";
 import {
@@ -673,5 +675,50 @@ describe("performance form and action schemas", () => {
         waivers: { r1: { waive: true, reason: "left" } },
       }).success,
     ).toBe(true);
+  });
+});
+
+describe("performance default cycle and peer visibility helpers", () => {
+  it("prefers an IN_PROGRESS cycle over PUBLISHED and any other status", () => {
+    const cycles = [
+      { id: "closed", status: "CLOSED" },
+      { id: "published", status: "PUBLISHED" },
+      { id: "active", status: "IN_PROGRESS" },
+    ];
+    expect(selectDefaultCycle(cycles)?.id).toBe("active");
+    expect(
+      selectDefaultCycle([
+        { id: "closed", status: "CLOSED" },
+        { id: "published", status: "PUBLISHED" },
+      ])?.id,
+    ).toBe("published");
+    expect(selectDefaultCycle([{ id: "closed", status: "CLOSED" }])?.id).toBe(
+      "closed",
+    );
+    expect(selectDefaultCycle([])).toBeUndefined();
+  });
+  it("hides DRAFT peer reviews from received peer feedback", () => {
+    const peerDraft = review({
+      id: "p1",
+      reviewType: "PEER",
+      status: "DRAFT",
+      comments: "not submitted",
+    });
+    const peerSubmitted = review({
+      id: "p2",
+      reviewType: "PEER",
+      status: "SUBMITTED",
+      comments: "anonymous praise",
+    });
+    const selfReview = review({
+      id: "s1",
+      reviewType: "SELF",
+      status: "SUBMITTED",
+    });
+    expect(
+      visiblePeerReviews([peerDraft, peerSubmitted, selfReview]).map(
+        (entry) => entry.id,
+      ),
+    ).toEqual(["p2"]);
   });
 });

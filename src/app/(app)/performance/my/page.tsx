@@ -14,6 +14,8 @@ import {
   latestGoalVersion,
   parseMyTab,
   parseScoreRecords,
+  selectDefaultCycle,
+  visiblePeerReviews,
 } from "@/components/performance/helpers";
 import { PerformanceMaskedValue } from "@/components/performance/masked-value";
 import {
@@ -88,9 +90,7 @@ export default async function PerformanceMyPage({
   const requestedCycleId = firstSearchParam(params.cycleId);
   const selectedCycle = requestedCycleId
     ? cycles.find((cycle) => cycle.id === requestedCycleId)
-    : (cycles.find((cycle) => cycle.status === "IN_PROGRESS") ??
-      cycles.find((cycle) => cycle.status === "PUBLISHED") ??
-      cycles[0]);
+    : selectDefaultCycle(cycles);
   if (requestedCycleId && !selectedCycle) {
     redirect("/403");
   }
@@ -126,7 +126,7 @@ export default async function PerformanceMyPage({
   const managerReview = reviews.find(
     (review) => review.reviewType === "MANAGER",
   );
-  const peerReviews = reviews.filter((review) => review.reviewType === "PEER");
+  const peerReviews = visiblePeerReviews(reviews);
   const reviewerIds = peerReviews
     .map((review) => review.reviewerEmployeeId)
     .filter((id): id is string => Boolean(id));
