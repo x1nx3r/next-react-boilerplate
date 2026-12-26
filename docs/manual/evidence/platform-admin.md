@@ -2,12 +2,11 @@
 
 - Date: 2026-12-26
 - Branch: `w9-1-manual-platform-admin`
-- Base: `main` @ `bc9c90693f7f945c73784793f4c0fdd88f881382`; rebased onto W9.0b `4b7c861b4e4bfb330d985320960c7f1f15a594ea`
-- Verified delivery commit: `1311fe24f4b9d059f362ca1f1549ebe3b64351c4` (`git cat-file -t 1311fe24f4b9d059f362ca1f1549ebe3b64351c4` = `commit`; current history commit containing all manual source, tracked screenshots, PDFs and this evidence). The final delivery tip (this evidence-only SHA record) is reported in the handoff.
+- Rebase base: `4b7c861b4e4bfb330d985320960c7f1f15a594ea` (W9.0b tooling fix merged to main; rebased from original base `bc9c90693f7f945c73784793f4c0fdd88f881382`)
 - Role slice: W9.1 — `platform-admin` (`HRIS-ROLE-001`, `platform@example.com`, scope `GROUP`); `role.json` status **published**
+- Canonical ownership path: `docs/manual/src/roles/platform-admin/**` (per W9.0 foundation `docs/manual/README.md` and `docs/manual/src/roles/platform-admin/conventions.md`; the slice brief shorthand `docs/manual/roles/platform-admin/**` is not a foundation convention).
+- Diff vs rebase base `4b7c861b`: only role-owned paths — `docs/manual/src/roles/platform-admin/**`, `docs/manual/dist/platform-admin/**`, `docs/manual/evidence/platform-admin.md`. The shared tooling/README/shared-chapter/sample-role changes visible in a diff from `bc9c906` are upstream W9.0b commits that the branch was instructed to rebase onto, not slice edits.
 - Environment: Node v24.24.0, npm 11.x, Playwright 1.65.0 with Chromium `/opt/chromium/chrome`, PostgreSQL 18 local cluster (`.manus/postgres`), dev database `next_boilerplate`, test database `next_boilerplate_test`.
-- Ownership respected: only `docs/manual/src/roles/platform-admin/**`, `docs/manual/dist/platform-admin/**` and this evidence file were changed. No shared script, style, shared chapter or other role was edited.
-- Ownership path clarification: the canonical role slice path is `docs/manual/src/roles/platform-admin/**` (per the W9.0 foundation `docs/manual/README.md` and `docs/manual/src/roles/platform-admin/conventions.md`); the shorthand `docs/manual/roles/platform-admin/**` is not a foundation convention and is not created.
 
 ## Delivered artifacts
 
@@ -15,11 +14,11 @@
 | --------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | EN chapters           | `docs/manual/src/roles/platform-admin/en/10-role-overview.md` … `17-index.md`        | 8 chapters, replaces the `01` skeleton                                                                                                                                    |
 | ID chapters           | `docs/manual/src/roles/platform-admin/id/10-role-overview.md` … `17-index.md`        | Matching heading anchors                                                                                                                                                  |
-| Role metadata         | `docs/manual/src/roles/platform-admin/role.json`                                     | Status `published` (allowed by W9.0b generic verify); cover summary/audience finalised                                                                                    |
+| Role metadata         | `docs/manual/src/roles/platform-admin/role.json`                                     | Status `published`; cover summary/audience finalised                                                                                                                      |
 | Screenshot manifest   | `docs/manual/src/roles/platform-admin/screenshots.json`                              | 34 shots: 24 plain (desktop+mobile, EN+ID) + 10 annotated (desktop, EN+ID)                                                                                                |
-| Committed screenshots | `docs/manual/src/roles/platform-admin/assets/screenshots/<locale>/<viewport>/*.webp` | **136 tracked WebP files** (5.4 MB), desktop 1440×900 / mobile 390×844, EN + ID; aggregate md5 `51a4110ddb20eabc2040e15edfb51645`; figures consume these committed assets |
-| EN PDF                | `docs/manual/dist/platform-admin/manual-platform-admin-en.pdf`                       | 96 pages, 11,946,885 bytes, 109 bookmarks                                                                                                                                 |
-| ID PDF                | `docs/manual/dist/platform-admin/manual-platform-admin-id.pdf`                       | 100 pages, 11,803,984 bytes, 109 bookmarks                                                                                                                                |
+| Committed screenshots | `docs/manual/src/roles/platform-admin/assets/screenshots/<locale>/<viewport>/*.webp` | **136 tracked WebP files** (5.4 MB), desktop 1440×900 / mobile 390×844, EN + ID; aggregate md5 `c7834345ab36ca317308cf3034948b35`; figures consume these committed assets |
+| EN PDF                | `docs/manual/dist/platform-admin/manual-platform-admin-en.pdf`                       | 96 pages, 11,947,310 bytes, 109 bookmarks                                                                                                                                 |
+| ID PDF                | `docs/manual/dist/platform-admin/manual-platform-admin-id.pdf`                       | 100 pages, 11,804,611 bytes, 109 bookmarks                                                                                                                                |
 | Evidence              | `docs/manual/evidence/platform-admin.md`                                             | this file                                                                                                                                                                 |
 
 Figure directives in chapters 12 and 15 reference the committed assets
@@ -30,37 +29,45 @@ the ignored `.manus` cache. The cache directories
 consecutive `node scripts/manual/build.mjs --role platform-admin` runs produced
 byte-identical PDFs matching the committed `dist` PDFs.
 
-### Screenshot determinism (W9.0b harness)
+### Screenshot determinism after fresh seed (W9.0b harness)
 
-The full 34-shot manifest was recaptured with the W9.0b frozen-clock capture
-harness (browser clock `2026-01-01T00:00:00.000Z`, timezone UTC, CSS/transitions
-disabled, requestAnimationFrame-accelerated chart settle, stable-frame wait).
-The app server was started with
-`NODE_OPTIONS="--require ./scripts/manual/lib/frozen-clock.cjs" MANUAL_FIXED_TIME="2026-01-01T00:00:00.000Z" TZ=UTC`
-so server-rendered `As of` values stay fixed.
+Documented capture sequence on the final tree:
 
-- Normal capture on the frozen-clock server: **116 image reports / 136 WebP
-  files, 0 failed**, 397 s; DB baseline `tables=87 rowsum=1010 digest=67d12f0df77524e2`
-  identical before and after; one session row deleted in `finally`.
-- Capture self-test (`node scripts/manual/capture.mjs --self-test --role platform-admin`):
-  **PASS — 136 files compared, 136 identical SHA-256 hashes, 0 failed**, 755 s;
-  DB baseline identical before/after each run and across both runs
-  (`tables=87 rowsum=1010 digest=67d12f0df77524e2`).
-- A fresh capture run therefore reproduces the committed 136-file asset set
-  byte-for-byte, including the previously unstable `reports-detail`,
-  `dashboard`, `admin-users`, `admin-roles`, `admin-access` and
-  `organization-positions` shots.
+```sh
+make db-seed
+NODE_OPTIONS="--require ./scripts/manual/lib/frozen-clock.cjs" \
+  MANUAL_FIXED_TIME="2026-01-01T00:00:00.000Z" TZ=UTC npm run start
+node scripts/manual/capture.mjs --role platform-admin --base-url http://localhost:3000
+# copy .manus/manual/screenshots/platform-admin/ into
+# docs/manual/src/roles/platform-admin/assets/screenshots/ (committed)
+node scripts/manual/capture.mjs --self-test --role platform-admin
+```
+
+- Fresh `make db-seed` followed by the frozen-clock capture: **116 image
+  reports / 136 WebP files, 0 failed**, 367 s; DB baseline
+  `tables=87 rowsum=1011 digest=ed384a9fc48a05be` identical before and after;
+  one session row deleted in `finally`.
+- `node scripts/manual/capture.mjs --self-test --role platform-admin` (starts
+  its own frozen-clock server): **PASS — 136 files compared, 136 identical
+  SHA-256 hashes, 0 failed**, 722 s; DB baseline identical before/after each
+  run and across both runs (`tables=87 rowsum=1011 digest=ed384a9fc48a05be`).
+- All 136 hashes from self-test run 2 were compared against the committed asset
+  files: **0 mismatches, 0 missing**.
+- The previously seed-sensitive dashboard desktop shots now match the
+  fresh-seed capture: EN `4059b3d3c272c1b4950db2f72aa7dc9dae4de15210fcda9942992eadc9027398`,
+  ID `91b1eb220016be4f1e076b29a2c65e03c3be9eb7b0a194f58d533121c9b737b2`.
+- Seed re-runs keep the 87-table count and the dashboard image hash stable.
 
 ## Table rendering check
 
 Both PDFs render all **60 numbered tables** (4 shared + 56 role tables),
 including **Table 60 — Screenshot manifest (2 of 2)** /
 **Tabel 60 — Manifes tangkapan layar (2 dari 2)**. The malformed `| ::: |`
-closers in `en/id 17-index.md` were replaced with proper `:::` markers on their
-own lines (with a blank line so Prettier preserves them). The last page ends
-with the real manifest rows and no leaked directive row. A text scan of both
-PDFs finds no leaked table marker; the only literal `:::` text is the shared
-screenshot-conventions chapter's Markdown code example (page 14).
+closers in `en/id 17-index.md` were replaced with `:::` markers on their own
+lines (blank line preserved through Prettier). The last page ends with the real
+manifest rows and no leaked directive row. The only literal `:::` text in the
+PDFs is the shared screenshot-conventions chapter's Markdown code example
+(page 14), not a rendered directive.
 
 | Check                                             | EN      | ID      |
 | ------------------------------------------------- | ------- | ------- |
@@ -88,42 +95,40 @@ Command: `node scripts/manual/coverage.mjs --role platform-admin` (JSON also aud
 | Reachable pages not in navigation                    | 17 (detail and creation routes opened from a screen)                         |
 
 The 8 unguarded pages are `/approvals`, `/me/attendance/corrections`,
-`/notifications` and the five `/settings*` routes. Each relies on the live
-session, actor-scoped queries and domain checks; they are explained in chapter
-11 (`tbl-pa-gaps-pages`). The 16 actions without a literal permission token in
-the action wrapper are self-service, ownership or domain-command checks
-(`createCorrectionAction`, `cancelLeaveAction`, `confirmPasswordAction`,
-`moveApplicationStageAction`, `setLocale`, `endMyImpersonationAction`,
-`updateSelfProfileAction`, `completeOnboardingTaskAction`,
-`waiveOnboardingTaskAction`, `generateOnboardingTasksAction`,
-`assignPeerReviewersAction`, `computeGapsAction`,
-`createExportDownloadTokenAction`, `updateProfileAction`,
-`markNotificationReadAction`, `markAllNotificationsReadAction`); each is
-explained in chapter 11 (`tbl-pa-gaps-actions`). Chapter 11 also lists the full
-navigation map, permission matrix, 51 reachable pages, 86 reachable server
-actions, API surface, coverage summary and 403 boundary table.
-**Result: zero unexplained gaps.** Requested capability areas covered:
-platform/group admin, tenancy, identity users/roles/access scopes, audit,
-configuration, workflow configuration, numbering/masters/org, reports/exports/
-saved views, notifications, settings/profile/security/2FA, dashboard and
-403/out-of-scope boundaries.
+`/notifications` and the five `/settings*` routes, each relying on the live
+session, actor-scoped queries and domain checks (explained in chapter 11
+`tbl-pa-gaps-pages`). The 16 actions without a literal permission token are
+self-service, ownership or domain-command checks (`createCorrectionAction`,
+`cancelLeaveAction`, `confirmPasswordAction`, `moveApplicationStageAction`,
+`setLocale`, `endMyImpersonationAction`, `updateSelfProfileAction`,
+`completeOnboardingTaskAction`, `waiveOnboardingTaskAction`,
+`generateOnboardingTasksAction`, `assignPeerReviewersAction`,
+`computeGapsAction`, `createExportDownloadTokenAction`, `updateProfileAction`,
+`markNotificationReadAction`, `markAllNotificationsReadAction`), explained in
+chapter 11 (`tbl-pa-gaps-actions`). Chapter 11 also lists the full navigation
+map, permission matrix, 51 reachable pages, 86 reachable server actions, API
+surface, coverage summary and 403 boundary table. **Zero unexplained gaps.**
+Requested capability areas covered: platform/group admin, tenancy, identity
+users/roles/access scopes, audit, configuration, workflow configuration,
+numbering/masters/org, reports/exports/saved views, notifications,
+settings/profile/security/2FA, dashboard and 403/out-of-scope boundaries.
 
 ## Manual build and verification
 
-| Step                      | Command                                                  | Result                                                                    |
-| ------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Coverage                  | `node scripts/manual/coverage.mjs --role platform-admin` | 100 tokens, 34 nav items, 51 pages, 86/102 actions, gaps explained        |
-| Manual build (cache-free) | `node scripts/manual/build.mjs --role platform-admin`    | exit 0; EN 96 pages / ID 100 pages; 109 bookmarks each; ~34 s             |
-| Rebuild determinism       | second build to `/tmp` + SHA-256 compare                 | EN/ID byte-identical to committed `dist` PDFs                             |
-| Role verify (generic)     | `node scripts/manual/verify.mjs --role platform-admin`   | exit 0; **1738 checks passed, 0 failed** (includes deterministic rebuild) |
-| All-role verify           | `node scripts/manual/verify.mjs`                         | exit 0; **2449 checks passed, 0 failed**                                  |
-| Platform PDF internals    | dedicated check using `scripts/manual/lib/pdf.mjs`       | exit 0; **58 checks passed, 0 failed**                                    |
+| Step                      | Command                                                  | Result                                                        |
+| ------------------------- | -------------------------------------------------------- | ------------------------------------------------------------- |
+| Coverage                  | `node scripts/manual/coverage.mjs --role platform-admin` | 100 tokens, 34 nav items, 51 pages, 86/102 actions            |
+| Manual build (cache-free) | `node scripts/manual/build.mjs --role platform-admin`    | exit 0; EN 96 pages / ID 100 pages; 109 bookmarks each; ~28 s |
+| Rebuild determinism       | second build to `/tmp` + SHA-256 compare                 | EN/ID byte-identical to committed `dist` PDFs                 |
+| Role verify (generic)     | `node scripts/manual/verify.mjs --role platform-admin`   | exit 0; **1738 checks passed, 0 failed**                      |
+| All-role verify           | `node scripts/manual/verify.mjs`                         | exit 0; **2449 checks passed, 0 failed**                      |
+| Platform PDF internals    | dedicated check using `scripts/manual/lib/pdf.mjs`       | exit 0; **58 checks passed, 0 failed**                        |
 
 ### PDF internals check (platform-admin)
 
 | Check                                                                      | EN                                                                 | ID                                                                 |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| Pages / bytes                                                              | 96 / 11,946,885                                                    | 100 / 11,803,984                                                   |
+| Pages / bytes                                                              | 96 / 11,947,310                                                    | 100 / 11,804,611                                                   |
 | Header / A4 boxes (all pages within 1.5 pt of 595.28 × 841.89)             | pass                                                               | pass                                                               |
 | Outline entries, all pages in range                                        | 109                                                                | 109                                                                |
 | TOC page numbers match every bookmark                                      | pass                                                               | pass                                                               |
@@ -136,23 +141,23 @@ saved views, notifications, settings/profile/security/2FA, dashboard and
 | Images and tagged alt text                                                 | 25 images / 25 alt                                                 | 25 images / 25 alt                                                 |
 | Internal link annotations only                                             | 132 internal, 0 external                                           | 132 internal, 0 external                                           |
 | PII hygiene (only seeded demo emails, no secrets/DB URLs/tokens)           | pass                                                               | pass                                                               |
-| Byte-identical deterministic rebuild (SHA-256)                             | `c85c7eb4cc342a9420b441f7a09e09ec2c15ef0c20ed4470da39abe1c3b620c5` | `22cdd7d1cf24abf5ab0710acbecaa25c7fe7960ef6b30bf713289255213295f0` |
+| Byte-identical deterministic rebuild (SHA-256)                             | `c24957e80747ab7115820c403e881fa1444e592f8e1b25ba9852cecfa71b134b` | `8c8f6f0b859b207f021bce737ede772bd9f5566199f7885154a5de69f5cae9fc` |
 
 ## Screenshot capture
 
 Command: `node scripts/manual/capture.mjs --role platform-admin --base-url http://localhost:3000`
-(frozen-clock server as described above; theme `light`, color theme `default`,
-locale `en`/`id`, timezone UTC, desktop 1440×900 and mobile 390×844; GET-only
+(frozen-clock server as above; theme `light`, color theme `default`, locale
+`en`/`id`, timezone UTC, desktop 1440×900 and mobile 390×844; GET-only
 navigations).
 
 | Result                          | Value                                                                                                       |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Manifest shots                  | 34 (24 plain × 4 variants, 10 annotated × 2 viewports × annotated variant)                                  |
 | Images written (normal capture) | 116 image reports, 136 WebP files, 0 failed                                                                 |
-| Capture duration                | 397 s                                                                                                       |
-| DB baseline before / after      | `tables=87 rowsum=1010 digest=67d12f0df77524e2` (identical)                                                 |
-| Cleanup                         | 1 auth session row created by capture deleted in `finally`                                                  |
-| Self-test                       | **PASS** — 136 files identical SHA-256, 0 failed, 755 s; DB baseline identical across both runs             |
+| Capture duration                | 367 s                                                                                                       |
+| DB baseline before / after      | `tables=87 rowsum=1011 digest=ed384a9fc48a05be` (identical)                                                 |
+| Cleanup                         | 1 auth session row deleted in `finally`                                                                     |
+| Self-test                       | **PASS** — 136 identical SHA-256, 0 failed, 722 s; DB baseline identical across both runs                   |
 | Committed assets                | 136 tracked WebP files under `docs/manual/src/roles/platform-admin/assets/screenshots/<locale>/<viewport>/` |
 
 | Shot                          | Route                         | Variants                | Annotated | Used as                     |
@@ -207,25 +212,25 @@ Command (run from repository root after `make env` created the git-ignored
 make db-start && make db-migrate && make db-seed && make lint && make test && npm run build
 ```
 
-- **Measured run: exit 0, `GATE_SECONDS=145` (< 300 s target).**
+- **Measured run: exit 0, `GATE_SECONDS=134` (< 300 s target).**
 - Breakdown: db-start/migrate/seed ≈ 11 s, lint ≈ 22 s (ESLint, i18n 3008 keys,
   Prettier, `tsc --noEmit`), Vitest **126 files / 1116 tests passed in
-  68.38 s**, `next build` compiled in 35.3 s + TypeScript 8.8 s.
+  61.89 s**, `next build` compiled in 36.4 s + TypeScript 7.5 s.
 
 ### Second `make test` and identical 87-table counts
 
 | Snapshot                  | Tables | Row sum | Digest             |
 | ------------------------- | ------ | ------- | ------------------ |
-| Before second `make test` | 87     | 1010    | `dc7536e21a6d9716` |
-| After second `make test`  | 87     | 1010    | `dc7536e21a6d9716` |
+| Before second `make test` | 87     | 1011    | `49ee9595a8786101` |
+| After second `make test`  | 87     | 1011    | `49ee9595a8786101` |
 
-- Second `make test`: **exit 0**, 126 files / 1116 tests passed, 58 s.
+- Second `make test`: **exit 0**, 126 files / 1116 tests passed, 63 s.
 - PostgreSQL public table count: **87** before and after; snapshot via
   `scripts/manual/lib/db.mjs` `snapshotDatabase` matches identically.
 
 ### `make test-e2e`
 
-- Result: **exit 0**, 10 passed (29.2 s), 30 s wall clock.
+- Result: **exit 0**, 10 passed (33.1 s), 34 s wall clock.
 - Uses `next_boilerplate_test` on port 3100 (`playwright.config.ts`), includes
   "platform admin signs in and sees the dashboard". No server left running.
 
@@ -234,14 +239,16 @@ make db-start && make db-migrate && make db-seed && make lint && make test && np
 1. **Status is `published`.** W9.0b's generic `verify.mjs` accepts `skeleton`
    and `published`; the role is published and both committed PDFs pass the
    generic checks.
-2. **Observed clean seed baseline is `tables=87 rowsum=1010`**; the digest
-   changes between re-seeds because seed regenerates password hashes/timestamps.
+2. **Post-seed DB baseline is 87 tables / rowsum 1011.** The first seed creates
+   1010 rows; a repeated `make db-seed` keeps 87 tables with rowsum 1011. The
+   digest changes between re-seeds because seed regenerates password
+   hashes/timestamps.
 3. **Frozen-clock server and auth rate limiting.** With the frozen-clock
    preload, Better Auth's in-memory sign-in rate limit also sees frozen time;
    keep logins to the documented self-test (2) or restart the server between
    capture sessions.
-4. **Rebase.** Branch was rebased onto W9.0b `4b7c861b` keeping all slice
-   commits; shared tooling changes were not modified.
+4. **Rebase.** Branch rebased onto W9.0b `4b7c861b` keeping all slice commits;
+   shared tooling changes were not modified by this slice.
 5. No product code, Prisma schema/migrations, shared manual scripts/styles,
    shared chapters or other role directories were modified.
 
@@ -285,6 +292,6 @@ node scripts/manual/verify.mjs --role platform-admin
 | `docs/manual/src/roles/platform-admin/screenshots.json`               | 8,818            |
 | `docs/manual/src/roles/platform-admin/role.json`                      | 1,244            |
 | `docs/manual/src/roles/platform-admin/assets/screenshots/**`          | 136 WebP, 5.4 MB |
-| `docs/manual/dist/platform-admin/manual-platform-admin-en.pdf`        | 11,946,885       |
-| `docs/manual/dist/platform-admin/manual-platform-admin-id.pdf`        | 11,803,984       |
+| `docs/manual/dist/platform-admin/manual-platform-admin-en.pdf`        | 11,947,310       |
+| `docs/manual/dist/platform-admin/manual-platform-admin-id.pdf`        | 11,804,611       |
 | `docs/manual/evidence/platform-admin.md`                              | this file        |
