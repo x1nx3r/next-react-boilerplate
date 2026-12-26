@@ -17,8 +17,8 @@
 | Role metadata         | `docs/manual/src/roles/platform-admin/role.json`                                       | Status `published`; cover summary/audience finalised                                                                                                                      |
 | Screenshot manifest   | `docs/manual/src/roles/platform-admin/screenshots.json`                                | 34 shots: 24 plain (desktop+mobile, EN+ID) + 10 annotated (desktop, EN+ID)                                                                                                |
 | Committed screenshots | `docs/manual/src/roles/platform-admin/assets/screenshots/<locale>/<viewport>/*.webp`   | **136 tracked WebP files** (5.4 MB), desktop 1440×900 / mobile 390×844, EN + ID; aggregate md5 `c7834345ab36ca317308cf3034948b35`; figures consume these committed assets |
-| EN PDF                | `docs/manual/dist/platform-admin/manual-platform-admin-en.pdf`                         | 106 pages, 12,598,225 bytes, 125 bookmarks                                                                                                                                |
-| ID PDF                | `docs/manual/dist/platform-admin/manual-platform-admin-id.pdf`                         | 109 pages, 12,497,105 bytes, 125 bookmarks                                                                                                                                |
+| EN PDF                | `docs/manual/dist/platform-admin/manual-platform-admin-en.pdf`                         | 108 pages, 12,689,857 bytes, 125 bookmarks                                                                                                                                |
+| ID PDF                | `docs/manual/dist/platform-admin/manual-platform-admin-id.pdf`                         | 111 pages, 12,583,562 bytes, 125 bookmarks                                                                                                                                |
 | Evidence              | `docs/manual/evidence/platform-admin.md`                                               | this file                                                                                                                                                                 |
 
 Figure directives in chapters 12 and 15 reference the committed assets
@@ -154,30 +154,30 @@ dashboard, public career portal and 403/out-of-scope boundaries.
 | Step                      | Command                                                  | Result                                                           |
 | ------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------- |
 | Coverage                  | `node scripts/manual/coverage.mjs --role platform-admin` | 100 tokens, 34 nav items, 51 CLI pages (52 rows), 86/102 actions |
-| Manual build (cache-free) | `node scripts/manual/build.mjs --role platform-admin`    | exit 0; EN 106 pages / ID 109 pages; 125 bookmarks each; ~25 s   |
+| Manual build (cache-free) | `node scripts/manual/build.mjs --role platform-admin`    | exit 0; EN 108 pages / ID 111 pages; 125 bookmarks each; ~25 s   |
 | Rebuild determinism       | second build to `/tmp` + SHA-256 compare                 | EN/ID byte-identical to committed `dist` PDFs                    |
-| Role verify (generic)     | `node scripts/manual/verify.mjs --role platform-admin`   | exit 0; **1869 checks passed, 0 failed**                         |
-| All-role verify           | `node scripts/manual/verify.mjs`                         | exit 0; **2580 checks passed, 0 failed**                         |
+| Role verify (generic)     | `node scripts/manual/verify.mjs --role platform-admin`   | exit 0; **1873 checks passed, 0 failed**                         |
+| All-role verify           | `node scripts/manual/verify.mjs`                         | exit 0; **2584 checks passed, 0 failed**                         |
 | Platform PDF internals    | dedicated check using `scripts/manual/lib/pdf.mjs`       | exit 0; **58 checks passed, 0 failed**                           |
 
 ### PDF internals check (platform-admin)
 
 | Check                                                                      | EN                                                                 | ID                                                                 |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| Pages / bytes                                                              | 106 / 12,598,225                                                   | 109 / 12,497,105                                                   |
+| Pages / bytes                                                              | 108 / 12,689,857                                                   | 111 / 12,583,562                                                   |
 | Header / A4 boxes (all pages within 1.5 pt of 595.28 × 841.89)             | pass                                                               | pass                                                               |
 | Outline entries, all pages in range                                        | 125                                                                | 125                                                                |
 | TOC page numbers match every bookmark                                      | pass                                                               | pass                                                               |
 | Metadata Title / Author / Subject / Keywords                               | `Platform Admin Role Manual (EN)`, `STC HRIS`, populated           | `Panduan Peran Admin Platform (ID)`, `STC HRIS`, populated         |
 | CreationDate / ModDate fixed                                               | `D:20260101000000+00'00'`                                          | `D:20260101000000+00'00'`                                          |
 | Running header `Platform Admin · EN · W9.0` / `Admin Platform · ID · W9.0` | pass                                                               | pass                                                               |
-| Footer `Page 1 of 106` / `Halaman 1 dari 109`                              | pass                                                               | pass                                                               |
+| Footer `Page 1 of 108` / `Halaman 1 dari 111`                              | pass                                                               | pass                                                               |
 | Tagged PDF, `/Lang`                                                        | tagged, `en`                                                       | tagged, `id`                                                       |
 | Fonts embedded (Inter, Instrument Serif, all embedded)                     | 14 fonts, pass                                                     | 14 fonts, pass                                                     |
 | Images and tagged alt text                                                 | 25 images / 25 alt                                                 | 25 images / 25 alt                                                 |
 | Internal link annotations only                                             | 149 internal, 0 external                                           | 148 internal, 0 external                                           |
 | PII hygiene (only seeded demo emails, no secrets/DB URLs/tokens)           | pass                                                               | pass                                                               |
-| Byte-identical deterministic rebuild (SHA-256)                             | `dd006cd32a4932e804cfcb08db789a0cbe265a4fde4141c3540fc427471f502c` | `63e668f4ddeafdab968ced54b414f2c781a150bd0db552ab3cc29d17b429a69f` |
+| Byte-identical deterministic rebuild (SHA-256)                             | `34771837df84ddba026693cc3b64fdbdffe5eecdc88219e8a383d6be4bd9e1b2` | `da472d6873dee097b398e6745dd2f320a343d14ae0a90d429f8a7c349475d457` |
 
 ## Screenshot capture
 
@@ -259,8 +259,8 @@ make db-start && make db-migrate && make db-seed && make lint && make test && np
 
 | Snapshot                  | Tables | Row sum | Digest             |
 | ------------------------- | ------ | ------- | ------------------ |
-| Before second `make test` | 87     | 1011    | `aa631723f941c69f` |
-| After second `make test`  | 87     | 1011    | `aa631723f941c69f` |
+| Before second `make test` | 87     | 1011    | `303ce5583f0777ab` |
+| After second `make test`  | 87     | 1011    | `303ce5583f0777ab` |
 
 - Second `make test`: **exit 0**, 126 files / 1116 tests passed, 45 s.
 - PostgreSQL public table count: **87** before and after; snapshot via
@@ -316,26 +316,26 @@ node scripts/manual/verify.mjs --role platform-admin
 | Path                                                                  | Bytes            |
 | --------------------------------------------------------------------- | ---------------- |
 | `docs/manual/src/roles/platform-admin/en/10-role-overview.md`         | 10,306           |
-| `docs/manual/src/roles/platform-admin/en/11-pages-and-actions.md`     | 58,957           |
+| `docs/manual/src/roles/platform-admin/en/11-pages-and-actions.md`     | 59,611           |
 | `docs/manual/src/roles/platform-admin/en/12-workflows.md`             | 20,553           |
 | `docs/manual/src/roles/platform-admin/en/13-troubleshooting.md`       | 23,748           |
 | `docs/manual/src/roles/platform-admin/en/14-glossary.md`              | 3,770            |
 | `docs/manual/src/roles/platform-admin/en/15-screen-reference.md`      | 40,802           |
 | `docs/manual/src/roles/platform-admin/en/16-platform-capabilities.md` | 18,947           |
 | `docs/manual/src/roles/platform-admin/en/17-index.md`                 | 22,636           |
-| `docs/manual/src/roles/platform-admin/en/18-public-careers.md`        | 15,843           |
+| `docs/manual/src/roles/platform-admin/en/18-public-careers.md`        | 17,977           |
 | `docs/manual/src/roles/platform-admin/id/10-role-overview.md`         | 10,918           |
-| `docs/manual/src/roles/platform-admin/id/11-pages-and-actions.md`     | 60,531           |
+| `docs/manual/src/roles/platform-admin/id/11-pages-and-actions.md`     | 60,945           |
 | `docs/manual/src/roles/platform-admin/id/12-workflows.md`             | 21,462           |
 | `docs/manual/src/roles/platform-admin/id/13-troubleshooting.md`       | 25,084           |
 | `docs/manual/src/roles/platform-admin/id/14-glossary.md`              | 3,826            |
 | `docs/manual/src/roles/platform-admin/id/15-screen-reference.md`      | 42,250           |
 | `docs/manual/src/roles/platform-admin/id/16-platform-capabilities.md` | 19,546           |
 | `docs/manual/src/roles/platform-admin/id/17-index.md`                 | 22,585           |
-| `docs/manual/src/roles/platform-admin/id/18-public-careers.md`        | 16,003           |
+| `docs/manual/src/roles/platform-admin/id/18-public-careers.md`        | 18,028           |
 | `docs/manual/src/roles/platform-admin/screenshots.json`               | 8,818            |
 | `docs/manual/src/roles/platform-admin/role.json`                      | 1,244            |
 | `docs/manual/src/roles/platform-admin/assets/screenshots/**`          | 136 WebP, 5.4 MB |
-| `docs/manual/dist/platform-admin/manual-platform-admin-en.pdf`        | 12,598,225       |
-| `docs/manual/dist/platform-admin/manual-platform-admin-id.pdf`        | 12,497,105       |
+| `docs/manual/dist/platform-admin/manual-platform-admin-en.pdf`        | 12,689,857       |
+| `docs/manual/dist/platform-admin/manual-platform-admin-id.pdf`        | 12,583,562       |
 | `docs/manual/evidence/platform-admin.md`                              | this file        |
