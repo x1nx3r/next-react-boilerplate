@@ -312,6 +312,18 @@ Result: `10 tests passed in 50.3s (`tests/e2e/auth.spec.ts`, `landing.spec.ts`, 
   conventions definition of done; status will be reconciled with the shared
   W9.0b convention on rebase.
 
+## W9.0b handoff state
+
+- QA pass is blocked on shared tooling W9.0b (role-aware generic
+  `scripts/manual/verify.mjs` and frozen-time `scripts/manual/capture.mjs`).
+  `git ls-remote origin` still shows `main` and `alcides/integration` at
+  `bc9c90693f7f945c73784793f4c0fdd88f881382`.
+- Human decision: wait for W9.0b merge before rebase/recapture/reverify.
+- No shared scripts were edited and no custom verifier is committed.
+- Previous verified head recorded for continuity:
+  `93fbd1846bf7179713a636e9b05628c1e997a944`; the evidence-only update commit
+  that records this handoff is reported in the completion reply.
+
 ## Final branch state
 
 - Committed artifacts include sources, manifest, 164 screenshot assets, PDFs and this evidence file.
