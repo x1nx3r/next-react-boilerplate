@@ -7,12 +7,12 @@
     "id": "Admin HR"
   },
   "summary": {
-    "en": "Draft role manual for the HR Admin role. Slice W9.3 fills this skeleton.",
-    "id": "Draf panduan peran untuk peran Admin HR. Slice W9.3 mengisi kerangka ini."
+    "en": "Complete HR Admin (HRD) manual for the seeded demo account: directory, organisation, attendance, leave, approvals, performance, payslips, reports, exports, notifications, settings and audit.",
+    "id": "Panduan lengkap Admin HR (HRD) untuk akun demo hasil seed: direktori, organisasi, kehadiran, cuti, persetujuan, kinerja, slip gaji, laporan, ekspor, notifikasi, pengaturan, dan audit."
   },
   "audience": {
-    "en": "Written for HR Admin users in the seeded demo environment; replace with the real audience before publishing.",
-    "id": "Ditulis untuk pengguna Admin HR di lingkungan demo hasil seed; ganti dengan pembaca nyata sebelum menerbitkan."
+    "en": "HR Admin users (HRD / HR Admin, HRIS-ROLE-003, COMPANY scope) who maintain employee records, organisation data, attendance and leave, performance cycles and reports in STC HRIS.",
+    "id": "Pengguna Admin HR (HRD / HR Admin, HRIS-ROLE-003, cakupan COMPANY) yang memelihara data karyawan, organisasi, kehadiran dan cuti, siklus kinerja, serta laporan di STC HRIS."
   },
   "roleCodes": ["HRIS-ROLE-003"],
   "demoAccount": "hrd@example.com"

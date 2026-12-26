@@ -1,0 +1,339 @@
+# Pages, actions and permission matrix {#hr-admin-pages-and-actions}
+
+This chapter is the completeness matrix for `hrd@example.com` (`HRIS-ROLE-003`, `COMPANY` scope). It was generated with `node scripts/manual/coverage.mjs --role hr-admin` and then reconciled with a manual route/action audit of every `page.tsx`, `"use server"` action and API route handler. The static coverage summary is:
+
+- Permission tokens granted: **55**
+- Reachable navigation items: **24**
+- Reachable pages: **36** (24 via navigation, 12 additional direct-guard pages)
+- Reachable server actions: **48 of 102** by the static permission rule, plus **11** additional authenticated/scoped actions confirmed by source audit
+- Unknown permission tokens in navigation, page guards or actions: **none**
+- Missing role codes in the registry: **none**
+- Demo account missing from `prisma/seed.ts`: **none**
+- Navigation items without a page route: **none**
+
+## Navigation map {#hr-admin-navigation-map}
+
+::: table {#hr-admin-navigation-map-table caption="Visible navigation items, hrefs and gating permissions for HR Admin"}
+
+| Group          | Item                                                | Href                                            | Permission rule                                                                                                               | Visible |
+| -------------- | --------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Home           | Dashboard                                           | `/dashboard`                                    | none (personal fallback when `hris.identity.user.read` is absent)                                                             | Yes     |
+| People         | Directory                                           | `/people`                                       | `hris.employee.read`                                                                                                          | Yes     |
+| People         | Organization                                        | `/organization`                                 | `hris.org.read`                                                                                                               | Yes     |
+| People         | Attendance                                          | `/attendance`                                   | `hris.attendance.read`                                                                                                        | Yes     |
+| Me             | My profile                                          | `/me/profile`                                   | `hris.self.read`                                                                                                              | Yes     |
+| Me             | My attendance                                       | `/me/attendance`                                | `hris.attendance.read` OR `hris.self.read`                                                                                    | Yes     |
+| Me             | My leave                                            | `/me/leave`                                     | `hris.leave.read`                                                                                                             | Yes     |
+| Me             | My payslips                                         | `/me/payslips`                                  | `hris.self.read` AND `hris.payroll.payslip.read`                                                                              | Yes     |
+| Work           | Approvals                                           | `/approvals`                                    | any of `hris.leave.approve`, `hris.attendance.correction.approve`, `hris.developmentplan.approve`, `hris.payroll.run.approve` | Yes     |
+| Work           | Notifications                                       | `/notifications`                                | none (authenticated)                                                                                                          | Yes     |
+| Payroll        | Payslips                                            | `/payroll/payslips`                             | `hris.payroll.payslip.read`                                                                                                   | Yes     |
+| Performance    | Cycles                                              | `/performance`                                  | (`hris.performance.cycle.manage` OR `hris.performance.calibrate`) AND `hris.performance.cycle.read`                           | Yes     |
+| Performance    | My performance                                      | `/performance/my`                               | `hris.performance.cycle.read`                                                                                                 | Yes     |
+| Performance    | Team reviews                                        | `/performance/team`                             | (`hris.performance.assessment.manager` OR `hris.performance.goal.manage`) AND `hris.performance.cycle.read`                   | Yes     |
+| Performance    | Competency                                          | `/performance/competency`                       | any of `hris.competency.gap.read`, `hris.competency.framework.manage`, `hris.competency.mapping.manage`                       | Yes     |
+| Performance    | Development                                         | `/performance/development`                      | `hris.developmentplan.manage`                                                                                                 | Yes     |
+| Performance    | Career                                              | `/performance/career`                           | `hris.performance.cycle.read` OR `hris.careerpath.manage`                                                                     | Yes     |
+| Reports        | Reports                                             | `/reports`                                      | `hris.report.view`                                                                                                            | Yes     |
+| Reports        | Exports                                             | `/exports`                                      | (`hris.report.export` OR `hris.audit.read`) AND `hris.report.view`                                                            | Yes     |
+| Administration | Audit log                                           | `/admin/audit`                                  | `hris.audit.read`                                                                                                             | Yes     |
+| Payroll        | Periods & runs                                      | `/payroll`                                      | `hris.payroll.period.read` / `hris.payroll.run.read`                                                                          | No      |
+| Payroll        | Adjustments                                         | `/payroll/adjustments`                          | `hris.payroll.adjustment.read` / `hris.payroll.adjust`                                                                        | No      |
+| Hiring         | Vacancies, Pipeline, Candidates, Interviews, Offers | `/hiring/*`                                     | `hris.hiring.*` read/manage tokens                                                                                            | No      |
+| Administration | Users, Roles, Access scopes                         | `/admin/users`, `/admin/roles`, `/admin/access` | `hris.identity.user.read`, `hris.identity.role.read`, `hris.identity.access.manage`                                           | No      |
+
+:::
+
+Settings pages (`/settings/profile`, `/settings/password`, `/settings/appearance`, `/settings/security`) are not in the sidebar; they are in the account menu and Settings nav.
+
+## Permission matrix {#hr-admin-permission-matrix}
+
+`HRIS-ROLE-003` grants the following 55 tokens. The "Where used" column names the screen, action or boundary that consumes the token. Tokens with no UI consumer are called out explicitly.
+
+### People, self-service and organisation permissions {#hr-admin-permission-matrix-people}
+
+::: table {#hr-admin-permission-matrix-people-table caption="Permitted tokens for people, self-service and organisation"}
+
+| Token                    | Capability                                                    | Where used / boundary                                                |
+| ------------------------ | ------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `hris.employee.read`     | Read employee directory and profile                           | `/people`, `/people/[id]`, `employee.directory` report               |
+| `hris.employee.create`   | Create employee                                               | `/people/new`, `createEmployeeAction`                                |
+| `hris.employee.update`   | Update employee profile                                       | `/people/[id]` Edit dialog, `updateEmployeeProfileAction`            |
+| `hris.employee.purge`    | Purge employee                                                | Granted but no page or action in this build                          |
+| `hris.self.read`         | Read own profile and payslips                                 | `/me/profile`, `/me/payslips`, nav rules                             |
+| `hris.self.update`       | Update permitted self-service fields and own onboarding tasks | `/me/profile`, `updateSelfProfileAction`, self onboarding completion |
+| `hris.timeline.read`     | Read employment timeline                                      | `/people/[id]?tab=timeline`                                          |
+| `hris.org.read`          | Read organisation tree                                        | `/organization`                                                      |
+| `hris.org.manage`        | Create/update/archive organisation units                      | `/organization`, `create/update/archiveOrgUnitAction`                |
+| `hris.position.read`     | Read positions                                                | `/organization?tab=positions`, `/people/new`                         |
+| `hris.position.manage`   | Create/update/archive positions                               | `/organization?tab=positions`, position actions                      |
+| `hris.master.read`       | Read master values                                            | `/organization?tab=masters`, `/people/new`                           |
+| `hris.master.manage`     | Create/update/archive master values                           | `/organization?tab=masters`, master actions                          |
+| `hris.assignment.manage` | Manage reporting assignments                                  | API-only `/api/v1/reporting-assignments*`; no UI screen              |
+| `hris.event.create`      | Create/cancel employment events                               | `/people/[id]?tab=timeline`, event actions                           |
+| `hris.document.read`     | Read and download employee documents                          | Documents tab, payslip document download                             |
+| `hris.document.upload`   | Upload employee documents                                     | Documents tab upload dialog                                          |
+| `hris.document.manage`   | Manage/archive documents                                      | Granted for API/archive paths; no separate UI action                 |
+| `hris.onboarding.read`   | Read onboarding checklist                                     | Onboarding tab                                                       |
+| `hris.onboarding.manage` | Generate and complete onboarding tasks                        | Onboarding tab, onboarding actions                                   |
+| `hris.onboarding.waive`  | Waive onboarding tasks                                        | Onboarding tab, waive action                                         |
+
+:::
+
+### Attendance, leave, payroll and work permissions {#hr-admin-permission-matrix-attendance}
+
+::: table {#hr-admin-permission-matrix-attendance-table caption="Permitted tokens for attendance, leave, payroll and approvals"}
+
+| Token                                | Capability                                                       | Where used / boundary                                                 |
+| ------------------------------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `hris.attendance.read`               | Read attendance days, exceptions, corrections and own attendance | `/attendance*`, `/me/attendance`, attendance reports and APIs         |
+| `hris.attendance.schedule.manage`    | Manage shifts and schedules                                      | `/attendance?tab=shifts/schedules`, UI actions and APIs               |
+| `hris.attendance.site.manage`        | Manage sites and geofences                                       | `/attendance`, site actions and APIs                                  |
+| `hris.attendance.policy.manage`      | Attendance policy administration                                 | Granted but no page or handler in this build                          |
+| `hris.attendance.correction.admin`   | Bulk corrections                                                 | `/corrections/bulk`, bulk API                                         |
+| `hris.attendance.correction.approve` | Decide correction requests                                       | `/attendance/corrections`, `/corrections/[id]/decision`, approvals    |
+| `hris.leave.read`                    | Read leave balances and requests                                 | `/me/leave`, leave reports and APIs                                   |
+| `hris.leave.approve`                 | Approve/return/reject leave requests                             | `/approvals`, `/approvals/[id]`, `decideLeaveAction`                  |
+| `hris.leave.override`                | Cancel/override leave requests with reason                       | `/me/leave` cancel button; leave APIs/workflow engine                 |
+| `hris.leave.policy.manage`           | Manage leave types and policies                                  | API-only `/api/v1/leave/types*`; no UI screen                         |
+| `hris.leave.balance.adjust`          | Adjust leave balances                                            | API-only `/api/v1/leave/adjustments`; no UI screen                    |
+| `hris.payroll.payslip.read`          | Read payslips                                                    | `/payroll/payslips`, `/me/payslips`, detail/print pages, payslip APIs |
+| `hris.salary.view`                   | View salary amounts                                              | Salary columns in payslips/reports when unmasked                      |
+| `hris.statutory.view`                | View statutory fields                                            | Statutory columns in `employee.directory` report                      |
+| `hris.developmentplan.approve`       | Approve development plans                                        | Approval permission set; no dedicated UI decision screen              |
+| `hris.workflow.config`               | Configure workflow definitions                                   | API-only `/api/v1/workflow-definitions`; no UI screen                 |
+
+:::
+
+### Performance, reporting and administration permissions {#hr-admin-permission-matrix-other}
+
+::: table {#hr-admin-permission-matrix-other-table caption="Permitted tokens for performance, reporting and administration"}
+
+| Token                                 | Capability                                                              | Where used / boundary                                                          |
+| ------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `hris.performance.cycle.read`         | Read cycles, reviews and results                                        | `/performance*`, `/performance/my`, `/performance/team`, `/performance/career` |
+| `hris.performance.cycle.manage`       | Create, edit, publish and close cycles; aggregate reviews; assign peers | `/performance`, cycle detail, performance actions                              |
+| `hris.performance.goal.manage`        | Set and change goals                                                    | `/performance/team`, `setGoalsAction`, `changeGoalTargetAction`                |
+| `hris.performance.assessment.self`    | Submit self assessments                                                 | `/performance/my` Self tab, `submitSelfAssessmentAction`                       |
+| `hris.performance.assessment.manager` | Submit manager assessments and compute gaps                             | `/performance/team`, gap computation                                           |
+| `hris.performance.assessment.peer`    | Submit peer assessments                                                 | `/performance/my` Peer reviews tab                                             |
+| `hris.performance.calibrate`          | Calibrate ratings                                                       | `/performance` detail, `calibrateReviewAction`                                 |
+| `hris.competency.framework.manage`    | Manage frameworks and competencies                                      | `/performance/competency?tab=frameworks`                                       |
+| `hris.competency.mapping.manage`      | Manage position competency mappings                                     | `/performance/competency?tab=mappings`                                         |
+| `hris.competency.gap.read`            | Read competency gaps                                                    | `/performance/competency`, career readiness, gap report                        |
+| `hris.developmentplan.manage`         | Manage development plans                                                | `/performance/development`                                                     |
+| `hris.careerpath.manage`              | Manage career paths                                                     | `/performance/career`                                                          |
+| `hris.talent.review`                  | Talent review data                                                      | Granted for API/data access; no dedicated UI route in this build               |
+| `hris.report.view`                    | View report catalog and run reports                                     | `/reports`, `/reports/[key]`, saved views, `/exports`                          |
+| `hris.report.export`                  | Request report exports                                                  | `/reports/[key]`, `/exports`, `requestExportAction`                            |
+| `hris.export`                         | Sensitive export permission                                             | Enables sensitive reports in export dialog and download                        |
+| `hris.audit.read`                     | Read audit log and audit report                                         | `/admin/audit`, `/exports`, `audit.events`, `identity.access_review`           |
+| `hris.hiring.convert`                 | Convert a hiring application                                            | API-only conversion endpoint; hiring UI is 403                                 |
+| `hris.report.catalog.manage`          | Share saved views                                                       | **Not granted** — shared-view toggle is hidden/disabled                        |
+
+:::
+
+::: callout {type="note" title="Not granted but easy to confuse"}
+`hris.report.catalog.manage`, `hris.payroll.*` run/period/adjustment tokens, `hris.hiring.vacancy.read`, `hris.hiring.candidate.read`, `hris.hiring.application.manage`, `hris.identity.*`, `hris.notification.template.manage`, `hris.bulk.export` and `hris.bulk.import` are **not** in `HRIS-ROLE-003`. Any missing button or `/403` for those features is expected.
+:::
+
+## Reachable pages (36) {#hr-admin-reachable-pages}
+
+::: table {#hr-admin-reachable-pages-table caption="All pages reachable for HR Admin and their guard/via"}
+
+| Route                                  | Guard permission                                          | Via                             | Notes                                   |
+| -------------------------------------- | --------------------------------------------------------- | ------------------------------- | --------------------------------------- |
+| `/admin/audit`                         | `hris.audit.read`                                         | nav + guard                     | Read-only audit trail                   |
+| `/approvals`                           | any `APPROVAL_PERMISSIONS`                                | nav                             | Leave/correction task feed              |
+| `/approvals/[id]`                      | workflow access + `hris.leave.approve`                    | direct guard                    | Detail/decision when a task is assigned |
+| `/attendance`                          | `hris.attendance.read`                                    | nav + guard                     | Sites/shifts/schedules tabs             |
+| `/attendance/corrections`              | `hris.attendance.read`                                    | direct guard (page header link) | Inline request form + list              |
+| `/attendance/days`                     | `hris.attendance.read`                                    | direct guard (page header link) | Computed days                           |
+| `/attendance/exceptions`               | `hris.attendance.read`                                    | direct guard (page header link) | Missing-punch exceptions                |
+| `/corrections/[correctionId]/decision` | `hris.attendance.correction.approve`                      | direct guard (Review link)      | Decision page                           |
+| `/corrections/bulk`                    | `hris.attendance.correction.admin`                        | direct guard (Bulk link)        | Batch corrections                       |
+| `/dashboard`                           | personal fallback (`hris.identity.user.read` absent)      | nav                             | Profile/role/status/security summary    |
+| `/exports`                             | `hris.report.view` + export/audit                         | nav + guard                     | Export jobs and downloads               |
+| `/me/attendance`                       | `hris.attendance.read`                                    | nav + guard                     | Punch card, history, leave quota        |
+| `/me/attendance/corrections`           | authenticated + employee context                          | direct link                     | My correction requests                  |
+| `/me/leave`                            | `hris.leave.read`                                         | nav + guard                     | Balances and own requests               |
+| `/me/payslips`                         | `hris.payroll.payslip.read` + `hris.self.read`            | nav + guard                     | Own payslips                            |
+| `/me/profile`                          | `hris.self.read`                                          | nav + guard                     | Self-service profile                    |
+| `/notifications`                       | authenticated                                             | nav                             | Notification inbox                      |
+| `/organization`                        | `hris.org.read` (tabs: position/master read)              | nav + guard                     | Tree/positions/masters                  |
+| `/payroll/payslips`                    | `hris.payroll.payslip.read`                               | nav + guard                     | Payslip list                            |
+| `/payroll/payslips/[id]`               | `hris.payroll.payslip.read`                               | direct guard (View)             | Payslip detail                          |
+| `/payslips/[id]`                       | `hris.payroll.payslip.read`                               | direct guard (Printable view)   | Standalone printable payslip            |
+| `/people`                              | `hris.employee.read`                                      | nav + guard                     | Directory                               |
+| `/people/[id]`                         | `hris.employee.read` (tabs: timeline/document/onboarding) | direct guard (name link)        | Profile/timeline/documents/onboarding   |
+| `/people/new`                          | `hris.employee.create`                                    | direct guard (New employee)     | Create employee                         |
+| `/performance`                         | `hris.performance.cycle.read` + manage/calibrate          | nav + guard                     | Cycles list                             |
+| `/performance/career`                  | `hris.performance.cycle.read` / `hris.careerpath.manage`  | nav + guard                     | Career paths and readiness              |
+| `/performance/competency`              | competency gap/framework/mapping                          | nav + guard                     | Gaps/frameworks/mappings tabs           |
+| `/performance/cycles/[id]`             | cycle read + manage/calibrate                             | direct guard (cycle name)       | Cycle detail                            |
+| `/performance/development`             | `hris.developmentplan.manage`                             | nav + guard                     | Development plans                       |
+| `/performance/my`                      | `hris.performance.cycle.read`                             | nav + guard                     | Own goals/assessments/result            |
+| `/performance/team`                    | cycle read + manager/goal manage                          | nav + guard                     | Team reviews                            |
+| `/reports`                             | `hris.report.view`                                        | nav + guard                     | Report catalog                          |
+| `/reports/[key]`                       | `hris.report.view` + report view                          | direct guard (Open report)      | Report detail                           |
+| `/settings/appearance`                 | authenticated session                                     | nav (account menu)              | Theme/language/color                    |
+| `/settings/password`                   | authenticated session                                     | nav (account menu)              | Password change                         |
+| `/settings/profile`                    | authenticated session                                     | nav (account menu)              | Account profile                         |
+| `/settings/security`                   | authenticated session                                     | nav (account menu)              | Two-factor authentication               |
+
+:::
+
+The 12 pages reachable by direct guard but not linked from navigation are `/approvals/[id]`, `/attendance/corrections`, `/attendance/days`, `/attendance/exceptions`, `/corrections/[correctionId]/decision`, `/corrections/bulk`, `/payroll/payslips/[id]`, `/payslips/[id]`, `/people/[id]`, `/people/new`, `/performance/cycles/[id]` and `/reports/[key]`. Each has an in-page entry point listed in the Notes column; they are not dead routes.
+
+## Reachable server actions {#hr-admin-reachable-actions}
+
+### Static coverage actions (48) {#hr-admin-static-actions}
+
+::: table {#hr-admin-static-actions-table caption="Server actions reachable by the coverage permission rule"}
+
+| Action                                                                                                                    | File                                  | Permission(s) held                             |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ---------------------------------------------- |
+| `decideLeaveAction`                                                                                                       | `src/lib/attendance/me-actions.ts`    | `hris.leave.approve`                           |
+| `decideCorrectionAction`                                                                                                  | `src/lib/attendance/me-actions.ts`    | `hris.attendance.correction.approve`           |
+| `createSiteAction`, `updateSiteAction`, `archiveSiteAction`                                                               | `src/lib/attendance/ui-actions.ts`    | `hris.attendance.site.manage`                  |
+| `createShiftAction`, `updateShiftAction`, `archiveShiftAction`                                                            | `src/lib/attendance/ui-actions.ts`    | `hris.attendance.schedule.manage`              |
+| `createScheduleAction`, `updateScheduleAction`, `archiveScheduleAction`                                                   | `src/lib/attendance/ui-actions.ts`    | `hris.attendance.schedule.manage`              |
+| `convertApplicationAction`                                                                                                | `src/lib/hiring/ui-actions.ts`        | `hris.hiring.convert` (API-only UI boundary)   |
+| `createEmployeeAction`, `updateEmployeeProfileAction`                                                                     | `src/lib/people/ui-actions.ts`        | `hris.employee.create`, `hris.employee.update` |
+| `createOrgUnitAction`, `updateOrgUnitAction`, `archiveOrgUnitAction`                                                      | `src/lib/people/ui-org-actions.ts`    | `hris.org.manage`                              |
+| `createPositionAction`, `updatePositionAction`, `archivePositionAction`                                                   | `src/lib/people/ui-org-actions.ts`    | `hris.position.manage`                         |
+| `createMasterValueAction`, `updateMasterValueAction`, `archiveMasterValueAction`                                          | `src/lib/people/ui-org-actions.ts`    | `hris.master.manage`                           |
+| `createEmploymentEventAction`, `cancelEmploymentEventAction`                                                              | `src/lib/people/ui-record-actions.ts` | `hris.event.create`                            |
+| `createCycleAction`, `updateCycleAction`, `publishCycleAction`, `closeCycleAction`                                        | `src/lib/performance/ui-actions.ts`   | `hris.performance.cycle.manage`                |
+| `aggregateReviewAction`                                                                                                   | `src/lib/performance/ui-actions.ts`   | `hris.performance.cycle.manage`                |
+| `calibrateReviewAction`                                                                                                   | `src/lib/performance/ui-actions.ts`   | `hris.performance.calibrate`                   |
+| `submitSelfAssessmentAction`                                                                                              | `src/lib/performance/ui-actions.ts`   | `hris.performance.assessment.self`             |
+| `submitManagerAssessmentAction`                                                                                           | `src/lib/performance/ui-actions.ts`   | `hris.performance.assessment.manager`          |
+| `submitPeerAssessmentAction`                                                                                              | `src/lib/performance/ui-actions.ts`   | `hris.performance.assessment.peer`             |
+| `setGoalsAction`, `changeGoalTargetAction`                                                                                | `src/lib/performance/ui-actions.ts`   | `hris.performance.goal.manage`                 |
+| `upsertFrameworkAction`, `upsertCompetencyAction`                                                                         | `src/lib/performance/ui-actions.ts`   | `hris.competency.framework.manage`             |
+| `upsertMappingAction`                                                                                                     | `src/lib/performance/ui-actions.ts`   | `hris.competency.mapping.manage`               |
+| `createDevelopmentPlanAction`, `updateDevelopmentPlanAction`, `submitDevelopmentPlanAction`, `closeDevelopmentPlanAction` | `src/lib/performance/ui-actions.ts`   | `hris.developmentplan.manage`                  |
+| `upsertCareerPathAction`                                                                                                  | `src/lib/performance/ui-actions.ts`   | `hris.careerpath.manage`                       |
+| `requestExportAction`                                                                                                     | `src/lib/reporting/ui-actions.ts`     | `hris.report.export`                           |
+| `createSavedViewAction`, `updateSavedViewAction`, `deleteSavedViewAction`                                                 | `src/lib/reporting/ui-actions.ts`     | `hris.report.view`                             |
+
+:::
+
+### Additional actions confirmed by route/action audit {#hr-admin-audit-actions}
+
+These actions use `authActionClient` or an inline `"use server"` form action and therefore do not appear in the static action table; each is still gated by an authenticated actor plus a service-level permission or ownership check.
+
+::: table {#hr-admin-audit-actions-table caption="Additional reachable actions and their real gate"}
+
+| Action / inline action                                         | File                                                         | Gate                                                                        | Screen                                                         |
+| -------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `createCorrectionAction`                                       | `src/lib/attendance/me-actions.ts`                           | authenticated actor + own employee scope                                    | `/me/attendance/corrections`                                   |
+| `cancelLeaveAction`                                            | `src/lib/attendance/me-actions.ts`                           | authenticated actor + `hris.leave.override` or leave-request ownership      | `/me/leave` Cancel request                                     |
+| inline `submitCorrection`                                      | `src/app/(app)/attendance/corrections/page.tsx`              | authenticated actor + `createCorrection` service permission                 | `/attendance/corrections`                                      |
+| inline `submitBulk`                                            | `src/app/(app)/corrections/bulk/page.tsx`                    | page guard `hris.attendance.correction.admin` + `bulkAdminCorrection`       | `/corrections/bulk`                                            |
+| inline `decide`                                                | `src/app/(app)/corrections/[correctionId]/decision/page.tsx` | page guard `hris.attendance.correction.approve` + `decideCorrection`        | `/corrections/[correctionId]/decision`                         |
+| `updateSelfProfileAction`                                      | `src/lib/people/ui-actions.ts`                               | authenticated actor + `hris.self.update` and configured self-service fields | `/me/profile`                                                  |
+| `completeOnboardingTaskAction`                                 | `src/lib/people/ui-record-actions.ts`                        | authenticated actor + `hris.onboarding.manage` / self update rules          | Profile onboarding tab                                         |
+| `waiveOnboardingTaskAction`                                    | `src/lib/people/ui-record-actions.ts`                        | authenticated actor + `hris.onboarding.waive`                               | Profile onboarding tab                                         |
+| `generateOnboardingTasksAction`                                | `src/lib/people/ui-record-actions.ts`                        | authenticated actor + `hris.onboarding.manage`                              | Profile onboarding tab                                         |
+| `assignPeerReviewersAction`                                    | `src/lib/performance/ui-actions.ts`                          | authenticated actor + `hris.performance.cycle.manage` / manager assessment  | `/performance/team`                                            |
+| `computeGapsAction`                                            | `src/lib/performance/ui-actions.ts`                          | authenticated actor + mapping manage / manager assessment                   | `/performance/competency`                                      |
+| `createExportDownloadTokenAction`                              | `src/lib/reporting/ui-actions.ts`                            | authenticated actor + export ownership/scope                                | `/exports` Download                                            |
+| `markNotificationReadAction`, `markAllNotificationsReadAction` | `src/app/(app)/notifications/actions.ts`                     | authenticated actor + own notification ID                                   | `/notifications`                                               |
+| `updateProfileAction`                                          | `src/lib/settings/actions.ts`                                | authenticated actor + own account                                           | `/settings/profile`                                            |
+| `setLocale`                                                    | `src/lib/i18n/locale-actions.ts`                             | authenticated session + cookie preference                                   | Header locale switcher / appearance                            |
+| `confirmPasswordAction`                                        | `src/lib/auth/confirm-password-actions.ts`                   | authenticated actor + recent password re-entry                              | `/confirm-password` (linked when a sensitive flow requires it) |
+| `endMyImpersonationAction`                                     | `src/lib/identity/actions.ts`                                | authenticated impersonation session only                                    | Not shown to HR Admin unless another admin impersonates them   |
+
+:::
+
+`submitLeaveAction` is **not reachable** for HR Admin (requires `hris.leave.request`). `moveApplicationStageAction` requires hiring application management and is not reachable through HR Admin UI; `convertApplicationAction` is listed statically because `hris.hiring.convert` is held, but its UI dialog lives on the candidate detail page, which is 403 for HR Admin. The conversion API remains reachable if a valid application ID is supplied from another integration.
+
+### Coverage gaps and why they are not omissions {#hr-admin-coverage-gaps}
+
+`coverage.mjs` reports the following static gaps. Each is explained and intentionally accepted:
+
+::: table {#hr-admin-coverage-gaps-table caption="Static coverage gaps and dispositions"}
+
+| Static gap                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Disposition                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App pages without a permission token: `/approvals`, `/me/attendance/corrections`, `/notifications`, `/settings`, `/settings/appearance`, `/settings/password`, `/settings/profile`, `/settings/security`                                                                                                                                                                                                                                                                                                | `/approvals` calls `hasAny(actor, APPROVAL_PERMISSIONS)` with a constant array, which the regex does not recognise; the page redirects to `/403` without an approval permission. `/me/attendance/corrections` and `/notifications` are authenticated pages scoped to the signed-in account. Settings pages are inside the authenticated `/settings` layout (and `/settings` redirects to `/settings/profile`). |
+| 16 server actions without a static permission check: `createCorrectionAction`, `cancelLeaveAction`, `confirmPasswordAction`, `moveApplicationStageAction`, `setLocale`, `endMyImpersonationAction`, `updateSelfProfileAction`, `completeOnboardingTaskAction`, `waiveOnboardingTaskAction`, `generateOnboardingTasksAction`, `assignPeerReviewersAction`, `computeGapsAction`, `createExportDownloadTokenAction`, `updateProfileAction`, `markNotificationReadAction`, `markAllNotificationsReadAction` | Every action is an authenticated action (`authActionClient` or `getActor`/session check) and delegates to a service that re-checks ownership, permission and scope close to the data. See [additional actions](#hr-admin-audit-actions).                                                                                                                                                                       |
+| Reachable pages not linked from navigation: `/approvals/[id]`, `/attendance/corrections`, `/attendance/days`, `/attendance/exceptions`, `/corrections/[correctionId]/decision`, `/corrections/bulk`, `/payroll/payslips/[id]`, `/payslips/[id]`, `/people/[id]`, `/people/new`, `/performance/cycles/[id]`, `/reports/[key]`                                                                                                                                                                            | Every direct page is reached by an in-page link or row action: approval card, attendance page header buttons, correction Review/Bulk links, payslip row/print, directory row/New employee, cycle name, report card Open report.                                                                                                                                                                                |
+| Unknown permission tokens / missing role codes / missing demo account / missing nav routes                                                                                                                                                                                                                                                                                                                                                                                                              | None.                                                                                                                                                                                                                                                                                                                                                                                                          |
+
+:::
+
+## Route and API audit {#hr-admin-route-api-audit}
+
+### Screens reachable by HR Admin {#hr-admin-route-audit-pages}
+
+All 36 page routes are listed in [reachable pages](#hr-admin-reachable-pages). Additional public/auth routes reachable without HR Admin permission (or reached during sign-in) are `/login`, `/forgot-password`, `/reset-password`, `/two-factor`, `/verify-email`, `/confirm-password`, `/403` and the marker `/`. The root `/` is the public landing page; signing in redirects to `/dashboard`. The printable payslip route `/payslips/[id]` is deliberately outside the `(app)` layout so print styles work.
+
+### Leave types, policies, balances and requests — API-only surfaces {#hr-admin-leave-api}
+
+HR Admin holds `hris.leave.policy.manage`, `hris.leave.balance.adjust`, `hris.leave.read`, `hris.leave.approve` and `hris.leave.override`, but this build has no dedicated leave-policy UI screen. The capabilities are reachable as authenticated JSON route handlers under `/api/v1`:
+
+::: table {#hr-admin-leave-api-table caption="Leave and attendance API-only surfaces relevant to HR Admin"}
+
+| Endpoint family                                                                                                                                                                               | Methods                  | Permission / behaviour                                                                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/v1/leave/types`, `/api/v1/leave/types/[typeId]`                                                                                                                                         | GET, POST, PATCH, DELETE | `hris.leave.read` for list; `hris.leave.policy.manage` for create/update/delete; duplicate code returns `DUPLICATE_LEAVE_TYPE`                                           |
+| `/api/v1/leave/balances`, `/api/v1/leave-balances`                                                                                                                                            | GET                      | `hris.leave.read` with `hris.leave.balance.adjust` for adjustment capability; filters employeeId, leaveTypeId, periodYear                                                |
+| `/api/v1/leave/requests/quota`                                                                                                                                                                | GET                      | Leave quota for the actor's employee using `hris.leave.read`                                                                                                             |
+| `/api/v1/leave/adjustments`                                                                                                                                                                   | GET, POST                | `hris.leave.read` for list; `hris.leave.balance.adjust` for adjustment                                                                                                   |
+| `/api/v1/leave/requests`, `/api/v1/leaves`                                                                                                                                                    | GET, POST                | Read/approve/override with held permissions; POST creation additionally requires `hris.leave.request` which HR Admin lacks (override paths require a reason)             |
+| `/api/v1/leave/requests/[requestId]`                                                                                                                                                          | GET                      | `hris.leave.read` / approve / override scope                                                                                                                             |
+| `/api/v1/leave/requests/[requestId]/decision`                                                                                                                                                 | PATCH                    | `hris.leave.approve`; action APPROVE/REJECT/RETURN, comment required for reject/return; self-approval forbidden                                                          |
+| `/api/v1/leave/requests/[requestId]/cancel`                                                                                                                                                   | POST                     | `hris.leave.override` or requester; reason required for approved/completed                                                                                               |
+| `/api/v1/leave/attachments`                                                                                                                                                                   | POST                     | `hris.leave.request` (not available to HR Admin; document upload UI covers employee documents)                                                                           |
+| `/api/v1/attendance/geofences*`, `/api/v1/attendance/shifts*`, `/api/v1/attendance/schedules*`                                                                                                | GET/POST/PATCH/DELETE    | `hris.attendance.read` + site/schedule manage tokens; UI equivalents exist                                                                                               |
+| `/api/v1/attendance/days`, `/api/v1/attendance/exceptions`, `/api/v1/attendance/corrections*`                                                                                                 | GET/POST/PATCH           | `hris.attendance.read`, correction admin/approve tokens; UI equivalents exist                                                                                            |
+| `/api/v1/attendance/check-in`, `/api/v1/attendance/check-out`, `/api/v1/attendance/events*`                                                                                                   | POST/GET                 | Attendance ingestion/own punch endpoints; UI punch card uses check-in/check-out                                                                                          |
+| `/api/v1/workflow-definitions`                                                                                                                                                                | GET, POST                | `hris.workflow.config` (UI absent)                                                                                                                                       |
+| `/api/v1/reporting-assignments*`                                                                                                                                                              | GET/POST/PATCH           | `hris.assignment.manage` (UI absent)                                                                                                                                     |
+| `/api/v1/employees`, `/api/v1/employees/[employeeId]`, `/api/v1/employees/[employeeId]/timeline`, `/api/v1/employees/[employeeId]/events`, `/api/v1/employees/[employeeId]/onboarding-tasks*` | GET/POST/PATCH           | Employee read/create/update, timeline read, event create, onboarding permissions; UI equivalents exist                                                                   |
+| `/api/v1/employees/import*`, `/api/v1/employees/exports*`                                                                                                                                     | GET/POST                 | Requires bulk import/export permissions not held by HR Admin                                                                                                             |
+| `/api/v1/documents*`, `/api/v1/files/[token]`                                                                                                                                                 | GET/POST                 | Document read/upload/manage permissions; UI document tab exists                                                                                                          |
+| `/api/v1/payroll/payslips*`                                                                                                                                                                   | GET                      | `hris.payroll.payslip.read` (UI list/detail/print exist); other payroll APIs require tokens not held                                                                     |
+| `/api/v1/reports`, `/api/v1/reports/[key]`, `/api/v1/reports/[key]/export`, `/api/v1/reports/[key]/views*`, `/api/v1/export*`, `/api/v1/report-views*`                                        | GET/POST/PATCH/DELETE    | `hris.report.view`, `hris.report.export`, `hris.export`, `hris.audit.read`; note saved-view sharing API writes require `hris.report.catalog.manage` which HR Admin lacks |
+| `/api/v1/performance/*` (cycles, reviews, goals, frameworks, competencies, mappings, gaps, development plans, career paths, readiness, talent reviews)                                        | GET/POST/PATCH           | Performance/competency/development/career tokens held; UI equivalents exist; `hris.talent.review` API data accessible with token                                         |
+| `/api/v1/notifications`, `/api/v1/notifications/[id]/read`, `/api/v1/notifications/read-all`                                                                                                  | GET/POST                 | Authenticated own notifications; UI actions exist                                                                                                                        |
+| `/api/v1/approvals`, `/api/v1/workflows*`                                                                                                                                                     | GET/POST/PATCH           | Authenticated approval tasks and workflow actions; UI approvals exist for leave/correction                                                                               |
+
+:::
+
+### Hiring overview boundary {#hr-admin-hiring-boundary}
+
+There is no `/hiring` index page and every `/hiring/*` page is gated by hiring read/manage permissions that HR Admin does not hold. The only hiring token granted is `hris.hiring.convert`. Consequently:
+
+- `/hiring/vacancies`, `/hiring/vacancies/[id]`, `/hiring/pipeline`, `/hiring/candidates`, `/hiring/candidates/[id]`, `/hiring/interviews` and `/hiring/offers` all redirect to `/403`.
+- The conversion UI (`ConvertApplicationDialog`) lives on `/hiring/candidates/[id]` and is unreachable for HR Admin.
+- `convertApplicationAction` and `POST /api/v1/hiring/applications/[applicationId]/convert` remain permission-valid: an integration with an application ID can call conversion with the HR Admin session, subject to the convert service's scope checks. No other hiring read or lifecycle action is permitted.
+
+### Other API-only or permission-only tokens {#hr-admin-other-boundaries}
+
+- `hris.attendance.policy.manage` has no consuming route or action in this build (registry only).
+- `hris.employee.purge` has no consuming route or action in this build.
+- `hris.workflow.config` is consumed only by `/api/v1/workflow-definitions` (GET/POST); no UI screen.
+- `hris.assignment.manage` is consumed by `/api/v1/reporting-assignments*`; the profile Reporting lines table is read-only.
+- `hris.document.manage` is available to document archive API paths; the Documents tab exposes upload/download only.
+- `hris.payroll.run.approve` is not granted; the approvals page accepts the approval permission list only as navigation gating.
+
+## Cannot-do list {#hr-admin-cannot-do-list}
+
+1. Cannot open identity users, roles or access scopes (`hris.identity.*` absent).
+2. Cannot open hiring vacancies, pipeline, candidates, interviews or offers (`hris.hiring.*` read/manage absent).
+3. Cannot open payroll periods, runs, run detail or post-final adjustments (`hris.payroll.period/run/adjustment` absent).
+4. Cannot submit a new leave request (`hris.leave.request` absent); `/me/leave/new` redirects to `/403`.
+5. Cannot configure attendance policy or purge employees through any UI (`hris.attendance.policy.manage`, `hris.employee.purge` have no consumers).
+6. Cannot configure workflows or reporting assignments through UI (API only).
+7. Cannot edit employment-controlled employee fields from the profile dialog; must use effective-dated timeline events.
+8. Cannot cross the `COMPANY` scope or another tenant; out-of-scope records redirect to `/403` or render not found.
+9. Cannot share saved report views (`hris.report.catalog.manage` absent); can create private views and view shared views.
+10. Cannot approve development-plan or payroll tasks from the leave/correction approvals list; `/approvals` only renders leave and attendance-correction workflows.
+11. Cannot access the tenant/platform admin routes, impersonate users or delete the account from the app; the account menu offers sign out only.
+12. Cannot capture `/403` with the screenshot harness; the harness rejects redirects to `/403` by design.
+
+Every item above is expected behaviour for `HRIS-ROLE-003`. If a user needs one of these capabilities, a different role or an explicit role expansion is required; do not work around page guards.
