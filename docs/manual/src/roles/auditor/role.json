@@ -1,18 +1,18 @@
 {
   "id": "auditor",
-  "status": "skeleton",
+  "status": "published",
   "baseVersion": "W9.0",
   "title": {
     "en": "Auditor",
     "id": "Auditor"
   },
   "summary": {
-    "en": "Draft role manual for the Auditor role. Slice W9.11 fills this skeleton.",
-    "id": "Draf panduan peran untuk peran Auditor. Slice W9.11 mengisi kerangka ini."
+    "en": "Complete read-only assurance manual for the Auditor role: audit log, reports and exports, identity reads, masked employee directory, payroll and payslip reads, notifications, settings and every 403 boundary in the seeded demo environment.",
+    "id": "Panduan assurance read-only lengkap untuk peran Auditor: log audit, laporan dan ekspor, baca identitas, direktori karyawan bermasker, baca penggajian dan slip gaji, notifikasi, pengaturan dan semua batas 403 di lingkungan demo hasil seed."
   },
   "audience": {
-    "en": "Written for Auditor users in the seeded demo environment; replace with the real audience before publishing.",
-    "id": "Ditulis untuk pengguna Auditor di lingkungan demo hasil seed; ganti dengan pembaca nyata sebelum menerbitkan."
+    "en": "Internal auditors, compliance reviewers, HR governance analysts and support engineers reproducing the Auditor role (HRIS-ROLE-011, TENANT scope) in the seeded STC HRIS demo environment.",
+    "id": "Auditor internal, peninjau kepatuhan, analis tata kelola HR dan engineer pendukung yang mereproduksi peran Auditor (HRIS-ROLE-011, cakupan TENANT) di lingkungan demo STC HRIS hasil seed."
   },
   "roleCodes": ["HRIS-ROLE-011"],
   "demoAccount": "auditor@example.com"

@@ -1,0 +1,251 @@
+{
+  "role": "auditor",
+  "shots": [
+    {
+      "name": "dashboard",
+      "path": "/dashboard",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "admin-users",
+      "path": "/admin/users",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "admin-roles",
+      "path": "/admin/roles",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "admin-audit",
+      "path": "/admin/audit",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "admin-audit-filtered",
+      "path": "/admin/audit?action=EXPORT_REQUESTED&entityType=ReportExportJob",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "people",
+      "path": "/people",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "organization",
+      "path": "/organization",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "organization-positions",
+      "path": "/organization?tab=positions",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance",
+      "path": "/attendance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-shifts",
+      "path": "/attendance?tab=shifts",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-days",
+      "path": "/attendance/days",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-corrections",
+      "path": "/attendance/corrections",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-exceptions",
+      "path": "/attendance/exceptions",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "me-profile",
+      "path": "/me/profile",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "me-attendance",
+      "path": "/me/attendance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "me-leave",
+      "path": "/me/leave",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "me-payslips",
+      "path": "/me/payslips",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "notifications",
+      "path": "/notifications",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "payroll",
+      "path": "/payroll",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "payroll-adjustments",
+      "path": "/payroll/adjustments",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "payroll-payslips",
+      "path": "/payroll/payslips",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "hiring-vacancies",
+      "path": "/hiring/vacancies",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "hiring-pipeline",
+      "path": "/hiring/pipeline",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "hiring-candidates",
+      "path": "/hiring/candidates",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "hiring-interviews",
+      "path": "/hiring/interviews",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "hiring-offers",
+      "path": "/hiring/offers",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-my",
+      "path": "/performance/my",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-competency",
+      "path": "/performance/competency",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-career",
+      "path": "/performance/career",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "reports",
+      "path": "/reports",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "report-employee-directory",
+      "path": "/reports/employee.directory",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "report-employee-headcount",
+      "path": "/reports/employee.headcount",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "report-leave-balances",
+      "path": "/reports/leave.balances",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "report-identity-access-review",
+      "path": "/reports/identity.access_review",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "report-audit-events",
+      "path": "/reports/audit.events",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "report-payroll-summary",
+      "path": "/reports/payroll.summary",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "exports",
+      "path": "/exports",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-profile",
+      "path": "/settings/profile",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-password",
+      "path": "/settings/password",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-appearance",
+      "path": "/settings/appearance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-security",
+      "path": "/settings/security",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    }
+  ]
+}
