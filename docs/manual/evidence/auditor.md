@@ -276,6 +276,6 @@ Result: exit `0`, `10 passed (30.9s)` across `tests/e2e/auth.spec.ts`,
 
 - Committed artifacts include sources, manifest, 164 screenshot assets, PDFs and
   this evidence file.
-- Verified artifact commit: `ARTIFACT_SHA_PLACEHOLDER`.
+- Verified artifact commit: `7fdd6a73b676211d8b83381792e876f5e918e3bb`.
 - Handoff tip: branch head of `w9-11-manual-auditor` after the evidence-only
   commit that records the artifact SHA (reported in the completion reply).
