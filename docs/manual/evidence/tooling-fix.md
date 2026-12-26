@@ -91,6 +91,13 @@ make test-e2e
 | `make test-e2e`                                                  | 0     | 45 s                |
 | **Combined total**                                               | **0** | **273 s (< 300 s)** |
 
+The exact combined contract command was then re-run verbatim in one shell:
+
+```sh
+node scripts/manual/verify.mjs && node scripts/manual/verify.mjs --role sample-role && node scripts/manual/capture.mjs --self-test --role sample-role && make db-start && make db-migrate && make db-seed && make lint && make test && npm run build && make test && make test-e2e
+# exit 0 in 293 s (< 300 s quality-gate timeout)
+```
+
 ### Verify commands
 
 ```sh
