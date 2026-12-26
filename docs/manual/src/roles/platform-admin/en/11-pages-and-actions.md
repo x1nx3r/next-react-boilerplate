@@ -440,7 +440,8 @@ The coverage CLI is a static scan of navigation, page guards and `"use server"` 
 | Internal page row split                    | 9 Admin/Settings + 7 Home/Work/Reports + 16 People/Me/Org/Attendance + 20 Payroll/Hiring/Performance |
 | Public career portal pages (not gated)     | 3 (`/careers/[tenant]`, `/careers/[tenant]/jobs/[id]`, `/careers/[tenant]/me/profile`)               |
 | Public `/api/v1/public` endpoints          | 7 (documented in `tbl-pa-public-api-1` / `tbl-pa-public-api-2`)                                      |
-| Reachable server actions                   | 86 / 102                                                                                             |     | Missing role codes | 0   |
+| Reachable server actions                   | 86 / 102                                                                                             |
+| Missing role codes                         | 0                                                                                                    |
 | Demo account missing from seed             | false                                                                                                |
 | Nav items without a page route             | 0                                                                                                    |
 | Unknown tokens (nav / page / action)       | 0 / 0 / 0                                                                                            |

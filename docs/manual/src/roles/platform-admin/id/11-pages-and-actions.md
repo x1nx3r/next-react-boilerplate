@@ -434,7 +434,8 @@ CLI cakupan adalah pemindaian statis atas navigasi, penjaga halaman, dan ekspor 
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
 | Token izin diberikan                       | 100                                                                                                                      |
 | Item navigasi terlihat                     | 34 (9 grup)                                                                                                              |
-| Halaman terjangkau (CLI)                   | 51                                                                                                                       |     | Baris halaman internal terdokumentasi | 52 (51 CLI + `/me/attendance/corrections`) |
+| Halaman terjangkau (CLI)                   | 51                                                                                                                       |
+| Baris halaman internal terdokumentasi      | 52 (51 CLI + `/me/attendance/corrections`)                                                                               |
 | Pengalihan `/settings` (bukan halaman)     | terpisah (`/settings` → `/settings/profile`)                                                                             |
 | Rincian baris halaman internal             | 9 Admin/Pengaturan + 7 Beranda/Pekerjaan/Laporan + 16 Orang/Saya/Organisasi/Kehadiran + 20 Penggajian/Perekrutan/Kinerja |
 | Halaman portal karier publik (tanpa izin)  | 3 (`/careers/[tenant]`, `/careers/[tenant]/jobs/[id]`, `/careers/[tenant]/me/profile`)                                   |

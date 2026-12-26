@@ -17,8 +17,8 @@
 | Role metadata         | `docs/manual/src/roles/platform-admin/role.json`                                       | Status `published`; cover summary/audience finalised                                                                                                                      |
 | Screenshot manifest   | `docs/manual/src/roles/platform-admin/screenshots.json`                                | 34 shots: 24 plain (desktop+mobile, EN+ID) + 10 annotated (desktop, EN+ID)                                                                                                |
 | Committed screenshots | `docs/manual/src/roles/platform-admin/assets/screenshots/<locale>/<viewport>/*.webp`   | **136 tracked WebP files** (5.4 MB), desktop 1440×900 / mobile 390×844, EN + ID; aggregate md5 `c7834345ab36ca317308cf3034948b35`; figures consume these committed assets |
-| EN PDF                | `docs/manual/dist/platform-admin/manual-platform-admin-en.pdf`                         | 108 pages, 12,689,857 bytes, 125 bookmarks                                                                                                                                |
-| ID PDF                | `docs/manual/dist/platform-admin/manual-platform-admin-id.pdf`                         | 111 pages, 12,583,562 bytes, 125 bookmarks                                                                                                                                |
+| EN PDF                | `docs/manual/dist/platform-admin/manual-platform-admin-en.pdf`                         | 108 pages, 12,688,796 bytes, 125 bookmarks                                                                                                                                |
+| ID PDF                | `docs/manual/dist/platform-admin/manual-platform-admin-id.pdf`                         | 111 pages, 12,582,304 bytes, 125 bookmarks                                                                                                                                |
 | Evidence              | `docs/manual/evidence/platform-admin.md`                                               | this file                                                                                                                                                                 |
 
 Figure directives in chapters 12 and 15 reference the committed assets
@@ -91,6 +91,23 @@ not a rendered directive.
 | Table 60 caption                                  | `Error codes (1 of 2)` | `Kode kesalahan (1 dari 2)` |
 | Screenshot manifest tables                        | 62–63 present          | 62–63 present               |
 | Leaked `\| ::: \|` row                            | none                   | none                        |
+| Markdown table cell-count audit                   | 61 tables / 0 bad rows | 61 tables / 0 bad rows      |
+
+Coverage summary cell-count fix: the `tbl-pa-coverage-summary` table in both
+`en/id 11-pages-and-actions.md` now has 16 rows × 2 columns; the metrics that
+were previously merged with spilled extra cells (`Documented internal page
+rows`, the `/settings` redirect row, `Reachable server actions`, `Missing role
+codes`; and the ID equivalents) are separate rows matching the two-column
+header. Rendered PDF text confirms no unheaded columns: on EN page 37 `86 / 102`
+and `Missing role codes` appear on separate lines, and on ID page 38
+`86 / 102` and `Kode peran hilang` appear on separate lines.
+
+Table cell-count audit command (run from the repo root; output
+`tables 122 badRows 0`):
+
+```sh
+node -e "const fs=require('fs');let bad=0,tables=0;for(const loc of ['en','id'])for(const f of fs.readdirSync('docs/manual/src/roles/platform-admin/'+loc).filter(x=>x.endsWith('.md'))){const ls=fs.readFileSync('docs/manual/src/roles/platform-admin/'+loc+'/'+f,'utf8').split('\n');let i=0;while(i<ls.length){if(ls[i].startsWith('|')){const b=[];while(i<ls.length&&ls[i].startsWith('|'))b.push(ls[i++]);if(b.length>1){tables++;const n=b[0].split('|').length;for(const r of b.slice(1))if(r.split('|').length!==n){bad++;console.log(loc,f,n,r.split('|').length)}}}else i++}}console.log('tables',tables,'badRows',bad)"
+```
 
 ## Coverage matrix — zero unexplained gaps
 
@@ -164,7 +181,7 @@ dashboard, public career portal and 403/out-of-scope boundaries.
 
 | Check                                                                      | EN                                                                 | ID                                                                 |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| Pages / bytes                                                              | 108 / 12,689,857                                                   | 111 / 12,583,562                                                   |
+| Pages / bytes                                                              | 108 / 12,688,796                                                   | 111 / 12,582,304                                                   |
 | Header / A4 boxes (all pages within 1.5 pt of 595.28 × 841.89)             | pass                                                               | pass                                                               |
 | Outline entries, all pages in range                                        | 125                                                                | 125                                                                |
 | TOC page numbers match every bookmark                                      | pass                                                               | pass                                                               |
@@ -177,7 +194,7 @@ dashboard, public career portal and 403/out-of-scope boundaries.
 | Images and tagged alt text                                                 | 25 images / 25 alt                                                 | 25 images / 25 alt                                                 |
 | Internal link annotations only                                             | 149 internal, 0 external                                           | 148 internal, 0 external                                           |
 | PII hygiene (only seeded demo emails, no secrets/DB URLs/tokens)           | pass                                                               | pass                                                               |
-| Byte-identical deterministic rebuild (SHA-256)                             | `34771837df84ddba026693cc3b64fdbdffe5eecdc88219e8a383d6be4bd9e1b2` | `da472d6873dee097b398e6745dd2f320a343d14ae0a90d429f8a7c349475d457` |
+| Byte-identical deterministic rebuild (SHA-256)                             | `34424f6075cd985d7e247956634575882822558d75a196b5da7329fdf3f06e36` | `7a4842cf773143e4d9dcc8f6e403aa6e9bac9c2bfa023ad935d333fa30ae0284` |
 
 ## Screenshot capture
 
@@ -250,25 +267,25 @@ Command (run from repository root after `make env` created the git-ignored
 make db-start && make db-migrate && make db-seed && make lint && make test && npm run build
 ```
 
-- **Measured run: exit 0, `GATE_SECONDS=98` (< 300 s target).**
+- **Measured run: exit 0, `GATE_SECONDS=94` (< 300 s target).**
 - Breakdown: db-start/migrate/seed ≈ 11 s, lint ≈ 22 s (ESLint, i18n 3008 keys,
   Prettier, `tsc --noEmit`), Vitest **126 files / 1116 tests passed in
-  46.45 s**, `next build` compiled in 24.4 s + TypeScript 4.9 s.
+  45.74 s**, `next build` compiled in 22.2 s + TypeScript 5.7 s.
 
 ### Second `make test` and identical 87-table counts
 
 | Snapshot                  | Tables | Row sum | Digest             |
 | ------------------------- | ------ | ------- | ------------------ |
-| Before second `make test` | 87     | 1011    | `303ce5583f0777ab` |
-| After second `make test`  | 87     | 1011    | `303ce5583f0777ab` |
+| Before second `make test` | 87     | 1011    | `e9059b3de6bcbc4b` |
+| After second `make test`  | 87     | 1011    | `e9059b3de6bcbc4b` |
 
-- Second `make test`: **exit 0**, 126 files / 1116 tests passed, 45 s.
+- Second `make test`: **exit 0**, 126 files / 1116 tests passed, 41 s.
 - PostgreSQL public table count: **87** before and after; snapshot via
   `scripts/manual/lib/db.mjs` `snapshotDatabase` matches identically.
 
 ### `make test-e2e`
 
-- Result: **exit 0**, 10 passed (27.7 s), 28 s wall clock.
+- Result: **exit 0**, 10 passed (29.1 s), 30 s wall clock.
 - Uses `next_boilerplate_test` on port 3100 (`playwright.config.ts`), includes
   "platform admin signs in and sees the dashboard". No server left running.
 
@@ -316,7 +333,7 @@ node scripts/manual/verify.mjs --role platform-admin
 | Path                                                                  | Bytes            |
 | --------------------------------------------------------------------- | ---------------- |
 | `docs/manual/src/roles/platform-admin/en/10-role-overview.md`         | 10,306           |
-| `docs/manual/src/roles/platform-admin/en/11-pages-and-actions.md`     | 59,611           |
+| `docs/manual/src/roles/platform-admin/en/11-pages-and-actions.md`     | 59,728           |
 | `docs/manual/src/roles/platform-admin/en/12-workflows.md`             | 20,553           |
 | `docs/manual/src/roles/platform-admin/en/13-troubleshooting.md`       | 23,748           |
 | `docs/manual/src/roles/platform-admin/en/14-glossary.md`              | 3,770            |
@@ -325,7 +342,7 @@ node scripts/manual/verify.mjs --role platform-admin
 | `docs/manual/src/roles/platform-admin/en/17-index.md`                 | 22,636           |
 | `docs/manual/src/roles/platform-admin/en/18-public-careers.md`        | 17,977           |
 | `docs/manual/src/roles/platform-admin/id/10-role-overview.md`         | 10,918           |
-| `docs/manual/src/roles/platform-admin/id/11-pages-and-actions.md`     | 60,945           |
+| `docs/manual/src/roles/platform-admin/id/11-pages-and-actions.md`     | 61,024           |
 | `docs/manual/src/roles/platform-admin/id/12-workflows.md`             | 21,462           |
 | `docs/manual/src/roles/platform-admin/id/13-troubleshooting.md`       | 25,084           |
 | `docs/manual/src/roles/platform-admin/id/14-glossary.md`              | 3,826            |
@@ -336,6 +353,6 @@ node scripts/manual/verify.mjs --role platform-admin
 | `docs/manual/src/roles/platform-admin/screenshots.json`               | 8,818            |
 | `docs/manual/src/roles/platform-admin/role.json`                      | 1,244            |
 | `docs/manual/src/roles/platform-admin/assets/screenshots/**`          | 136 WebP, 5.4 MB |
-| `docs/manual/dist/platform-admin/manual-platform-admin-en.pdf`        | 12,689,857       |
-| `docs/manual/dist/platform-admin/manual-platform-admin-id.pdf`        | 12,583,562       |
+| `docs/manual/dist/platform-admin/manual-platform-admin-en.pdf`        | 12,688,796       |
+| `docs/manual/dist/platform-admin/manual-platform-admin-id.pdf`        | 12,582,304       |
 | `docs/manual/evidence/platform-admin.md`                              | this file        |
