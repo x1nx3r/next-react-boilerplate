@@ -110,12 +110,6 @@
       "locales": ["en", "id"]
     },
     {
-      "name": "my-attendance-corrections",
-      "path": "/me/attendance/corrections",
-      "viewports": ["desktop", "mobile"],
-      "locales": ["en", "id"]
-    },
-    {
       "name": "my-leave",
       "path": "/me/leave",
       "viewports": ["desktop", "mobile"],
@@ -250,18 +244,6 @@
     {
       "name": "settings-security",
       "path": "/settings/security",
-      "viewports": ["desktop", "mobile"],
-      "locales": ["en", "id"]
-    },
-    {
-      "name": "careers-portal",
-      "path": "/careers/STC",
-      "viewports": ["desktop", "mobile"],
-      "locales": ["en", "id"]
-    },
-    {
-      "name": "careers-profile",
-      "path": "/careers/STC/me/profile",
       "viewports": ["desktop", "mobile"],
       "locales": ["en", "id"]
     },

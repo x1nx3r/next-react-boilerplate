@@ -24,9 +24,7 @@ Setiap daftar difilter ke cakupan `COMPANY` milik `hrd@example.com`. Bila karyaw
 4. Kirim **Create employee**. Sukses menampilkan _Employee created._ dan karyawan tersedia di direktori; template kode seed mengalokasikan kode `STC-######` berikutnya.
 5. Buka karyawan baru dari tautan nama di direktori untuk melanjutkan profil, timeline, dokumen, dan onboarding.
 
-::: figure {#fig-hr-admin-wf-people-new src="assets/id/desktop/people-new.webp" alt="Formulir karyawan baru menampilkan bagian identitas, statutori, dan employment yang dipakai di WF-01" caption="WF-01: membuat karyawan dalam satu langkah"}
-:::
-
+Lihat [formulir karyawan baru](#fig-hr-admin-people-new).
 ::: callout {type="warning" title="Kontak dan kode duplikat"}
 Kontak duplikat mengembalikan `EMPLOYEE_DUPLICATE`; kegagalan alokasi kode mengembalikan `EMPLOYEE_CODE_CONFLICT` dan dapat dicoba ulang. Perbaiki field yang ditandai, jangan membuat data person kedua.
 :::
@@ -68,8 +66,7 @@ Peristiwa timeline dan tugas onboarding mereferensikan dokumen karyawan berdasar
    - Tekan **New value** (`hris.master.manage`), isi Code, Name, Rank opsional (bilangan bulat), Description, Parent value, Active.
    - Edit atau Archive nilai; mengarsip nilai yang dipakai mengembalikan `MASTER_IN_USE`.
 
-::: figure {#fig-hr-admin-wf-organization src="assets/id/desktop/organization-positions.webp" alt="Tab posisi yang dipakai di WF-03 dengan baris posisi, status, dan kolom occupancy" caption="WF-03: tab posisi setelah data seed dimuat"}
-:::
+Lihat [tab posisi](#fig-hr-admin-organization-positions).
 
 ## WF-04 — Administrasi kehadiran, koreksi, dan batch massal {#hr-admin-wf-attendance}
 
@@ -87,9 +84,7 @@ Peristiwa timeline dan tugas onboarding mereferensikan dokumen karyawan berdasar
    - Isi Batch reason dan array JSON baris berisi `employeeId`, `workDate`, `correctionType`, `proposedTime`, dan `reason` opsional.
    - Centang **Dry run only** untuk memvalidasi tanpa menerapkan; kirim. Dry-run menampilkan jumlah valid/tidak valid; run nyata menampilkan batch ID dan jumlah applied/failed. Maksimal 200 baris; JSON tidak valid mengembalikan `VALIDATION_FAILED`.
 
-::: figure {#fig-hr-admin-wf-attendance-corrections src="assets/id/desktop/attendance-corrections.webp" alt="Halaman koreksi kehadiran dengan formulir pengajuan inline dan daftar yang dipakai di WF-04" caption="WF-04: mengirim dan meninjau koreksi kehadiran"}
-:::
-
+Lihat [halaman koreksi kehadiran](#fig-hr-admin-attendance-corrections).
 ::: callout {type="danger" title="Koreksi massal memengaruhi kehadiran nyata"}
 Batch non-dry-run menulis koreksi admin dan catatan audit. Validasi JSON dengan **Dry run only** terlebih dahulu, jaga batch di bawah 200 baris, dan gunakan alasan jelas agar jejak audit dapat dipertanggungjawabkan.
 :::
@@ -105,8 +100,7 @@ Batch non-dry-run menulis koreksi admin dan catatan audit. Validasi JSON dengan 
    - Untuk membatalkan pengajuan sendiri, tekan **Cancel request**. Dialog menjelaskan pengajuan dibatalkan dan saldo yang dipesan dilepas. Isi alasan bila status Approved atau Completed; konfirmasi **Cancel leave**. Pembatalan memakai `hris.leave.override` dan mencatat alasan.
 5. Buka **Me → My profile** (`/me/profile`) untuk memperbarui hanya field layanan mandiri yang diaktifkan konfigurasi organisasi; gunakan menu akun untuk profil akun, kata sandi, tampilan, dan 2FA.
 
-::: figure {#fig-hr-admin-wf-my-leave src="assets/id/desktop/my-leave.webp" alt="Halaman cuti saya dengan kartu saldo dan daftar pengajuan yang dipakai di WF-05" caption="WF-05: saldo cuti sendiri dan pembatalan pengajuan"}
-:::
+Lihat [halaman cuti saya](#fig-hr-admin-my-leave).
 
 ## WF-06 — Menyelesaikan pusat persetujuan {#hr-admin-wf-approvals}
 
@@ -140,8 +134,7 @@ Persetujuan menegakkan larangan persetujuan diri dan pemeriksaan status di layan
    - Tinjau penghitung progress dan distribusi rating.
 8. Tekan **Close cycle** saat siklus In progress atau Calibration. Selesaikan atau waive semua review tertunda di dialog; close memfinalisasi siklus.
 
-::: figure {#fig-hr-admin-wf-performance-cycles src="assets/id/desktop/performance-cycles.webp" alt="Halaman siklus kinerja dengan filter status dan aksi New cycle yang dipakai di WF-07" caption="WF-07: memulai siklus kinerja"}
-:::
+Lihat [halaman siklus kinerja](#fig-hr-admin-performance-cycles).
 
 ## WF-08 — Kompetensi, rencana pengembangan, dan jalur karier {#hr-admin-wf-talent}
 
@@ -174,9 +167,7 @@ Persetujuan menegakkan larangan persetujuan diri dan pemeriksaan status di layan
 6. Buka **Reports → Exports** (`/exports`) untuk melacak status Queued, Running, Ready, Failed, Expired. Tekan **Download** hanya saat Ready dan belum kedaluwarsa; unduhan memanggil `createExportDownloadTokenAction` untuk menerbitkan URL bertanda tangan. Gunakan **Request export** di sini untuk memilih laporan apa pun yang dapat diakses.
 7. Job ekspor asinkron; bila status masih Queued/Running, muat ulang nanti. Job gagal menampilkan galat terjemahan dari catatan job; artefak kedaluwarsa memerlukan permintaan baru.
 
-::: figure {#fig-hr-admin-wf-reports src="assets/id/desktop/report-employee-directory.webp" alt="Halaman laporan direktori karyawan dengan filter, tampilan tersimpan, dan tabel hasil yang dipakai di WF-10" caption="WF-10: menjalankan dan menyimpan tampilan laporan"}
-:::
-
+Lihat [laporan direktori karyawan](#fig-hr-admin-report-employee-directory).
 ::: callout {type="warning" title="Data sensitif pada laporan dan ekspor"}
 `employee.directory`, `performance.rating_distribution`, dan `audit.events` ditandai sensitif. Ekspor laporan sensitif memerlukan `hris.export` (dimiliki Admin HR), tetapi proyek atau audiens tanpa izin itu melihat ekspor nonaktif. Hanya data demo hasil seed yang muncul di panduan ini.
 :::
@@ -189,8 +180,7 @@ Persetujuan menegakkan larangan persetujuan diri dan pemeriksaan status di layan
 4. Perluas **Show details** pada peristiwa untuk membaca Before, After, Reason, Request ID, IP address, dan Sensitive. Catatan audit tidak dapat diedit atau dihapus.
 5. Cocokkan keputusan workflow, koreksi massal, permintaan ekspor, atau perubahan profil di log audit; jejak audit adalah sumber kebenaran untuk tindakan sensitif.
 
-::: figure {#fig-hr-admin-wf-notifications src="assets/id/desktop/notifications.webp" alt="Halaman notifikasi dengan toggle filter dan kotak masuk kosong yang dipakai di WF-11" caption="WF-11: kotak masuk notifikasi pada keadaan demo hasil seed"}
-:::
+Lihat [halaman notifikasi](#fig-hr-admin-notifications).
 
 ## WF-12 — Pengaturan akun dan autentikasi dua faktor {#hr-admin-wf-settings}
 
@@ -200,8 +190,7 @@ Persetujuan menegakkan larangan persetujuan diri dan pemeriksaan status di layan
 4. Pilih **Security** (`/settings/security`) untuk mengaktifkan 2FA: konfirmasi kata sandi, pindai QR code dengan aplikasi authenticator, simpan backup codes, dan masukkan kode 6 digit. Untuk menonaktifkan, konfirmasi kata sandi di dialog disable.
 5. Keluar dari menu akun setelah selesai; sesi dicabut di sisi server.
 
-::: figure {#fig-hr-admin-wf-settings-security src="assets/id/desktop/settings-security.webp" alt="Halaman pengaturan keamanan dengan kartu autentikasi dua faktor yang dipakai di WF-12" caption="WF-12: mengaktifkan autentikasi dua faktor"}
-:::
+Lihat [halaman pengaturan keamanan](#fig-hr-admin-settings-security).
 
 ## Serah terima lintas modul {#hr-admin-handoffs}
 

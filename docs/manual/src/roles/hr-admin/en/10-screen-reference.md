@@ -580,7 +580,7 @@ The career portal is a separate tenant-facing surface outside the `(app)` shell.
 - **Seeded state** — no published vacancy exists in the seed, so `/careers/STC` renders the empty card with HTTP 200.
 - **No app shell** — no sidebar, notification bell or account menu; it is the public portal layout.
 
-::: figure {#fig-hr-admin-careers-portal src="assets/en/desktop/careers-portal.webp" alt="Public careers portal page for tenant STC showing the empty-state card and Candidate area button without the app sidebar" caption="Public career portal `/careers/STC` in the seeded demo state"}
+::: figure {#fig-hr-admin-careers-portal src="assets/en/desktop/careers-portal.webp" alt="Public careers portal page for tenant STC showing the empty-state card and Candidate area button without the app sidebar" caption="Public career portal /careers/STC in the seeded demo state"}
 :::
 
 ### Career job detail (`/careers/[tenant]/jobs/[id]`) {#hr-admin-careers-job-detail}
@@ -598,7 +598,7 @@ The career portal is a separate tenant-facing surface outside the `(app)` shell.
 - **Candidate state** — profile summary (full name, email, phone or _Not provided_), _Update profile_ form (`CandidateProfileForm`: Full name, Phone), and _My applications_ list (vacancy title, applied date, stage) or _You have not applied to any vacancies yet._; tenant mismatch shows _Wrong career portal_ with its description; a missing profile shows _Profile not found_.
 - **Header action** — **Browse open jobs** links back to `/careers/[tenant]`.
 
-::: figure {#fig-hr-admin-careers-profile src="assets/en/desktop/careers-profile.webp" alt="Candidate profile route for tenant STC showing the Candidate account required card because the signed-in account is HRD lacking candidate account type" caption="`/careers/STC/me/profile` with the HR Admin session: candidate account required card"}
+::: figure {#fig-hr-admin-careers-profile src="assets/en/desktop/careers-profile.webp" alt="Candidate profile route for tenant STC showing the Candidate account required card because the signed-in account is HRD lacking candidate account type" caption="/careers/STC/me/profile with the HR Admin session: candidate account required card"}
 :::
 
 ## Out-of-scope screens and boundary pages {#hr-admin-boundary-screens}

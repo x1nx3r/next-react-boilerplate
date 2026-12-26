@@ -580,7 +580,7 @@ Portal karier adalah permukaan tenant terpisah di luar kerangka `(app)`. Tidak a
 - **Keadaan seed** — belum ada lowongan terpublikasi di seed, jadi `/careers/STC` merender kartu kosong dengan HTTP 200.
 - **Tanpa app shell** — tidak ada sidebar, lonceng notifikasi, atau menu akun; ini layout portal publik.
 
-::: figure {#fig-hr-admin-careers-portal src="assets/id/desktop/careers-portal.webp" alt="Halaman portal karier publik untuk tenant STC menampilkan kartu keadaan kosong dan tombol Candidate area tanpa sidebar aplikasi" caption="Portal karier publik `/careers/STC` pada keadaan demo hasil seed"}
+::: figure {#fig-hr-admin-careers-portal src="assets/id/desktop/careers-portal.webp" alt="Halaman portal karier publik untuk tenant STC menampilkan kartu keadaan kosong dan tombol Candidate area tanpa sidebar aplikasi" caption="Portal karier publik /careers/STC pada keadaan demo hasil seed"}
 :::
 
 ### Detail lowongan karier (`/careers/[tenant]/jobs/[id]`) {#hr-admin-careers-job-detail}
@@ -598,7 +598,7 @@ Portal karier adalah permukaan tenant terpisah di luar kerangka `(app)`. Tidak a
 - **Keadaan kandidat** — ringkasan profil (nama lengkap, email, telepon atau _Not provided_), formulir _Update profile_ (`CandidateProfileForm`: Full name, Phone), dan daftar _My applications_ (judul lowongan, tanggal melamar, tahap) atau _You have not applied to any vacancies yet._; ketidakcocokan tenant menampilkan _Wrong career portal_ dengan deskripsinya; profil hilang menampilkan _Profile not found_.
 - **Aksi header** — **Browse open jobs** menuju kembali `/careers/[tenant]`.
 
-::: figure {#fig-hr-admin-careers-profile src="assets/id/desktop/careers-profile.webp" alt="Rute profil kandidat untuk tenant STC menampilkan kartu Candidate account required karena akun yang masuk HRD tanpa jenis akun kandidat" caption="`/careers/STC/me/profile` dengan sesi Admin HR: kartu candidate account required"}
+::: figure {#fig-hr-admin-careers-profile src="assets/id/desktop/careers-profile.webp" alt="Rute profil kandidat untuk tenant STC menampilkan kartu Candidate account required karena akun yang masuk HRD tanpa jenis akun kandidat" caption="/careers/STC/me/profile dengan sesi Admin HR: kartu candidate account required"}
 :::
 
 ## Layar di luar cakupan dan halaman batas {#hr-admin-boundary-screens}
