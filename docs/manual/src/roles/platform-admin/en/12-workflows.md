@@ -10,9 +10,6 @@ This chapter walks through the tasks a Platform Admin performs day to day. Each 
 4. Open **Recent users** or **View all users** to jump to `/admin/users`.
 5. Switch locale with the language control in the top bar; the choice is stored in the `locale` cookie and persists across pages.
 
-::: figure {#fig-pa-dashboard src="assets/screenshots/en/desktop/dashboard-annotated.annotated.webp" alt="Dashboard with four summary cards boxed as region 1, the sidebar boxed as region 2 and a label marking the recent users table" caption="Dashboard overview with the summary cards (1), sidebar (2) and recent users"}
-:::
-
 ::: callout {type="tip" title="Deterministic view"}
 The manual screenshots fix `theme=light`, `color-theme=default` and the page locale so figures are reproducible. Your own browser may show a different colour theme from **Settings → Appearance**.
 :::
@@ -37,9 +34,6 @@ The manual screenshots fix `theme=light`, `color-theme=default` and the page loc
 
 :::
 
-::: figure {#fig-pa-users src="assets/screenshots/en/desktop/admin-users-annotated.annotated.webp" alt="Users screen with the filter panel boxed as 1, the user table boxed as 2 and an arrow to the Create user button" caption="Users list with filters (1), account table (2) and Create user"}
-:::
-
 ::: callout {type="warning" title="Impersonation is time-boxed and audited"}
 The dialog requires a reason of 5–500 characters, a duration of 1–60 minutes and a mode (`READ_ONLY` by default or `READ_WRITE`). Starting a session writes `IMPERSONATION_STARTED` to the audit log and shows a banner. Read-only sessions reject every mutation. Stop the session from the active sessions card or the impersonation banner; stopping writes `IMPERSONATION_STOPPED`.
 :::
@@ -51,9 +45,6 @@ The dialog requires a reason of 5–500 characters, a duration of 1–60 minutes
 3. Create a tenant-local role with **Create role**: **Code** must start with `CUSTOM_` (uppercase letters, numbers, underscores), **Name** is lowercase letters, numbers and underscores, and at least one permission is required.
 4. Edit or delete a tenant role from the list or detail page. A role that is still assigned to users cannot be deleted (`roleInUse`).
 5. System roles are shared across tenants; their detail page shows **System roles are shared across every tenant and cannot be edited or deleted**, and no edit or delete control.
-
-::: figure {#fig-pa-roles src="assets/screenshots/en/desktop/admin-roles-annotated.annotated.webp" alt="Roles screen with the roles table boxed as 1 and an arrow to the Create role button" caption="Roles list with tenant role actions and Create role"}
-:::
 
 ::: callout {type="warning" title="Protected roles"}
 The eleven canonical roles (`HRIS-ROLE-001` to `HRIS-ROLE-011`) and the tenant role `LEAVE_HR_HEAD` are seeded. Server commands refuse `SELF_ESCALATION_FORBIDDEN` if you try to grant yourself roles or permissions, and refuse `immutableRole` / `defaultRole` for protected roles.
@@ -77,9 +68,6 @@ The eleven canonical roles (`HRIS-ROLE-001` to `HRIS-ROLE-011`) and the tenant r
 | TENANT         | Whole tenant boundary; no company or org unit target                                    |
 | GROUP          | Whole group boundary; resolves the group's companies across tenants                     |
 
-:::
-
-::: figure {#fig-pa-access src="assets/screenshots/en/desktop/admin-access-annotated.annotated.webp" alt="Access scopes screen with the scopes table boxed as 1 and an arrow to the New access grant button" caption="Access scopes table with effective-dated grants"}
 :::
 
 ## Query the audit log {#platform-admin-audit-tasks}
@@ -116,9 +104,6 @@ Although the Platform Admin has `GROUP` scope, audit queries are filtered to the
 5. Sensitive columns in the employee directory (NIK, NPWP, BPJS, bank, salary) require `hris.statutory.view` and `hris.salary.view`; the Platform Admin holds both, and sensitive export additionally checks `hris.export`.
 
 ::: figure {#fig-pa-report-catalog src="assets/screenshots/en/desktop/reports-catalog-annotated.annotated.webp" alt="Reports catalog with the first report card boxed as 1 and a label that reports are grouped by module" caption="Report catalog grouped by module"}
-:::
-
-::: figure {#fig-pa-report-detail src="assets/screenshots/en/desktop/reports-detail.webp" alt="Employee directory report with filter form, saved views section and a twelve-row table of seeded employees" caption="Employee directory report with filters, saved views and results"}
 :::
 
 ::: figure {#fig-pa-exports src="assets/screenshots/en/desktop/exports-annotated.annotated.webp" alt="Exports screen with the Request export button boxed as 1 and the empty jobs panel boxed as 2" caption="Exports list with request control and empty state"}
@@ -206,7 +191,4 @@ Chapter [Platform capabilities](#platform-admin-platform) lists every seeded con
 | Impersonation start/stop   | Banner appears for the actor; every action is audited; read-only blocks writes                    |
 | Employee code template     | New employees allocate the next code from the active template; collisions retry once              |
 
-:::
-
-::: figure {#fig-pa-mobile-users src="assets/screenshots/en/mobile/admin-users.webp" alt="Mobile view of the Users screen with the hamburger menu, filter panel and stacked user table" caption="Users screen at the mobile viewport (390 × 844)"}
 :::
