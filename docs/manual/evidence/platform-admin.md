@@ -230,6 +230,12 @@ left the snapshot identical to its before-state.
    asserted that before/after digest.
 4. No product code, Prisma schema/migrations, shared manual scripts/styles,
    shared chapters or other role directories were modified.
+5. **Pending W9.0b screenshot determinism tooling.** The report detail screenshot
+   renders the server's current `As of` time, so a fresh capture on an unchanged
+   database differs in that image until the W9.0b frozen-clock/self-test harness
+   merges. The slice is prepared to rebase onto W9.0b, recapture all EN+ID
+   desktop+mobile shots, verify two captures are hash-identical, replace the
+   committed assets, rebuild PDFs and rerun verify/gate/second test/E2E.
 
 ## Reproduction
 
