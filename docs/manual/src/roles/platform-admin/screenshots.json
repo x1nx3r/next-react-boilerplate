@@ -1,0 +1,403 @@
+{
+  "role": "platform-admin",
+  "shots": [
+    {
+      "name": "dashboard",
+      "path": "/dashboard",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "admin-users",
+      "path": "/admin/users",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "admin-roles",
+      "path": "/admin/roles",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "admin-access",
+      "path": "/admin/access",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "admin-audit",
+      "path": "/admin/audit",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "organization-tree",
+      "path": "/organization",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "organization-positions",
+      "path": "/organization?tab=positions",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "organization-masters",
+      "path": "/organization?tab=masters",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "reports-catalog",
+      "path": "/reports",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "reports-detail",
+      "path": "/reports/employee.directory",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "exports",
+      "path": "/exports",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "notifications",
+      "path": "/notifications",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "approvals",
+      "path": "/approvals",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-profile",
+      "path": "/settings/profile",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-security",
+      "path": "/settings/security",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-password",
+      "path": "/settings/password",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-appearance",
+      "path": "/settings/appearance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "people-directory",
+      "path": "/people",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-overview",
+      "path": "/attendance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "payroll-periods",
+      "path": "/payroll",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "hiring-vacancies",
+      "path": "/hiring/vacancies",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-cycles",
+      "path": "/performance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "me-profile",
+      "path": "/me/profile",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "me-payslips",
+      "path": "/me/payslips",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "dashboard-annotated",
+      "path": "/dashboard",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 284,
+          "y": 175,
+          "w": 1126,
+          "h": 125,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 0,
+          "y": 56,
+          "w": 260,
+          "h": 844,
+          "label": "2"
+        },
+        {
+          "type": "label",
+          "x": 760,
+          "y": 820,
+          "text": "Recent users"
+        }
+      ]
+    },
+    {
+      "name": "admin-users-annotated",
+      "path": "/admin/users",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 284,
+          "y": 180,
+          "w": 1126,
+          "h": 90,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 284,
+          "y": 293,
+          "w": 1126,
+          "h": 430,
+          "label": "2"
+        },
+        {
+          "type": "arrow",
+          "from": [1360, 175],
+          "to": [1295, 114],
+          "label": "Create user"
+        }
+      ]
+    },
+    {
+      "name": "admin-roles-annotated",
+      "path": "/admin/roles",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 284,
+          "y": 180,
+          "w": 1126,
+          "h": 570,
+          "label": "1"
+        },
+        {
+          "type": "arrow",
+          "from": [1150, 170],
+          "to": [1300, 116],
+          "label": "Create role"
+        }
+      ]
+    },
+    {
+      "name": "admin-access-annotated",
+      "path": "/admin/access",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 284,
+          "y": 180,
+          "w": 1126,
+          "h": 610,
+          "label": "1"
+        },
+        {
+          "type": "arrow",
+          "from": [1150, 165],
+          "to": [1320, 116],
+          "label": "New grant"
+        }
+      ]
+    },
+    {
+      "name": "admin-audit-annotated",
+      "path": "/admin/audit",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 284,
+          "y": 220,
+          "w": 1126,
+          "h": 156,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 284,
+          "y": 400,
+          "w": 1126,
+          "h": 105,
+          "label": "2"
+        },
+        {
+          "type": "label",
+          "x": 620,
+          "y": 560,
+          "text": "Append-only"
+        }
+      ]
+    },
+    {
+      "name": "organization-annotated",
+      "path": "/organization",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 284,
+          "y": 176,
+          "w": 335,
+          "h": 40,
+          "label": "1"
+        },
+        {
+          "type": "arrow",
+          "from": [1200, 320],
+          "to": [1320, 262],
+          "label": "New unit"
+        },
+        {
+          "type": "label",
+          "x": 600,
+          "y": 700,
+          "text": "Tree hierarchy"
+        }
+      ]
+    },
+    {
+      "name": "reports-catalog-annotated",
+      "path": "/reports",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 284,
+          "y": 216,
+          "w": 368,
+          "h": 177,
+          "label": "1"
+        },
+        {
+          "type": "label",
+          "x": 1030,
+          "y": 200,
+          "text": "Grouped by module"
+        }
+      ]
+    },
+    {
+      "name": "settings-security-annotated",
+      "path": "/settings/security",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 500,
+          "y": 176,
+          "w": 900,
+          "h": 142,
+          "label": "1"
+        },
+        {
+          "type": "label",
+          "x": 520,
+          "y": 360,
+          "text": "Two-factor authentication"
+        }
+      ]
+    },
+    {
+      "name": "notifications-annotated",
+      "path": "/notifications",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 1118,
+          "y": 90,
+          "w": 285,
+          "h": 36,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 284,
+          "y": 176,
+          "w": 1126,
+          "h": 176,
+          "label": "2"
+        }
+      ]
+    },
+    {
+      "name": "exports-annotated",
+      "path": "/exports",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 1252,
+          "y": 89,
+          "w": 156,
+          "h": 30,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 284,
+          "y": 176,
+          "w": 1126,
+          "h": 160,
+          "label": "2"
+        }
+      ]
+    }
+  ]
+}
