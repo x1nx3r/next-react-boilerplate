@@ -254,6 +254,18 @@
       "locales": ["en", "id"]
     },
     {
+      "name": "careers-portal",
+      "path": "/careers/STC",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "careers-profile",
+      "path": "/careers/STC/me/profile",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
       "name": "dashboard-annotated-desktop",
       "path": "/dashboard",
       "viewports": ["desktop"],

@@ -552,7 +552,7 @@ Fields: Current password (required), New password (8–128 characters), Confirm 
 
 - **Theme** toggle — Light, Dark, System.
 - **Language** select — English / Bahasa Indonesia; changing language calls `setLocale` and refreshes the server components.
-- **Color theme** grid — the generated palettes from `src/lib/theme/theme-options.json`; the default is the Stripe-inspired palette. Selection is stored in the `color-theme` cookie.
+- **Color theme** grid — the generated palettes exported by `src/lib/theme/theme-options.ts` (generated from `src/lib/theme/opencode-themes.json` by `npm run themes:generate`); the default is the Stripe-inspired palette. Selection is stored in the `color-theme` cookie.
 
 ::: figure {#fig-hr-admin-settings-appearance src="shot:hr-admin/en/desktop/settings-appearance" alt="Settings appearance page with theme toggles, language select and color theme cards" caption="Appearance settings with theme, language and color palettes"}
 :::
@@ -565,6 +565,40 @@ Fields: Current password (required), New password (8–128 characters), Confirm 
 - Session change refreshes the page and the dashboard Security stat card.
 
 ::: figure {#fig-hr-admin-settings-security src="shot:hr-admin/en/desktop/settings-security" alt="Security settings page with two-factor authentication status and Enable 2FA button" caption="Two-factor authentication card in security settings"}
+:::
+
+## Public career-portal routes {#hr-admin-careers-portal}
+
+The career portal is a separate tenant-facing surface outside the `(app)` shell. It has no HRIS permission guard, so `hrd@example.com` can open the public list and, with its session, the candidate profile route. It is audited here because those routes return HTTP 200 for the HR Admin account.
+
+### Career portal list (`/careers/[tenant]`) {#hr-admin-careers-portal-list}
+
+- **Access** — public page; the `tenant` path segment is resolved by `resolvePublicTenant`. Seeded code `STC` resolves; an unknown tenant returns not found (404).
+- **Header** — title _Open positions_, description _Explore current job openings and apply as a candidate._, and a **Candidate area** button linking to `/careers/[tenant]/me/profile`.
+- **Content** — cards per published vacancy (title, company · optional employment type, description excerpt, **View details** link) or an empty card:
+  - Empty title _No open positions_ and empty description _There are no published vacancies right now. Please check back later._
+- **Seeded state** — no published vacancy exists in the seed, so `/careers/STC` renders the empty card with HTTP 200.
+- **No app shell** — no sidebar, notification bell or account menu; it is the public portal layout.
+
+::: figure {#fig-hr-admin-careers-portal src="shot:hr-admin/en/desktop/careers-portal" alt="Public careers portal page for tenant STC showing the empty-state card and Candidate area button without the app sidebar" caption="Public career portal `/careers/STC` in the seeded demo state"}
+:::
+
+### Career job detail (`/careers/[tenant]/jobs/[id]`) {#hr-admin-careers-job-detail}
+
+- **Access** — public for a valid tenant code and published vacancy ID; unknown tenant or vacancy returns not found (404). The seeded database has no published vacancy, so there is no valid seeded ID to open.
+- **Header** — vacancy title, company name and **Back to jobs** (`/careers/[tenant]`).
+- **Job card** — _Job description_, optional _Requirements_, and footer metadata: _Company_, _Openings_ (headcount) and optional _Employment type_.
+- **Apply card** — title _Apply for this role_; when the signed-in session is a `CANDIDATE` of the same tenant, the page renders the `ApplyForm`; otherwise it shows _Sign in with a candidate account to apply for this position._ with **Sign in to apply** (to `/login?next=...`) and **Candidate area** buttons.
+- **Errors** — unknown tenant/vacancy is not found (404); `resolvePublicTenant` mismatch is handled by the not-found path.
+
+### Candidate profile area (`/careers/[tenant]/me/profile`) {#hr-admin-careers-profile}
+
+- **Access** — requires a session; a signed-out visitor redirects to `/login?next=%2Fcareers%2FSTC%2Fme%2Fprofile`. With the `hrd@example.com` (`HRD`) session the page returns HTTP 200 and renders the candidate-account-required card.
+- **Non-candidate state** — page title _Candidate profile_ / description _Your profile is reused for every application._; card title _Candidate account required_ with description _This area is only available to candidate accounts of this career portal._ No application list or edit form is shown to HR Admin.
+- **Candidate state** — profile summary (full name, email, phone or _Not provided_), _Update profile_ form (`CandidateProfileForm`: Full name, Phone), and _My applications_ list (vacancy title, applied date, stage) or _You have not applied to any vacancies yet._; tenant mismatch shows _Wrong career portal_ with its description; a missing profile shows _Profile not found_.
+- **Header action** — **Browse open jobs** links back to `/careers/[tenant]`.
+
+::: figure {#fig-hr-admin-careers-profile src="shot:hr-admin/en/desktop/careers-profile" alt="Candidate profile route for tenant STC showing the Candidate account required card because the signed-in account is HRD lacking candidate account type" caption="`/careers/STC/me/profile` with the HR Admin session: candidate account required card"}
 :::
 
 ## Out-of-scope screens and boundary pages {#hr-admin-boundary-screens}

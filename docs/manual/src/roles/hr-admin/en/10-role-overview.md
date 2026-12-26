@@ -32,6 +32,7 @@ The manual is organised around the screens and actions reachable with `HRIS-ROLE
 - [Workflows and cross-module handoffs](#hr-admin-workflows) — step-by-step daily tasks, notification and audit effects.
 - [Troubleshooting, validation and errors](#hr-admin-troubleshooting) — error codes, remediation, empty states, 403 and FAQ.
 - [Role glossary](#hr-admin-glossary) and [index](#hr-admin-index).
+- [Public career-portal routes](#hr-admin-careers-portal) — `/careers/[tenant]` pages reachable without `HRIS-ROLE-003` permissions (public list and candidate-only profile area).
 
 Shared chapters cover the common ground: [How to use this manual](#how-to-use), [Logging in](#login), [Navigation and permission model](#navigation-and-permissions), [Common errors](#common-errors), [Screenshot and annotation conventions](#screenshot-conventions) and the [shared glossary](#glossary).
 
@@ -61,7 +62,7 @@ Shared chapters cover the common ground: [How to use this manual](#how-to-use), 
 The following boundaries are enforced by page guards and server actions. Each links to the relevant explanation in [pages and actions](#hr-admin-pages-and-actions) and [troubleshooting](#hr-admin-troubleshooting).
 
 - **No identity administration.** The role does not hold `hris.identity.user.read`, `hris.identity.role.read` or `hris.identity.access.manage`. `/admin/users`, `/admin/roles`, `/admin/roles/[id]` and `/admin/access` redirect to `/403`. The dashboard therefore renders the personal fallback rather than the user statistics dashboard.
-- **No hiring screens.** The role holds only `hris.hiring.convert`; it lacks `hris.hiring.vacancy.read`, `hris.hiring.candidate.read` and `hris.hiring.application.manage`. Every `/hiring/*` page redirects to `/403`. Conversion is available only through the API endpoint `POST /api/v1/hiring/applications/[applicationId]/convert` (and the unreachable candidate-detail UI).
+- **No hiring screens.** The role holds only `hris.hiring.convert`; it lacks `hris.hiring.vacancy.read`, `hris.hiring.candidate.read` and `hris.hiring.application.manage`. Every `/hiring/*` page redirects to `/403`. Conversion is available only through the API endpoint `POST /api/v1/hiring/applications/[applicationId]/convert` (and the unreachable candidate-detail UI). The public tenant career portal (`/careers/[tenant]`, `/careers/[tenant]/jobs/[id]`, `/careers/[tenant]/me/profile`) is reachable outside the HRIS role permissions and is documented in [public career-portal routes](#hr-admin-careers-portal).
 - **No payroll periods, runs or adjustments.** The role can read payslips but lacks `hris.payroll.period.read`, `hris.payroll.run.read`, `hris.payroll.run.execute`, `hris.payroll.adjustment.read` and `hris.payroll.adjust`. `/payroll`, `/payroll/adjustments` and `/payroll/runs/[id]` redirect to `/403`.
 - **No self-service leave submission.** The role lacks `hris.leave.request`, so the **Request leave** button is hidden and `/me/leave/new` redirects to `/403`. Existing own requests are still listed on `/me/leave`; cancellation is available through `hris.leave.override` with a reason where required.
 - **No attendance-policy or employee-purge screen.** `hris.attendance.policy.manage` and `hris.employee.purge` are granted in the registry but no page or server action in this build exposes them.

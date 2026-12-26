@@ -15,54 +15,57 @@ This index maps the manual chapters, reachable routes and key terms to their exp
 
 ::: table {#hr-admin-index-routes-table caption="Route quick index with purpose and capability"}
 
-| Route                                    | Purpose                     | Primary capability                            |
-| ---------------------------------------- | --------------------------- | --------------------------------------------- |
-| `/dashboard`                             | Personal dashboard fallback | Account summary/settings shortcuts            |
-| `/people`                                | Employee directory          | Search/filter/list employees                  |
-| `/people/new`                            | New employee                | Create person + employee + employment         |
-| `/people/[id]`                           | Employee profile            | Profile, timeline, documents, onboarding tabs |
-| `/people/[id]?tab=timeline`              | Employment timeline         | Create/cancel employment events               |
-| `/people/[id]?tab=documents`             | Employee documents          | Upload/download versioned documents           |
-| `/people/[id]?tab=onboarding`            | Onboarding checklist        | Generate, complete and waive tasks            |
-| `/organization`                          | Organisation tree           | Units hierarchy and occupancy                 |
-| `/organization?tab=positions`            | Positions                   | Create/edit/archive positions                 |
-| `/organization?tab=masters`              | Master data                 | Manage master values by type                  |
-| `/attendance`                            | Attendance administration   | Sites (default tab)                           |
-| `/attendance?tab=shifts`                 | Attendance administration   | Shifts                                        |
-| `/attendance?tab=schedules`              | Attendance administration   | Schedules                                     |
-| `/attendance/days`                       | Attendance days             | Filtered computed days                        |
-| `/attendance/exceptions`                 | Attendance exceptions       | Missing-punch exceptions                      |
-| `/attendance/corrections`                | Attendance corrections      | Submit/list/decide corrections                |
-| `/corrections/bulk`                      | Bulk corrections            | Dry-run/apply up to 200 rows                  |
-| `/corrections/[correctionId]/decision`   | Correction decision         | Approve/reject/return with comment            |
-| `/me/profile`                            | My profile                  | Read summary + self-service edits             |
-| `/me/attendance`                         | My attendance               | Punch, history, quota                         |
-| `/me/attendance/corrections`             | My correction requests      | Submit/track own corrections                  |
-| `/me/leave`                              | My leave                    | Balances, own requests, cancel override       |
-| `/me/payslips`                           | My payslips                 | Own payslip list                              |
-| `/approvals`                             | Approvals centre            | Pending/completed tasks                       |
-| `/approvals/[id]`                        | Approval detail             | Workflow, request, decision, timeline         |
-| `/notifications`                         | Notifications               | Inbox, unread filter, mark read               |
-| `/payroll/payslips`                      | Payslips                    | Company-scope payslip list                    |
-| `/payroll/payslips/[id]`                 | Payslip detail              | Summary, deductions, download/print           |
-| `/payslips/[id]`                         | Printable payslip           | Standalone print view                         |
-| `/performance`                           | Performance cycles          | Cycle list, create/publish/close              |
-| `/performance/cycles/[id]`               | Cycle detail                | Configuration, progress, reviews, goals       |
-| `/performance/my`                        | My performance              | Own goals, self, peers, result                |
-| `/performance/team`                      | Team reviews                | Goals, assessments, peer assignments          |
-| `/performance/competency`                | Competency                  | Gaps (default tab)                            |
-| `/performance/competency?tab=frameworks` | Competency                  | Frameworks and competencies                   |
-| `/performance/competency?tab=mappings`   | Competency                  | Position competency mappings                  |
-| `/performance/development`               | Development plans           | Create/submit/close plans                     |
-| `/performance/career`                    | Career                      | Readiness view and career paths               |
-| `/reports`                               | Reports catalog             | Accessible report cards                       |
-| `/reports/[key]`                         | Report detail               | Filters, result, saved views, export          |
-| `/exports`                               | Exports                     | Export jobs, status, downloads                |
-| `/admin/audit`                           | Audit log                   | Read-only audit events                        |
-| `/settings/profile`                      | Profile settings            | Account profile                               |
-| `/settings/password`                     | Password settings           | Change password                               |
-| `/settings/appearance`                   | Appearance settings         | Theme, language, color theme                  |
-| `/settings/security`                     | Security settings           | Two-factor authentication                     |
+| Route                                    | Purpose                     | Primary capability                                                  |
+| ---------------------------------------- | --------------------------- | ------------------------------------------------------------------- |
+| `/dashboard`                             | Personal dashboard fallback | Account summary/settings shortcuts                                  |
+| `/people`                                | Employee directory          | Search/filter/list employees                                        |
+| `/people/new`                            | New employee                | Create person + employee + employment                               |
+| `/people/[id]`                           | Employee profile            | Profile, timeline, documents, onboarding tabs                       |
+| `/people/[id]?tab=timeline`              | Employment timeline         | Create/cancel employment events                                     |
+| `/people/[id]?tab=documents`             | Employee documents          | Upload/download versioned documents                                 |
+| `/people/[id]?tab=onboarding`            | Onboarding checklist        | Generate, complete and waive tasks                                  |
+| `/organization`                          | Organisation tree           | Units hierarchy and occupancy                                       |
+| `/organization?tab=positions`            | Positions                   | Create/edit/archive positions                                       |
+| `/organization?tab=masters`              | Master data                 | Manage master values by type                                        |
+| `/attendance`                            | Attendance administration   | Sites (default tab)                                                 |
+| `/attendance?tab=shifts`                 | Attendance administration   | Shifts                                                              |
+| `/attendance?tab=schedules`              | Attendance administration   | Schedules                                                           |
+| `/attendance/days`                       | Attendance days             | Filtered computed days                                              |
+| `/attendance/exceptions`                 | Attendance exceptions       | Missing-punch exceptions                                            |
+| `/attendance/corrections`                | Attendance corrections      | Submit/list/decide corrections                                      |
+| `/corrections/bulk`                      | Bulk corrections            | Dry-run/apply up to 200 rows                                        |
+| `/corrections/[correctionId]/decision`   | Correction decision         | Approve/reject/return with comment                                  |
+| `/me/profile`                            | My profile                  | Read summary + self-service edits                                   |
+| `/me/attendance`                         | My attendance               | Punch, history, quota                                               |
+| `/me/attendance/corrections`             | My correction requests      | Submit/track own corrections                                        |
+| `/me/leave`                              | My leave                    | Balances, own requests, cancel override                             |
+| `/me/payslips`                           | My payslips                 | Own payslip list                                                    |
+| `/approvals`                             | Approvals centre            | Pending/completed tasks                                             |
+| `/approvals/[id]`                        | Approval detail             | Workflow, request, decision, timeline                               |
+| `/notifications`                         | Notifications               | Inbox, unread filter, mark read                                     |
+| `/payroll/payslips`                      | Payslips                    | Company-scope payslip list                                          |
+| `/payroll/payslips/[id]`                 | Payslip detail              | Summary, deductions, download/print                                 |
+| `/payslips/[id]`                         | Printable payslip           | Standalone print view                                               |
+| `/performance`                           | Performance cycles          | Cycle list, create/publish/close                                    |
+| `/performance/cycles/[id]`               | Cycle detail                | Configuration, progress, reviews, goals                             |
+| `/performance/my`                        | My performance              | Own goals, self, peers, result                                      |
+| `/performance/team`                      | Team reviews                | Goals, assessments, peer assignments                                |
+| `/performance/competency`                | Competency                  | Gaps (default tab)                                                  |
+| `/performance/competency?tab=frameworks` | Competency                  | Frameworks and competencies                                         |
+| `/performance/competency?tab=mappings`   | Competency                  | Position competency mappings                                        |
+| `/performance/development`               | Development plans           | Create/submit/close plans                                           |
+| `/performance/career`                    | Career                      | Readiness view and career paths                                     |
+| `/reports`                               | Reports catalog             | Accessible report cards                                             |
+| `/reports/[key]`                         | Report detail               | Filters, result, saved views, export                                |
+| `/exports`                               | Exports                     | Export jobs, status, downloads                                      |
+| `/admin/audit`                           | Audit log                   | Read-only audit events                                              |
+| `/careers/[tenant]`                      | Public career portal        | Published vacancy list (tenant code, e.g. `STC`)                    |
+| `/careers/[tenant]/jobs/[id]`            | Public job detail           | Vacancy description and candidate apply entry                       |
+| `/careers/[tenant]/me/profile`           | Candidate profile area      | Candidate profile; HRD session sees candidate-account-required card |
+| `/settings/profile`                      | Profile settings            | Account profile                                                     |
+| `/settings/password`                     | Password settings           | Change password                                                     |
+| `/settings/appearance`                   | Appearance settings         | Theme, language, color theme                                        |
+| `/settings/security`                     | Security settings           | Two-factor authentication                                           |
 
 :::
 

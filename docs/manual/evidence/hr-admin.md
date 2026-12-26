@@ -9,18 +9,18 @@
 
 ## Delivered artifacts
 
-| Area                          | Path / result                                                                                                                                                                                   |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Role metadata                 | `docs/manual/src/roles/hr-admin/role.json` (accurate EN+ID summary/audience; `baseVersion` `W9.0`; `status` kept `skeleton` — see foundation note below)                                        |
-| Role conventions              | `docs/manual/src/roles/hr-admin/conventions.md` (unchanged)                                                                                                                                     |
-| EN chapters                   | `docs/manual/src/roles/hr-admin/en/10-role-overview.md`, `10-screen-reference.md`, `11-pages-and-actions.md`, `12-workflows.md`, `13-troubleshooting.md`, `14-glossary.md`, `15-index.md`       |
-| ID chapters                   | `docs/manual/src/roles/hr-admin/id/10-role-overview.md`, `10-screen-reference.md`, `11-pages-and-actions.md`, `12-workflows.md`, `13-troubleshooting.md`, `14-glossary.md`, `15-index.md`       |
-| Skeleton placeholders removed | `en/01-role-overview.md`, `id/01-role-overview.md` deleted after replacing with the required `10-...` chapters                                                                                  |
-| Screenshot manifest           | `docs/manual/src/roles/hr-admin/screenshots.json` (46 shots: 42 full desktop+mobile EN+ID shots and 4 annotated variants)                                                                       |
-| Captured screenshot cache     | `.manus/manual/screenshots/hr-admin/<locale>/<viewport>/<name>.webp` — 184 WebP files (176 capture results + 8 `.annotated.webp` variants) for 176 successful shot renders; cache is gitignored |
-| EN PDF                        | `docs/manual/dist/hr-admin/manual-hr-admin-en.pdf` — 119 pages, 15,503,283 bytes, SHA-256 `6b8b2e31a87de26f554538887ac730c86c9deaf3197364ecfca8db586c887122`                                    |
-| ID PDF                        | `docs/manual/dist/hr-admin/manual-hr-admin-id.pdf` — 119 pages, 15,165,753 bytes, SHA-256 `0dba667f160c8d074b151b6957db59a4c49451cfcda23d1f53c6b872ce3c7aa8`                                    |
-| Evidence                      | `docs/manual/evidence/hr-admin.md` (this file)                                                                                                                                                  |
+| Area                          | Path / result                                                                                                                                                                                                        |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role metadata                 | `docs/manual/src/roles/hr-admin/role.json` (accurate EN+ID summary/audience; `baseVersion` `W9.0`; `status` kept `skeleton` — see foundation note below)                                                             |
+| Role conventions              | `docs/manual/src/roles/hr-admin/conventions.md` (unchanged)                                                                                                                                                          |
+| EN chapters                   | `docs/manual/src/roles/hr-admin/en/10-role-overview.md`, `10-screen-reference.md`, `11-pages-and-actions.md`, `12-workflows.md`, `13-troubleshooting.md`, `14-glossary.md`, `15-index.md`                            |
+| ID chapters                   | `docs/manual/src/roles/hr-admin/id/10-role-overview.md`, `10-screen-reference.md`, `11-pages-and-actions.md`, `12-workflows.md`, `13-troubleshooting.md`, `14-glossary.md`, `15-index.md`                            |
+| Skeleton placeholders removed | `en/01-role-overview.md`, `id/01-role-overview.md` deleted after replacing with the required `10-...` chapters                                                                                                       |
+| Screenshot manifest           | `docs/manual/src/roles/hr-admin/screenshots.json` (48 shots: 44 full desktop+mobile EN+ID shots and 4 annotated variants)                                                                                            |
+| Captured screenshot cache     | `.manus/manual/screenshots/hr-admin/<locale>/<viewport>/<name>.webp` — 192 WebP files (176 base + 8 annotated-manifest base + 8 `.annotated.webp` variants) from 184 successful capture results; cache is gitignored |
+| EN PDF                        | `docs/manual/dist/hr-admin/manual-hr-admin-en.pdf` — 124 pages, 16,149,281 bytes, SHA-256 `ba6fc87b8658157f3a5ad2a13ad0f227c2359c85ccc99e4207da952b6debe43a`                                                         |
+| ID PDF                        | `docs/manual/dist/hr-admin/manual-hr-admin-id.pdf` — 125 pages, 15,702,648 bytes, SHA-256 `44e45672c84b63f03a5db3ed7c5b849099ceab14cd49c79629b24d7597297740`                                                         |
+| Evidence                      | `docs/manual/evidence/hr-admin.md` (this file)                                                                                                                                                                       |
 
 ### Foundation note on `role.json` status
 
@@ -38,8 +38,8 @@
 - Demo account: `hrd@example.com` (present in `prisma/seed.ts`)
 - Permission tokens granted: **55**
 - Reachable navigation items: **24**
-- Reachable pages: **36** (12 additional pages via direct guard, not in navigation)
-- Reachable server actions: **48 of 102** by the static permission rule
+- Reachable pages: **36** app pages from `coverage.mjs` (24 navigation + 12 direct-guard). The audit adds **1** reachable app page omitted by the tool (`/me/attendance/corrections`) = **37 app pages**, plus **3** public career-portal page routes (`/careers/[tenant]`, `/careers/[tenant]/jobs/[id]`, `/careers/[tenant]/me/profile`) = **40 page routes documented**.
+- Reachable server actions: **48 of 102** by the static permission rule. Of the **16** exported actions without a static permission token, **14** are reachable for HR Admin and **2** are not (`moveApplicationStageAction`, `endMyImpersonationAction`); the audit adds **3** inline page server actions not counted by the tool = **17 additional reachable actions**, **65 permission/authenticated reachable actions in total** (64 with an app/auth screen entry point plus `convertApplicationAction` via the API boundary).
 - Unknown permission tokens in navigation/page guards/actions: **none**
 - Missing role codes in registry: **none**
 - Missing demo account in seed: **none**
@@ -63,13 +63,14 @@
 | Administration      | `/admin/audit`                                                                                                                                                                                                          | Audit read; `audit.events` and `identity.access_review` reports                                                                                                                                                                                                 | `audit`                                                                                                                                                                                                            | None                                                                                                                   |
 | Settings / security | `/settings`, `/settings/profile`, `/settings/password`, `/settings/appearance`, `/settings/security`                                                                                                                    | `updateProfileAction`, Better Auth change-password and 2FA flows, `setLocale`                                                                                                                                                                                   | `settings-profile`, `settings-password`, `settings-appearance`, `settings-security`                                                                                                                                | None                                                                                                                   |
 | Hiring boundary     | No `/hiring` index; all `/hiring/*` 403                                                                                                                                                                                 | `convertApplicationAction` and `POST /api/v1/hiring/applications/[applicationId]/convert` only (`hris.hiring.convert`)                                                                                                                                          | None (403 boundary)                                                                                                                                                                                                | Explicitly documented as out-of-scope; no missing screen                                                               |
+| Public careers      | `/careers/[tenant]`, `/careers/[tenant]/jobs/[id]`, `/careers/[tenant]/me/profile` (public tenant portal; list and profile return HTTP 200 for HR Admin)                                                                | Public vacancy read APIs (`/api/v1/public/[tenantCode]/vacancies*`) and candidate portal APIs (candidate session required); job detail uses valid vacancy ID; no seeded vacancy                                                                                 | `careers-portal`, `careers-profile`                                                                                                                                                                                | `/careers/[tenant]/jobs/[id]` has no seeded vacancy; valid/not-found states documented; `/403` cannot be captured      |
 | 403/out-of-scope    | Boundary table covers `/admin/users`, `/admin/roles`, `/admin/roles/[id]`, `/admin/access`, `/hiring/*`, `/payroll`, `/payroll/adjustments`, `/payroll/runs/[id]`, `/me/leave/new`, restricted report keys, unknown IDs | All access checks documented                                                                                                                                                                                                                                    | None by design (harness rejects `/403`)                                                                                                                                                                            | None                                                                                                                   |
 
 Static gaps reported by `coverage.mjs` and how they are closed:
 
 1. **8 app pages without a static permission token** — `/approvals` (uses `hasAny(actor, APPROVAL_PERMISSIONS)` with a constant array the regex does not see), `/me/attendance/corrections` and `/notifications` (authenticated pages scoped to the signed-in account), `/settings` (redirects to `/settings/profile`), and the four settings pages inside the authenticated `/settings` layout. Dispositions are in chapter 11.
-2. **16 server actions without a static permission token** — they use `authActionClient` or inline `"use server"` form actions and delegate to services that check ownership/permission/scope: `createCorrectionAction`, `cancelLeaveAction`, `confirmPasswordAction`, `moveApplicationStageAction`, `setLocale`, `endMyImpersonationAction`, `updateSelfProfileAction`, `completeOnboardingTaskAction`, `waiveOnboardingTaskAction`, `generateOnboardingTasksAction`, `assignPeerReviewersAction`, `computeGapsAction`, `createExportDownloadTokenAction`, `updateProfileAction`, `markNotificationReadAction`, `markAllNotificationsReadAction`. Every reachable one is listed in chapter 11 [additional actions] with its real gate.
-3. **12 reachable pages not linked from navigation** — each has an in-page entry point (approval card, attendance header buttons, correction Review/Bulk, payslip row/print, directory row/New employee, cycle name, report card Open report). Listed in chapter 11.
+2. **16 exported server actions without a static permission token** — all 16 are authenticated/scoped: `createCorrectionAction`, `cancelLeaveAction`, `confirmPasswordAction`, `moveApplicationStageAction`, `setLocale`, `endMyImpersonationAction`, `updateSelfProfileAction`, `completeOnboardingTaskAction`, `waiveOnboardingTaskAction`, `generateOnboardingTasksAction`, `assignPeerReviewersAction`, `computeGapsAction`, `createExportDownloadTokenAction`, `updateProfileAction`, `markNotificationReadAction`, `markAllNotificationsReadAction`. **14 are reachable** for HR Admin (listed in chapter 11 [exported audit actions](#hr-admin-audit-actions-exported) with their gates); **2 are not** reachable in normal use (`moveApplicationStageAction` requires `hris.hiring.application.manage` or a hiring-manager assignment; `endMyImpersonationAction` requires an active impersonation session). The audit also finds **3 inline `"use server"` page actions** not counted by the tool (`submitCorrection`, `submitBulk`, `decide`) — all reachable, listed in [inline audit actions](#hr-admin-audit-actions-inline). Thus 48 static + 14 exported + 3 inline = **65 permission/authenticated reachable actions** (64 with a screen entry point + `convertApplicationAction` via API).
+3. **12 reachable pages not linked from navigation** — each has an in-page entry point (approval card, attendance header buttons, correction Review/Bulk, payslip row/print, directory row/New employee, cycle name, report card Open report). Additionally `/me/attendance/corrections` is a 13th non-navigation app page omitted from the tool's 36 because it has no permission token (linked from `/me/attendance`), and the 3 public career-portal routes are reached without HRIS permission. Reconciliation table in chapter 11 [page totals](#hr-admin-page-totals-reconciliation).
 
 No permission tokens, page guards, server actions, dynamic tabs, dialog fields or seeded empty states remain unexplained: **0 unexplained gaps**.
 
@@ -79,17 +80,19 @@ No permission tokens, page guards, server actions, dynamic tabs, dialog fields o
 
 ```sh
 node scripts/manual/coverage.mjs --role hr-admin
-# 55 permissions; 24 navigation items; 36 reachable pages (12 direct); 48/102 actions;
-# gaps: 8 unguarded app pages, 16 unguarded actions, 12 non-nav pages — all explained above.
+# 55 permissions; 24 navigation items; 36 reachable app pages (12 direct); 48/102 actions;
+# gaps: 8 app pages without token, 16 exported actions without static token, 12 non-nav pages.
+# Manual audit adds: 1 omitted app page (/me/attendance/corrections), 3 public career-portal routes,
+# 14 reachable exported auth/scoped actions, 3 inline page actions = 40 page routes / 65 actions.
 ```
 
 ### PDF build
 
 ```sh
 node scripts/manual/build.mjs --role hr-admin
-# built docs/manual/dist/hr-admin/manual-hr-admin-en.pdf — 119 pages, 15140 KB, 148 bookmarks, 18012 ms
-# built docs/manual/dist/hr-admin/manual-hr-admin-id.pdf — 119 pages, 14810 KB, 148 bookmarks, 15464 ms
-# done: 2 PDF(s) in 33476 ms
+# built docs/manual/dist/hr-admin/manual-hr-admin-en.pdf — 124 pages, 15771 KB, 160 bookmarks, 21309 ms
+# built docs/manual/dist/hr-admin/manual-hr-admin-id.pdf — 125 pages, 15335 KB, 160 bookmarks, 14980 ms
+# done: 2 PDF(s) in 36289 ms
 ```
 
 Manifest/build validation passed: every figure has `alt`, caption and existing `shot:` asset; every table has a caption; every internal link resolves; heading anchors match across EN and ID.
@@ -98,11 +101,11 @@ Manifest/build validation passed: every figure has `alt`, caption and existing `
 
 ```sh
 node scripts/manual/build.mjs --role hr-admin --out /tmp/hr-manual-rebuild
-# rebuilt 119-page EN + 119-page ID PDFs in 33866 ms
-sha256sum docs/manual/dist/hr-admin/manual-hr-admin-en.pdf /tmp/hr-manual-rebuild/manual-hr-admin-en.pdf
-# 6b8b2e31a87de26f554538887ac730c86c9deaf3197364ecfca8db586c887122 (both)
-sha256sum docs/manual/dist/hr-admin/manual-hr-admin-id.pdf /tmp/hr-manual-rebuild/manual-hr-admin-id.pdf
-# 0dba667f160c8d074b151b6957db59a4c49451cfcda23d1f53c6b872ce3c7aa8 (both)
+# rebuilt 124-page EN + 125-page ID PDFs, 160 bookmarks each, in 46252 ms
+sha256sum docs/manual/dist/hr-admin/manual-hr-admin-en.pdf /tmp/hr-manual-rebuild2/manual-hr-admin-en.pdf
+# ba6fc87b8658157f3a5ad2a13ad0f227c2359c85ccc99e4207da952b6debe43a (both)
+sha256sum docs/manual/dist/hr-admin/manual-hr-admin-id.pdf /tmp/hr-manual-rebuild2/manual-hr-admin-id.pdf
+# 44e45672c84b63f03a5db3ed7c5b849099ceab14cd49c79629b24d7597297740 (both)
 ```
 
 Rebuilds are byte-identical to the committed PDFs.
@@ -118,40 +121,40 @@ make manual-verify
 
 Both PDFs were inspected with `scripts/manual/lib/pdf.mjs` (`inspectPdf`/`squash`); results are identical except locale strings:
 
-| Property                  | EN PDF                                                                                                                  | ID PDF                                 |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| Header                    | `%PDF-`                                                                                                                 | `%PDF-`                                |
-| Page count                | 119                                                                                                                     | 119                                    |
-| Page boxes                | 595.0 × 841.9 pt (A4, within 1.5 pt)                                                                                    | 595.0 × 841.9 pt (A4, within 1.5 pt)   |
-| Outline/bookmarks         | 148 entries, pages 0–117, all in range                                                                                  | 148 entries, pages 0–117, all in range |
-| TOC match                 | 85 chapter/section entries verified against outline page numbers, 0 missing                                             | 85 verified, 0 missing                 |
-| Metadata Title            | `HR Admin Role Manual (EN)`                                                                                             | `Panduan Peran Admin HR (ID)`          |
-| Metadata Author           | `STC HRIS`                                                                                                              | `STC HRIS`                             |
-| Metadata Subject/Keywords | present                                                                                                                 | present                                |
-| CreationDate / ModDate    | `D:20260101000000+00'00'` / same                                                                                        | `D:20260101000000+00'00'` / same       |
-| Embedded images           | 46 (desktop/mobile/annotated figures)                                                                                   | 46                                     |
-| Alt text entries          | 54                                                                                                                      | 54                                     |
-| Tagged PDF / Lang         | `true` / `en`                                                                                                           | `true` / `id`                          |
-| Fonts                     | Inter + Instrument Serif + Chromium fallback, all embedded                                                              | same, all embedded                     |
-| Link annotations          | 154 internal, 0 external                                                                                                | 154 internal, 0 external               |
-| PII check                 | only the 12 seeded demo `@example.com` emails; no secrets, database URLs, API keys, bearer tokens or long phone numbers | same                                   |
+| Property                  | EN PDF                                                                                                                  | ID PDF                               |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Header                    | `%PDF-`                                                                                                                 | `%PDF-`                              |
+| Page count                | 124                                                                                                                     | 125                                  |
+| Page boxes                | 595.0 × 841.9 pt (A4, within 1.5 pt)                                                                                    | 595.0 × 841.9 pt (A4, within 1.5 pt) |
+| Outline/bookmarks         | 160 entries, all pages in range                                                                                         | 160 entries, all pages in range      |
+| TOC match                 | 86 chapter/section entries verified against outline page numbers, 0 missing                                             | 86 verified, 0 missing               |
+| Metadata Title            | `HR Admin Role Manual (EN)`                                                                                             | `Panduan Peran Admin HR (ID)`        |
+| Metadata Author           | `STC HRIS`                                                                                                              | `STC HRIS`                           |
+| Metadata Subject/Keywords | present                                                                                                                 | present                              |
+| CreationDate / ModDate    | `D:20260101000000+00'00'` / same                                                                                        | `D:20260101000000+00'00'` / same     |
+| Embedded images           | 48 (desktop/mobile/annotated figures, including 2 career-portal figures)                                                | 48                                   |
+| Alt text entries          | 56                                                                                                                      | 56                                   |
+| Tagged PDF / Lang         | `true` / `en`                                                                                                           | `true` / `id`                        |
+| Fonts                     | Inter + Instrument Serif + Chromium fallback, all embedded                                                              | same, all embedded                   |
+| Link annotations          | 160 internal, 0 external                                                                                                | 161 internal, 0 external             |
+| PII check                 | only the 12 seeded demo `@example.com` emails; no secrets, database URLs, API keys, bearer tokens or long phone numbers | same                                 |
 
 ### Screenshot capture
 
 ```sh
 node scripts/manual/capture.mjs --role hr-admin --base-url http://localhost:3000
-# db baseline before: tables=87 rowsum=1010 digest=5f7a5966271e32bc
+# db baseline before: tables=87 rowsum=1010 digest=f40be85b72a3d657
 # signed in as hrd@example.com via auth API (session shared across captures)
-# ... 176 captured image lines ...
+# ... 184 captured image lines ...
 # db cleanup: deleted 1 auth session row(s) created by capture
-# db baseline after: tables=87 rowsum=1010 digest=5f7a5966271e32bc
+# db baseline after: tables=87 rowsum=1010 digest=f40be85b72a3d657
 # db baseline: identical before and after capture
-# capture: 176 image(s) for hr-admin from docs/manual/src/roles/hr-admin/screenshots.json, 0 failed
+# capture: 184 image(s) for hr-admin from docs/manual/src/roles/hr-admin/screenshots.json, 0 failed
 ```
 
-- Harness output: **176 image results, 0 failed**; **184 WebP files** on disk (168 base + 8 annotated-manifest bases + 8 `.annotated.webp` variants).
+- Harness output: **184 image results, 0 failed** in 370 s; **192 WebP files** on disk (176 base + 8 annotated-manifest bases + 8 `.annotated.webp` variants).
 - Viewports: desktop 1440×900 and mobile 390×844; locales `en` and `id` via `locale` cookie; `theme=light`, `color-theme=default`, system color scheme light, reduced motion and animations disabled.
-- Read-only: only GET navigations after one sign-in; one session row deleted in `finally`; database baseline (`tables=87 rowsum=1010 digest=5f7a5966271e32bc`) was identical before and after the run. (`db-seed` was run later as part of the gate and changes password hashes, which changes the row-md5 digest between seeds while keeping table/row counts stable.)
+- Read-only: only GET navigations after one sign-in; one session row deleted in `finally`; database baseline (`tables=87 rowsum=1010 digest=f40be85b72a3d657`) was identical before and after the run. (`db-seed` was run later as part of the gate and changes password hashes, which changes the row-md5 digest between seeds while keeping table/row counts stable.)
 - Annotations applied by the harness via SVG overlays (no hand-editing): `dashboard-annotated-desktop`, `dashboard-annotated-mobile`, `people-directory-annotated-desktop`, `attendance-sites-annotated-desktop`; chapters reference the `.annotated` variants where used.
 
 #### Screenshot list
@@ -202,8 +205,10 @@ Every base shot below was captured in **EN + ID × desktop + mobile** (4 images 
 | 40  | `settings-password`                 | `/settings/password`                                | —                                                                                            |
 | 41  | `settings-appearance`               | `/settings/appearance`                              | —                                                                                            |
 | 42  | `settings-security`                 | `/settings/security`                                | —                                                                                            |
+| 43  | `careers-portal`                    | `/careers/STC`                                      | —                                                                                            |
+| 44  | `careers-profile`                   | `/careers/STC/me/profile`                           | —                                                                                            |
 
-Dynamic routes not captured because the seeded database has no matching record (`/performance/cycles/[id]`, `/payroll/payslips/[id]`, `/payslips/[id]`, `/approvals/[id]`, `/corrections/[correctionId]/decision`) are fully specified in the screen reference with all fields/states/errors and in the coverage matrix; their static list/entry screens are captured. `/403` is intentionally not captured by the harness.
+Dynamic routes not captured because the seeded database has no matching record (`/performance/cycles/[id]`, `/payroll/payslips/[id]`, `/payslips/[id]`, `/approvals/[id]`, `/corrections/[correctionId]/decision`, and `/careers/[tenant]/jobs/[id]` — no published vacancy) are fully specified in the screen reference with all fields/states/errors and in the coverage matrix; their static list/entry screens are captured. The public career portal list and candidate profile routes are captured in EN+ID desktop+mobile; `/403` is intentionally not captured by the harness.
 
 ## Gate results
 
@@ -215,34 +220,39 @@ Command (run from repository root):
 make db-start && make db-migrate && make db-seed && make lint && make test && npm run build
 ```
 
-| Step               | Result                                                                                                                                                                                                                            |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `make db-start`    | exit 0, `postgres ready on 127.0.0.1:5432`                                                                                                                                                                                        |
-| `make db-migrate`  | exit 0, 5 migrations already applied                                                                                                                                                                                              |
-| `make db-seed`     | exit 0, `Seed complete: 100 permissions, 12 roles, 12 demo users.`                                                                                                                                                                |
-| `make lint`        | exit 0 — ESLint clean, i18n `3008 keys across en, id`, Prettier `All matched files use Prettier code style!`, `tsc --noEmit` clean                                                                                                |
-| `make test`        | exit 0 — `Test Files 126 passed (126)`, `Tests 1116 passed (1116)`, 87.31 s                                                                                                                                                       |
-| `npm run build`    | exit 0 — Next.js production build compiled successfully                                                                                                                                                                           |
-| **Gate wall time** | **190 s** on the final run (all steps exit 0; below the 300 s budget). Stage timings: db-start 0 s, db-migrate 2 s, db-seed 6 s, lint 17 s, test 106 s, build 59 s. An initial cold-cache run took 318 s before caches were warm. |
+Final run after the W9.3 QA fixes: all steps exit 0, wall time **178 s (<300 s)**.
+
+| Step              | Result                                                                                                                             | Time      |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `make db-start`   | exit 0, `postgres ready on 127.0.0.1:5432`                                                                                         | 0 s       |
+| `make db-migrate` | exit 0, 5 migrations already applied                                                                                               | 2 s       |
+| `make db-seed`    | exit 0, `Seed complete: 100 permissions, 12 roles, 12 demo users.`                                                                 | 6 s       |
+| `make lint`       | exit 0 — ESLint clean, i18n `3008 keys across en, id`, Prettier `All matched files use Prettier code style!`, `tsc --noEmit` clean | 19 s      |
+| `make test`       | exit 0 — `Test Files 126 passed (126)`, `Tests 1116 passed (1116)`, duration 81.37 s                                               | 82 s      |
+| `npm run build`   | exit 0 — Next.js production build compiled successfully                                                                            | 69 s      |
+| **Gate total**    | **exit 0**                                                                                                                         | **178 s** |
+
+Earlier pre-QA-fix runs were 318 s (cold caches) and 190 s; the final recorded run is 178 s.
 
 ### Database baseline and second test
 
-- Dev DB snapshot after final gate: `tables=87 rowsum=1010 digest=c23fb8c95433f994`
-- Second `make test` (separate, after final gate): exit 0, `Test Files 126 passed (126)`, `Tests 1116 passed (1116)`, duration reported 92.17 s (process wall 92 s).
-- Dev DB snapshot after second test: `tables=87 rowsum=1010 digest=c23fb8c95433f994` — **identical 87-table counts, row sum and digest**.
-- The earlier gate run and its second `make test` also produced identical baselines (`tables=87 rowsum=1010 digest=d2315ef1e77adc44` before and after), confirming repeatability across seeds.
-- Manual capture baseline earlier in the session: `tables=87 rowsum=1010 digest=5f7a5966271e32bc` before and after capture (identical); the digest differs between seeds only because `make db-seed` regenerated password hashes/timestamps, while table/row counts stayed `tables=87 rowsum=1010`.
+- Dev DB snapshot after final gate: `tables=87 rowsum=1010 digest=d917bdf81776f920`
+- Second `make test` (separate, after final gate): exit 0, `Test Files 126 passed (126)`, `Tests 1116 passed (1116)`, duration reported 184.32 s (process wall 186 s under load).
+- Dev DB snapshot after second test: `tables=87 rowsum=1010 digest=d917bdf81776f920` — **identical 87-table counts, row sum and digest**.
+- Earlier gate/second-test pairs also produced identical snapshots (`tables=87 rowsum=1010 digest=c23fb8c95433f994` and `d2315ef1e77adc44`), confirming repeatability across seeds.
+- Manual capture baseline before the gate: `tables=87 rowsum=1010 digest=f40be85b72a3d657` before and after capture (identical); digest differences between seeds come only from `make db-seed` regenerating password hashes/timestamps, while table/row counts remain `tables=87 rowsum=1010`.
 
 ### E2E suite
 
 ```sh
 make test-e2e
 # migrations + seed on next_boilerplate_test @ 3100
-# 10 Playwright tests passed (auth, landing, settings) in 35.8 s; process wall 37 s
+# 10 Playwright tests passed (auth, landing, settings) in 1.4 min; process wall 85 s
 ```
 
 ### Final status
 
-- No source files outside ownership were modified (`git status` shows only the owned paths plus the gitignored `.next` and `.manus` caches).
-- PDFs are rebuilt from the final sources; deterministic rebuild matches byte-for-byte.
-- Commit clean on `w9-3-manual-hr-admin` after formatting; head SHA reported in the completion message.
+- No source files outside ownership were modified (`git status` shows only `docs/manual/src/roles/hr-admin/**`, `docs/manual/dist/hr-admin/**`, `docs/manual/evidence/hr-admin.md`).
+- PDFs are rebuilt from the final sources (124 EN pages / 125 ID pages, 160 bookmarks each); deterministic rebuild matches byte-for-byte.
+- QA fixes reconciled: careers routes added (EN/ID source + evidence), permission-gated API families added, page/action totals reconciled to auditable figures, theme path corrected to `src/lib/theme/theme-options.ts`.
+- Commit clean on `w9-3-manual-hr-admin`; head SHA reported in the completion message.

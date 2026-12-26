@@ -15,54 +15,57 @@ Indeks ini memetakan bab panduan, rute yang dapat dijangkau, dan istilah kunci k
 
 ::: table {#hr-admin-index-routes-table caption="Indeks rute cepat beserta tujuan dan kemampuan"}
 
-| Rute                                     | Tujuan                  | Kemampuan utama                           |
-| ---------------------------------------- | ----------------------- | ----------------------------------------- |
-| `/dashboard`                             | Dasbor pribadi fallback | Ringkasan akun/pintasan pengaturan        |
-| `/people`                                | Direktori karyawan      | Cari/filter/daftar karyawan               |
-| `/people/new`                            | Karyawan baru           | Buat person + karyawan + employment       |
-| `/people/[id]`                           | Profil karyawan         | Tab profil, timeline, dokumen, onboarding |
-| `/people/[id]?tab=timeline`              | Timeline employment     | Buat/batalkan peristiwa employment        |
-| `/people/[id]?tab=documents`             | Dokumen karyawan        | Unggah/unduh dokumen berversi             |
-| `/people/[id]?tab=onboarding`            | Checklist onboarding    | Buat, selesaikan, dan waive tugas         |
-| `/organization`                          | Pohon organisasi        | Hierarki unit dan occupancy               |
-| `/organization?tab=positions`            | Posisi                  | Buat/edit/arsip posisi                    |
-| `/organization?tab=masters`              | Data master             | Kelola nilai master per tipe              |
-| `/attendance`                            | Administrasi kehadiran  | Situs (tab bawaan)                        |
-| `/attendance?tab=shifts`                 | Administrasi kehadiran  | Shift                                     |
-| `/attendance?tab=schedules`              | Administrasi kehadiran  | Jadwal                                    |
-| `/attendance/days`                       | Hari kehadiran          | Hari terhitung terfilter                  |
-| `/attendance/exceptions`                 | Pengecualian kehadiran  | Pengecualian absen hilang                 |
-| `/attendance/corrections`                | Koreksi kehadiran       | Kirim/daftar/putuskan koreksi             |
-| `/corrections/bulk`                      | Koreksi massal          | Dry-run/terapkan hingga 200 baris         |
-| `/corrections/[correctionId]/decision`   | Keputusan koreksi       | Setujui/tolak/kembalikan dengan komentar  |
-| `/me/profile`                            | Profil saya             | Ringkasan baca + edit mandiri             |
-| `/me/attendance`                         | Kehadiran saya          | Absen, riwayat, kuota                     |
-| `/me/attendance/corrections`             | Koreksi saya            | Kirim/lacak koreksi sendiri               |
-| `/me/leave`                              | Cuti saya               | Saldo, pengajuan sendiri, override batal  |
-| `/me/payslips`                           | Slip gaji saya          | Daftar slip sendiri                       |
-| `/approvals`                             | Pusat persetujuan       | Tugas pending/completed                   |
-| `/approvals/[id]`                        | Detail persetujuan      | Workflow, pengajuan, keputusan, timeline  |
-| `/notifications`                         | Notifikasi              | Kotak masuk, filter unread, tandai baca   |
-| `/payroll/payslips`                      | Slip gaji               | Daftar slip cakupan perusahaan            |
-| `/payroll/payslips/[id]`                 | Detail slip gaji        | Ringkasan, potongan, unduh/cetak          |
-| `/payslips/[id]`                         | Slip cetak              | Tampilan cetak mandiri                    |
-| `/performance`                           | Siklus kinerja          | Daftar siklus, buat/publish/close         |
-| `/performance/cycles/[id]`               | Detail siklus           | Konfigurasi, progress, review, sasaran    |
-| `/performance/my`                        | Kinerja saya            | Sasaran, self, peer, hasil sendiri        |
-| `/performance/team`                      | Tinjauan tim            | Sasaran, penilaian, penugasan peer        |
-| `/performance/competency`                | Kompetensi              | Gap (tab bawaan)                          |
-| `/performance/competency?tab=frameworks` | Kompetensi              | Kerangka dan kompetensi                   |
-| `/performance/competency?tab=mappings`   | Kompetensi              | Pemetaan kompetensi posisi                |
-| `/performance/development`               | Rencana pengembangan    | Buat/kirim/tutup rencana                  |
-| `/performance/career`                    | Karier                  | Tampilan kesiapan dan jalur karier        |
-| `/reports`                               | Katalog laporan         | Kartu laporan yang dapat diakses          |
-| `/reports/[key]`                         | Detail laporan          | Filter, hasil, tampilan tersimpan, ekspor |
-| `/exports`                               | Ekspor                  | Job ekspor, status, unduhan               |
-| `/admin/audit`                           | Log audit               | Event audit hanya baca                    |
-| `/settings/profile`                      | Pengaturan profil       | Profil akun                               |
-| `/settings/password`                     | Pengaturan kata sandi   | Ganti kata sandi                          |
-| `/settings/appearance`                   | Pengaturan tampilan     | Tema, bahasa, tema warna                  |
-| `/settings/security`                     | Pengaturan keamanan     | Autentikasi dua faktor                    |
+| Rute                                     | Tujuan                  | Kemampuan utama                                                    |
+| ---------------------------------------- | ----------------------- | ------------------------------------------------------------------ |
+| `/dashboard`                             | Dasbor pribadi fallback | Ringkasan akun/pintasan pengaturan                                 |
+| `/people`                                | Direktori karyawan      | Cari/filter/daftar karyawan                                        |
+| `/people/new`                            | Karyawan baru           | Buat person + karyawan + employment                                |
+| `/people/[id]`                           | Profil karyawan         | Tab profil, timeline, dokumen, onboarding                          |
+| `/people/[id]?tab=timeline`              | Timeline employment     | Buat/batalkan peristiwa employment                                 |
+| `/people/[id]?tab=documents`             | Dokumen karyawan        | Unggah/unduh dokumen berversi                                      |
+| `/people/[id]?tab=onboarding`            | Checklist onboarding    | Buat, selesaikan, dan waive tugas                                  |
+| `/organization`                          | Pohon organisasi        | Hierarki unit dan occupancy                                        |
+| `/organization?tab=positions`            | Posisi                  | Buat/edit/arsip posisi                                             |
+| `/organization?tab=masters`              | Data master             | Kelola nilai master per tipe                                       |
+| `/attendance`                            | Administrasi kehadiran  | Situs (tab bawaan)                                                 |
+| `/attendance?tab=shifts`                 | Administrasi kehadiran  | Shift                                                              |
+| `/attendance?tab=schedules`              | Administrasi kehadiran  | Jadwal                                                             |
+| `/attendance/days`                       | Hari kehadiran          | Hari terhitung terfilter                                           |
+| `/attendance/exceptions`                 | Pengecualian kehadiran  | Pengecualian absen hilang                                          |
+| `/attendance/corrections`                | Koreksi kehadiran       | Kirim/daftar/putuskan koreksi                                      |
+| `/corrections/bulk`                      | Koreksi massal          | Dry-run/terapkan hingga 200 baris                                  |
+| `/corrections/[correctionId]/decision`   | Keputusan koreksi       | Setujui/tolak/kembalikan dengan komentar                           |
+| `/me/profile`                            | Profil saya             | Ringkasan baca + edit mandiri                                      |
+| `/me/attendance`                         | Kehadiran saya          | Absen, riwayat, kuota                                              |
+| `/me/attendance/corrections`             | Koreksi saya            | Kirim/lacak koreksi sendiri                                        |
+| `/me/leave`                              | Cuti saya               | Saldo, pengajuan sendiri, override batal                           |
+| `/me/payslips`                           | Slip gaji saya          | Daftar slip sendiri                                                |
+| `/approvals`                             | Pusat persetujuan       | Tugas pending/completed                                            |
+| `/approvals/[id]`                        | Detail persetujuan      | Workflow, pengajuan, keputusan, timeline                           |
+| `/notifications`                         | Notifikasi              | Kotak masuk, filter unread, tandai baca                            |
+| `/payroll/payslips`                      | Slip gaji               | Daftar slip cakupan perusahaan                                     |
+| `/payroll/payslips/[id]`                 | Detail slip gaji        | Ringkasan, potongan, unduh/cetak                                   |
+| `/payslips/[id]`                         | Slip cetak              | Tampilan cetak mandiri                                             |
+| `/performance`                           | Siklus kinerja          | Daftar siklus, buat/publish/close                                  |
+| `/performance/cycles/[id]`               | Detail siklus           | Konfigurasi, progress, review, sasaran                             |
+| `/performance/my`                        | Kinerja saya            | Sasaran, self, peer, hasil sendiri                                 |
+| `/performance/team`                      | Tinjauan tim            | Sasaran, penilaian, penugasan peer                                 |
+| `/performance/competency`                | Kompetensi              | Gap (tab bawaan)                                                   |
+| `/performance/competency?tab=frameworks` | Kompetensi              | Kerangka dan kompetensi                                            |
+| `/performance/competency?tab=mappings`   | Kompetensi              | Pemetaan kompetensi posisi                                         |
+| `/performance/development`               | Rencana pengembangan    | Buat/kirim/tutup rencana                                           |
+| `/performance/career`                    | Karier                  | Tampilan kesiapan dan jalur karier                                 |
+| `/reports`                               | Katalog laporan         | Kartu laporan yang dapat diakses                                   |
+| `/reports/[key]`                         | Detail laporan          | Filter, hasil, tampilan tersimpan, ekspor                          |
+| `/exports`                               | Ekspor                  | Job ekspor, status, unduhan                                        |
+| `/admin/audit`                           | Log audit               | Event audit hanya baca                                             |
+| `/careers/[tenant]`                      | Portal karier publik    | Daftar lowongan terpublikasi (kode tenant, mis. `STC`)             |
+| `/careers/[tenant]/jobs/[id]`            | Detail lowongan publik  | Deskripsi lowongan dan titik masuk lamaran kandidat                |
+| `/careers/[tenant]/me/profile`           | Area profil kandidat    | Profil kandidat; sesi HRD melihat kartu candidate-account-required |
+| `/settings/profile`                      | Pengaturan profil       | Profil akun                                                        |
+| `/settings/password`                     | Pengaturan kata sandi   | Ganti kata sandi                                                   |
+| `/settings/appearance`                   | Pengaturan tampilan     | Tema, bahasa, tema warna                                           |
+| `/settings/security`                     | Pengaturan keamanan     | Autentikasi dua faktor                                             |
 
 :::
 

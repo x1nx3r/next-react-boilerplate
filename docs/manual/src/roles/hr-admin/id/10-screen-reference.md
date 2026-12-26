@@ -552,7 +552,7 @@ Field: Current password (wajib), New password (8–128 karakter), Confirm new pa
 
 - Toggle **Theme** — Light, Dark, System.
 - Select **Language** — English / Bahasa Indonesia; mengganti bahasa memanggil `setLocale` dan menyegarkan komponen server.
-- Grid **Color theme** — palet hasil generate dari `src/lib/theme/theme-options.json`; bawaan adalah palet terinspirasi Stripe. Pilihan disimpan di cookie `color-theme`.
+- Grid **Color theme** — palet hasil generate yang diekspor `src/lib/theme/theme-options.ts` (dihasilkan dari `src/lib/theme/opencode-themes.json` oleh `npm run themes:generate`); bawaan adalah palet terinspirasi Stripe. Pilihan disimpan di cookie `color-theme`.
 
 ::: figure {#fig-hr-admin-settings-appearance src="shot:hr-admin/id/desktop/settings-appearance" alt="Halaman pengaturan tampilan dengan toggle tema, pilihan bahasa, dan kartu tema warna" caption="Pengaturan tampilan dengan tema, bahasa, dan palet warna"}
 :::
@@ -565,6 +565,40 @@ Field: Current password (wajib), New password (8–128 karakter), Confirm new pa
 - Perubahan sesi menyegarkan halaman dan kartu statistik Security di dasbor.
 
 ::: figure {#fig-hr-admin-settings-security src="shot:hr-admin/id/desktop/settings-security" alt="Halaman pengaturan keamanan dengan status autentikasi dua faktor dan tombol Enable 2FA" caption="Kartu autentikasi dua faktor di pengaturan keamanan"}
+:::
+
+## Rute portal karier publik {#hr-admin-careers-portal}
+
+Portal karier adalah permukaan tenant terpisah di luar kerangka `(app)`. Tidak ada penjaga izin HRIS, sehingga `hrd@example.com` dapat membuka daftar publik dan, dengan sesinya, rute profil kandidat. Rute ini diaudit karena mengembalikan HTTP 200 untuk akun Admin HR.
+
+### Daftar portal karier (`/careers/[tenant]`) {#hr-admin-careers-portal-list}
+
+- **Akses** — halaman publik; segmen `tenant` diresolve oleh `resolvePublicTenant`. Kode seed `STC` dikenali; tenant tidak dikenal mengembalikan tidak ditemukan (404).
+- **Header** — judul _Open positions_, deskripsi _Explore current job openings and apply as a candidate._, dan tombol **Candidate area** menuju `/careers/[tenant]/me/profile`.
+- **Konten** — kartu per lowongan terpublikasi (judul, perusahaan · jenis employment opsional, cuplikan deskripsi, tautan **View details**) atau kartu kosong:
+  - Judul kosong _No open positions_ dan deskripsi _There are no published vacancies right now. Please check back later._
+- **Keadaan seed** — belum ada lowongan terpublikasi di seed, jadi `/careers/STC` merender kartu kosong dengan HTTP 200.
+- **Tanpa app shell** — tidak ada sidebar, lonceng notifikasi, atau menu akun; ini layout portal publik.
+
+::: figure {#fig-hr-admin-careers-portal src="shot:hr-admin/id/desktop/careers-portal" alt="Halaman portal karier publik untuk tenant STC menampilkan kartu keadaan kosong dan tombol Candidate area tanpa sidebar aplikasi" caption="Portal karier publik `/careers/STC` pada keadaan demo hasil seed"}
+:::
+
+### Detail lowongan karier (`/careers/[tenant]/jobs/[id]`) {#hr-admin-careers-job-detail}
+
+- **Akses** — publik untuk kode tenant valid dan ID lowongan terpublikasi; tenant/lowongan tidak dikenal mengembalikan tidak ditemukan (404). Database seed tidak memiliki lowongan terpublikasi, jadi tidak ada ID seed valid untuk dibuka.
+- **Header** — judul lowongan, nama perusahaan, dan **Back to jobs** (`/careers/[tenant]`).
+- **Kartu lowongan** — _Job description_, _Requirements_ opsional, dan metadata footer: _Company_, _Openings_ (headcount), serta _Employment type_ opsional.
+- **Kartu lamaran** — judul _Apply for this role_; bila sesi adalah `CANDIDATE` dari tenant sama, halaman merender `ApplyForm`; selain itu menampilkan _Sign in with a candidate account to apply for this position._ dengan tombol **Sign in to apply** (ke `/login?next=...`) dan **Candidate area**.
+- **Galat** — tenant/lowongan tidak dikenal adalah tidak ditemukan (404); ketidakcocokan `resolvePublicTenant` ditangani jalur not-found.
+
+### Area profil kandidat (`/careers/[tenant]/me/profile`) {#hr-admin-careers-profile}
+
+- **Akses** — memerlukan sesi; pengunjung tanpa sesi dialihkan ke `/login?next=%2Fcareers%2FSTC%2Fme%2Fprofile`. Dengan sesi `hrd@example.com` (`HRD`), halaman mengembalikan HTTP 200 dan merender kartu khusus kandidat.
+- **Keadaan non-kandidat** — judul halaman _Candidate profile_ / deskripsi _Your profile is reused for every application._; judul kartu _Candidate account required_ dengan deskripsi _This area is only available to candidate accounts of this career portal._ Tidak ada daftar lamaran atau formulir edit yang ditampilkan ke Admin HR.
+- **Keadaan kandidat** — ringkasan profil (nama lengkap, email, telepon atau _Not provided_), formulir _Update profile_ (`CandidateProfileForm`: Full name, Phone), dan daftar _My applications_ (judul lowongan, tanggal melamar, tahap) atau _You have not applied to any vacancies yet._; ketidakcocokan tenant menampilkan _Wrong career portal_ dengan deskripsinya; profil hilang menampilkan _Profile not found_.
+- **Aksi header** — **Browse open jobs** menuju kembali `/careers/[tenant]`.
+
+::: figure {#fig-hr-admin-careers-profile src="shot:hr-admin/id/desktop/careers-profile" alt="Rute profil kandidat untuk tenant STC menampilkan kartu Candidate account required karena akun yang masuk HRD tanpa jenis akun kandidat" caption="`/careers/STC/me/profile` dengan sesi Admin HR: kartu candidate account required"}
 :::
 
 ## Layar di luar cakupan dan halaman batas {#hr-admin-boundary-screens}
