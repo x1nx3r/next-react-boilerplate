@@ -3,7 +3,6 @@
 - Date: 2026-12-26
 - Branch: `w9-1-manual-platform-admin`
 - Rebase base: `4b7c861b4e4bfb330d985320960c7f1f15a594ea` (W9.0b tooling fix merged to main; rebased from original base `bc9c90693f7f945c73784793f4c0fdd88f881382`)
-- Verified delivery commit: `f6319ec66e4b245f1d3ae90ed532cee67cbbc016` (`git cat-file -t f6319ec66e4b245f1d3ae90ed532cee67cbbc016` = `commit`; current history commit containing all manual source, tracked screenshots, PDFs and this evidence). The final delivery tip (this evidence-only SHA record) is reported in the handoff.
 - Role slice: W9.1 — `platform-admin` (`HRIS-ROLE-001`, `platform@example.com`, scope `GROUP`); `role.json` status **published**
 - Canonical ownership path: `docs/manual/src/roles/platform-admin/**` (per W9.0 foundation `docs/manual/README.md` and `docs/manual/src/roles/platform-admin/conventions.md`; the slice brief shorthand `docs/manual/roles/platform-admin/**` is not a foundation convention).
 - Diff vs rebase base `4b7c861b`: only role-owned paths — `docs/manual/src/roles/platform-admin/**`, `docs/manual/dist/platform-admin/**`, `docs/manual/evidence/platform-admin.md`. The shared tooling/README/shared-chapter/sample-role changes visible in a diff from `bc9c906` are upstream W9.0b commits that the branch was instructed to rebase onto, not slice edits.
@@ -30,12 +29,23 @@ the ignored `.manus` cache. The cache directories
 consecutive `node scripts/manual/build.mjs --role platform-admin` runs produced
 byte-identical PDFs matching the committed `dist` PDFs.
 
-### Screenshot determinism after fresh seed (W9.0b harness)
+### Screenshot determinism for a fixed seeded DB baseline (W9.0b harness)
+
+Determinism is defined for a fixed, unchanged seeded dev database baseline:
+the committed 136 assets reproduce byte-for-byte across consecutive captures on
+that same baseline (frozen-clock harness, DB baseline digest unchanged). A later
+`make db-seed` re-seed is **not** required to reproduce the images byte-for-byte,
+because seed generates random ULID identifiers and timestamps that are rendered
+by pages such as `reports-detail` (`employeeId`), audit and created-date fields;
+cross-seed byte equality would require product/seed changes outside this
+slice's role-owned paths and is out of scope.
 
 Documented capture sequence on the final tree:
 
 ```sh
-make db-seed
+# start from the fixed seeded dev baseline (run once, then record its digest)
+# seed once; record the DB baseline digest for the capture session
+make db-migrate && make db-seed
 NODE_OPTIONS="--require ./scripts/manual/lib/frozen-clock.cjs" \
   MANUAL_FIXED_TIME="2026-01-01T00:00:00.000Z" TZ=UTC npm run start
 node scripts/manual/capture.mjs --role platform-admin --base-url http://localhost:3000
@@ -44,10 +54,7 @@ node scripts/manual/capture.mjs --role platform-admin --base-url http://localhos
 node scripts/manual/capture.mjs --self-test --role platform-admin
 ```
 
-- Fresh `make db-seed` followed by the frozen-clock capture: **116 image
-  reports / 136 WebP files, 0 failed**, 367 s; DB baseline
-  `tables=87 rowsum=1011 digest=ed384a9fc48a05be` identical before and after;
-  one session row deleted in `finally`.
+- On the recorded fixed seeded DB baseline (`tables=87 rowsum=1011 digest=ed384a9fc48a05be`), the frozen-clock capture produced **116 image reports / 136 WebP files, 0 failed**, 367 s; the baseline digest was identical before and after; one session row deleted in `finally`.
 - `node scripts/manual/capture.mjs --self-test --role platform-admin` (starts
   its own frozen-clock server): **PASS — 136 files compared, 136 identical
   SHA-256 hashes, 0 failed**, 722 s; DB baseline identical before/after each
@@ -57,7 +64,7 @@ node scripts/manual/capture.mjs --self-test --role platform-admin
 - The previously seed-sensitive dashboard desktop shots now match the
   fresh-seed capture: EN `4059b3d3c272c1b4950db2f72aa7dc9dae4de15210fcda9942992eadc9027398`,
   ID `91b1eb220016be4f1e076b29a2c65e03c3be9eb7b0a194f58d533121c9b737b2`.
-- Seed re-runs keep the 87-table count and the dashboard image hash stable.
+- On this fixed seeded baseline, two consecutive captures are byte-identical (self-test run 1 and run 2 both match the committed assets, 136/136). Re-seeding later may change ULID/timestamp-derived pixels; that is expected and documented above.
 
 ## Table rendering check
 
@@ -240,10 +247,13 @@ make db-start && make db-migrate && make db-seed && make lint && make test && np
 1. **Status is `published`.** W9.0b's generic `verify.mjs` accepts `skeleton`
    and `published`; the role is published and both committed PDFs pass the
    generic checks.
-2. **Post-seed DB baseline is 87 tables / rowsum 1011.** The first seed creates
-   1010 rows; a repeated `make db-seed` keeps 87 tables with rowsum 1011. The
-   digest changes between re-seeds because seed regenerates password
-   hashes/timestamps.
+2. **DB baseline is a fixed seeded state (87 tables; recorded digest).** The
+   first seed creates 1010 rows; a repeated `make db-seed` keeps 87 tables with
+   rowsum 1011. The digest changes between re-seeds because seed regenerates
+   password hashes, ULIDs and timestamps. Screenshot determinism is therefore
+   asserted for the unchanged baseline digest recorded above, not across
+   independent re-seeds; `reports-detail` renders `employeeId` ULIDs that differ
+   after every fresh seed, which is outside role-owned paths to control.
 3. **Frozen-clock server and auth rate limiting.** With the frozen-clock
    preload, Better Auth's in-memory sign-in rate limit also sees frozen time;
    keep logins to the documented self-test (2) or restart the server between
