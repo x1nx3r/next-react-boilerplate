@@ -72,20 +72,25 @@ node scripts/manual/capture.mjs --self-test --role platform-admin
 
 ## Table rendering check
 
-Both PDFs render all **65 numbered tables** (including the shared tables and
-the new public career portal tables), including the screenshot manifest pair
-(Table 60 in the role sequence) and the public endpoint tables. The malformed
-`| ::: |` closers in `en/id 17-index.md` were replaced with `:::` markers on
-their own lines (blank line preserved through Prettier). The last page ends
-with real content and no leaked directive row. The only literal `:::` text in
-the PDFs is the shared screenshot-conventions chapter's Markdown code example
-(page 15), not a rendered directive.
+Both PDFs render all **65 numbered tables** (shared tables, role tables and the
+new public career portal tables). In the delivered PDFs the numbering is:
+**Table 60 = `Error codes (1 of 2)`** (`Tabel 60` = `Kode kesalahan (1 dari 2)`),
+the error-code pair spans Tables 60–61, **Tables 62–63 are the screenshot manifest
+pair `Screenshot manifest (1 of 2)` / `Screenshot manifest (2 of 2)`**
+(`Manifes tangkapan layar (1 dari 2)` / `(2 dari 2)`), and Tables 64–65 are the
+public endpoint overview and public error summary. The malformed `| ::: |`
+closers in `en/id 17-index.md` were replaced with `:::` markers on their own
+lines (blank line preserved through Prettier). The last page ends with real
+content and no leaked directive row. The only literal `:::` text in the PDFs is
+the shared screenshot-conventions chapter's Markdown code example (page 15),
+not a rendered directive.
 
-| Check                                             | EN      | ID      |
-| ------------------------------------------------- | ------- | ------- |
-| Max / count of `Table N —` / `Tabel N —` captions | 65 / 65 | 65 / 65 |
-| Table 60 present                                  | yes     | yes     |
-| Leaked `\| ::: \|` row                            | none    | none    |
+| Check                                             | EN                     | ID                          |
+| ------------------------------------------------- | ---------------------- | --------------------------- |
+| Max / count of `Table N —` / `Tabel N —` captions | 65 / 65                | 65 / 65                     |
+| Table 60 caption                                  | `Error codes (1 of 2)` | `Kode kesalahan (1 dari 2)` |
+| Screenshot manifest tables                        | 62–63 present          | 62–63 present               |
+| Leaked `\| ::: \|` row                            | none                   | none                        |
 
 ## Coverage matrix — zero unexplained gaps
 
@@ -128,7 +133,15 @@ Public career portal surfaces are **not** permission-token gated by design
 in chapter 11 (`#platform-admin-public-portal`, `tbl-pa-public-pages`,
 `tbl-pa-public-api-1`, `tbl-pa-public-api-2`) and chapter 18
 (`#platform-admin-public-careers`) with session rules, payload fields, response
-envelopes and error codes. Candidate-only endpoints reject HRIS accounts with
+envelopes and error codes, verified against source: `ApplyForm` maps only
+`DUPLICATE_APPLICATION`, `VACANCY_CLOSED`, `UNAUTHORIZED` and `RATE_LIMITED`
+(other codes including `FORBIDDEN_SCOPE` fall back to the generic message);
+`GET me/applications` returns `MyApplicationView[]` (`applicationId`,
+`vacancyId`, `vacancyTitle`, `stageLabel`, `appliedAt`); and paths outside the
+proxy public patterns (tenant slug `[A-Za-z0-9][A-Za-z0-9_-]{0,31}`, id slug
+`[A-Za-z0-9][A-Za-z0-9_-]{0,63}`) — for example `foo.bar` — redirect 307 to
+`/login?next=…`, while format-valid unknown/inactive tenants return
+404/NOT_FOUND. Candidate-only endpoints reject HRIS accounts with
 `FORBIDDEN_SCOPE`; candidate accounts reject internal endpoints. They add no
 unexplained gap. **Result: zero unexplained gaps.** Requested capability areas
 covered: platform/group admin, tenancy, identity users/roles/access scopes,
@@ -237,10 +250,10 @@ Command (run from repository root after `make env` created the git-ignored
 make db-start && make db-migrate && make db-seed && make lint && make test && npm run build
 ```
 
-- **Measured run: exit 0, `GATE_SECONDS=97` (< 300 s target).**
+- **Measured run: exit 0, `GATE_SECONDS=98` (< 300 s target).**
 - Breakdown: db-start/migrate/seed ≈ 11 s, lint ≈ 22 s (ESLint, i18n 3008 keys,
   Prettier, `tsc --noEmit`), Vitest **126 files / 1116 tests passed in
-  41.00 s**, `next build` compiled in 28.8 s + TypeScript 5.1 s.
+  46.45 s**, `next build` compiled in 24.4 s + TypeScript 4.9 s.
 
 ### Second `make test` and identical 87-table counts
 
@@ -249,13 +262,13 @@ make db-start && make db-migrate && make db-seed && make lint && make test && np
 | Before second `make test` | 87     | 1011    | `aa631723f941c69f` |
 | After second `make test`  | 87     | 1011    | `aa631723f941c69f` |
 
-- Second `make test`: **exit 0**, 126 files / 1116 tests passed, 48 s.
+- Second `make test`: **exit 0**, 126 files / 1116 tests passed, 45 s.
 - PostgreSQL public table count: **87** before and after; snapshot via
   `scripts/manual/lib/db.mjs` `snapshotDatabase` matches identically.
 
 ### `make test-e2e`
 
-- Result: **exit 0**, 10 passed (28.5 s), 29 s wall clock.
+- Result: **exit 0**, 10 passed (27.7 s), 28 s wall clock.
 - Uses `next_boilerplate_test` on port 3100 (`playwright.config.ts`), includes
   "platform admin signs in and sees the dashboard". No server left running.
 

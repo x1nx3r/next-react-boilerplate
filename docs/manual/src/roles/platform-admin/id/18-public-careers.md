@@ -19,13 +19,17 @@ OPEN menampilkan **judul**, nama **perusahaan**, dan **jenis pekerjaan**
 opsional, pratinjau **deskripsi** tiga baris, serta tautan **Lihat detail** ke
 `/careers/[tenant]/jobs/[id]`. **Status kosong**: **Belum ada posisi terbuka**
 dengan **Saat ini belum ada lowongan yang dipublikasikan. Silakan periksa
-kembali nanti.** Hanya tenant berstatus `ACTIVE` yang diselesaikan; kode tidak
-dikenal atau pola tenant tidak cocok menampilkan halaman 404.
+kembali nanti.** Pola publik `proxy.ts` mewajibkan segmen tenant cocok
+`[A-Za-z0-9][A-Za-z0-9_-]{0,31}`; slug tidak valid seperti `/careers/foo.bar`
+tidak dianggap publik dan tanpa cookie sesi dialihkan **307** ke
+`/login?next=…`. Slug yang cocok pola tetapi menunjuk tenant tidak dikenal atau
+non-`ACTIVE` mencapai halaman dan menampilkan 404.
 
 **Status.** Memuat: kerangka pemuatan segmen di `src/app/careers/loading.tsx`.
 Kosong: kartu kosong di atas (baseline demo hasil seed tidak memiliki lowongan
-terbit). Kesalahan: batas `src/app/careers/error.tsx`; kode tenant tidak valid
-melempar `NOT_FOUND` dan menampilkan 404. Nonaktif: tidak ada kontrol mutasi di
+terbit). Kesalahan: batas `src/app/careers/error.tsx`; tenant valid-format yang tidak
+dikenal/nonaktif melempar `NOT_FOUND` dan menampilkan 404 (slug tidak valid
+dialihkan 307 oleh proxy sebelum halaman berjalan). Nonaktif: tidak ada kontrol mutasi di
 halaman ini. 403/401: tidak pernah — halaman publik.
 
 ## Halaman detail lowongan dan lamaran {#platform-admin-public-careers-job}
@@ -41,19 +45,27 @@ deskripsi, bagian **Kualifikasi** opsional, serta nilai footer **Perusahaan**,
 posisi ini** menampilkan **Lamar sekarang** (`ApplyForm`) untuk sesi kandidat
 yang cocok, atau **Masuk untuk melamar** (menuju
 `/login?next=/careers/[tenant]/jobs/[id]`) dan **Area kandidat** untuk pengunjung
-anonim/non-kandidat. Lowongan tidak dikenal atau bukan OPEN menampilkan 404.
+anonim/non-kandidat. Slug tenant/id tidak valid (di luar
+`[A-Za-z0-9][A-Za-z0-9_-]{0,31}` /
+`[A-Za-z0-9][A-Za-z0-9_-]{0,63}`) dialihkan **307** ke `/login?next=…` oleh
+proxy; lowongan valid-format yang tidak dikenal atau bukan OPEN menampilkan 404.
 
 **Status dan pesan.** Memuat: `src/app/careers/loading.tsx`. Mengirim: tombol
 menampilkan **Mengirim...** dan nonaktif saat POST berjalan; formulir mengirim
 `POST /api/v1/public/[tenant]/vacancies/[id]/apply` dengan kunci idempotensi dan
 sumber default `CAREER_PORTAL`. Sukses menampilkan **Lamaran terkirim.** serta
-**Lihat lamaran saya**. Kesalahan dipetakan ke **Anda sudah memiliki lamaran
-aktif untuk lowongan ini.** (`DUPLICATE_APPLICATION`), **Lowongan ini sudah
-tidak menerima lamaran.** (`VACANCY_CLOSED`), **Silakan masuk sebagai kandidat
-untuk melamar.** (`UNAUTHORIZED` / `FORBIDDEN_SCOPE`), **Terlalu banyak
-percobaan. Coba lagi sebentar lagi.** (`RATE_LIMITED`), dan generik **Lamaran
-gagal dikirim. Silakan coba lagi.** 404: tenant/lowongan tidak dikenal atau
-bukan OPEN.
+**Lihat lamaran saya**. `ApplyForm` hanya memetakan empat kode kesalahan ke pesan khusus: **Anda sudah
+memiliki lamaran aktif untuk lowongan ini.** (`DUPLICATE_APPLICATION`),
+**Lowongan ini sudah tidak menerima lamaran.** (`VACANCY_CLOSED`), **Silakan
+masuk sebagai kandidat untuk melamar.** (`UNAUTHORIZED`), dan **Terlalu banyak
+percobaan. Coba lagi sebentar lagi.** (`RATE_LIMITED`). Kode lain — termasuk
+`FORBIDDEN_SCOPE` (misalnya sesi kandidat basi atau tenant salah), kunci
+idempotensi hilang, atau kegagalan jaringan/non-JSON — jatuh ke generik
+**Lamaran gagal dikirim. Silakan coba lagi.** Pesan ditampilkan inline lewat
+`FormAlert` dan diulang dengan `toast.error`; tombol nonaktif saat tertunda dan
+status sukses menggantinya dengan **Lamaran terkirim.** serta **Lihat lamaran
+saya**. 404 berlaku untuk tenant/lowongan valid-format yang tidak dikenal atau
+bukan OPEN; slug tidak valid dialihkan 307 oleh proxy.
 
 ## Halaman profil kandidat {#platform-admin-public-careers-profile}
 
@@ -65,7 +77,7 @@ bukan OPEN.
 (misalnya Admin Platform): menampilkan **Akun kandidat diperlukan** — **Area ini
 hanya tersedia untuk akun kandidat pada portal karier ini.** Sesi kandidat untuk
 tenant lain: menampilkan **Portal karier salah** — **Akun kandidat Anda terdaftar
-pada portal karier yang berbeda.** Tenant tidak dikenal/nonaktif: 404.
+pada portal karier yang berbeda.** Slug tenant tidak valid dialihkan 307 ke `/login?next=…` oleh proxy; tenant valid-format yang tidak dikenal atau nonaktif menampilkan 404.
 
 **Kolom (kandidat tenant tersebut).** Header **Profil kandidat** dengan aksi
 **Jelajahi lowongan**. Kartu ringkasan: **Nama lengkap**, **Email**, **Telepon**
@@ -80,9 +92,15 @@ Kirim lamaran untuk membuatnya.**, dan kartu ubah disembunyikan.
 
 ## Konvensi API publik {#platform-admin-public-careers-conventions}
 
-- **Base path** `/api/v1/public/[tenantCode]`; `tenantCode` harus menyelesaikan
-  tenant `ACTIVE`, jika tidak `404 NOT_FOUND`. Pembacaan lowongan hanya
-  mengembalikan rekaman `status = OPEN`.
+- **Base path** `/api/v1/public/[tenantCode]`; pembacaan lowongan hanya
+  mengembalikan rekaman `status = OPEN`. `tenantCode` valid-format yang menunjuk
+  tenant tidak dikenal/non-`ACTIVE` mengembalikan `404 NOT_FOUND`.
+- **Perutean proxy**: `proxy.ts` hanya menganggap pola publik persis sebagai
+  publik: segmen tenant harus cocok `[A-Za-z0-9][A-Za-z0-9_-]{0,31}` dan segmen
+  id lowongan/penawaran harus cocok `[A-Za-z0-9][A-Za-z0-9_-]{0,63}`. Path di
+  luar pola tersebut (misalnya `/careers/foo.bar` atau
+  `/api/v1/public/foo.bar/vacancies`) tidak publik; tanpa cookie sesi dialihkan
+  **307** ke `/login?next=…` (termasuk rute API, bukan `NOT_FOUND` JSON).
 - **Amplop respons**: sukses mengembalikan `{ data, nextCursor? }` dengan header
   `X-Request-Id`; kesalahan mengembalikan
   `{ "error": { "code", "message", "requestId", "fields"? } }` dengan header
@@ -103,7 +121,9 @@ RATE_LIMITED`. Pada server preload jam beku, limiter in-memory melihat waktu
   beku, jadi restart server di antara sesi tangkapan panjang.
 - **Kolom tampilan lowongan publik**: `vacancyId`, `title`, `description`,
   `requirements`, `headcount`, `companyName`, `positionTitle`, `orgUnitName`,
-  `employmentTypeName`, `publishedAt`.
+  `employmentTypeName`, `publishedAt`. `GET me/applications` mengembalikan
+  `MyApplicationView[]` dengan `applicationId`, `vacancyId`, `vacancyTitle`,
+  `stageLabel`, dan `appliedAt`.
 
 ## Referensi endpoint {#platform-admin-public-careers-endpoints}
 
@@ -136,9 +156,9 @@ nonaktif), `422 VALIDATION_FAILED`, `429 RATE_LIMITED`.
 
 `GET /api/v1/public/[tenantCode]/vacancies/[vacancyId]` · publik, batas laju
 120/menit. Mengembalikan `{ data: PublicVacancyView }` untuk lowongan OPEN di
-tenant. Kesalahan: `404 NOT_FOUND` (tenant tidak dikenal, lowongan tidak dikenal,
-atau lowongan bukan OPEN), `422 VALIDATION_FAILED` (`vacancyId` kosong), `429
-RATE_LIMITED`.
+tenant. Kesalahan: `404 NOT_FOUND` (tenant valid-format tidak dikenal, lowongan
+tidak dikenal, atau lowongan bukan OPEN), `429 RATE_LIMITED`. Slug tenant/lowongan
+tidak valid ditangani proxy sebagai pengalihan 307 ke `/login?next=…`.
 
 ### Daftarkan kandidat {#platform-admin-public-endpoint-register}
 
@@ -146,7 +166,8 @@ RATE_LIMITED`.
 idempotensi wajib, batas laju 30/menit. Body: `email` (alamat valid, maks 254),
 `password` (8–128), `fullName` (1–200), `phone` opsional (maks 32), `profile`
 objek JSON opsional (maks 16 KB, kedalaman 8). Membuat akun/kandidat `CANDIDATE`
-ACTIVE dan mengembalikan `201 { data: RegisteredCandidate }`. Kesalahan: `404
+ACTIVE dan mengembalikan `201 { data: RegisteredCandidate }` dengan bentuk
+`{ candidate: CandidateView, userId, email }`. Kesalahan: `404
 NOT_FOUND` (tenant), `422 VALIDATION_FAILED` (`email: already_registered` untuk
 pengguna/kandidat yang ada, `invalid_email`, `too_short`, `too_long`, `profile:
 too_large`/`too_deep`), `409 IDEMPOTENCY_CONFLICT`, `429 RATE_LIMITED`.
@@ -181,9 +202,10 @@ IDEMPOTENCY_CONFLICT`, `429 RATE_LIMITED`.
 
 `GET /api/v1/public/[tenantCode]/me/applications` · sesi CANDIDATE pada tenant
 sama, batas laju 120/menit. Query `cursor` dan `limit`; mengembalikan `200 {
-data: ApplicationListItem[], nextCursor }` untuk lamaran kandidat dengan judul
-lowongan, label tahap, dan waktu melamar. Kesalahan: `401 UNAUTHORIZED`, `403
-FORBIDDEN_SCOPE`, `422 VALIDATION_FAILED` (cursor/limit), `429 RATE_LIMITED`.
+data: MyApplicationView[], nextCursor }` dengan setiap item berisi
+`applicationId`, `vacancyId`, `vacancyTitle`, `stageLabel`, dan `appliedAt`.
+Kesalahan: `401 UNAUTHORIZED`, `403 FORBIDDEN_SCOPE`, `422 VALIDATION_FAILED`
+(cursor/limit), `429 RATE_LIMITED`.
 
 ### Tanggapi penawaran {#platform-admin-public-endpoint-offers}
 
@@ -206,7 +228,8 @@ IDEMPOTENCY_CONFLICT`, `429 RATE_LIMITED`.
 | ---- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 401  | `UNAUTHORIZED`          | Sesi kandidat hilang pada apply/profile/applications/offer respond; masuk sebagai kandidat                                                                                                   |
 | 403  | `FORBIDDEN_SCOPE`       | Akun HRIS dipakai pada endpoint kandidat, atau kandidat dari tenant lain; gunakan sesi CANDIDATE yang cocok                                                                                  |
-| 404  | `NOT_FOUND`             | Kode tenant tidak dikenal/nonaktif, lowongan tidak dikenal atau bukan OPEN, penawaran tidak dikenal, atau profil kandidat tidak ada                                                          |
+| 307  | (pengalihan ke login)   | Path di luar pola proxy publik (slug tenant/lowongan/penawaran tidak valid seperti `foo.bar`); `/login?next=…`, bukan 404/NOT_FOUND                                                          |
+| 404  | `NOT_FOUND`             | Kode tenant valid-format tidak dikenal/nonaktif, lowongan tidak dikenal atau bukan OPEN, penawaran tidak dikenal, atau profil kandidat tidak ada                                             |
 | 409  | `VACANCY_CLOSED`        | Lowongan bukan OPEN; pilih lowongan yang terbuka                                                                                                                                             |
 | 409  | `DUPLICATE_APPLICATION` | Lamaran aktif sudah ada untuk kandidat dan lowongan ini                                                                                                                                      |
 | 409  | `CONFLICT_STATE`        | Penawaran tidak lagi SENT saat ditanggapi (`offer_not_pending_response`)                                                                                                                     |

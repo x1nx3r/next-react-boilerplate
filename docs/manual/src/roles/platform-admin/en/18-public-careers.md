@@ -18,14 +18,18 @@ exact public pattern in `proxy.ts` · **Reachable from** a direct public link.
 card shows the vacancy **title**, **company** name and optional **employment
 type**, a three-line **description** preview and a **View details** link to
 `/careers/[tenant]/jobs/[id]`. **Empty state**: **No open positions** with
-**There are no published vacancies right now. Please check back later.** Only
-tenants with status `ACTIVE` resolve; unknown codes or non-matching tenant
-patterns render the 404 page.
+**There are no published vacancies right now. Please check back later.** The `proxy.ts` public pattern requires the tenant segment to match
+`[A-Za-z0-9][A-Za-z0-9_-]{0,31}`; a malformed slug such as `/careers/foo.bar` is
+not treated as public and without a session cookie redirects **307** to
+`/login?next=…`. A slug matching the pattern that resolves to an unknown or
+non-`ACTIVE` tenant reaches the page and renders the 404 page.
 
 **States.** Loading: the segment loading skeleton in
 `src/app/careers/loading.tsx`. Empty: the empty card above (the seeded demo
 baseline has zero published vacancies). Error: `src/app/careers/error.tsx`
-boundary; invalid tenant code throws `NOT_FOUND` and renders 404. Disabled: no
+boundary; a format-valid unknown/inactive tenant throws `NOT_FOUND` and renders
+404 (malformed slugs are redirected 307 by the proxy before the page runs).
+Disabled: no
 mutating controls on this page. 403/401: never — the page is public.
 
 ## Job detail and application page {#platform-admin-public-careers-job}
@@ -40,19 +44,28 @@ optional **Requirements** section, and footer values **Company**, **Openings**
 (headcount) and optional **Employment type**. Card **Apply for this role**
 shows **Apply now** (`ApplyForm`) for a matching candidate session, or **Sign
 in to apply** (links to `/login?next=/careers/[tenant]/jobs/[id]`) and
-**Candidate area** for anonymous or non-candidate visitors. Unknown or non-OPEN
-vacancies render 404.
+**Candidate area** for anonymous or non-candidate visitors. Malformed tenant or
+job-id slugs (outside `[A-Za-z0-9][A-Za-z0-9_-]{0,31}` /
+`[A-Za-z0-9][A-Za-z0-9_-]{0,63}`) are redirected **307** to `/login?next=…` by
+the proxy; format-valid unknown or non-OPEN vacancies render 404.
 
 **States and messages.** Loading: `src/app/careers/loading.tsx`. Applying:
 button shows **Submitting...** and is disabled while the POST is in flight; the
 form sends `POST /api/v1/public/[tenant]/vacancies/[id]/apply` with an
 idempotency key and default source `CAREER_PORTAL`. Success shows **Application
-submitted.** plus **View my applications**. Errors map to **You already have an
-active application for this vacancy.** (`DUPLICATE_APPLICATION`), **This vacancy
-is no longer accepting applications.** (`VACANCY_CLOSED`), **Please sign in as a
-candidate to apply.** (`UNAUTHORIZED` / `FORBIDDEN_SCOPE`), **Too many attempts.
-Please try again shortly.** (`RATE_LIMITED`) and the generic **Could not submit
-the application. Please try again.**. 404: unknown tenant/vacancy or not OPEN.
+submitted.** plus **View my applications**. `ApplyForm` maps only four error codes to specific messages: **You already have
+an active application for this vacancy.** (`DUPLICATE_APPLICATION`), **This
+vacancy is no longer accepting applications.** (`VACANCY_CLOSED`), **Please sign
+in as a candidate to apply.** (`UNAUTHORIZED`), and **Too many attempts. Please
+try again shortly.** (`RATE_LIMITED`). Every other code — including
+`FORBIDDEN_SCOPE` (for example a stale or wrong-tenant candidate session), a
+missing idempotency key or a network/non-JSON failure — falls back to the
+generic **Could not submit the application. Please try again.**. The message is
+rendered inline through `FormAlert` and repeated with `toast.error`; the button
+is disabled while pending and the success state replaces it with **Application
+submitted.** and **View my applications**. 404 applies to a format-valid
+unknown tenant/vacancy or a non-OPEN vacancy; malformed slugs are redirected
+307 by the proxy.
 
 ## Candidate profile page {#platform-admin-public-careers-profile}
 
@@ -64,8 +77,9 @@ only a `CANDIDATE` account of that tenant sees the candidate area.
 account (for example the Platform Admin): renders **Candidate account
 required** — **This area is only available to candidate accounts of this career
 portal.** Candidate session for another tenant: renders **Wrong career portal**
-— **Your candidate account belongs to a different career portal.** Unknown or
-inactive tenant: 404.
+— **Your candidate account belongs to a different career portal.** A malformed
+tenant slug is redirected **307** to `/login?next=…` by the proxy; a
+format-valid unknown or inactive tenant renders 404.
 
 **Fields (candidate of the tenant).** Header **Candidate profile** with
 **Browse open jobs** action. Summary card: **Full name**, **Email**, **Phone**
@@ -80,9 +94,16 @@ one.**, and the edit card is hidden.
 
 ## Public API conventions {#platform-admin-public-careers-conventions}
 
-- **Base path** `/api/v1/public/[tenantCode]`; `tenantCode` must resolve to an
-  `ACTIVE` tenant, otherwise `404 NOT_FOUND`. Vacancy reads return only
-  `status = OPEN` records.
+- **Base path** `/api/v1/public/[tenantCode]`; vacancy reads return only
+  `status = OPEN` records. A format-valid `tenantCode` that resolves to an
+  unknown or non-`ACTIVE` tenant returns `404 NOT_FOUND`.
+- **Proxy routing**: `proxy.ts` treats only exact public patterns as public:
+  the tenant segment must match `[A-Za-z0-9][A-Za-z0-9_-]{0,31}` and vacancy or
+  offer id segments must match `[A-Za-z0-9][A-Za-z0-9_-]{0,63}`. A path outside
+  those patterns (for example `/careers/foo.bar` or
+  `/api/v1/public/foo.bar/vacancies`) is not public; without a session cookie it
+  redirects **307** to `/login?next=…` (API paths included, not a JSON
+  `NOT_FOUND`).
 - **Response envelope**: success returns `{ data, nextCursor? }` with an
   `X-Request-Id` header; errors return
   `{ "error": { "code", "message", "requestId", "fields"? } }` with the same
@@ -103,7 +124,9 @@ FORBIDDEN_SCOPE` from `assertPortalTenant`.
   sees frozen time, so restart the server between long capture sessions.
 - **Public vacancy view fields**: `vacancyId`, `title`, `description`,
   `requirements`, `headcount`, `companyName`, `positionTitle`, `orgUnitName`,
-  `employmentTypeName`, `publishedAt`.
+  `employmentTypeName`, `publishedAt`. `GET me/applications` returns
+  `MyApplicationView[]` with `applicationId`, `vacancyId`, `vacancyTitle`,
+  `stageLabel` and `appliedAt`.
 
 ## Endpoint reference {#platform-admin-public-careers-endpoints}
 
@@ -136,8 +159,9 @@ ordered by published date; errors `404 NOT_FOUND` (unknown or inactive tenant),
 
 `GET /api/v1/public/[tenantCode]/vacancies/[vacancyId]` · public, rate limit
 120/min. Returns `{ data: PublicVacancyView }` for an OPEN vacancy in the
-tenant. Errors: `404 NOT_FOUND` (unknown tenant, unknown vacancy, or vacancy not
-OPEN), `422 VALIDATION_FAILED` (empty `vacancyId`), `429 RATE_LIMITED`.
+tenant. Errors: `404 NOT_FOUND` (format-valid unknown tenant, unknown vacancy,
+or vacancy not OPEN), `429 RATE_LIMITED`. A malformed tenant/vacancy slug is
+handled by the proxy as a 307 redirect to `/login?next=…`.
 
 ### Register a candidate {#platform-admin-public-endpoint-register}
 
@@ -145,7 +169,8 @@ OPEN), `422 VALIDATION_FAILED` (empty `vacancyId`), `429 RATE_LIMITED`.
 idempotency required, rate limit 30/min. Body: `email` (valid address, max 254),
 `password` (8–128), `fullName` (1–200), optional `phone` (max 32), optional
 `profile` JSON object (max 16 KB, depth 8). Creates an ACTIVE `CANDIDATE`
-account/candidate record and returns `201 { data: RegisteredCandidate }`.
+account/candidate record and returns `201 { data: RegisteredCandidate }` where
+`RegisteredCandidate` is `{ candidate: CandidateView, userId, email }`.
 Errors: `404 NOT_FOUND` (tenant), `422 VALIDATION_FAILED` (`email:
 already_registered` for an existing user/candidate, `invalid_email`,
 `too_short`, `too_long`, `profile: too_large`/`too_deep`), `409
@@ -181,10 +206,10 @@ exists, `422 VALIDATION_FAILED`, `409 IDEMPOTENCY_CONFLICT`, `429 RATE_LIMITED`.
 
 `GET /api/v1/public/[tenantCode]/me/applications` · CANDIDATE session in the
 same tenant, rate limit 120/min. Query `cursor` and `limit`; returns
-`200 { data: ApplicationListItem[], nextCursor }` for the candidate's
-applications with vacancy title, stage label and applied time. Errors: `401
-UNAUTHORIZED`, `403 FORBIDDEN_SCOPE`, `422 VALIDATION_FAILED` (cursor/limit),
-`429 RATE_LIMITED`.
+`200 { data: MyApplicationView[], nextCursor }` where each item has
+`applicationId`, `vacancyId`, `vacancyTitle`, `stageLabel` and `appliedAt`.
+Errors: `401 UNAUTHORIZED`, `403 FORBIDDEN_SCOPE`, `422 VALIDATION_FAILED`
+(cursor/limit), `429 RATE_LIMITED`.
 
 ### Respond to an offer {#platform-admin-public-endpoint-offers}
 
@@ -207,7 +232,8 @@ IDEMPOTENCY_CONFLICT`, `429 RATE_LIMITED`.
 | ---- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 401  | `UNAUTHORIZED`          | Candidate session missing on apply/profile/applications/offer respond; sign in as a candidate                                                                                           |
 | 403  | `FORBIDDEN_SCOPE`       | HRIS account used on candidate endpoint, or candidate from another tenant; use a matching CANDIDATE session                                                                             |
-| 404  | `NOT_FOUND`             | Unknown/inactive tenant code, unknown or non-OPEN vacancy, unknown offer, or missing candidate profile                                                                                  |
+| 307  | (redirect to login)     | Path outside the public proxy patterns (malformed tenant/vacancy/offer slug such as `foo.bar`); `/login?next=…` instead of 404/NOT_FOUND                                                |
+| 404  | `NOT_FOUND`             | Format-valid unknown/inactive tenant code, unknown or non-OPEN vacancy, unknown offer, or missing candidate profile                                                                     |
 | 409  | `VACANCY_CLOSED`        | Vacancy is not OPEN; choose an open vacancy                                                                                                                                             |
 | 409  | `DUPLICATE_APPLICATION` | Active application already exists for this candidate and vacancy                                                                                                                        |
 | 409  | `CONFLICT_STATE`        | Offer is no longer SENT when responding (`offer_not_pending_response`)                                                                                                                  |
