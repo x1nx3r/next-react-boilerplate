@@ -12,7 +12,11 @@ import { getStorage } from "@/lib/documents/storage";
 import { invalidateConfigCache } from "@/lib/platform/config";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { DomainError } from "@/lib/platform/errors";
-import { REPORT_CATALOG_KEYS } from "@/lib/reporting/catalog";
+import { parseCsv } from "@/lib/people/import-csv";
+import {
+  getReportDefinition,
+  REPORT_CATALOG_KEYS,
+} from "@/lib/reporting/catalog";
 import { verifyExportDownloadToken } from "@/lib/reporting/download";
 import {
   createExportDownloadToken,
@@ -1714,6 +1718,1215 @@ describe("W6.A saved views", () => {
           },
         );
         expect(deleted).toEqual({ id: created.id, deleted: true });
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+});
+
+type W8B2World = {
+  tenantId: string;
+  companyId: string;
+  orgUnitId: string;
+  positionId: string;
+  employmentTypeId: string;
+  orgUnitCode: string;
+  positionTitle: string;
+  employmentTypeCode: string;
+};
+async function seedW8B2World(
+  tx: PrismaTypes.TransactionClient,
+): Promise<W8B2World> {
+  const marker = ulid();
+  const group = await tx.group.create({
+    data: { code: `W8B2-G-${marker}`, name: "W8B2 Test Group" },
+  });
+  const tenant = await tx.tenant.create({
+    data: {
+      groupId: group.id,
+      code: `W8B2-T-${marker}`,
+      name: "W8B2 Test Tenant",
+      status: "ACTIVE",
+      defaultTimezone: "Asia/Jakarta",
+    },
+  });
+  const company = await tx.company.create({
+    data: {
+      tenantId: tenant.id,
+      groupId: group.id,
+      code: `W8B2-C-${marker}`,
+      name: "W8B2 Test Company",
+      status: "ACTIVE",
+    },
+  });
+  const orgUnit = await tx.organizationUnit.create({
+    data: {
+      tenantId: tenant.id,
+      companyId: company.id,
+      type: "DEPARTMENT",
+      name: "Engineering",
+      code: `ENG-${marker}`,
+      status: "ACTIVE",
+    },
+  });
+  const position = await tx.position.create({
+    data: {
+      tenantId: tenant.id,
+      companyId: company.id,
+      title: "Software Engineer",
+      orgUnitId: orgUnit.id,
+      status: "ACTIVE",
+    },
+  });
+  const employmentType = await tx.masterValue.create({
+    data: {
+      tenantId: tenant.id,
+      type: "EMPLOYMENT_TYPE",
+      code: `FT-${marker}`,
+      name: "Full Time",
+      active: true,
+    },
+  });
+  return {
+    tenantId: tenant.id,
+    companyId: company.id,
+    orgUnitId: orgUnit.id,
+    positionId: position.id,
+    employmentTypeId: employmentType.id,
+    orgUnitCode: orgUnit.code,
+    positionTitle: position.title,
+    employmentTypeCode: employmentType.code,
+  };
+}
+async function w8b2SeedActor(
+  tx: PrismaTypes.TransactionClient,
+  world: W8B2World,
+  input: {
+    permissions: string[];
+    scopeType?: ActorScope["scopeType"];
+    email?: string;
+    orgUnitId?: string;
+  },
+): Promise<ActorContext> {
+  const user = await tx.user.create({
+    data: {
+      name: `W8B2 Actor ${ulid()}`,
+      email: input.email ?? `w8b2-actor-${ulid()}@example.com`,
+      tenantId: world.tenantId,
+      status: "ACTIVE",
+      accountType: "HRD",
+    },
+  });
+  const role = await tx.role.create({
+    data: {
+      tenantId: world.tenantId,
+      code: `W8B2-ROLE-${ulid()}`,
+      name: "W8B2 test role",
+      kind: "TENANT",
+      isSystem: false,
+    },
+  });
+  const existing = await tx.permission.findMany({
+    where: { key: { in: input.permissions } },
+  });
+  const byKey = new Map(existing.map((perm) => [perm.key, perm]));
+  const permissionRows = [];
+  for (const key of input.permissions) {
+    let permission = byKey.get(key);
+    if (!permission) {
+      permission = await tx.permission.create({
+        data: { key, module: "test", action: "test", label: key },
+      });
+    }
+    permissionRows.push(permission);
+  }
+  if (permissionRows.length > 0) {
+    await tx.rolePermission.createMany({
+      data: permissionRows.map((permission) => ({
+        roleId: role.id,
+        permissionId: permission.id,
+      })),
+    });
+  }
+  const scopeType = input.scopeType ?? "COMPANY";
+  await tx.userRole.create({
+    data: {
+      userId: user.id,
+      roleId: role.id,
+      effectiveFrom: PAST,
+      effectiveTo: null,
+    },
+  });
+  const orgUnitId = input.orgUnitId ?? null;
+  const scope = await tx.accessScope.create({
+    data: {
+      userId: user.id,
+      scopeType,
+      companyId: world.companyId,
+      orgUnitId,
+      effectiveFrom: PAST,
+      effectiveTo: null,
+    },
+  });
+  return {
+    userId: user.id,
+    tenantId: world.tenantId,
+    companyIds: [world.companyId],
+    permissions: new Set(input.permissions),
+    scopes: [
+      {
+        id: scope.id,
+        scopeType,
+        companyId: world.companyId,
+        orgUnitId,
+        effectiveFrom: PAST,
+        effectiveTo: null,
+      },
+    ],
+    impersonation: null,
+    requestId: "req_w8b2_test",
+  };
+}
+async function w8b2SeedEmployee(
+  tx: PrismaTypes.TransactionClient,
+  world: W8B2World,
+  input: {
+    code: string;
+    name: string;
+    email: string;
+    phone: string;
+    baseSalary: number;
+    status?: "ACTIVE" | "TERMINATED" | "ARCHIVED";
+  },
+) {
+  const marker = ulid();
+  const person = await tx.person.create({
+    data: {
+      tenantId: world.tenantId,
+      legalName: input.name,
+      preferredName: input.name.split(" ")[0],
+      personalEmail: input.email,
+      phone: input.phone,
+      nik: `3273010101-${marker}`,
+      npwp: `01.234.567.8-901.${marker}`,
+      bpjsKesehatanNo: `BPJS-K-${marker}`,
+      bpjsTkNo: `BPJS-T-${marker}`,
+      bankName: "Bank Mandiri",
+      bankAccountNumber: `99887766-${marker}`,
+      bankAccountHolder: `${input.name} Holder`,
+    },
+  });
+  const status = input.status ?? "ACTIVE";
+  const employee = await tx.employee.create({
+    data: {
+      tenantId: world.tenantId,
+      personId: person.id,
+      employeeCode: input.code,
+      companyId: world.companyId,
+      status,
+      statusEffectiveAt: PAST,
+    },
+  });
+  await tx.employment.create({
+    data: {
+      tenantId: world.tenantId,
+      employeeId: employee.id,
+      companyId: world.companyId,
+      orgUnitId: world.orgUnitId,
+      positionId: world.positionId,
+      employmentTypeId: world.employmentTypeId,
+      startDate: new Date("2020-01-01T00:00:00.000Z"),
+      status,
+      statusEffectiveAt: PAST,
+    },
+  });
+  await tx.compensation.create({
+    data: {
+      tenantId: world.tenantId,
+      employeeId: employee.id,
+      effectiveDate: new Date("2020-01-01T00:00:00.000Z"),
+      baseSalary: new Prisma.Decimal(input.baseSalary),
+      createdBy: "test",
+    },
+  });
+  return { employee, person, email: input.email, phone: input.phone };
+}
+async function w8b2LegacyCsvRows(
+  actor: ActorContext,
+  tx: PrismaTypes.TransactionClient,
+  storage: ReturnType<typeof getStorage>,
+  filters: Record<string, unknown> = {},
+): Promise<Array<Record<string, string>>> {
+  const jobId = await requestEmployeeExport(actor, filters, "CSV", { tx });
+  const processed = await runPeopleExportProcessJob(NOW, { tx, storage });
+  expect(processed.failed).toBe(0);
+  const download = await downloadPeopleExportJob(actor, jobId, {
+    tx,
+    now: NOW,
+    storage,
+  });
+  const parsed = parseCsv(download.bytes);
+  return parsed.records
+    .filter(
+      (record) =>
+        record.cells.length === parsed.header.length &&
+        !record.cells[0]?.startsWith("# "),
+    )
+    .map((record) => record.values);
+}
+async function w8b2LegacyCsvRow(
+  actor: ActorContext,
+  tx: PrismaTypes.TransactionClient,
+  storage: ReturnType<typeof getStorage>,
+  filters: Record<string, unknown> = {},
+): Promise<Record<string, string>> {
+  const rows = await w8b2LegacyCsvRows(actor, tx, storage, filters);
+  expect(rows).toHaveLength(1);
+  return rows[0];
+}
+describe("W8.B2 reporting privacy parity", () => {
+  it(
+    "hides contact and administrative fields and search matches for a restricted actor in report and legacy CSV",
+    async () => {
+      await withRollback(async (tx) => {
+        const world = await seedW8B2World(tx);
+        const actor = await w8b2SeedActor(tx, world, {
+          permissions: [
+            "hris.employee.read",
+            "hris.bulk.export",
+            "hris.report.view",
+          ],
+        });
+        const seeded = await w8b2SeedEmployee(tx, world, {
+          code: "EMP-RESTRICT-1",
+          name: "Restricted Person",
+          email: `restricted-${ulid()}@example.com`,
+          phone: "081200001234",
+          baseSalary: 17500000,
+        });
+        const storage = getStorage();
+        const report = await runReport(actor, "employee.directory", {}, { tx });
+        const row = report.rows.find(
+          (item) => (item.employeeId as string) === seeded.employee.id,
+        );
+        expect(row).toBeTruthy();
+        for (const field of [
+          "employeeCode",
+          "legalName",
+          "preferredName",
+          "personalEmail",
+          "phone",
+          "status",
+          "orgUnitId",
+          "orgUnitCode",
+          "orgUnitName",
+          "positionTitle",
+          "employmentTypeId",
+          "employmentTypeCode",
+          "startDate",
+        ]) {
+          expect(row?.[field], field).toBeNull();
+        }
+        const reportText = JSON.stringify(report.rows);
+        for (const secret of [
+          seeded.email,
+          seeded.phone,
+          "EMP-RESTRICT-1",
+          "Restricted Person",
+          world.orgUnitCode,
+          world.positionTitle,
+          world.employmentTypeCode,
+          "2020-01-01",
+        ]) {
+          expect(reportText).not.toContain(secret);
+        }
+        const definition = getReportDefinition("employee.directory");
+        expect(definition).toBeTruthy();
+        for (const field of [
+          "employeeCode",
+          "legalName",
+          "preferredName",
+          "personalEmail",
+          "phone",
+          "status",
+          "orgUnitId",
+          "orgUnitCode",
+          "orgUnitName",
+          "positionTitle",
+          "employmentTypeId",
+          "employmentTypeCode",
+          "startDate",
+        ]) {
+          expect(report.maskedFields, field).toContain(field);
+          expect(
+            definition?.columns.some((column) => column.key === field),
+            field,
+          ).toBe(true);
+        }
+        expect(
+          report.maskedFields.every((field) =>
+            definition?.columns.some((column) => column.key === field),
+          ),
+        ).toBe(true);
+        const csvRow = await w8b2LegacyCsvRow(actor, tx, storage);
+        for (const field of [
+          "employeeCode",
+          "legalName",
+          "preferredName",
+          "personalEmail",
+          "phone",
+          "status",
+          "orgUnitCode",
+          "orgUnitName",
+          "positionTitle",
+          "employmentTypeCode",
+          "startDate",
+        ]) {
+          expect(csvRow[field], field).toBe("");
+        }
+        const reportByEmail = await runReport(
+          actor,
+          "employee.directory",
+          { q: seeded.email },
+          { tx },
+        );
+        expect(reportByEmail.rows).toHaveLength(0);
+        const reportByPhone = await runReport(
+          actor,
+          "employee.directory",
+          { q: seeded.phone },
+          { tx },
+        );
+        expect(reportByPhone.rows).toHaveLength(0);
+        const jobId = await requestEmployeeExport(
+          actor,
+          { q: seeded.email },
+          "CSV",
+          { tx },
+        );
+        await runPeopleExportProcessJob(NOW, { tx, storage });
+        const queryDownload = await downloadPeopleExportJob(actor, jobId, {
+          tx,
+          now: NOW,
+          storage,
+        });
+        const queryParsed = parseCsv(queryDownload.bytes);
+        const queryRows = queryParsed.records.filter(
+          (record) =>
+            record.cells.length === queryParsed.header.length &&
+            !record.cells[0]?.startsWith("# "),
+        );
+        expect(queryRows).toHaveLength(0);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "keeps identity/administrative search for a manager while blocking hidden contact search in both paths",
+    async () => {
+      await withRollback(async (tx) => {
+        const world = await seedW8B2World(tx);
+        const manager = await w8b2SeedActor(tx, world, {
+          permissions: [
+            "hris.employee.read",
+            "hris.report.view",
+            "hris.bulk.export",
+          ],
+          scopeType: "DIRECT_REPORTS",
+          email: `manager-${ulid()}@example.com`,
+        });
+        const managerEmployee = await w8b2SeedEmployee(tx, world, {
+          code: "EMP-MGR-1",
+          name: "Manager Person",
+          email: `manager-emp-${ulid()}@example.com`,
+          phone: "081200009999",
+          baseSalary: 25000000,
+        });
+        await tx.user.update({
+          where: { id: manager.userId },
+          data: { email: managerEmployee.email },
+        });
+        const reportEmployee = await w8b2SeedEmployee(tx, world, {
+          code: "EMP-REPORT-1",
+          name: "Direct Report",
+          email: `direct-${ulid()}@example.com`,
+          phone: "081200008888",
+          baseSalary: 15000000,
+        });
+        await tx.reportingAssignment.create({
+          data: {
+            tenantId: world.tenantId,
+            employeeId: reportEmployee.employee.id,
+            managerEmployeeId: managerEmployee.employee.id,
+            type: "PRIMARY",
+            effectiveFrom: PAST,
+          },
+        });
+        const storage = getStorage();
+        const report = await runReport(
+          manager,
+          "employee.directory",
+          {},
+          { tx },
+        );
+        expect(report.rows).toHaveLength(1);
+        const row = report.rows[0];
+        expect(row.employeeCode).toBe("EMP-REPORT-1");
+        expect(row.legalName).toBe("Direct Report");
+        expect(row.orgUnitCode).toBe(world.orgUnitCode);
+        expect(row.personalEmail).toBeNull();
+        expect(row.phone).toBeNull();
+        expect(report.maskedFields).toContain("personalEmail");
+        expect(report.maskedFields).toContain("phone");
+        expect(report.maskedFields).not.toContain("employeeCode");
+        const csvRow = await w8b2LegacyCsvRow(manager, tx, storage);
+        expect(csvRow.employeeCode).toBe("EMP-REPORT-1");
+        expect(csvRow.legalName).toBe("Direct Report");
+        expect(csvRow.orgUnitCode).toBe(world.orgUnitCode);
+        expect(csvRow.personalEmail).toBe("");
+        expect(csvRow.phone).toBe("");
+        const hiddenContact = await runReport(
+          manager,
+          "employee.directory",
+          { q: reportEmployee.email },
+          { tx },
+        );
+        expect(hiddenContact.rows).toHaveLength(0);
+        const visibleIdentity = await runReport(
+          manager,
+          "employee.directory",
+          { q: "Direct Report" },
+          { tx },
+        );
+        expect(visibleIdentity.rows).toHaveLength(1);
+        const jobId = await requestEmployeeExport(
+          manager,
+          { q: reportEmployee.email },
+          "CSV",
+          { tx },
+        );
+        await runPeopleExportProcessJob(NOW, { tx, storage });
+        const download = await downloadPeopleExportJob(manager, jobId, {
+          tx,
+          now: NOW,
+          storage,
+        });
+        const parsed = parseCsv(download.bytes);
+        const rows = parsed.records.filter(
+          (record) =>
+            record.cells.length === parsed.header.length &&
+            !record.cells[0]?.startsWith("# "),
+        );
+        expect(rows).toHaveLength(0);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "returns identical field values for an authorized HR actor in report and legacy CSV",
+    async () => {
+      await withRollback(async (tx) => {
+        const world = await seedW8B2World(tx);
+        const actor = await w8b2SeedActor(tx, world, {
+          permissions: [
+            "hris.employee.read",
+            "hris.employee.update",
+            "hris.report.view",
+            "hris.bulk.export",
+            "hris.statutory.view",
+            "hris.salary.view",
+          ],
+        });
+        const seeded = await w8b2SeedEmployee(tx, world, {
+          code: "EMP-FULL-1",
+          name: "Full Access Person",
+          email: `full-${ulid()}@example.com`,
+          phone: "081200007777",
+          baseSalary: 22500000,
+        });
+        const storage = getStorage();
+        const report = await runReport(actor, "employee.directory", {}, { tx });
+        const row = report.rows.find(
+          (item) => (item.employeeId as string) === seeded.employee.id,
+        );
+        expect(row).toBeTruthy();
+        expect(report.maskedFields).toEqual([]);
+        const csvRow = await w8b2LegacyCsvRow(actor, tx, storage);
+        const fields = [
+          "employeeCode",
+          "legalName",
+          "preferredName",
+          "personalEmail",
+          "phone",
+          "status",
+          "orgUnitCode",
+          "orgUnitName",
+          "positionTitle",
+          "employmentTypeCode",
+          "startDate",
+          "nik",
+          "npwp",
+          "bpjsKesehatanNo",
+          "bpjsTkNo",
+          "bankName",
+          "bankAccountNumber",
+          "bankAccountHolder",
+          "baseSalary",
+        ];
+        for (const field of fields) {
+          expect(String(row?.[field] ?? ""), field).toBe(csvRow[field]);
+        }
+        const byEmailReport = await runReport(
+          actor,
+          "employee.directory",
+          { q: seeded.email },
+          { tx },
+        );
+        expect(byEmailReport.rows).toHaveLength(1);
+        const jobId = await requestEmployeeExport(
+          actor,
+          { q: seeded.email },
+          "CSV",
+          { tx },
+        );
+        await runPeopleExportProcessJob(NOW, { tx, storage });
+        const download = await downloadPeopleExportJob(actor, jobId, {
+          tx,
+          now: NOW,
+          storage,
+        });
+        const parsed = parseCsv(download.bytes);
+        const rows = parsed.records.filter(
+          (record) =>
+            record.cells.length === parsed.header.length &&
+            !record.cells[0]?.startsWith("# "),
+        );
+        expect(rows).toHaveLength(1);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "filters shared saved views by report permissions while preserving owner and tenant-admin rules",
+    async () => {
+      await withRollback(async (tx) => {
+        const world = await seedW8B2World(tx);
+        const creator = await w8b2SeedActor(tx, world, {
+          permissions: [
+            "hris.employee.read",
+            "hris.report.view",
+            "hris.report.catalog.manage",
+          ],
+        });
+        const viewer = await w8b2SeedActor(tx, world, {
+          permissions: ["hris.report.view"],
+        });
+        const tenantAdmin = await w8b2SeedActor(tx, world, {
+          permissions: ["hris.report.view", "hris.report.catalog.manage"],
+        });
+        const sharedDirectory = await createSavedView(
+          creator,
+          {
+            reportKey: "employee.directory",
+            name: "Shared directory",
+            visibility: "SHARED",
+          },
+          { tx },
+        );
+        const sharedHeadcount = await createSavedView(
+          creator,
+          {
+            reportKey: "employee.headcount",
+            name: "Shared headcount",
+            visibility: "SHARED",
+          },
+          { tx },
+        );
+        const viewerOwn = await createSavedView(
+          viewer,
+          {
+            reportKey: "employee.headcount",
+            name: "Viewer own headcount",
+          },
+          { tx },
+        );
+        const privateDirectory = await createSavedView(
+          creator,
+          {
+            reportKey: "employee.directory",
+            name: "Private directory",
+          },
+          { tx },
+        );
+        const viewerViews = await listSavedViews(viewer, { tx });
+        const viewerIds = viewerViews.map((view) => view.id);
+        expect(viewerIds).toContain(viewerOwn.id);
+        expect(viewerIds).toContain(sharedHeadcount.id);
+        expect(viewerIds).not.toContain(sharedDirectory.id);
+        expect(viewerIds).not.toContain(privateDirectory.id);
+        const tenantAdminIds = (await listSavedViews(tenantAdmin, { tx })).map(
+          (view) => view.id,
+        );
+        expect(tenantAdminIds).toContain(sharedDirectory.id);
+        expect(tenantAdminIds).toContain(sharedHeadcount.id);
+        expect(tenantAdminIds).not.toContain(privateDirectory.id);
+        const ownerWithoutReportPermissions = {
+          ...creator,
+          permissions: new Set<string>(),
+        };
+        const ownerIds = (
+          await listSavedViews(ownerWithoutReportPermissions, { tx })
+        ).map((view) => view.id);
+        expect(ownerIds).toContain(sharedDirectory.id);
+        expect(ownerIds).toContain(privateDirectory.id);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "enforces reporting permissions and hris.export on legacy download for REPORTING-origin artifacts only",
+    async () => {
+      await withRollback(async (tx) => {
+        const world = await seedW8B2World(tx);
+        const storage = getStorage();
+        const actor = await w8b2SeedActor(tx, world, {
+          permissions: [
+            "hris.bulk.export",
+            "hris.report.view",
+            "hris.employee.read",
+            "hris.report.export",
+            "hris.export",
+          ],
+        });
+        const baselessActor = await w8b2SeedActor(tx, world, {
+          permissions: [
+            "hris.bulk.export",
+            "hris.report.view",
+            "hris.employee.read",
+            "hris.report.export",
+          ],
+        });
+        const legacyActor = await w8b2SeedActor(tx, world, {
+          permissions: ["hris.bulk.export"],
+        });
+        const reportingKey = `tenants/${world.tenantId}/exports/reporting-${ulid()}.csv`;
+        const legacyKey = `tenants/${world.tenantId}/exports/legacy-${ulid()}.csv`;
+        await storage.put(
+          reportingKey,
+          new Uint8Array(Buffer.from("reporting-artifact", "utf8")),
+        );
+        await storage.put(
+          legacyKey,
+          new Uint8Array(Buffer.from("legacy-artifact", "utf8")),
+        );
+        const filters = { __requestedCompanyIds: [world.companyId] };
+        const reportingJob = await tx.reportExportJob.create({
+          data: {
+            tenantId: world.tenantId,
+            requestedBy: actor.userId,
+            reportKey: "employee.directory",
+            format: "CSV",
+            filters,
+            origin: "REPORTING",
+            status: "DONE",
+            rowCount: 1,
+            artifactStorageKey: reportingKey,
+            artifactExpiresAt: new Date(NOW.getTime() + 60 * 60 * 1000),
+          },
+        });
+        const allowedReporting = await downloadPeopleExportJob(
+          actor,
+          reportingJob.id,
+          { tx, now: NOW, storage },
+        );
+        expect(Buffer.from(allowedReporting.bytes).toString("utf8")).toBe(
+          "reporting-artifact",
+        );
+        const baselessJob = await tx.reportExportJob.create({
+          data: {
+            tenantId: world.tenantId,
+            requestedBy: baselessActor.userId,
+            reportKey: "employee.directory",
+            format: "CSV",
+            filters,
+            origin: "REPORTING",
+            status: "DONE",
+            rowCount: 1,
+            artifactStorageKey: reportingKey,
+            artifactExpiresAt: new Date(NOW.getTime() + 60 * 60 * 1000),
+          },
+        });
+        const missingSensitive = await capturePermissionError(
+          downloadPeopleExportJob(baselessActor, baselessJob.id, {
+            tx,
+            now: NOW,
+            storage,
+          }),
+        );
+        expect(missingSensitive.code).toBe("FORBIDDEN_SCOPE");
+        const legacyJob = await tx.reportExportJob.create({
+          data: {
+            tenantId: world.tenantId,
+            requestedBy: legacyActor.userId,
+            reportKey: "employee.directory",
+            format: "CSV",
+            filters,
+            origin: "PEOPLE_EXPORT",
+            status: "DONE",
+            rowCount: 1,
+            artifactStorageKey: legacyKey,
+            artifactExpiresAt: new Date(NOW.getTime() + 60 * 60 * 1000),
+          },
+        });
+        const allowedLegacy = await downloadPeopleExportJob(
+          legacyActor,
+          legacyJob.id,
+          { tx, now: NOW, storage },
+        );
+        expect(Buffer.from(allowedLegacy.bytes).toString("utf8")).toBe(
+          "legacy-artifact",
+        );
+        const queuedReportingJob = await tx.reportExportJob.create({
+          data: {
+            tenantId: world.tenantId,
+            requestedBy: actor.userId,
+            reportKey: "employee.directory",
+            format: "CSV",
+            filters,
+            origin: "REPORTING",
+            status: "QUEUED",
+          },
+        });
+        const processResult = await runPeopleExportProcessJob(NOW, {
+          tx,
+          storage,
+          jobIds: [queuedReportingJob.id],
+        });
+        expect(processResult.processed).toBe(0);
+        const stillQueued = await tx.reportExportJob.findUniqueOrThrow({
+          where: { id: queuedReportingJob.id },
+        });
+        expect(stillQueued.status).toBe("QUEUED");
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "applies identical default and explicit status filtering in report and legacy CSV",
+    async () => {
+      await withRollback(async (tx) => {
+        const world = await seedW8B2World(tx);
+        const actor = await w8b2SeedActor(tx, world, {
+          permissions: [
+            "hris.employee.read",
+            "hris.employee.update",
+            "hris.report.view",
+            "hris.bulk.export",
+          ],
+        });
+        const storage = getStorage();
+        await w8b2SeedEmployee(tx, world, {
+          code: "EMP-STATUS-A",
+          name: "Active Status",
+          email: `active-${ulid()}@example.com`,
+          phone: "081200001001",
+          baseSalary: 15000000,
+          status: "ACTIVE",
+        });
+        await w8b2SeedEmployee(tx, world, {
+          code: "EMP-STATUS-T",
+          name: "Terminated Status",
+          email: `terminated-${ulid()}@example.com`,
+          phone: "081200001002",
+          baseSalary: 16000000,
+          status: "TERMINATED",
+        });
+        await w8b2SeedEmployee(tx, world, {
+          code: "EMP-STATUS-AR",
+          name: "Archived Status",
+          email: `archived-${ulid()}@example.com`,
+          phone: "081200001003",
+          baseSalary: 17000000,
+          status: "ARCHIVED",
+        });
+        const reportCodes = (result: {
+          rows: Array<Record<string, unknown>>;
+        }) => result.rows.map((row) => row.employeeCode);
+        const csvCodes = (rows: Array<Record<string, string>>) =>
+          rows.map((row) => row.employeeCode);
+        const defaultReport = await runReport(
+          actor,
+          "employee.directory",
+          {},
+          { tx },
+        );
+        expect(reportCodes(defaultReport)).toEqual([
+          "EMP-STATUS-A",
+          "EMP-STATUS-AR",
+          "EMP-STATUS-T",
+        ]);
+        expect(
+          csvCodes(await w8b2LegacyCsvRows(actor, tx, storage, {})),
+        ).toEqual(reportCodes(defaultReport));
+        const terminatedReport = await runReport(
+          actor,
+          "employee.directory",
+          { status: "TERMINATED" },
+          { tx },
+        );
+        expect(reportCodes(terminatedReport)).toEqual(["EMP-STATUS-T"]);
+        expect(
+          csvCodes(
+            await w8b2LegacyCsvRows(actor, tx, storage, {
+              status: "TERMINATED",
+            }),
+          ),
+        ).toEqual(["EMP-STATUS-T"]);
+        const archivedReport = await runReport(
+          actor,
+          "employee.directory",
+          { status: "ARCHIVED" },
+          { tx },
+        );
+        expect(reportCodes(archivedReport)).toEqual(["EMP-STATUS-AR"]);
+        expect(
+          csvCodes(
+            await w8b2LegacyCsvRows(actor, tx, storage, { status: "ARCHIVED" }),
+          ),
+        ).toEqual(["EMP-STATUS-AR"]);
+        const activeReport = await runReport(
+          actor,
+          "employee.directory",
+          { status: "ACTIVE" },
+          { tx },
+        );
+        expect(reportCodes(activeReport)).toEqual(["EMP-STATUS-A"]);
+        expect(
+          csvCodes(
+            await w8b2LegacyCsvRows(actor, tx, storage, { status: "ACTIVE" }),
+          ),
+        ).toEqual(["EMP-STATUS-A"]);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "scopes hidden-field search per row for a manager with mixed direct and non-direct colleagues",
+    async () => {
+      await withRollback(async (tx) => {
+        const world = await seedW8B2World(tx);
+        const manager = await w8b2SeedActor(tx, world, {
+          permissions: [
+            "hris.employee.read",
+            "hris.report.view",
+            "hris.bulk.export",
+          ],
+          scopeType: "COMPANY",
+        });
+        const selfEmployee = await w8b2SeedEmployee(tx, world, {
+          code: "EMP-MGR-OWN",
+          name: "Manager Person",
+          email: `manager-own-${ulid()}@example.com`,
+          phone: "081200002001",
+          baseSalary: 26000000,
+        });
+        await tx.user.update({
+          where: { id: manager.userId },
+          data: { email: selfEmployee.email },
+        });
+        const directReport = await w8b2SeedEmployee(tx, world, {
+          code: "EMP-MGR-DR",
+          name: "Direct Report",
+          email: `direct-report-${ulid()}@example.com`,
+          phone: "081200002002",
+          baseSalary: 18000000,
+        });
+        const hiddenColleague = await w8b2SeedEmployee(tx, world, {
+          code: "EMP-HIDDEN-COL",
+          name: "Hidden Colleague",
+          email: `hidden-colleague-${ulid()}@example.com`,
+          phone: "081200002003",
+          baseSalary: 19000000,
+        });
+        await tx.reportingAssignment.create({
+          data: {
+            tenantId: world.tenantId,
+            employeeId: directReport.employee.id,
+            managerEmployeeId: selfEmployee.employee.id,
+            type: "PRIMARY",
+            effectiveFrom: PAST,
+          },
+        });
+        const storage = getStorage();
+        const report = await runReport(
+          manager,
+          "employee.directory",
+          {},
+          { tx },
+        );
+        const byId = new Map(
+          report.rows.map((row) => [row.employeeId as string, row]),
+        );
+        const directRow = byId.get(directReport.employee.id);
+        const hiddenRow = byId.get(hiddenColleague.employee.id);
+        const selfRow = byId.get(selfEmployee.employee.id);
+        expect(directRow).toBeTruthy();
+        expect(directRow?.employeeCode).toBe("EMP-MGR-DR");
+        expect(directRow?.legalName).toBe("Direct Report");
+        expect(directRow?.orgUnitCode).toBe(world.orgUnitCode);
+        expect(directRow?.personalEmail).toBeNull();
+        expect(directRow?.phone).toBeNull();
+        expect(hiddenRow).toBeTruthy();
+        expect(hiddenRow?.employeeCode).toBeNull();
+        expect(hiddenRow?.legalName).toBeNull();
+        expect(hiddenRow?.personalEmail).toBeNull();
+        expect(hiddenRow?.phone).toBeNull();
+        expect(hiddenRow?.orgUnitCode).toBeNull();
+        expect(hiddenRow?.status).toBeNull();
+        expect(selfRow?.employeeCode).toBe("EMP-MGR-OWN");
+        expect(selfRow?.legalName).toBe("Manager Person");
+        expect(selfRow?.personalEmail).toBe(selfEmployee.email);
+        expect(selfRow?.phone).toBe(selfEmployee.phone);
+        expect(report.maskedFields).toEqual(
+          expect.arrayContaining([
+            "employeeCode",
+            "legalName",
+            "personalEmail",
+          ]),
+        );
+        const csvRows = await w8b2LegacyCsvRows(manager, tx, storage, {});
+        expect(csvRows).toHaveLength(3);
+        const csvDirect = csvRows.find(
+          (row) => row.employeeCode === "EMP-MGR-DR",
+        );
+        const csvSelf = csvRows.find(
+          (row) => row.employeeCode === "EMP-MGR-OWN",
+        );
+        const csvHidden = csvRows.find((row) => row.employeeCode === "");
+        expect(csvDirect?.legalName).toBe("Direct Report");
+        expect(csvDirect?.orgUnitCode).toBe(world.orgUnitCode);
+        expect(csvDirect?.personalEmail).toBe("");
+        expect(csvDirect?.phone).toBe("");
+        expect(csvSelf?.legalName).toBe("Manager Person");
+        expect(csvSelf?.personalEmail).toBe(selfEmployee.email);
+        expect(csvHidden?.legalName).toBe("");
+        expect(csvHidden?.personalEmail).toBe("");
+        expect(csvHidden?.phone).toBe("");
+        expect(csvHidden?.orgUnitCode).toBe("");
+        expect(
+          (
+            await runReport(
+              manager,
+              "employee.directory",
+              { q: "Hidden Colleague" },
+              { tx },
+            )
+          ).rows,
+        ).toHaveLength(0);
+        expect(
+          await w8b2LegacyCsvRows(manager, tx, storage, {
+            q: "Hidden Colleague",
+          }),
+        ).toHaveLength(0);
+        expect(
+          (
+            await runReport(
+              manager,
+              "employee.directory",
+              { q: "EMP-HIDDEN-COL" },
+              { tx },
+            )
+          ).rows,
+        ).toHaveLength(0);
+        expect(
+          await w8b2LegacyCsvRows(manager, tx, storage, {
+            q: "EMP-HIDDEN-COL",
+          }),
+        ).toHaveLength(0);
+        expect(
+          (
+            await runReport(
+              manager,
+              "employee.directory",
+              { q: hiddenColleague.email },
+              { tx },
+            )
+          ).rows,
+        ).toHaveLength(0);
+        expect(
+          await w8b2LegacyCsvRows(manager, tx, storage, {
+            q: hiddenColleague.email,
+          }),
+        ).toHaveLength(0);
+        const visibleSearch = await runReport(
+          manager,
+          "employee.directory",
+          { q: "Direct Report" },
+          { tx },
+        );
+        expect(visibleSearch.rows).toHaveLength(1);
+        expect(visibleSearch.rows[0]?.employeeCode).toBe("EMP-MGR-DR");
+        const visibleCsv = await w8b2LegacyCsvRows(manager, tx, storage, {
+          q: "Direct Report",
+        });
+        expect(visibleCsv).toHaveLength(1);
+        expect(visibleCsv[0]?.employeeCode).toBe("EMP-MGR-DR");
+        const restricted = await w8b2SeedActor(tx, world, {
+          permissions: [
+            "hris.employee.read",
+            "hris.report.view",
+            "hris.bulk.export",
+          ],
+          scopeType: "COMPANY",
+        });
+        expect(
+          (
+            await runReport(
+              restricted,
+              "employee.directory",
+              { q: "Hidden Colleague" },
+              { tx },
+            )
+          ).rows,
+        ).toHaveLength(0);
+        expect(
+          await w8b2LegacyCsvRows(restricted, tx, storage, {
+            q: "Hidden Colleague",
+          }),
+        ).toHaveLength(0);
+        const authorized = await w8b2SeedActor(tx, world, {
+          permissions: [
+            "hris.employee.read",
+            "hris.employee.update",
+            "hris.report.view",
+            "hris.bulk.export",
+          ],
+          scopeType: "COMPANY",
+        });
+        const authorizedReport = await runReport(
+          authorized,
+          "employee.directory",
+          { q: "Hidden Colleague" },
+          { tx },
+        );
+        expect(authorizedReport.rows).toHaveLength(1);
+        expect(authorizedReport.rows[0]?.legalName).toBe("Hidden Colleague");
+        const authorizedCsv = await w8b2LegacyCsvRows(authorized, tx, storage, {
+          q: "Hidden Colleague",
+        });
+        expect(authorizedCsv).toHaveLength(1);
+        expect(authorizedCsv[0]?.legalName).toBe("Hidden Colleague");
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "does not grant manager field visibility or hidden-field search for department-scoped actors",
+    async () => {
+      await withRollback(async (tx) => {
+        const world = await seedW8B2World(tx);
+        const departmentActor = await w8b2SeedActor(tx, world, {
+          permissions: [
+            "hris.employee.read",
+            "hris.report.view",
+            "hris.bulk.export",
+          ],
+          scopeType: "DEPARTMENT",
+          orgUnitId: world.orgUnitId,
+        });
+        const selfEmployee = await w8b2SeedEmployee(tx, world, {
+          code: "EMP-DEPT-MGR",
+          name: "Department Manager",
+          email: `dept-manager-${ulid()}@example.com`,
+          phone: "081200003001",
+          baseSalary: 27000000,
+        });
+        await tx.user.update({
+          where: { id: departmentActor.userId },
+          data: { email: selfEmployee.email },
+        });
+        const colleague = await w8b2SeedEmployee(tx, world, {
+          code: "EMP-DEPT-COL",
+          name: "Department Colleague",
+          email: `dept-colleague-${ulid()}@example.com`,
+          phone: "081200003002",
+          baseSalary: 20000000,
+        });
+        const storage = getStorage();
+        const report = await runReport(
+          departmentActor,
+          "employee.directory",
+          {},
+          { tx },
+        );
+        expect(report.rows).toHaveLength(2);
+        const colleagueRow = report.rows.find(
+          (row) => row.employeeId === colleague.employee.id,
+        );
+        const selfRow = report.rows.find(
+          (row) => row.employeeId === selfEmployee.employee.id,
+        );
+        expect(colleagueRow?.employeeCode).toBeNull();
+        expect(colleagueRow?.legalName).toBeNull();
+        expect(colleagueRow?.orgUnitCode).toBeNull();
+        expect(colleagueRow?.status).toBeNull();
+        expect(colleagueRow?.personalEmail).toBeNull();
+        expect(colleagueRow?.phone).toBeNull();
+        expect(selfRow?.employeeCode).toBe("EMP-DEPT-MGR");
+        expect(selfRow?.legalName).toBe("Department Manager");
+        expect(report.maskedFields).toEqual(
+          expect.arrayContaining([
+            "employeeCode",
+            "legalName",
+            "personalEmail",
+          ]),
+        );
+        const csvRows = await w8b2LegacyCsvRows(
+          departmentActor,
+          tx,
+          storage,
+          {},
+        );
+        expect(csvRows).toHaveLength(2);
+        const csvColleague = csvRows.find((row) => row.employeeCode === "");
+        const csvSelf = csvRows.find(
+          (row) => row.employeeCode === "EMP-DEPT-MGR",
+        );
+        expect(csvColleague?.legalName).toBe("");
+        expect(csvColleague?.orgUnitCode).toBe("");
+        expect(csvColleague?.status).toBe("");
+        expect(csvColleague?.personalEmail).toBe("");
+        expect(csvSelf?.legalName).toBe("Department Manager");
+        expect(
+          (
+            await runReport(
+              departmentActor,
+              "employee.directory",
+              { q: "Department Colleague" },
+              { tx },
+            )
+          ).rows,
+        ).toHaveLength(0);
+        expect(
+          await w8b2LegacyCsvRows(departmentActor, tx, storage, {
+            q: "Department Colleague",
+          }),
+        ).toHaveLength(0);
+        expect(
+          (
+            await runReport(
+              departmentActor,
+              "employee.directory",
+              { q: colleague.email },
+              { tx },
+            )
+          ).rows,
+        ).toHaveLength(0);
+        expect(
+          await w8b2LegacyCsvRows(departmentActor, tx, storage, {
+            q: colleague.email,
+          }),
+        ).toHaveLength(0);
       });
     },
     DB_TEST_TIMEOUT,

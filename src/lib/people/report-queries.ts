@@ -1,9 +1,14 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { can, requirePermission } from "@/lib/identity/authorize";
-import { maskPersonFields } from "@/lib/identity/mask";
+import {
+  maskPersonFields,
+  personSearchPolicy,
+  type PersonSearchGroups,
+} from "@/lib/identity/mask";
 import {
   employeeScopeWhere,
+  getDirectReportEmployeeIds,
   resolveActorEmployeeId,
   type ScopeDb,
 } from "@/lib/identity/scope";
@@ -135,6 +140,76 @@ function monthList(filters: FilterInput): Date[] {
   }
   return months;
 }
+export type PersonDirectorySearchScope = {
+  actorEmployeeId: string | null;
+  directReportIds: string[];
+  managerRowClauses: Prisma.EmployeeWhereInput[];
+  policy: ReturnType<typeof personSearchPolicy>;
+};
+/**
+ * Resolves the per-row search/masking visibility for a directory query:
+ * HR sees all rows, self rows expose their own record, and manager rows
+ * (active direct-report assignments only, matching the people list/export
+ * masking rule) expose identity and administrative fields.
+ */
+export function resolvePersonDirectorySearchScope(
+  actor: ActorContext,
+  input: {
+    actorEmployeeId: string | null;
+    directReportIds: string[];
+    isHr: boolean;
+  },
+): PersonDirectorySearchScope {
+  const managerRowClauses: Prisma.EmployeeWhereInput[] =
+    input.directReportIds.map((id) => ({ id }));
+  return {
+    ...input,
+    managerRowClauses,
+    policy: personSearchPolicy(actor, { isHr: input.isHr }),
+  };
+}
+export function isPersonManagerForRow(
+  scope: PersonDirectorySearchScope,
+  employeeId: string,
+): boolean {
+  return scope.directReportIds.includes(employeeId);
+}
+export function personDirectorySearchWhere(
+  scope: PersonDirectorySearchScope,
+  q: string,
+): Prisma.EmployeeWhereInput {
+  const clauses: Prisma.EmployeeWhereInput[] = [];
+  const addGroup = (
+    group: keyof PersonSearchGroups,
+    fields: Prisma.EmployeeWhereInput[],
+  ): void => {
+    if (scope.policy.allRows[group]) {
+      clauses.push({ OR: fields });
+      return;
+    }
+    if (scope.policy.selfRow[group] && scope.actorEmployeeId) {
+      clauses.push({
+        AND: [{ id: scope.actorEmployeeId }, { OR: fields }],
+      });
+    }
+    if (scope.policy.managerRow[group] && scope.managerRowClauses.length > 0) {
+      clauses.push({
+        AND: [{ OR: scope.managerRowClauses }, { OR: fields }],
+      });
+    }
+  };
+  addGroup("administrative", [
+    { employeeCode: { contains: q, mode: "insensitive" } },
+  ]);
+  addGroup("identity", [
+    { person: { legalName: { contains: q, mode: "insensitive" } } },
+    { person: { preferredName: { contains: q, mode: "insensitive" } } },
+  ]);
+  addGroup("contact", [
+    { person: { personalEmail: { contains: q, mode: "insensitive" } } },
+  ]);
+  return clauses.length > 0 ? { OR: clauses } : { id: { in: [] } };
+}
 export async function employeeDirectoryReport(
   actor: ActorContext,
   filters: FilterInput = {},
@@ -150,18 +225,24 @@ export async function employeeDirectoryReport(
   });
   if (!actor.tenantId) throw domainError("UNAUTHORIZED");
   const db = tx ?? getPlatformPrisma();
-  const scopeWhere = await employeeScopeWhere(actor, db as unknown as ScopeDb);
+  const scopeDb = db as unknown as ScopeDb;
+  const scopeWhere = await employeeScopeWhere(actor, scopeDb);
+  const [actorEmployeeId, directReportIds] = await Promise.all([
+    resolveActorEmployeeId(actor, scopeDb),
+    getDirectReportEmployeeIds(actor, scopeDb),
+  ]);
+  const isHr = can(actor, "hris.employee.update", {
+    tenantId: actor.tenantId,
+  });
+  const searchScope = resolvePersonDirectorySearchScope(actor, {
+    actorEmployeeId,
+    directReportIds,
+    isHr,
+  });
   const and: Prisma.EmployeeWhereInput[] = [scopeWhere];
   const q = filterString(filters, "q");
   if (q) {
-    and.push({
-      OR: [
-        { employeeCode: { contains: q, mode: "insensitive" } },
-        { person: { legalName: { contains: q, mode: "insensitive" } } },
-        { person: { preferredName: { contains: q, mode: "insensitive" } } },
-        { person: { personalEmail: { contains: q, mode: "insensitive" } } },
-      ],
-    });
+    and.push(personDirectorySearchWhere(searchScope, q));
   }
   const orgUnitId = filterString(filters, "orgUnitId");
   if (orgUnitId) {
@@ -171,8 +252,6 @@ export async function employeeDirectoryReport(
   const status = statusFilter(filterString(filters, "status"));
   if (status) {
     and.push({ status: status as (typeof EMPLOYMENT_STATUS_VALUES)[number] });
-  } else {
-    and.push({ status: { notIn: ["TERMINATED", "ARCHIVED"] } });
   }
   const employmentTypeId = filterString(filters, "employmentTypeId");
   if (employmentTypeId) {
@@ -213,19 +292,6 @@ export async function employeeDirectoryReport(
     },
   });
   const now = new Date();
-  const actorEmployeeId = await resolveActorEmployeeId(
-    actor,
-    db as unknown as ScopeDb,
-  );
-  const isHr =
-    can(actor, "hris.employee.create", { tenantId: actor.tenantId }) ||
-    can(actor, "hris.employee.update", { tenantId: actor.tenantId }) ||
-    can(actor, "hris.employee.purge", { tenantId: actor.tenantId }) ||
-    can(actor, "hris.bulk.import", { tenantId: actor.tenantId });
-  const isManager = (actor.scopes ?? []).some(
-    (scope) =>
-      scope.scopeType === "DIRECT_REPORTS" || scope.scopeType === "DEPARTMENT",
-  );
   const salaryVisible = can(actor, "hris.salary.view", {
     tenantId: actor.tenantId,
   });
@@ -244,7 +310,7 @@ export async function employeeDirectoryReport(
       if (!salaryByEmployee.has(compensation.employeeId)) {
         salaryByEmployee.set(
           compensation.employeeId,
-          compensation.baseSalary.toFixed(2),
+          compensation.baseSalary.toString(),
         );
       }
     }
@@ -265,6 +331,7 @@ export async function employeeDirectoryReport(
       bankAccountHolder: employee.person.bankAccountHolder,
       baseSalary: salaryByEmployee.get(employee.id) ?? null,
       employeeCode: employee.employeeCode,
+      orgUnitId: employee.employment?.orgUnitId ?? null,
       status: employee.status,
     };
     const masked = maskPersonFields(source, actor, {
@@ -272,10 +339,29 @@ export async function employeeDirectoryReport(
       actorEmployeeId,
       isSelf: actorEmployeeId === employee.id,
       isHr,
-      isManager,
+      isManager: isPersonManagerForRow(searchScope, employee.id),
     });
     for (const field of masked.maskedFields) allMaskedFields.add(field);
     const data = masked.data as Record<string, unknown>;
+    // Employment summary cells belong to the ADMINISTRATIVE field group;
+    // when maskPersonFields masks that group, do not bypass it with raw
+    // relations. Mirrors the legacy people export masking.
+    const administrativeVisible = !masked.maskedFields.includes("status");
+    const administrative = (value: unknown) =>
+      administrativeVisible ? (value ?? null) : null;
+    if (!administrativeVisible) {
+      for (const field of [
+        "orgUnitId",
+        "orgUnitCode",
+        "orgUnitName",
+        "positionTitle",
+        "employmentTypeId",
+        "employmentTypeCode",
+        "startDate",
+      ]) {
+        allMaskedFields.add(field);
+      }
+    }
     return {
       employeeId: employee.id,
       employeeCode: data.employeeCode,
@@ -284,13 +370,15 @@ export async function employeeDirectoryReport(
       personalEmail: data.personalEmail,
       phone: data.phone,
       status: data.status,
-      orgUnitId: employee.employment?.orgUnitId ?? null,
-      orgUnitCode: employee.employment?.orgUnit?.code ?? null,
-      orgUnitName: employee.employment?.orgUnit?.name ?? null,
-      positionTitle: employee.employment?.position?.title ?? null,
-      employmentTypeId: employee.employment?.employmentType?.id ?? null,
-      employmentTypeCode: employee.employment?.employmentType?.code ?? null,
-      startDate: dateOnly(employee.employment?.startDate),
+      orgUnitId: administrative(data.orgUnitId),
+      orgUnitCode: administrative(employee.employment?.orgUnit?.code),
+      orgUnitName: administrative(employee.employment?.orgUnit?.name),
+      positionTitle: administrative(employee.employment?.position?.title),
+      employmentTypeId: administrative(employee.employment?.employmentType?.id),
+      employmentTypeCode: administrative(
+        employee.employment?.employmentType?.code,
+      ),
+      startDate: administrative(dateOnly(employee.employment?.startDate)),
       nik: data.nik,
       npwp: data.npwp,
       bpjsKesehatanNo: data.bpjsKesehatanNo,

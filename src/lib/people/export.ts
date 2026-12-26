@@ -20,6 +20,7 @@ import {
   resolveActorEmployeeId,
   type ScopeDb,
 } from "@/lib/identity/scope";
+import { requireExportPermissions } from "@/lib/reporting/export";
 import {
   assertExportJobCompanyScope,
   stripRequestedCompanyScope,
@@ -34,6 +35,12 @@ import { employeeModuleError } from "@/lib/people/employee-errors";
 import { EMPLOYMENT_STATUS_VALUES } from "@/lib/people/employee-schemas";
 import { resolveRequesterActor } from "@/lib/people/import-actor";
 import { serializeCsvRow } from "@/lib/people/import-csv";
+import {
+  isPersonManagerForRow,
+  personDirectorySearchWhere,
+  resolvePersonDirectorySearchScope,
+  type PersonDirectorySearchScope,
+} from "@/lib/people/report-queries";
 
 export type ExportFormatValue = "CSV" | "XLSX" | "PDF";
 
@@ -278,18 +285,11 @@ function toCell(value: unknown): string {
 function employeeExportWhere(
   scopeWhere: Prisma.EmployeeWhereInput,
   filters: EmployeeExportFilters,
+  searchScope: PersonDirectorySearchScope,
 ): Prisma.EmployeeWhereInput {
   const and: Prisma.EmployeeWhereInput[] = [scopeWhere];
   if (filters.q) {
-    const q = filters.q;
-    and.push({
-      OR: [
-        { employeeCode: { contains: q, mode: "insensitive" } },
-        { person: { legalName: { contains: q, mode: "insensitive" } } },
-        { person: { preferredName: { contains: q, mode: "insensitive" } } },
-        { person: { personalEmail: { contains: q, mode: "insensitive" } } },
-      ],
-    });
+    and.push(personDirectorySearchWhere(searchScope, filters.q));
   }
   if (filters.orgUnitId) {
     and.push({ employment: { is: { orgUnitId: filters.orgUnitId } } });
@@ -379,8 +379,13 @@ async function generateEmployeeDirectoryCsv(
   const isHr = can(actor, "hris.employee.update", {
     tenantId: actor.tenantId,
   });
+  const searchScope = resolvePersonDirectorySearchScope(actor, {
+    actorEmployeeId,
+    directReportIds,
+    isHr,
+  });
   const employees = await db.employee.findMany({
-    where: employeeExportWhere(scopeWhere, filters),
+    where: employeeExportWhere(scopeWhere, filters, searchScope),
     orderBy: [{ employeeCode: "asc" }, { id: "asc" }],
     select: {
       id: true,
@@ -489,7 +494,7 @@ async function generateEmployeeDirectoryCsv(
       actorEmployeeId,
       isHr,
       isSelf: actorEmployeeId === employee.id,
-      isManager: directReportIds.includes(employee.id),
+      isManager: isPersonManagerForRow(searchScope, employee.id),
     });
     const data = masked.data as Record<string, unknown>;
     // Employment summary cells belong to the ADMINISTRATIVE field group; when
@@ -637,10 +642,27 @@ async function processExportJob(
   return false;
 }
 
+function isLegacyPeopleExportJob(job: {
+  origin?: string | null;
+  filters: Prisma.JsonValue;
+}): boolean {
+  if (job.origin === "PEOPLE_EXPORT") return true;
+  const filters =
+    job.filters &&
+    typeof job.filters === "object" &&
+    !Array.isArray(job.filters)
+      ? (job.filters as Record<string, unknown>)
+      : {};
+  return Object.prototype.hasOwnProperty.call(
+    filters,
+    "contractExpiringBefore",
+  );
+}
 /**
  * `export.process` job: picks QUEUED employee directory exports, re-evaluates
  * the requester's current permissions and scope, applies field masking and
  * writes the CSV artifact. Failures are retried once before FAILED is stored.
+ * REPORTING-origin jobs stay on the reporting processor.
  */
 export async function runExportProcessJob(
   now: Date = new Date(),
@@ -674,10 +696,12 @@ export async function runExportProcessJob(
       reportKey: true,
       format: true,
       filters: true,
+      origin: true,
     },
   });
   const results: Array<{ jobId: string; status: ExportJobStatus }> = [];
   for (const job of jobs) {
+    if (!isLegacyPeopleExportJob(job)) continue;
     const ok = await processExportJob(db, options.tx, storage, job, now);
     if (ok === null) continue;
     results.push({ jobId: job.id, status: ok ? "DONE" : "FAILED" });
@@ -868,6 +892,9 @@ export async function downloadExportJob(
     );
   }
   assertExportJobCompanyScope(actor, job);
+  if (job.origin !== "PEOPLE_EXPORT") {
+    requireExportPermissions(actor, job.reportKey);
+  }
   if (
     job.artifactExpiresAt &&
     job.artifactExpiresAt.getTime() <= now.getTime()

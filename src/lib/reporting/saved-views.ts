@@ -1,7 +1,11 @@
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
 import type { ActorContext } from "@/lib/identity/actor-core";
-import { requirePermission, PermissionError } from "@/lib/identity/authorize";
+import {
+  can,
+  requirePermission,
+  PermissionError,
+} from "@/lib/identity/authorize";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
 import { toJsonValue } from "@/lib/platform/json";
@@ -160,6 +164,20 @@ function requireSharedPermission(actor: ActorContext): void {
     tenantId: actor.tenantId,
   });
 }
+/**
+ * A viewer may list a SHARED view only when the report catalog definition is
+ * viewable by their current permissions/scope. Owners keep their own views and
+ * tenant-level shared-view managers (hris.report.catalog.manage) retain their
+ * existing visibility over shared views.
+ */
+function canListSharedView(actor: ActorContext, reportKey: string): boolean {
+  const definition = getReportDefinition(reportKey);
+  if (!definition) return false;
+  if (canViewReport(actor, definition)) return true;
+  return can(actor, "hris.report.catalog.manage", {
+    tenantId: actor.tenantId,
+  });
+}
 async function acquireViewLock(
   tx: DbClient,
   actor: ActorContext,
@@ -200,7 +218,13 @@ export async function listSavedViews(
     },
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
   });
-  return rows.map(serializeView);
+  return rows
+    .filter((row) => {
+      if (row.userId === actor.userId) return true;
+      if (!includeShared || row.visibility !== "SHARED") return false;
+      return canListSharedView(actor, row.reportKey);
+    })
+    .map(serializeView);
 }
 export async function createSavedView(
   actor: ActorContext,

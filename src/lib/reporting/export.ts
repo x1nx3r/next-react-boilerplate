@@ -140,7 +140,7 @@ function resolveRetentionHours(
       : DEFAULT_EXPORT_RETENTION_HOURS,
   );
 }
-function requireExportPermissions(
+export function requireExportPermissions(
   actor: ActorContext,
   reportKey: string,
 ): void {

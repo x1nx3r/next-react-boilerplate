@@ -151,6 +151,53 @@ function maskFieldValue(field: string, value: unknown): null {
   return null;
 }
 
+export type PersonSearchGroups = {
+  identity: boolean;
+  contact: boolean;
+  administrative: boolean;
+};
+export type PersonSearchPolicy = {
+  allRows: PersonSearchGroups;
+  selfRow: PersonSearchGroups;
+  managerRow: PersonSearchGroups;
+};
+/**
+ * Per-row search visibility derived from the same group rules used by
+ * `maskPersonFields`: HR rows expose every group, self rows expose their own
+ * record, manager rows (direct reports or department scope) expose identity
+ * and administrative fields, and other rows expose none.
+ */
+export function personSearchPolicy(
+  actor: AuthorizeActor | null | undefined,
+  context: { isHr: boolean },
+): PersonSearchPolicy {
+  const evaluate = (flags: {
+    isHr: boolean;
+    isSelf: boolean;
+    isManager: boolean;
+  }): PersonSearchGroups => ({
+    identity: canViewGroup(actor, "IDENTITY", flags),
+    contact: canViewGroup(actor, "CONTACT", flags),
+    administrative: canViewGroup(actor, "ADMINISTRATIVE", flags),
+  });
+  return {
+    allRows: evaluate({
+      isHr: context.isHr,
+      isSelf: false,
+      isManager: false,
+    }),
+    selfRow: evaluate({
+      isHr: context.isHr,
+      isSelf: true,
+      isManager: false,
+    }),
+    managerRow: evaluate({
+      isHr: context.isHr,
+      isSelf: false,
+      isManager: true,
+    }),
+  };
+}
 export type MaskPersonResult<T> = {
   data: T;
   maskedFields: string[];
