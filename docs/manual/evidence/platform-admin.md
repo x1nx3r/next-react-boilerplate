@@ -3,6 +3,7 @@
 - Date: 2026-12-26
 - Branch: `w9-1-manual-platform-admin`
 - Base: `main` @ `bc9c90693f7f945c73784793f4c0fdd88f881382`
+- Verified delivery commit: `20c5fe7ff343b1682efdd27aa9fc371c962c2a4b` (`git cat-file -t 20c5fe7ff343b1682efdd27aa9fc371c962c2a4b` = `commit`; current history commit containing all manual source, tracked screenshots, PDFs and this evidence). The final delivery tip (this evidence-only SHA record) is reported in the handoff.
 - Role slice: W9.1 — `platform-admin` (`HRIS-ROLE-001`, `platform@example.com`, scope `GROUP`)
 - Environment: Node v24.24.0, npm 11.x, Playwright 1.65.0 with Chromium `/opt/chromium/chrome`, PostgreSQL 18 local cluster (`.manus/postgres`), dev database `next_boilerplate`, test database `next_boilerplate_test`.
 - Ownership respected: only `docs/manual/src/roles/platform-admin/**`, `docs/manual/dist/platform-admin/**` and this evidence file were changed. No shared script, style, shared chapter or other role was edited.
