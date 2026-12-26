@@ -4,7 +4,7 @@
 - Branch: `w9-3-manual-hr-admin`
 - Base: `main` @ `bc9c90693f7f945c73784793f4c0fdd88f881382` (W9.0 manual foundation), rebased onto W9.0b handoff tip `4b7c861b4e4bfb330d985320960c7f1f15a594ea` (`origin/main` / `origin/alcides/integration`)
 - Handoff tip: `4b7c861b4e4bfb330d985320960c7f1f15a594ea`
-- Verified content commit SHA: pending (recorded in the final evidence commit)
+- Verified content commit SHA: `d9f5ff3d167fb071ead36fe3b1169cc585767bc0` (content/assets/PDFs verified by `verify.mjs --role hr-admin`, exact gate, second test and e2e; this evidence-only commit records that SHA and the handoff tip)
 - Role: HR Admin (`HRIS-ROLE-003`), demo account `hrd@example.com`, default scope `COMPANY`
 - Environment: Node v24.24.0, npm 11.x, Playwright 1.65.0 with Chromium `/opt/chromium/chrome`, PostgreSQL 18 local cluster (`.manus/postgres`), dev database `next_boilerplate`, test database `next_boilerplate_test`
 - Ownership respected: only `docs/manual/src/roles/hr-admin/**`, `docs/manual/dist/hr-admin/**`, and `docs/manual/evidence/hr-admin.md` were written. No application, shared manual, script, schema, migration, test or Makefile file was modified.
