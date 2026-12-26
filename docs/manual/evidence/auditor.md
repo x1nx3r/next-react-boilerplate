@@ -308,5 +308,5 @@ Result: `10 tests passed in 50.3s (`tests/e2e/auth.spec.ts`, `landing.spec.ts`, 
 ## Final branch state
 
 - Committed artifacts include sources, manifest, 164 screenshot assets, PDFs and this evidence file.
-- Verified artifact commit: `ARTIFACT_SHA_PLACEHOLDER`.
+- Verified artifact commit: `59d7649955c7d4d875828dd4782abd9ea4814e59`.
 - Handoff tip: branch head of `w9-11-manual-auditor` after the evidence-only commit that records the artifact SHA; waiting for W9.0b merge to rebase, recapture with frozen time and rerun the shared generic verify + gates.
