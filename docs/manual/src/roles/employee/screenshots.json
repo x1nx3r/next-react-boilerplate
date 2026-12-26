@@ -1,0 +1,131 @@
+{
+  "role": "employee",
+  "shots": [
+    {
+      "name": "dashboard",
+      "path": "/dashboard",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "me-profile",
+      "path": "/me/profile",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "me-attendance",
+      "path": "/me/attendance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "me-attendance-corrections",
+      "path": "/me/attendance/corrections",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "me-leave",
+      "path": "/me/leave",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "me-leave-new",
+      "path": "/me/leave/new",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "me-payslips",
+      "path": "/me/payslips",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "notifications",
+      "path": "/notifications",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-my",
+      "path": "/performance/my",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-competency",
+      "path": "/performance/competency",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-development",
+      "path": "/performance/development",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-career",
+      "path": "/performance/career",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-profile",
+      "path": "/settings/profile",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-password",
+      "path": "/settings/password",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-appearance",
+      "path": "/settings/appearance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-security",
+      "path": "/settings/security",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-admin",
+      "path": "/attendance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-days",
+      "path": "/attendance/days",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-corrections-admin",
+      "path": "/attendance/corrections",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-exceptions",
+      "path": "/attendance/exceptions",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "payroll-payslips",
+      "path": "/payroll/payslips",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    }
+  ]
+}

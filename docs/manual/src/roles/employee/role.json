@@ -7,12 +7,12 @@
     "id": "Karyawan"
   },
   "summary": {
-    "en": "Draft role manual for the Employee role. Slice W9.8 fills this skeleton.",
-    "id": "Draf panduan peran untuk peran Karyawan. Slice W9.8 mengisi kerangka ini."
+    "en": "Self-service manual for the Employee role (HRIS-ROLE-008): own profile, attendance punching, leave, payslips, performance, notifications and account settings with OWN scope.",
+    "id": "Panduan layanan mandiri untuk peran Karyawan (HRIS-ROLE-008): profil sendiri, absensi, cuti, slip gaji, kinerja, notifikasi, dan pengaturan akun dengan cakupan OWN."
   },
   "audience": {
-    "en": "Written for Employee users in the seeded demo environment; replace with the real audience before publishing.",
-    "id": "Ditulis untuk pengguna Karyawan di lingkungan demo hasil seed; ganti dengan pembaca nyata sebelum menerbitkan."
+    "en": "Employee users working in STC HRIS with the seeded demo account employee@example.com (HRIS-ROLE-008, OWN scope). Replace with the real audience before publishing.",
+    "id": "Pengguna Karyawan yang bekerja di STC HRIS dengan akun demo hasil seed employee@example.com (HRIS-ROLE-008, cakupan OWN). Ganti dengan pembaca nyata sebelum menerbitkan."
   },
   "roleCodes": ["HRIS-ROLE-008"],
   "demoAccount": "employee@example.com"
