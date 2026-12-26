@@ -239,9 +239,11 @@ row; in a `finally` block the harness deletes every session row it created via
 Prisma (tracked by session id before/after sign-in, so this also holds when a
 capture fails) and then asserts the database baseline is unchanged. With
 `DATABASE_URL` set, it snapshots every public table (row count + row md5)
-before capture and prints the before/after digest — for the seeded dev database
-`tables=87 rowsum=1028 digest=5f370f23fabb1b7f` — and exits non-zero if any
-table differs after cleanup. Pass `--no-db-check` when capturing against a
+before capture, prints the before/after digests and exits non-zero if any table
+differs after cleanup. For the seeded dev database the counts are always
+`tables=87 rowsum=1028`, and the row-md5 digest is identical before and after a
+capture run (it changes between runs only if you re-seed, because seed
+regenerates password hashes and timestamps). Pass `--no-db-check` when capturing against a
 remote URL without a reachable database. Screenshots must contain only seeded
 demo data.
 

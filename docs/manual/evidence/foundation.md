@@ -135,8 +135,11 @@ node scripts/manual/capture.mjs --role sample-role --base-url http://localhost:3
   the seeded dev DB baseline is identical before and after: `tables=87`,
   `rowsum=1028`, `digest=5f370f23fabb1b7f` in both snapshots, `sessions` table
   count 7 before and 7 after; any difference fails the capture (exit non-zero
-  listing the changed tables). Use `--no-db-check` only for a remote URL with
-  no reachable database.
+  listing the changed tables). The row-md5 digest is tied to that database
+  state (re-seeding regenerates password hashes/timestamps); a later probe on
+  the reseeded DB printed `digest=04ffb89e8697141b` before and after with
+  `tables=87 rowsum=1028 sessions=7 -> 7`, still identical within the run. Use
+  `--no-db-check` only for a remote URL with no reachable database.
 - Screenshots contain seeded demo data only (`employee@example.com`,
   "Software Engineer").
 
