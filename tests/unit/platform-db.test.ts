@@ -29,6 +29,15 @@ import {
 } from "@/lib/platform/outbox";
 
 const DB_TEST_TIMEOUT = 20_000;
+/** Replaces unrelated built-in handlers with no-ops so job-runner tests do
+ * not process other parallel test files' committed rows on the shared DB. */
+function stubJobsExcept(namesToKeep: string[]): void {
+  for (const name of getRegisteredJobNames()) {
+    if (!namesToKeep.includes(name)) {
+      registerJob(name, () => ({ skipped: true }));
+    }
+  }
+}
 
 process.env.DATABASE_URL ??=
   "postgresql://postgres:postgres@127.0.0.1:5432/next_boilerplate?schema=public";
@@ -1278,6 +1287,8 @@ describe("jobs and internal route", () => {
         ranAt: now.toISOString(),
         count: 3,
       }));
+      stubJobsExcept([jobName]);
+
       const now = new Date("2026-07-01T00:00:00.000Z");
       const summary = await runDueJobs(now);
       trackJobRuns(summary);
@@ -1322,6 +1333,7 @@ describe("jobs and internal route", () => {
         throw new Error("job exploded");
       });
       registerJob(okName, () => ({ ok: true }));
+      stubJobsExcept([failName, okName]);
 
       const summary = await runDueJobs(new Date());
       trackJobRuns(summary);
@@ -1362,6 +1374,7 @@ describe("jobs and internal route", () => {
         payload: {},
         occurredAt,
       });
+      stubJobsExcept(["outbox.dispatch"]);
       const summary = await runDueJobs(new Date(occurredAt.getTime() + 1_000));
       trackJobRuns(summary);
 

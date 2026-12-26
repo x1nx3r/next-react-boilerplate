@@ -174,8 +174,17 @@ Findings fixed (each was verified by a unit test or contract test):
 - Docs-accuracy revision: current-state docs (`README.md`,
   `docs/architecture.md`, `docs/hris/20-ui-and-navigation.md`,
   `docs/internationalization.md`) now record the authorized 3008 key total and
-  126 test files / 1108 tests; base `c009d878` point-in-time inventories
+  126 test files / 1108 tests; point-in-time base inventories
   `docs/hris/39`/`41` were left untouched.
+- Cross-file test isolation: W8.C export/outbox probes now run inside rollback
+  transactions scoped to their tenant (no committed QUEUED jobs, stale RUNNING
+  leases or outbox rows for parallel workers to claim); job-runner tests use
+  no-op stubs for unrelated built-in jobs; W8.C cleanup runs in `finally`.
+  Exact gate + second `make test` repeated 3 times with identical 87-table
+  row counts (sha256
+  `921d8e7836e0a28914c442072439449dfb3d55348b5c74f45fc71ff140cb13ef`, all
+  three runs `IDENTICAL`); the W8.C file passes both alone (13/13) and in the
+  full suite.
 
 ## Verification
 
@@ -185,24 +194,22 @@ Exact gate (run verbatim from the repository root):
 make db-start && make db-migrate && make db-seed && make lint && make test && npm run build
 ```
 
-Verified code state: `68e935bff2f195169660a169193aa2bcc6d7413a` (all later
-commits on this branch, including `63acd06020caa5d0644ac0f451f44b4867e86175`
-and this docs update, are documentation-only evidence updates; verified with
-`git cat-file -t` as commit objects). Exact gate run after the W8.C/W8.E
-rebase and docs-accuracy revision: `EXIT=0` in **157s** (below the 300s
-bound; host load average 4-19 during the run). `make lint` passed with `i18n
-OK: 3008 keys across en, id.`; `make test` passed 126 files / 1108 tests in
-44.9s; `npm run build` compiled successfully in 75s. New W8.D tests: 24 tests
-in 2.87s total.
-Additional separate probes on the same code:
+Exact gate and second `make test` were each repeated 3 times on the final
+branch state; all exited 0 and all row counts matched the initial 87-table
+baseline (sha256
+`921d8e7836e0a28914c442072439449dfb3d55348b5c74f45fc71ff140cb13ef`; `diff -q`
+IDENTICAL after every gate and every test run):
 
-- `make test`: `EXIT=0`, 84s, 126 files / 1108 tests passed. Dev database row
-  counts captured before and after were byte-identical across all 86 public
-  tables (sha256
-  `32fb9a28ea5cafee6afad65e0ca802db8279883635b31fbe4071ac14142e4caa`,
-  `diff -q` identical).
+- Cycle 1: gate `EXIT=0` 109s; `make test` `EXIT=0` 51s.
+- Cycle 2: gate `EXIT=0` 103s; `make test` `EXIT=0` 53s.
+- Cycle 3: gate `EXIT=0` 94s; `make test` `EXIT=0` 52s.
+  Each gate run reported `i18n OK: 3008 keys across en, id.`, 126 test files /
+  1108 tests passed, and a successful production build. New W8.D tests: 24 tests
+  in 2.87s total; `tests/unit/w8c-data-integrity-db.test.ts` passes in isolation
+  (13/13) and inside the full suite.
+  Additional separate probe:
 - `make test-e2e`: `EXIT=0`, 10 passed (auth, landing, settings/locale/theme)
-  in 31s.
+  in 32s.
 - Tooling/config files (`next.config.ts`, `eslint.config.mjs`,
   `playwright.config.ts`, `vitest.config.ts`, `tsconfig.json`, `Makefile`,
   `package.json`, `package-lock.json`) are byte-identical to main.

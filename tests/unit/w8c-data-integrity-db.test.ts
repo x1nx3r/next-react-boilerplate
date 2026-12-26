@@ -25,7 +25,12 @@ import {
   resetConsumers,
   registerConsumer,
 } from "@/lib/platform/events/registry";
-import { registerJob, resetJobs, runDueJobs } from "@/lib/platform/jobs";
+import {
+  getRegisteredJobNames,
+  registerJob,
+  resetJobs,
+  runDueJobs,
+} from "@/lib/platform/jobs";
 import { dispatchEvents, enqueueEvent } from "@/lib/platform/outbox";
 import { runExportProcessJob as runPeopleExportProcessJob } from "@/lib/people/export";
 import { runExportProcessJob as runReportingExportProcessJob } from "@/lib/reporting/export";
@@ -63,6 +68,26 @@ function deferred(): { promise: Promise<void>; resolve: () => void } {
     resolve = settle;
   });
   return { promise, resolve };
+}
+class RollbackProbeSignal extends Error {}
+/** Runs a probe in a transaction and always rolls back so shared dev DB
+ * rows (queued jobs, outbox leases, audit) never leak to other test files. */
+async function withRollbackProbe<T>(
+  fn: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  let result!: T;
+  try {
+    await prisma.$transaction(
+      async (tx) => {
+        result = await fn(tx);
+        throw new RollbackProbeSignal();
+      },
+      { maxWait: 10_000, timeout: DB_TEST_TIMEOUT },
+    );
+  } catch (error) {
+    if (!(error instanceof RollbackProbeSignal)) throw error;
+  }
+  return result;
 }
 
 function makeActor(overrides: Partial<ActorContext> = {}): ActorContext {
@@ -123,8 +148,11 @@ async function createLeaveTypeRecord() {
   });
 }
 
-async function seedExportRequester(permissions: string[]) {
-  const user = await prisma.user.create({
+async function seedExportRequester(
+  db: Prisma.TransactionClient | PrismaClient,
+  permissions: string[],
+) {
+  const user = await db.user.create({
     data: {
       tenantId,
       name: `W8C Export ${ulid()}`,
@@ -133,11 +161,11 @@ async function seedExportRequester(permissions: string[]) {
       accountType: "HRD",
     },
   });
-  const perms = await prisma.permission.findMany({
+  const perms = await db.permission.findMany({
     where: { key: { in: permissions } },
   });
   expect(perms).toHaveLength(permissions.length);
-  const role = await prisma.role.create({
+  const role = await db.role.create({
     data: {
       tenantId,
       code: `W8C-ROLE-${ulid()}`,
@@ -146,13 +174,13 @@ async function seedExportRequester(permissions: string[]) {
       isSystem: false,
     },
   });
-  await prisma.rolePermission.createMany({
+  await db.rolePermission.createMany({
     data: perms.map((permission) => ({
       roleId: role.id,
       permissionId: permission.id,
     })),
   });
-  await prisma.userRole.create({
+  await db.userRole.create({
     data: {
       userId: user.id,
       roleId: role.id,
@@ -160,7 +188,7 @@ async function seedExportRequester(permissions: string[]) {
       effectiveTo: null,
     },
   });
-  await prisma.accessScope.create({
+  await db.accessScope.create({
     data: {
       userId: user.id,
       scopeType: "COMPANY",
@@ -172,7 +200,7 @@ async function seedExportRequester(permissions: string[]) {
   return user;
 }
 
-function wrapReportJobSelection(db: PrismaClient) {
+function wrapReportJobSelection(db: Prisma.TransactionClient | PrismaClient) {
   let arrived = 0;
   let releaseAll: (() => void) | null = null;
   const gate = new Promise<void>((resolve) => {
@@ -186,10 +214,13 @@ function wrapReportJobSelection(db: PrismaClient) {
           get(inner, key) {
             const value = Reflect.get(inner as object, key, inner);
             if (key === "findMany") {
-              return async (args: unknown) => {
-                const result = await (
-                  value as (args: unknown) => Promise<unknown>
-                ).call(inner, args);
+              const findMany = value as (args: unknown) => Promise<unknown>;
+              return async (args: { where?: unknown }) => {
+                const scoped = {
+                  ...args,
+                  where: { AND: [args.where ?? {}, { tenantId }] },
+                };
+                const result = await findMany.call(inner, scoped);
                 arrived += 1;
                 if (arrived >= 2) releaseAll?.();
                 await gate;
@@ -204,7 +235,7 @@ function wrapReportJobSelection(db: PrismaClient) {
       return typeof value === "function" ? value.bind(target) : value;
     },
   });
-  return proxy as unknown as PrismaClient;
+  return proxy as unknown as Prisma.TransactionClient;
 }
 
 beforeAll(async () => {
@@ -288,17 +319,23 @@ afterEach(async () => {
 afterAll(async () => {
   resetConsumers();
   resetJobs();
-  const strayAuditRows = await prisma.auditEvent.count({ where: { tenantId } });
-  if (strayAuditRows !== 0) {
-    throw new Error(
-      `Expected mocked audit writes, found ${strayAuditRows} audit rows.`,
-    );
+  try {
+    const strayAuditRows = await prisma.auditEvent.count({
+      where: { tenantId },
+    });
+    if (strayAuditRows !== 0) {
+      throw new Error(
+        `Expected mocked audit writes, found ${strayAuditRows} audit rows.`,
+      );
+    }
+  } finally {
+    await prisma.auditEvent.deleteMany({ where: { tenantId } });
+    await prisma.idempotencyKey.deleteMany({ where: { tenantId } });
+    await prisma.company.deleteMany({ where: { tenantId } });
+    await prisma.tenant.deleteMany({ where: { id: tenantId } });
+    await prisma.group.deleteMany({ where: { id: groupId } });
+    rmSync(uploadDir, { recursive: true, force: true });
   }
-  await prisma.idempotencyKey.deleteMany({ where: { tenantId } });
-  await prisma.company.deleteMany({ where: { tenantId } });
-  await prisma.tenant.delete({ where: { id: tenantId } });
-  await prisma.group.delete({ where: { id: groupId } });
-  rmSync(uploadDir, { recursive: true, force: true });
 });
 
 describe("W8.C data integrity and concurrency probes", () => {
@@ -741,49 +778,51 @@ describe("W8.C data integrity and concurrency probes", () => {
   it(
     "claims a queued reporting export once when two processors race",
     async () => {
-      const user = await seedExportRequester([
-        "hris.report.export",
-        "hris.report.view",
-        "hris.export",
-        "hris.employee.read",
-      ]);
-      const job = await prisma.reportExportJob.create({
-        data: {
-          tenantId,
-          requestedBy: user.id,
-          reportKey: "employee.directory",
-          format: "CSV",
-          filters: { __requestedCompanyIds: [companyId] },
-          origin: "REPORTING",
-          status: "QUEUED",
-        },
+      await withRollbackProbe(async (tx) => {
+        const user = await seedExportRequester(tx, [
+          "hris.report.export",
+          "hris.report.view",
+          "hris.export",
+          "hris.employee.read",
+        ]);
+        const job = await tx.reportExportJob.create({
+          data: {
+            tenantId,
+            requestedBy: user.id,
+            reportKey: "employee.directory",
+            format: "CSV",
+            filters: { __requestedCompanyIds: [companyId] },
+            origin: "REPORTING",
+            status: "QUEUED",
+          },
+        });
+        const base = getStorage();
+        let puts = 0;
+        const storage = {
+          put: async (key: string, bytes: Uint8Array) => {
+            puts += 1;
+            await base.put(key, bytes);
+          },
+          get: base.get.bind(base),
+          delete: base.delete.bind(base),
+        };
+        const db = wrapReportJobSelection(tx);
+        const now = new Date();
+        const [first, second] = await Promise.all([
+          runReportingExportProcessJob(now, { tx: db, storage }),
+          runReportingExportProcessJob(now, { tx: db, storage }),
+        ]);
+        const processed = [...first.jobs, ...second.jobs].filter(
+          (entry) => entry.jobId === job.id,
+        );
+        expect(processed).toHaveLength(1);
+        expect(processed[0]?.status).toBe("DONE");
+        expect(puts).toBe(1);
+        const stored = await tx.reportExportJob.findUniqueOrThrow({
+          where: { id: job.id },
+        });
+        expect(stored.status).toBe("DONE");
       });
-      const base = getStorage();
-      let puts = 0;
-      const storage = {
-        put: async (key: string, bytes: Uint8Array) => {
-          puts += 1;
-          await base.put(key, bytes);
-        },
-        get: base.get.bind(base),
-        delete: base.delete.bind(base),
-      };
-      const db = wrapReportJobSelection(prisma);
-      const now = new Date();
-      const [first, second] = await Promise.all([
-        runReportingExportProcessJob(now, { db, storage }),
-        runReportingExportProcessJob(now, { db, storage }),
-      ]);
-      const processed = [...first.jobs, ...second.jobs].filter(
-        (entry) => entry.jobId === job.id,
-      );
-      expect(processed).toHaveLength(1);
-      expect(processed[0]?.status).toBe("DONE");
-      expect(puts).toBe(1);
-      const stored = await prisma.reportExportJob.findUniqueOrThrow({
-        where: { id: job.id },
-      });
-      expect(stored.status).toBe("DONE");
     },
     DB_TEST_TIMEOUT,
   );
@@ -791,46 +830,51 @@ describe("W8.C data integrity and concurrency probes", () => {
   it(
     "reclaims a stale RUNNING export lease after a processor crash",
     async () => {
-      const user = await seedExportRequester([
-        "hris.report.export",
-        "hris.report.view",
-        "hris.export",
-        "hris.employee.read",
-      ]);
-      const now = new Date();
-      const staleAt = new Date(now.getTime() - 60 * 60 * 1000);
-      const job = await prisma.reportExportJob.create({
-        data: {
-          tenantId,
-          requestedBy: user.id,
-          reportKey: "employee.directory",
-          format: "CSV",
-          filters: { __requestedCompanyIds: [companyId] },
-          origin: "REPORTING",
-          status: "RUNNING",
-          startedAt: staleAt,
-          updatedAt: staleAt,
-        },
+      await withRollbackProbe(async (tx) => {
+        const user = await seedExportRequester(tx, [
+          "hris.report.export",
+          "hris.report.view",
+          "hris.export",
+          "hris.employee.read",
+        ]);
+        const now = new Date();
+        const staleAt = new Date(now.getTime() - 60 * 60 * 1000);
+        const job = await tx.reportExportJob.create({
+          data: {
+            tenantId,
+            requestedBy: user.id,
+            reportKey: "employee.directory",
+            format: "CSV",
+            filters: { __requestedCompanyIds: [companyId] },
+            origin: "REPORTING",
+            status: "RUNNING",
+            startedAt: staleAt,
+            updatedAt: staleAt,
+          },
+        });
+        const base = getStorage();
+        let puts = 0;
+        const storage = {
+          put: async (key: string, bytes: Uint8Array) => {
+            puts += 1;
+            await base.put(key, bytes);
+          },
+          get: base.get.bind(base),
+          delete: base.delete.bind(base),
+        };
+        const result = await runReportingExportProcessJob(now, {
+          tx,
+          storage,
+        });
+        expect(
+          result.jobs.find((entry) => entry.jobId === job.id)?.status,
+        ).toBe("DONE");
+        expect(puts).toBe(1);
+        const stored = await tx.reportExportJob.findUniqueOrThrow({
+          where: { id: job.id },
+        });
+        expect(stored.status).toBe("DONE");
       });
-      const base = getStorage();
-      let puts = 0;
-      const storage = {
-        put: async (key: string, bytes: Uint8Array) => {
-          puts += 1;
-          await base.put(key, bytes);
-        },
-        get: base.get.bind(base),
-        delete: base.delete.bind(base),
-      };
-      const result = await runReportingExportProcessJob(now, { storage });
-      expect(result.jobs.find((entry) => entry.jobId === job.id)?.status).toBe(
-        "DONE",
-      );
-      expect(puts).toBe(1);
-      const stored = await prisma.reportExportJob.findUniqueOrThrow({
-        where: { id: job.id },
-      });
-      expect(stored.status).toBe("DONE");
     },
     DB_TEST_TIMEOUT,
   );
@@ -838,47 +882,49 @@ describe("W8.C data integrity and concurrency probes", () => {
   it(
     "claims a queued legacy people export once when two processors race",
     async () => {
-      const user = await seedExportRequester([
-        "hris.bulk.export",
-        "hris.employee.read",
-      ]);
-      const job = await prisma.reportExportJob.create({
-        data: {
-          tenantId,
-          requestedBy: user.id,
-          reportKey: "employee.directory",
-          format: "CSV",
-          filters: { __requestedCompanyIds: [companyId] },
-          origin: "PEOPLE_EXPORT",
-          status: "QUEUED",
-        },
+      await withRollbackProbe(async (tx) => {
+        const user = await seedExportRequester(tx, [
+          "hris.bulk.export",
+          "hris.employee.read",
+        ]);
+        const job = await tx.reportExportJob.create({
+          data: {
+            tenantId,
+            requestedBy: user.id,
+            reportKey: "employee.directory",
+            format: "CSV",
+            filters: { __requestedCompanyIds: [companyId] },
+            origin: "PEOPLE_EXPORT",
+            status: "QUEUED",
+          },
+        });
+        const base = getStorage();
+        let puts = 0;
+        const storage = {
+          put: async (key: string, bytes: Uint8Array) => {
+            puts += 1;
+            await base.put(key, bytes);
+          },
+          get: base.get.bind(base),
+          delete: base.delete.bind(base),
+        };
+        const db = wrapReportJobSelection(tx);
+        const now = new Date();
+        const [first, second] = await Promise.all([
+          runPeopleExportProcessJob(now, { tx: db, storage }),
+          runPeopleExportProcessJob(now, { tx: db, storage }),
+        ]);
+        const processed = [...first.jobs, ...second.jobs].filter(
+          (entry) => entry.jobId === job.id,
+        );
+        expect(processed).toHaveLength(1);
+        expect(processed[0]?.status).toBe("DONE");
+        expect(puts).toBe(1);
+        const stored = await tx.reportExportJob.findUniqueOrThrow({
+          where: { id: job.id },
+        });
+        expect(stored.status).toBe("DONE");
       });
-      const base = getStorage();
-      let puts = 0;
-      const storage = {
-        put: async (key: string, bytes: Uint8Array) => {
-          puts += 1;
-          await base.put(key, bytes);
-        },
-        get: base.get.bind(base),
-        delete: base.delete.bind(base),
-      };
-      const db = wrapReportJobSelection(prisma);
-      const now = new Date();
-      const [first, second] = await Promise.all([
-        runPeopleExportProcessJob(now, { db, storage }),
-        runPeopleExportProcessJob(now, { db, storage }),
-      ]);
-      const processed = [...first.jobs, ...second.jobs].filter(
-        (entry) => entry.jobId === job.id,
-      );
-      expect(processed).toHaveLength(1);
-      expect(processed[0]?.status).toBe("DONE");
-      expect(puts).toBe(1);
-      const stored = await prisma.reportExportJob.findUniqueOrThrow({
-        where: { id: job.id },
-      });
-      expect(stored.status).toBe("DONE");
     },
     DB_TEST_TIMEOUT,
   );
@@ -886,78 +932,90 @@ describe("W8.C data integrity and concurrency probes", () => {
   it(
     "outbox dispatcher only processes rows it claimed and never a peer's PROCESSING row",
     async () => {
-      const seen: string[] = [];
-      registerConsumer("identity.access.changed", "w8c-claim", (event) => {
-        seen.push(event.aggregateId);
+      await withRollbackProbe(async (tx) => {
+        const seen: string[] = [];
+        registerConsumer("identity.access.changed", "w8c-claim", (event) => {
+          seen.push(event.aggregateId);
+        });
+        const occurredAt = new Date(Date.now() - 120_000);
+        const firstEvent = await enqueueEvent(tx, {
+          tenantId,
+          eventType: "identity.access.changed",
+          aggregateType: "user",
+          aggregateId: "claim-first",
+          payload: {},
+          occurredAt,
+        });
+        const secondEvent = await enqueueEvent(tx, {
+          tenantId,
+          eventType: "identity.access.changed",
+          aggregateType: "user",
+          aggregateId: "claim-second",
+          payload: {},
+          occurredAt: new Date(occurredAt.getTime() + 1_000),
+        });
+        const now = new Date(occurredAt.getTime() + 60_000);
+        const selected = deferred();
+        const release = deferred();
+        let paused = false;
+        const db = new Proxy(tx, {
+          get(target, prop, receiver) {
+            if (prop === "domainEvent") {
+              const delegate = target.domainEvent;
+              return new Proxy(delegate, {
+                get(inner, key) {
+                  const value = Reflect.get(inner as object, key, inner);
+                  if (key === "findMany") {
+                    const findMany = value as (
+                      args: unknown,
+                    ) => Promise<unknown>;
+                    return async (args: { where?: unknown }) => {
+                      const scoped = {
+                        ...args,
+                        where: { AND: [args.where ?? {}, { tenantId }] },
+                      };
+                      if (!paused) {
+                        paused = true;
+                        const result = await findMany.call(inner, scoped);
+                        selected.resolve();
+                        await release.promise;
+                        return result;
+                      }
+                      return findMany.call(inner, scoped);
+                    };
+                  }
+                  return typeof value === "function"
+                    ? value.bind(inner)
+                    : value;
+                },
+              });
+            }
+            const value = Reflect.get(target, prop, receiver);
+            return typeof value === "function" ? value.bind(target) : value;
+          },
+        }) as unknown as PrismaClient;
+        const dispatch = dispatchEvents(now, { db });
+        await selected.promise;
+        await tx.domainEvent.update({
+          where: { id: firstEvent },
+          data: {
+            status: "PROCESSING",
+            availableAt: new Date(now.getTime() + 60_000),
+          },
+        });
+        release.resolve();
+        const stats = await dispatch;
+        expect(seen).toEqual(["claim-second"]);
+        expect(stats).toEqual({ processed: 1, delivered: 1, failed: 0 });
+        const peerRow = await tx.domainEvent.findUniqueOrThrow({
+          where: { id: firstEvent },
+        });
+        expect(peerRow.status).toBe("PROCESSING");
+        const doneRow = await tx.domainEvent.findUniqueOrThrow({
+          where: { id: secondEvent },
+        });
+        expect(doneRow.status).toBe("DONE");
       });
-      const occurredAt = new Date(Date.now() - 120_000);
-      const firstEvent = await enqueueEvent(prisma, {
-        tenantId,
-        eventType: "identity.access.changed",
-        aggregateType: "user",
-        aggregateId: "claim-first",
-        payload: {},
-        occurredAt,
-      });
-      const secondEvent = await enqueueEvent(prisma, {
-        tenantId,
-        eventType: "identity.access.changed",
-        aggregateType: "user",
-        aggregateId: "claim-second",
-        payload: {},
-        occurredAt: new Date(occurredAt.getTime() + 1_000),
-      });
-      const now = new Date(occurredAt.getTime() + 60_000);
-      const selected = deferred();
-      const release = deferred();
-      let paused = false;
-      const db = new Proxy(prisma, {
-        get(target, prop, receiver) {
-          if (prop === "domainEvent") {
-            const delegate = target.domainEvent;
-            return new Proxy(delegate, {
-              get(inner, key) {
-                const value = Reflect.get(inner as object, key, inner);
-                if (key === "findMany" && !paused) {
-                  paused = true;
-                  return async (args: unknown) => {
-                    const result = await (
-                      value as (args: unknown) => Promise<unknown>
-                    ).call(inner, args);
-                    selected.resolve();
-                    await release.promise;
-                    return result;
-                  };
-                }
-                return typeof value === "function" ? value.bind(inner) : value;
-              },
-            });
-          }
-          const value = Reflect.get(target, prop, receiver);
-          return typeof value === "function" ? value.bind(target) : value;
-        },
-      }) as unknown as PrismaClient;
-      const dispatch = dispatchEvents(now, { db });
-      await selected.promise;
-      await prisma.domainEvent.update({
-        where: { id: firstEvent },
-        data: {
-          status: "PROCESSING",
-          availableAt: new Date(now.getTime() + 60_000),
-        },
-      });
-      release.resolve();
-      const stats = await dispatch;
-      expect(seen).toEqual(["claim-second"]);
-      expect(stats).toEqual({ processed: 1, delivered: 1, failed: 0 });
-      const peerRow = await prisma.domainEvent.findUniqueOrThrow({
-        where: { id: firstEvent },
-      });
-      expect(peerRow.status).toBe("PROCESSING");
-      const doneRow = await prisma.domainEvent.findUniqueOrThrow({
-        where: { id: secondEvent },
-      });
-      expect(doneRow.status).toBe("DONE");
     },
     DB_TEST_TIMEOUT,
   );
@@ -965,53 +1023,57 @@ describe("W8.C data integrity and concurrency probes", () => {
   it(
     "outbox dispatcher reclaims an expired PROCESSING lease and skips an active one",
     async () => {
-      let delivered = 0;
-      registerConsumer("identity.access.changed", "w8c-lease", () => {
-        delivered += 1;
+      await withRollbackProbe(async (tx) => {
+        let delivered = 0;
+        registerConsumer("identity.access.changed", "w8c-lease", () => {
+          delivered += 1;
+        });
+        const occurredAt = new Date(Date.now() - 120_000);
+        const now = new Date();
+        const staleId = await enqueueEvent(tx, {
+          tenantId,
+          eventType: "identity.access.changed",
+          aggregateType: "user",
+          aggregateId: "lease-stale",
+          payload: {},
+          occurredAt,
+        });
+        const activeId = await enqueueEvent(tx, {
+          tenantId,
+          eventType: "identity.access.changed",
+          aggregateType: "user",
+          aggregateId: "lease-active",
+          payload: {},
+          occurredAt: new Date(occurredAt.getTime() + 1_000),
+        });
+        await tx.domainEvent.update({
+          where: { id: staleId },
+          data: {
+            status: "PROCESSING",
+            availableAt: new Date(now.getTime() - 1_000),
+          },
+        });
+        await tx.domainEvent.update({
+          where: { id: activeId },
+          data: {
+            status: "PROCESSING",
+            availableAt: new Date(now.getTime() + 60_000),
+          },
+        });
+        const stats = await dispatchEvents(now, {
+          db: tx as unknown as PrismaClient,
+        });
+        expect(stats).toEqual({ processed: 1, delivered: 1, failed: 0 });
+        expect(delivered).toBe(1);
+        const stale = await tx.domainEvent.findUniqueOrThrow({
+          where: { id: staleId },
+        });
+        expect(stale.status).toBe("DONE");
+        const active = await tx.domainEvent.findUniqueOrThrow({
+          where: { id: activeId },
+        });
+        expect(active.status).toBe("PROCESSING");
       });
-      const occurredAt = new Date(Date.now() - 120_000);
-      const now = new Date();
-      const staleId = await enqueueEvent(prisma, {
-        tenantId,
-        eventType: "identity.access.changed",
-        aggregateType: "user",
-        aggregateId: "lease-stale",
-        payload: {},
-        occurredAt,
-      });
-      const activeId = await enqueueEvent(prisma, {
-        tenantId,
-        eventType: "identity.access.changed",
-        aggregateType: "user",
-        aggregateId: "lease-active",
-        payload: {},
-        occurredAt: new Date(occurredAt.getTime() + 1_000),
-      });
-      await prisma.domainEvent.update({
-        where: { id: staleId },
-        data: {
-          status: "PROCESSING",
-          availableAt: new Date(now.getTime() - 1_000),
-        },
-      });
-      await prisma.domainEvent.update({
-        where: { id: activeId },
-        data: {
-          status: "PROCESSING",
-          availableAt: new Date(now.getTime() + 60_000),
-        },
-      });
-      const stats = await dispatchEvents(now);
-      expect(stats).toEqual({ processed: 1, delivered: 1, failed: 0 });
-      expect(delivered).toBe(1);
-      const stale = await prisma.domainEvent.findUniqueOrThrow({
-        where: { id: staleId },
-      });
-      expect(stale.status).toBe("DONE");
-      const active = await prisma.domainEvent.findUniqueOrThrow({
-        where: { id: activeId },
-      });
-      expect(active.status).toBe("PROCESSING");
     },
     DB_TEST_TIMEOUT,
   );
@@ -1022,7 +1084,11 @@ describe("W8.C data integrity and concurrency probes", () => {
       let active = 0;
       let maxActive = 0;
       let calls = 0;
-      registerJob(`test.w8c.serial.${runMarker}`, async () => {
+      const customJob = `test.w8c.serial.${runMarker}`;
+      for (const name of getRegisteredJobNames()) {
+        if (name !== customJob) registerJob(name, () => ({ skipped: true }));
+      }
+      registerJob(customJob, async () => {
         active += 1;
         calls += 1;
         maxActive = Math.max(maxActive, active);
