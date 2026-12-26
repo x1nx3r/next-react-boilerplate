@@ -171,6 +171,11 @@ Findings fixed (each was verified by a unit test or contract test):
   changes, so the rebase applied cleanly; the prior W8.A attendance-fixture
   conflict resolution was retained. Re-ran the exact gate, second `make test`
   and `make test-e2e` on the rebased branch.
+- Docs-accuracy revision: current-state docs (`README.md`,
+  `docs/architecture.md`, `docs/hris/20-ui-and-navigation.md`,
+  `docs/internationalization.md`) now record the authorized 3008 key total and
+  126 test files / 1108 tests; base `c009d878` point-in-time inventories
+  `docs/hris/39`/`41` were left untouched.
 
 ## Verification
 
@@ -180,21 +185,24 @@ Exact gate (run verbatim from the repository root):
 make db-start && make db-migrate && make db-seed && make lint && make test && npm run build
 ```
 
-Verified rebased commit: `63acd06020caa5d0644ac0f451f44b4867e86175` (subsequent
-commit updates only this evidence doc). Exact gate run after the W8.C/W8.E
-rebase: `EXIT=0` in **222s** (below the 300s bound; host load average 6-12
-during the run). `make lint` passed with `i18n OK: 3008 keys across en, id.`;
-`make test` passed 126 files / 1108 tests in 58.7s; `npm run build` compiled
-successfully in 55s. New W8.D tests: 24 tests in 2.87s total.
+Verified code state: `68e935bff2f195169660a169193aa2bcc6d7413a` (all later
+commits on this branch, including `63acd06020caa5d0644ac0f451f44b4867e86175`
+and this docs update, are documentation-only evidence updates; verified with
+`git cat-file -t` as commit objects). Exact gate run after the W8.C/W8.E
+rebase and docs-accuracy revision: `EXIT=0` in **157s** (below the 300s
+bound; host load average 4-19 during the run). `make lint` passed with `i18n
+OK: 3008 keys across en, id.`; `make test` passed 126 files / 1108 tests in
+44.9s; `npm run build` compiled successfully in 75s. New W8.D tests: 24 tests
+in 2.87s total.
 Additional separate probes on the same code:
 
-- `make test`: `EXIT=0`, 83s, 126 files / 1108 tests passed. Dev database row
+- `make test`: `EXIT=0`, 84s, 126 files / 1108 tests passed. Dev database row
   counts captured before and after were byte-identical across all 86 public
   tables (sha256
   `32fb9a28ea5cafee6afad65e0ca802db8279883635b31fbe4071ac14142e4caa`,
   `diff -q` identical).
 - `make test-e2e`: `EXIT=0`, 10 passed (auth, landing, settings/locale/theme)
-  in 38s.
+  in 31s.
 - Tooling/config files (`next.config.ts`, `eslint.config.mjs`,
   `playwright.config.ts`, `vitest.config.ts`, `tsconfig.json`, `Makefile`,
   `package.json`, `package-lock.json`) are byte-identical to main.

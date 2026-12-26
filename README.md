@@ -27,7 +27,7 @@ and delivered module documentation live in [`docs/hris/`](docs/hris/README.md).
   competency frameworks/gaps, development plans, career paths and readiness.
 - **Reporting**: 13 code-defined report keys, scoped queries with masking,
   saved views, CSV/HTML exports and export job center.
-- **i18n**: Indonesian default + English, 3005 keys in each catalogue,
+- **i18n**: Indonesian default + English, 3008 keys in each catalogue,
   cookie-based with no URL prefix.
 - **UI**: App Router, React Server Components, Server Actions, Tailwind CSS 4,
   shadcn/ui primitives, `@x1nx3r/altics-react-icons`, Recharts, Sonner.

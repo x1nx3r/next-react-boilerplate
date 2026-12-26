@@ -60,7 +60,7 @@ the transactional outbox (no message broker). See
 - 184 API route handlers: 181 under `/api/v1`, 1 internal job runner, 1 health
   check and `/api/auth/[...all]`. See
   [`docs/routes-reference.md`](routes-reference.md) for tables and counts.
-- 3005 i18n keys in each of `src/messages/en.json` and `id.json`.
+- 3008 i18n keys in each of `src/messages/en.json` and `id.json` (3,005 baseline keys plus 3 authorized landmark/page keys).
 - 13 report keys, 13 registered jobs, 5 migrations and 12 seeded roles
   (11 system + `LEAVE_HR_HEAD`). Current verified inventory:
   [`docs/hris/39-evidence-and-completion-index.md`](hris/39-evidence-and-completion-index.md).
@@ -102,7 +102,7 @@ prisma/
   schema.prisma
   seed.ts
 tests/
-  unit/                      # 121 Vitest test files
+  unit/                      # 126 Vitest test files
   e2e/                       # 3 Playwright specs
 docs/
   hris/                      # spec, module docs, evidence, runbook
@@ -161,7 +161,7 @@ Better Auth authenticates; the app owns HRIS RBAC (`src/lib/identity/`).
 
 ## Quality gates
 
-`make lint` runs ESLint, i18n parity (3005 keys), Prettier and `tsc --noEmit`.
+`make lint` runs ESLint, i18n parity (3008 keys), Prettier and `tsc --noEmit`.
 `make test` runs Vitest unit/throwaway-tenant DB tests; `make test-e2e` runs
 Playwright against `next_boilerplate_test` on port 3100. The delivery gate is
 `make db-start && make db-migrate && make db-seed && make lint && make test && npm run build`.

@@ -72,7 +72,8 @@ success toast + revalidation, impersonation banner. Forms use
 
 - Default locale `id` (from `APP_LOCALE`); English catalogue maintained. All
   labels, nav, empty states, errors (`errors.CODE`) have both keys.
-- Current catalogues: 3005 leaf keys in both `src/messages/en.json` and
-  `src/messages/id.json` (`npm run check:i18n` enforces parity).
+- Current catalogues: 3008 leaf keys in both `src/messages/en.json` and
+  `src/messages/id.json` (`npm run check:i18n` enforces parity; 3,005 baseline
+  keys plus 3 authorized landmark/page keys).
 - Date formatting uses the locale and the company timezone; money shows IDR
   (`Rp 8.500.000`).

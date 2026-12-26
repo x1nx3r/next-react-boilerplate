@@ -18,7 +18,7 @@ browser language is not used automatically; set the cookie to change language.
 ## Message files
 
 `src/messages/en.json` and `src/messages/id.json` share the same key tree
-(3005 leaf keys each; parity enforced by `npm run check:i18n`).
+(3008 leaf keys each; parity enforced by `npm run check:i18n`).
 
 Sections:
 
