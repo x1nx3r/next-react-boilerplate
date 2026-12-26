@@ -139,6 +139,13 @@ byte-identical PDFs:
 - EN SHA-256 `fc375222e080788bf6f6d56ee621c7954565dda870b048afc279c262e8f0140c`
 - ID SHA-256 `86a71ec5df65ba84d63164791ab659e0e400777d279eaa7c60e23196fe7b4f0d`
 
+Screenshot capture uses `scripts/manual/capture.mjs` at base `bc9c906`; it has
+no clock freeze, so date-rendering frames such as `me-attendance.webp` (today
+date from `localDateString(new Date(), timezone)`) and report "As of" labels
+bake the capture date (2026-12-26). Deterministic recapture is therefore
+pending the shared W9.0b capture fix (frozen time + disabled animations); this
+slice must not edit `scripts/manual/capture.mjs`.
+
 Foundation verifier status (shared scripts were not edited by this slice):
 
 - `node scripts/manual/verify.mjs --role auditor --no-rebuild` exits 1 with 836
@@ -309,4 +316,5 @@ Result: `10 tests passed in 50.3s (`tests/e2e/auth.spec.ts`, `landing.spec.ts`, 
 
 - Committed artifacts include sources, manifest, 164 screenshot assets, PDFs and this evidence file.
 - Verified artifact commit: `59d7649955c7d4d875828dd4782abd9ea4814e59`.
-- Handoff tip: branch head of `w9-11-manual-auditor` after the evidence-only commit that records the artifact SHA; waiting for W9.0b merge to rebase, recapture with frozen time and rerun the shared generic verify + gates.
+- Reviewed handoff tip (QA run): `b157a51fa09b687283935eb55508916892517c59`.
+- Follow-up head after this evidence-only update: reported in the completion reply; branch `w9-11-manual-auditor` remains clean while waiting for W9.0b merge to rebase, recapture with frozen time and rerun the shared generic verify + gates.
