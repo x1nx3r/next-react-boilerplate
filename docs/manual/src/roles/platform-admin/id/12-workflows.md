@@ -10,7 +10,7 @@ Bab ini menelusuri tugas yang dijalankan Admin Platform sehari-hari. Setiap bagi
 4. Buka **Pengguna terbaru** atau **Lihat semua pengguna** untuk menuju `/admin/users`.
 5. Ganti bahasa lewat kontrol bahasa di bilah atas; pilihan disimpan di cookie `locale` dan bertahan antarhalaman.
 
-::: figure {#fig-pa-dashboard src="shot:platform-admin/id/desktop/dashboard-annotated.annotated" alt="Dasbor dengan empat kartu ringkasan dikotakkan sebagai area 1, sidebar dikotakkan sebagai area 2, dan label penanda tabel pengguna terbaru" caption="Ringkasan dasbor dengan kartu ringkasan (1), sidebar (2), dan pengguna terbaru"}
+::: figure {#fig-pa-dashboard src="assets/screenshots/id/desktop/dashboard-annotated.annotated.webp" alt="Dasbor dengan empat kartu ringkasan dikotakkan sebagai area 1, sidebar dikotakkan sebagai area 2, dan label penanda tabel pengguna terbaru" caption="Ringkasan dasbor dengan kartu ringkasan (1), sidebar (2), dan pengguna terbaru"}
 :::
 
 ::: callout {type="tip" title="Tampilan deterministik"}
@@ -37,7 +37,7 @@ Tangkapan layar panduan menetapkan `theme=light`, `color-theme=default`, dan loc
 
 :::
 
-::: figure {#fig-pa-users src="shot:platform-admin/id/desktop/admin-users-annotated.annotated" alt="Layar Pengguna dengan panel filter dikotakkan 1, tabel pengguna dikotakkan 2, dan panah ke tombol Buat pengguna" caption="Daftar pengguna dengan filter (1), tabel akun (2), dan Buat pengguna"}
+::: figure {#fig-pa-users src="assets/screenshots/id/desktop/admin-users-annotated.annotated.webp" alt="Layar Pengguna dengan panel filter dikotakkan 1, tabel pengguna dikotakkan 2, dan panah ke tombol Buat pengguna" caption="Daftar pengguna dengan filter (1), tabel akun (2), dan Buat pengguna"}
 :::
 
 ::: callout {type="warning" title="Penyamaran berbatas waktu dan dicatat audit"}
@@ -52,7 +52,7 @@ Dialog mewajibkan alasan 5–500 karakter, durasi 1–60 menit, dan mode (`READ_
 4. Ubah atau hapus peran tenant dari daftar atau halaman detail. Peran yang masih ditetapkan ke pengguna tidak dapat dihapus (`roleInUse`).
 5. Peran sistem dibagikan lintas tenant; halaman detailnya menampilkan **Peran sistem dibagikan ke semua tenant dan tidak dapat diubah atau dihapus**, tanpa kontrol ubah atau hapus.
 
-::: figure {#fig-pa-roles src="shot:platform-admin/id/desktop/admin-roles-annotated.annotated" alt="Layar Peran dengan tabel peran dikotakkan 1 dan panah ke tombol Buat peran" caption="Daftar peran dengan aksi peran tenant dan Buat peran"}
+::: figure {#fig-pa-roles src="assets/screenshots/id/desktop/admin-roles-annotated.annotated.webp" alt="Layar Peran dengan tabel peran dikotakkan 1 dan panah ke tombol Buat peran" caption="Daftar peran dengan aksi peran tenant dan Buat peran"}
 :::
 
 ::: callout {type="warning" title="Peran terlindungi"}
@@ -79,7 +79,7 @@ Sebelas peran kanonis (`HRIS-ROLE-001` sampai `HRIS-ROLE-011`) dan peran tenant 
 
 :::
 
-::: figure {#fig-pa-access src="shot:platform-admin/id/desktop/admin-access-annotated.annotated" alt="Layar Cakupan akses dengan tabel cakupan dikotakkan 1 dan panah ke tombol Hibah akses baru" caption="Tabel cakupan akses dengan hibah berlaku tanggal"}
+::: figure {#fig-pa-access src="assets/screenshots/id/desktop/admin-access-annotated.annotated.webp" alt="Layar Cakupan akses dengan tabel cakupan dikotakkan 1 dan panah ke tombol Hibah akses baru" caption="Tabel cakupan akses dengan hibah berlaku tanggal"}
 :::
 
 ## Menelusuri log audit {#platform-admin-audit-tasks}
@@ -90,7 +90,7 @@ Sebelas peran kanonis (`HRIS-ROLE-001` sampai `HRIS-ROLE-011`) dan peran tenant 
 4. Pindah halaman dengan **Sebelumnya** / **Berikutnya**; kursor kedaluwarsa menampilkan pemberitahuan dan kembali ke halaman pertama.
 5. Seed bersih tidak memiliki peristiwa audit, sehingga halaman menampilkan status kosong `Tidak ada peristiwa audit yang cocok dengan filter.`; peristiwa muncul setelah mutasi teraudit seperti pembuatan pengguna, penetapan peran, atau penyamaran.
 
-::: figure {#fig-pa-audit src="shot:platform-admin/id/desktop/admin-audit-annotated.annotated" alt="Layar Log audit dengan panel filter dikotakkan 1, hasil kosong dikotakkan 2, dan label append-only" caption="Filter log audit dan status kosong"}
+::: figure {#fig-pa-audit src="assets/screenshots/id/desktop/admin-audit-annotated.annotated.webp" alt="Layar Log audit dengan panel filter dikotakkan 1, hasil kosong dikotakkan 2, dan label append-only" caption="Filter log audit dan status kosong"}
 :::
 
 ::: callout {type="note" title="Pembacaan audit terikat tenant"}
@@ -104,7 +104,7 @@ Meskipun Admin Platform memiliki cakupan `GROUP`, kueri audit difilter ke tenant
 3. **Jabatan**: pilih **Jabatan baru**, isi **Nama jabatan**, **Unit organisasi**, **Keluarga jabatan**, **Level**, **Grade**, dan **Status** opsional. Keterisian menghitung karyawan yang ditugaskan. Arsip ditolak saat jabatan tidak dapat diarsipkan.
 4. **Data master**: pilih filter **Tipe** (`JOB_FAMILY`, `ROLE_CATEGORY`, `LEVEL`, `GRADE`, `EMPLOYMENT_TYPE`, `EMPLOYMENT_STATUS`), lalu **Nilai baru** dengan **Kode**, **Nama**, **Peringkat** (bilangan bulat), **Deskripsi**, **Nilai induk**, dan **Aktif`. Mengarsipkan nilai yang dipakai mengembalikan `MASTER_IN_USE`.
 
-::: figure {#fig-pa-org src="shot:platform-admin/id/desktop/organization-annotated.annotated" alt="Layar Organisasi dengan tiga tab dikotakkan 1, panah ke Unit baru, dan label hierarki struktur" caption="Struktur organisasi dengan tab dan kontrol Unit baru"}
+::: figure {#fig-pa-org src="assets/screenshots/id/desktop/organization-annotated.annotated.webp" alt="Layar Organisasi dengan tiga tab dikotakkan 1, panah ke Unit baru, dan label hierarki struktur" caption="Struktur organisasi dengan tab dan kontrol Unit baru"}
 :::
 
 ## Menjalankan laporan, menyimpan tampilan, dan meminta ekspor {#platform-admin-report-tasks}
@@ -115,13 +115,13 @@ Meskipun Admin Platform memiliki cakupan `GROUP`, kueri audit difilter ke tenant
 4. Pilih **Ekspor**, pilih **CSV** atau **HTML**, lalu kirim. Toast memastikan pekerjaan masuk antrean; buka **Ekspor** (`/exports`) untuk memantau status (`Dalam antrean`, `Berjalan`, `Siap`, `Gagal`, `Kedaluwarsa`) dan mengunduh artefak siap sebelum kedaluwarsa.
 5. Kolom sensitif direktori karyawan (NIK, NPWP, BPJS, bank, gaji) memerlukan `hris.statutory.view` dan `hris.salary.view`; Admin Platform memegang keduanya, dan ekspor sensitif juga memeriksa `hris.export`.
 
-::: figure {#fig-pa-report-catalog src="shot:platform-admin/id/desktop/reports-catalog-annotated.annotated" alt="Katalog Laporan dengan kartu laporan pertama dikotakkan 1 dan label bahwa laporan dikelompokkan per modul" caption="Katalog laporan dikelompokkan per modul"}
+::: figure {#fig-pa-report-catalog src="assets/screenshots/id/desktop/reports-catalog-annotated.annotated.webp" alt="Katalog Laporan dengan kartu laporan pertama dikotakkan 1 dan label bahwa laporan dikelompokkan per modul" caption="Katalog laporan dikelompokkan per modul"}
 :::
 
-::: figure {#fig-pa-report-detail src="shot:platform-admin/id/desktop/reports-detail" alt="Laporan Employee directory dengan formulir filter, bagian tampilan tersimpan, dan tabel dua belas baris karyawan hasil seed" caption="Laporan Employee directory dengan filter, tampilan tersimpan, dan hasil"}
+::: figure {#fig-pa-report-detail src="assets/screenshots/id/desktop/reports-detail.webp" alt="Laporan Employee directory dengan formulir filter, bagian tampilan tersimpan, dan tabel dua belas baris karyawan hasil seed" caption="Laporan Employee directory dengan filter, tampilan tersimpan, dan hasil"}
 :::
 
-::: figure {#fig-pa-exports src="shot:platform-admin/id/desktop/exports-annotated.annotated" alt="Layar Ekspor dengan tombol Minta ekspor dikotakkan 1 dan panel pekerjaan kosong dikotakkan 2" caption="Daftar Ekspor dengan kontrol permintaan dan status kosong"}
+::: figure {#fig-pa-exports src="assets/screenshots/id/desktop/exports-annotated.annotated.webp" alt="Layar Ekspor dengan tombol Minta ekspor dikotakkan 1 dan panel pekerjaan kosong dikotakkan 2" caption="Daftar Ekspor dengan kontrol permintaan dan status kosong"}
 :::
 
 ::: callout {type="warning" title="Ekspor asinkron dan kedaluwarsa"}
@@ -136,7 +136,7 @@ Ekspor yang diminta adalah pekerjaan latar belakang yang diproses pekerja `expor
 4. Jika ada tugas menunggu yang ditugaskan kepada Anda, formulir **Keputusan** menerima **Setujui**, **Tolak**, atau **Kembalikan**. **Tolak** dan **Kembalikan** memerlukan komentar; mengirim tanpa komentar menampilkan `Komentar diperlukan untuk tolak atau kembalikan.`.
 5. Persetujuan sendiri ditolak (`SELF_APPROVAL_FORBIDDEN`) saat definisi menetapkan `allowSelfApproval: false`, bahkan untuk Admin Platform.
 
-::: figure {#fig-pa-approvals src="shot:platform-admin/id/desktop/approvals" alt="Layar Persetujuan dengan filter menunggu dan selesai serta daftar tugas kosong" caption="Daftar persetujuan untuk penyetuju yang masuk"}
+::: figure {#fig-pa-approvals src="assets/screenshots/id/desktop/approvals.webp" alt="Layar Persetujuan dengan filter menunggu dan selesai serta daftar tugas kosong" caption="Daftar persetujuan untuk penyetuju yang masuk"}
 :::
 
 ## Membaca dan membersihkan notifikasi {#platform-admin-notification-tasks}
@@ -146,7 +146,7 @@ Ekspor yang diminta adalah pekerjaan latar belakang yang diproses pekerja `expor
 3. Setiap baris menampilkan garis aksen belum dibaca, subjek (atau `Notifikasi`), isi (atau `Tidak ada isi pesan.`), dan tombol **Tandai dibaca** untuk item belum dibaca.
 4. Seed bersih tidak memiliki notifikasi, sehingga halaman menampilkan **Tidak ada notifikasi** dengan aksi **Kembali ke dasbor**. Baris muncul saat templat notifikasi dalam aplikasi cocok dengan peristiwa.
 
-::: figure {#fig-pa-notifications src="shot:platform-admin/id/desktop/notifications-annotated.annotated" alt="Layar Notifikasi dengan filter Semua dan Belum dibaca dikotakkan 1 dan panel kosong dikotakkan 2" caption="Halaman Notifikasi dengan filter dan status kosong"}
+::: figure {#fig-pa-notifications src="assets/screenshots/id/desktop/notifications-annotated.annotated.webp" alt="Layar Notifikasi dengan filter Semua dan Belum dibaca dikotakkan 1 dan panel kosong dikotakkan 2" caption="Halaman Notifikasi dengan filter dan status kosong"}
 :::
 
 ## Memperbarui profil, kata sandi, tampilan, dan autentikasi dua faktor {#platform-admin-settings-tasks}
@@ -157,7 +157,7 @@ Ekspor yang diminta adalah pekerjaan latar belakang yang diproses pekerja `expor
 4. **Pengaturan → Keamanan** (`/settings/security`): pilih **Aktifkan 2FA**, konfirmasi kata sandi, pindai kode QR atau salin rahasia manual, masukkan kode 6 digit, dan simpan kode cadangan. Untuk menonaktifkan, pilih **Nonaktifkan 2FA** dan konfirmasi kata sandi.
 5. Dua faktor nonaktif pada seed (`Nonaktif`). Setelah aktif, `/login` mengalihkan ke `/two-factor` untuk kode TOTP atau kode cadangan.
 
-::: figure {#fig-pa-security src="shot:platform-admin/id/desktop/settings-security-annotated.annotated" alt="Layar Pengaturan keamanan dengan kartu dua faktor dikotakkan 1 dan label autentikasi dua faktor" caption="Pengaturan keamanan dengan autentikasi dua faktor nonaktif"}
+::: figure {#fig-pa-security src="assets/screenshots/id/desktop/settings-security-annotated.annotated.webp" alt="Layar Pengaturan keamanan dengan kartu dua faktor dikotakkan 1 dan label autentikasi dua faktor" caption="Pengaturan keamanan dengan autentikasi dua faktor nonaktif"}
 :::
 
 ::: callout {type="danger" title="Kode cadangan hanya tampil sekali"}
@@ -208,5 +208,5 @@ Bab [Kemampuan platform](#platform-admin-platform) mencantumkan setiap area dan 
 
 :::
 
-::: figure {#fig-pa-mobile-users src="shot:platform-admin/id/mobile/admin-users" alt="Tampilan seluler layar Pengguna dengan menu hamburger, panel filter, dan tabel pengguna bertumpuk" caption="Layar Pengguna pada viewport seluler (390 × 844)"}
+::: figure {#fig-pa-mobile-users src="assets/screenshots/id/mobile/admin-users.webp" alt="Tampilan seluler layar Pengguna dengan menu hamburger, panel filter, dan tabel pengguna bertumpuk" caption="Layar Pengguna pada viewport seluler (390 × 844)"}
 :::

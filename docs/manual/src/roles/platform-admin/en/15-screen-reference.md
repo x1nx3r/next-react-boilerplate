@@ -62,7 +62,7 @@ Create dialog fields: **Employee** (optional link; fills name and email), **Name
 
 **States.** Loading: pending submit shows a spinner and disables the button. Empty: fields may be blank except name and email. Error: field errors from `validation.*`; `FormAlert` shows the coded server message (for example `errors.emailInUse`). Disabled: button disabled while saving. 403: no permission token; an expired session redirects to `/login`.
 
-::: figure {#fig-pa-screen-profile src="shot:platform-admin/en/desktop/settings-profile" alt="Settings profile form with Name, Email, Phone and Job title fields and a Save profile button" caption="Profile settings form"}
+::: figure {#fig-pa-screen-profile src="assets/screenshots/en/desktop/settings-profile.webp" alt="Settings profile form with Name, Email, Phone and Job title fields and a Save profile button" caption="Profile settings form"}
 :::
 
 ## Settings — Password {#platform-admin-screen-settings-password}
@@ -73,7 +73,7 @@ Create dialog fields: **Employee** (optional link; fills name and email), **Name
 
 **States.** Loading: submitting spinner. Empty: all three required. Error: mismatch `validation.passwordMismatch`, length `validation.passwordLength`, wrong current password `errors.incorrectPassword`. Disabled: submit disabled while pending. 403: session redirect to `/login`.
 
-::: figure {#fig-pa-screen-password src="shot:platform-admin/en/desktop/settings-password" alt="Settings password form with current, new and confirm password fields" caption="Password settings form"}
+::: figure {#fig-pa-screen-password src="assets/screenshots/en/desktop/settings-password.webp" alt="Settings password form with current, new and confirm password fields" caption="Password settings form"}
 :::
 
 ## Settings — Appearance {#platform-admin-screen-settings-appearance}
@@ -84,7 +84,7 @@ Create dialog fields: **Employee** (optional link; fills name and email), **Name
 
 **States.** Loading: preference controls reflect the current cookies. Empty: not applicable. Error: invalid theme values are ignored; locale writes return `ok: false` without changing the cookie. Disabled: not applicable. 403: session redirect to `/login`.
 
-::: figure {#fig-pa-screen-appearance src="shot:platform-admin/en/desktop/settings-appearance" alt="Settings appearance page with theme, language and colour theme controls" caption="Appearance settings page"}
+::: figure {#fig-pa-screen-appearance src="assets/screenshots/en/desktop/settings-appearance.webp" alt="Settings appearance page with theme, language and colour theme controls" caption="Appearance settings page"}
 :::
 
 ## Settings — Security (2FA) {#platform-admin-screen-settings-security}
@@ -103,10 +103,10 @@ Create dialog fields: **Employee** (optional link; fills name and email), **Name
 
 **States.** Loading: `src/app/(app)/organization/loading.tsx`. Empty: **No organization units yet**, **No positions yet**, **No master values for this type**, each with a helper line. Error: boundary or toast; `ORG_CYCLE_DETECTED`, `ORG_DEPTH_EXCEEDED`, `ORG_UNIT_CODE_CONFLICT`, `MASTER_IN_USE`, `NOT_FOUND`, `VALIDATION_FAILED`. Disabled: write controls (`New unit`, **New position**, **New value**, **Edit**, **Archive**) are hidden without the matching manage token; Archive needs confirmation. 403: missing `hris.org.read`, or opening a tab without its read token, redirects to `/403`.
 
-::: figure {#fig-pa-screen-positions src="shot:platform-admin/en/desktop/organization-positions" alt="Organization positions tab with the positions table and a New position button" caption="Organization positions tab"}
+::: figure {#fig-pa-screen-positions src="assets/screenshots/en/desktop/organization-positions.webp" alt="Organization positions tab with the positions table and a New position button" caption="Organization positions tab"}
 :::
 
-::: figure {#fig-pa-screen-masters src="shot:platform-admin/en/desktop/organization-masters" alt="Organization master data tab with a type filter and a master values table" caption="Organization master data tab"}
+::: figure {#fig-pa-screen-masters src="assets/screenshots/en/desktop/organization-masters.webp" alt="Organization master data tab with a type filter and a master values table" caption="Organization master data tab"}
 :::
 
 ## Reports catalog {#platform-admin-screen-reports}
@@ -165,7 +165,7 @@ Create dialog fields: **Employee** (optional link; fills name and email), **Name
 
 **States.** Loading: `people/loading.tsx`. Empty: **No employees found** with **Create the first employee to get started.** Error: `people/error.tsx` boundary. Disabled: **New employee** hidden without `hris.employee.create`. 403: missing `hris.employee.read` redirects to `/403`.
 
-::: figure {#fig-pa-screen-people src="shot:platform-admin/en/desktop/people-directory" alt="Employee directory table with seeded employee codes, names, organization units, positions and statuses" caption="Employee directory list"}
+::: figure {#fig-pa-screen-people src="assets/screenshots/en/desktop/people-directory.webp" alt="Employee directory table with seeded employee codes, names, organization units, positions and statuses" caption="Employee directory list"}
 :::
 
 ## Employee record and new employee {#platform-admin-screen-people-detail}
@@ -184,7 +184,7 @@ Create dialog fields: **Employee** (optional link; fills name and email), **Name
 
 **States.** Loading: `attendance/loading.tsx`. Empty: **No sites/shifts/schedules yet** with helper text. Error: boundary or toast; `SITE_IN_USE`, `SHIFT_IN_USE`, `SHIFT_CODE_CONFLICT`, `SCHEDULE_OVERLAP`, field errors (invalid number, coordinates, radius, time, time window, cross-midnight, date, effective period, work days required). Disabled: write controls hidden without `hris.attendance.site.manage`, `hris.attendance.schedule.manage`; Archive needs confirmation. 403: missing read or tab token redirects to `/403`.
 
-::: figure {#fig-pa-screen-attendance src="shot:platform-admin/en/desktop/attendance-overview" alt="Attendance administration page with Sites, Shifts and Schedules tabs and administration links" caption="Attendance administration page"}
+::: figure {#fig-pa-screen-attendance src="assets/screenshots/en/desktop/attendance-overview.webp" alt="Attendance administration page with Sites, Shifts and Schedules tabs and administration links" caption="Attendance administration page"}
 :::
 
 ## Attendance days, corrections, bulk and exceptions {#platform-admin-screen-attendance-detail}
@@ -203,10 +203,10 @@ Create dialog fields: **Employee** (optional link; fills name and email), **Name
 
 **States.** Loading: each route has its own `loading.tsx`. Empty: **No employee record linked** when the account has no employee match; **No attendance records yet**, **No leave balances available**, **No leave requests yet**, **No correction requests yet**. Error: route `error.tsx` boundaries; `NO_OPEN_CHECK_IN`, `CAMERA_PERMISSION_REQUIRED`, `CORRECTION_WINDOW_EXPIRED`, `INSUFFICIENT_LEAVE_BALANCE`, `LEAVE_OVERLAP`, `ATTACHMENT_REQUIRED`, `NO_WORKING_DAYS`, `BACKDATING_NOT_ALLOWED`. Disabled: check-in/out and submit buttons disable while pending; self-service edits hidden when the role lacks `hris.self.update` or no fields are enabled. 403: missing read token redirects to `/403`; session-only routes redirect to `/login` without a session.
 
-::: figure {#fig-pa-screen-me-profile src="shot:platform-admin/en/desktop/me-profile" alt="My profile page showing read-only identity summary and editable self-service fields" caption="My profile self-service page"}
+::: figure {#fig-pa-screen-me-profile src="assets/screenshots/en/desktop/me-profile.webp" alt="My profile page showing read-only identity summary and editable self-service fields" caption="My profile self-service page"}
 :::
 
-::: figure {#fig-pa-screen-me-payslips src="shot:platform-admin/en/desktop/me-payslips" alt="My payslips page showing the signed-in user's payslip history" caption="My payslips page"}
+::: figure {#fig-pa-screen-me-payslips src="assets/screenshots/en/desktop/me-payslips.webp" alt="My payslips page showing the signed-in user's payslip history" caption="My payslips page"}
 :::
 
 ## Payroll periods and runs {#platform-admin-screen-payroll}
@@ -217,7 +217,7 @@ Create dialog fields: **Employee** (optional link; fills name and email), **Name
 
 **States.** Loading: `payroll/loading.tsx`. Empty: **No payroll periods yet** / **No payroll runs yet** with helper text; the clean seed has no periods or runs. Error: `payroll/error.tsx`; period/run errors such as `CONFLICT_STATE`, `INPUT_DATA_MISSING`, `FINANCE_APPROVAL_REQUIRED`, `SELF_APPROVAL_FORBIDDEN`, `AMOUNT_MISMATCH`. Disabled: create/open/close controls hidden without their tokens; actions shown by run status. 403: missing read token redirects to `/403`.
 
-::: figure {#fig-pa-screen-payroll src="shot:platform-admin/en/desktop/payroll-periods" alt="Payroll page with empty Payroll periods and Payroll runs sections" caption="Payroll periods and runs page"}
+::: figure {#fig-pa-screen-payroll src="assets/screenshots/en/desktop/payroll-periods.webp" alt="Payroll page with empty Payroll periods and Payroll runs sections" caption="Payroll periods and runs page"}
 :::
 
 ## Payroll run detail, adjustments and payslips {#platform-admin-screen-payroll-detail}
@@ -236,7 +236,7 @@ Create dialog fields: **Employee** (optional link; fills name and email), **Name
 
 **States.** Loading: `hiring/loading.tsx` and `hiring/vacancies/[id]/loading.tsx`. Empty: **No vacancies yet** with helper text; the clean seed has no vacancies. Error: boundary; `PIPELINE_CONFIG_INVALID`, `VALIDATION_FAILED`, invalid cursor notice. Disabled: create/edit/publish/hold/close/archive actions hidden without `hris.hiring.vacancy.edit`. 403: missing `hris.hiring.vacancy.read` redirects to `/403`.
 
-::: figure {#fig-pa-screen-hiring src="shot:platform-admin/en/desktop/hiring-vacancies" alt="Vacancies page with search, status filter and an empty vacancy list" caption="Hiring vacancies page"}
+::: figure {#fig-pa-screen-hiring src="assets/screenshots/en/desktop/hiring-vacancies.webp" alt="Vacancies page with search, status filter and an empty vacancy list" caption="Hiring vacancies page"}
 :::
 
 ## Hiring pipeline, candidates, interviews and offers {#platform-admin-screen-hiring-detail}
@@ -255,7 +255,7 @@ Create dialog fields: **Employee** (optional link; fills name and email), **Name
 
 **States.** Loading: `performance/loading.tsx`. Empty: **No performance cycles yet** with helper text; the clean seed has no cycles. Error: boundary; `WEIGHT_CONFIG_INVALID`, `SCORE_OUT_OF_RANGE`, `ASSESSMENT_WINDOW_CLOSED`, `CALIBRATION_NOT_ENABLED`, `CONFLICT_STATE`. Disabled: create/edit hidden without cycle.manage; calibrate hidden without calibrate token; buttons reflect cycle status. 403: missing guard token redirects to `/403`.
 
-::: figure {#fig-pa-screen-performance src="shot:platform-admin/en/desktop/performance-cycles" alt="Performance cycles page with a status filter and an empty cycles list" caption="Performance cycles page"}
+::: figure {#fig-pa-screen-performance src="assets/screenshots/en/desktop/performance-cycles.webp" alt="Performance cycles page with a status filter and an empty cycles list" caption="Performance cycles page"}
 :::
 
 ## Performance my, team, competency, development and career {#platform-admin-screen-performance-detail}

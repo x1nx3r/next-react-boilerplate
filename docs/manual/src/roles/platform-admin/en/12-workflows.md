@@ -10,7 +10,7 @@ This chapter walks through the tasks a Platform Admin performs day to day. Each 
 4. Open **Recent users** or **View all users** to jump to `/admin/users`.
 5. Switch locale with the language control in the top bar; the choice is stored in the `locale` cookie and persists across pages.
 
-::: figure {#fig-pa-dashboard src="shot:platform-admin/en/desktop/dashboard-annotated.annotated" alt="Dashboard with four summary cards boxed as region 1, the sidebar boxed as region 2 and a label marking the recent users table" caption="Dashboard overview with the summary cards (1), sidebar (2) and recent users"}
+::: figure {#fig-pa-dashboard src="assets/screenshots/en/desktop/dashboard-annotated.annotated.webp" alt="Dashboard with four summary cards boxed as region 1, the sidebar boxed as region 2 and a label marking the recent users table" caption="Dashboard overview with the summary cards (1), sidebar (2) and recent users"}
 :::
 
 ::: callout {type="tip" title="Deterministic view"}
@@ -37,7 +37,7 @@ The manual screenshots fix `theme=light`, `color-theme=default` and the page loc
 
 :::
 
-::: figure {#fig-pa-users src="shot:platform-admin/en/desktop/admin-users-annotated.annotated" alt="Users screen with the filter panel boxed as 1, the user table boxed as 2 and an arrow to the Create user button" caption="Users list with filters (1), account table (2) and Create user"}
+::: figure {#fig-pa-users src="assets/screenshots/en/desktop/admin-users-annotated.annotated.webp" alt="Users screen with the filter panel boxed as 1, the user table boxed as 2 and an arrow to the Create user button" caption="Users list with filters (1), account table (2) and Create user"}
 :::
 
 ::: callout {type="warning" title="Impersonation is time-boxed and audited"}
@@ -52,7 +52,7 @@ The dialog requires a reason of 5–500 characters, a duration of 1–60 minutes
 4. Edit or delete a tenant role from the list or detail page. A role that is still assigned to users cannot be deleted (`roleInUse`).
 5. System roles are shared across tenants; their detail page shows **System roles are shared across every tenant and cannot be edited or deleted**, and no edit or delete control.
 
-::: figure {#fig-pa-roles src="shot:platform-admin/en/desktop/admin-roles-annotated.annotated" alt="Roles screen with the roles table boxed as 1 and an arrow to the Create role button" caption="Roles list with tenant role actions and Create role"}
+::: figure {#fig-pa-roles src="assets/screenshots/en/desktop/admin-roles-annotated.annotated.webp" alt="Roles screen with the roles table boxed as 1 and an arrow to the Create role button" caption="Roles list with tenant role actions and Create role"}
 :::
 
 ::: callout {type="warning" title="Protected roles"}
@@ -79,7 +79,7 @@ The eleven canonical roles (`HRIS-ROLE-001` to `HRIS-ROLE-011`) and the tenant r
 
 :::
 
-::: figure {#fig-pa-access src="shot:platform-admin/en/desktop/admin-access-annotated.annotated" alt="Access scopes screen with the scopes table boxed as 1 and an arrow to the New access grant button" caption="Access scopes table with effective-dated grants"}
+::: figure {#fig-pa-access src="assets/screenshots/en/desktop/admin-access-annotated.annotated.webp" alt="Access scopes screen with the scopes table boxed as 1 and an arrow to the New access grant button" caption="Access scopes table with effective-dated grants"}
 :::
 
 ## Query the audit log {#platform-admin-audit-tasks}
@@ -90,7 +90,7 @@ The eleven canonical roles (`HRIS-ROLE-001` to `HRIS-ROLE-011`) and the tenant r
 4. Move through results with **Previous** / **Next**; an expired cursor shows a notice and returns to the first page.
 5. The clean seed has no audit events, so the page shows the empty state `No audit events match these filters.`; events appear after any audited mutation such as user creation, role assignment or impersonation.
 
-::: figure {#fig-pa-audit src="shot:platform-admin/en/desktop/admin-audit-annotated.annotated" alt="Audit log screen with filter panel boxed as 1, empty results boxed as 2 and an append-only label" caption="Audit log filters and empty state"}
+::: figure {#fig-pa-audit src="assets/screenshots/en/desktop/admin-audit-annotated.annotated.webp" alt="Audit log screen with filter panel boxed as 1, empty results boxed as 2 and an append-only label" caption="Audit log filters and empty state"}
 :::
 
 ::: callout {type="note" title="Audit reads are tenant-bound"}
@@ -104,7 +104,7 @@ Although the Platform Admin has `GROUP` scope, audit queries are filtered to the
 3. **Positions**: choose **New position**, set **Title**, **Organization unit**, optional **Job family**, **Level**, **Grade**, **Status**. Occupancy counts assigned employees. Archive is refused when the position cannot be archived.
 4. **Master data**: pick the **Type** filter (`JOB_FAMILY`, `ROLE_CATEGORY`, `LEVEL`, `GRADE`, `EMPLOYMENT_TYPE`, `EMPLOYMENT_STATUS`), then **New value** with **Code**, **Name**, **Rank** (whole number), **Description**, **Parent value** and **Active**. Archiving a value in use returns `MASTER_IN_USE`.
 
-::: figure {#fig-pa-org src="shot:platform-admin/en/desktop/organization-annotated.annotated" alt="Organization screen with the three tabs boxed as 1, an arrow to New unit and a tree hierarchy label" caption="Organization tree with tabs and New unit control"}
+::: figure {#fig-pa-org src="assets/screenshots/en/desktop/organization-annotated.annotated.webp" alt="Organization screen with the three tabs boxed as 1, an arrow to New unit and a tree hierarchy label" caption="Organization tree with tabs and New unit control"}
 :::
 
 ## Run reports, save views and request exports {#platform-admin-report-tasks}
@@ -115,13 +115,13 @@ Although the Platform Admin has `GROUP` scope, audit queries are filtered to the
 4. Choose **Export**, pick **CSV** or **HTML** and submit. The toast confirms the job is queued; open **Exports** (`/exports`) to track status (`Queued`, `Running`, `Ready`, `Failed`, `Expired`) and download ready artifacts before they expire.
 5. Sensitive columns in the employee directory (NIK, NPWP, BPJS, bank, salary) require `hris.statutory.view` and `hris.salary.view`; the Platform Admin holds both, and sensitive export additionally checks `hris.export`.
 
-::: figure {#fig-pa-report-catalog src="shot:platform-admin/en/desktop/reports-catalog-annotated.annotated" alt="Reports catalog with the first report card boxed as 1 and a label that reports are grouped by module" caption="Report catalog grouped by module"}
+::: figure {#fig-pa-report-catalog src="assets/screenshots/en/desktop/reports-catalog-annotated.annotated.webp" alt="Reports catalog with the first report card boxed as 1 and a label that reports are grouped by module" caption="Report catalog grouped by module"}
 :::
 
-::: figure {#fig-pa-report-detail src="shot:platform-admin/en/desktop/reports-detail" alt="Employee directory report with filter form, saved views section and a twelve-row table of seeded employees" caption="Employee directory report with filters, saved views and results"}
+::: figure {#fig-pa-report-detail src="assets/screenshots/en/desktop/reports-detail.webp" alt="Employee directory report with filter form, saved views section and a twelve-row table of seeded employees" caption="Employee directory report with filters, saved views and results"}
 :::
 
-::: figure {#fig-pa-exports src="shot:platform-admin/en/desktop/exports-annotated.annotated" alt="Exports screen with the Request export button boxed as 1 and the empty jobs panel boxed as 2" caption="Exports list with request control and empty state"}
+::: figure {#fig-pa-exports src="assets/screenshots/en/desktop/exports-annotated.annotated.webp" alt="Exports screen with the Request export button boxed as 1 and the empty jobs panel boxed as 2" caption="Exports list with request control and empty state"}
 :::
 
 ::: callout {type="warning" title="Exports are asynchronous and expire"}
@@ -136,7 +136,7 @@ A requested export is a background job processed by the `export.process` worker.
 4. If a pending task is assigned to you, the **Decision** form accepts **Approve**, **Reject** or **Return**. **Reject** and **Return** require a comment; submitting without one shows `A comment is required for reject or return.`.
 5. A self-approval is refused (`SELF_APPROVAL_FORBIDDEN`) when the definition sets `allowSelfApproval: false`, even for the Platform Admin.
 
-::: figure {#fig-pa-approvals src="shot:platform-admin/en/desktop/approvals" alt="Approvals screen with pending and completed filters and an empty list of assigned tasks" caption="Approvals list for the signed-in approver"}
+::: figure {#fig-pa-approvals src="assets/screenshots/en/desktop/approvals.webp" alt="Approvals screen with pending and completed filters and an empty list of assigned tasks" caption="Approvals list for the signed-in approver"}
 :::
 
 ## Read and clear notifications {#platform-admin-notification-tasks}
@@ -146,7 +146,7 @@ A requested export is a background job processed by the `export.process` worker.
 3. Each row shows an unread accent bar, the subject (or `Notification`), the body (or `No message content.`) and a **Mark read** button for unread items.
 4. The clean seed has no notifications, so the page shows **No notifications** with a **Back to dashboard** action. Rows appear when an in-app notification template matches an event.
 
-::: figure {#fig-pa-notifications src="shot:platform-admin/en/desktop/notifications-annotated.annotated" alt="Notifications screen with the All and Unread only filter boxed as 1 and the empty panel boxed as 2" caption="Notifications page with filters and empty state"}
+::: figure {#fig-pa-notifications src="assets/screenshots/en/desktop/notifications-annotated.annotated.webp" alt="Notifications screen with the All and Unread only filter boxed as 1 and the empty panel boxed as 2" caption="Notifications page with filters and empty state"}
 :::
 
 ## Update profile, password, appearance and two-factor authentication {#platform-admin-settings-tasks}
@@ -157,7 +157,7 @@ A requested export is a background job processed by the `export.process` worker.
 4. **Settings → Security** (`/settings/security`): choose **Enable 2FA**, confirm your password, scan the QR code or copy the manual secret, enter the 6-digit code and save the backup codes. To disable, choose **Disable 2FA** and confirm your password.
 5. Two-factor is disabled in the seed (`Disabled`). Once enabled, `/login` redirects to `/two-factor` for a TOTP or backup code.
 
-::: figure {#fig-pa-security src="shot:platform-admin/en/desktop/settings-security-annotated.annotated" alt="Security settings screen with the two-factor card boxed as 1 and a two-factor authentication label" caption="Security settings with two-factor authentication disabled"}
+::: figure {#fig-pa-security src="assets/screenshots/en/desktop/settings-security-annotated.annotated.webp" alt="Security settings screen with the two-factor card boxed as 1 and a two-factor authentication label" caption="Security settings with two-factor authentication disabled"}
 :::
 
 ::: callout {type="danger" title="Backup codes are shown once"}
@@ -208,5 +208,5 @@ Chapter [Platform capabilities](#platform-admin-platform) lists every seeded con
 
 :::
 
-::: figure {#fig-pa-mobile-users src="shot:platform-admin/en/mobile/admin-users" alt="Mobile view of the Users screen with the hamburger menu, filter panel and stacked user table" caption="Users screen at the mobile viewport (390 × 844)"}
+::: figure {#fig-pa-mobile-users src="assets/screenshots/en/mobile/admin-users.webp" alt="Mobile view of the Users screen with the hamburger menu, filter panel and stacked user table" caption="Users screen at the mobile viewport (390 × 844)"}
 :::

@@ -62,7 +62,7 @@ Kolom dialog Buat: **Karyawan** (tautan opsional; mengisi nama dan email), **Nam
 
 **Status.** Memuat: pengiriman tertunda menampilkan spinner dan menonaktifkan tombol. Kosong: kolom boleh kosong kecuali nama dan email. Kesalahan: kesalahan kolom dari `validation.*`; `FormAlert` menampilkan pesan server berkode (misalnya `errors.emailInUse`). Nonaktif: tombol nonaktif saat menyimpan. 403: tanpa token izin; sesi kedaluwarsa mengalihkan ke `/login`.
 
-::: figure {#fig-pa-screen-profile src="shot:platform-admin/id/desktop/settings-profile" alt="Formulir profil Pengaturan dengan kolom Nama, Email, Telepon, dan Jabatan serta tombol Simpan profil" caption="Formulir pengaturan profil"}
+::: figure {#fig-pa-screen-profile src="assets/screenshots/id/desktop/settings-profile.webp" alt="Formulir profil Pengaturan dengan kolom Nama, Email, Telepon, dan Jabatan serta tombol Simpan profil" caption="Formulir pengaturan profil"}
 :::
 
 ## Pengaturan — Kata sandi {#platform-admin-screen-settings-password}
@@ -73,7 +73,7 @@ Kolom dialog Buat: **Karyawan** (tautan opsional; mengisi nama dan email), **Nam
 
 **Status.** Memuat: spinner saat mengirim. Kosong: ketiganya wajib. Kesalahan: tidak cocok `validation.passwordMismatch`, panjang `validation.passwordLength`, kata sandi saat ini salah `errors.incorrectPassword`. Nonaktif: kirim nonaktif saat tertunda. 403: sesi mengalihkan ke `/login`.
 
-::: figure {#fig-pa-screen-password src="shot:platform-admin/id/desktop/settings-password" alt="Formulir kata sandi Pengaturan dengan kolom kata sandi saat ini, baru, dan konfirmasi" caption="Formulir pengaturan kata sandi"}
+::: figure {#fig-pa-screen-password src="assets/screenshots/id/desktop/settings-password.webp" alt="Formulir kata sandi Pengaturan dengan kolom kata sandi saat ini, baru, dan konfirmasi" caption="Formulir pengaturan kata sandi"}
 :::
 
 ## Pengaturan — Tampilan {#platform-admin-screen-settings-appearance}
@@ -84,7 +84,7 @@ Kolom dialog Buat: **Karyawan** (tautan opsional; mengisi nama dan email), **Nam
 
 **Status.** Memuat: kontrol preferensi mencerminkan cookie saat ini. Kosong: tidak berlaku. Kesalahan: nilai tema tidak valid diabaikan; penulisan locale mengembalikan `ok: false` tanpa mengubah cookie. Nonaktif: tidak berlaku. 403: sesi mengalihkan ke `/login`.
 
-::: figure {#fig-pa-screen-appearance src="shot:platform-admin/id/desktop/settings-appearance" alt="Halaman tampilan Pengaturan dengan kontrol tema, bahasa, dan tema warna" caption="Halaman pengaturan tampilan"}
+::: figure {#fig-pa-screen-appearance src="assets/screenshots/id/desktop/settings-appearance.webp" alt="Halaman tampilan Pengaturan dengan kontrol tema, bahasa, dan tema warna" caption="Halaman pengaturan tampilan"}
 :::
 
 ## Pengaturan — Keamanan (2FA) {#platform-admin-screen-settings-security}
@@ -103,10 +103,10 @@ Kolom dialog Buat: **Karyawan** (tautan opsional; mengisi nama dan email), **Nam
 
 **Status.** Memuat: `src/app/(app)/organization/loading.tsx`. Kosong: **Belum ada unit organisasi**, **Belum ada jabatan**, **Belum ada nilai master untuk tipe ini**, masing-masing dengan baris bantuan. Kesalahan: batas atau toast; `ORG_CYCLE_DETECTED`, `ORG_DEPTH_EXCEEDED`, `ORG_UNIT_CODE_CONFLICT`, `MASTER_IN_USE`, `NOT_FOUND`, `VALIDATION_FAILED`. Nonaktif: kontrol tulis (`Unit baru`, **Jabatan baru**, **Nilai baru**, **Ubah**, **Arsipkan**) tersembunyi tanpa token manage yang cocok; Arsipkan memerlukan konfirmasi. 403: `hris.org.read` hilang, atau membuka tab tanpa token baca-nya, mengalihkan ke `/403`.
 
-::: figure {#fig-pa-screen-positions src="shot:platform-admin/id/desktop/organization-positions" alt="Tab jabatan Organisasi dengan tabel jabatan dan tombol Jabatan baru" caption="Tab jabatan organisasi"}
+::: figure {#fig-pa-screen-positions src="assets/screenshots/id/desktop/organization-positions.webp" alt="Tab jabatan Organisasi dengan tabel jabatan dan tombol Jabatan baru" caption="Tab jabatan organisasi"}
 :::
 
-::: figure {#fig-pa-screen-masters src="shot:platform-admin/id/desktop/organization-masters" alt="Tab data master Organisasi dengan filter tipe dan tabel nilai master" caption="Tab data master organisasi"}
+::: figure {#fig-pa-screen-masters src="assets/screenshots/id/desktop/organization-masters.webp" alt="Tab data master Organisasi dengan filter tipe dan tabel nilai master" caption="Tab data master organisasi"}
 :::
 
 ## Katalog laporan {#platform-admin-screen-reports}
@@ -165,7 +165,7 @@ Kolom dialog Buat: **Karyawan** (tautan opsional; mengisi nama dan email), **Nam
 
 **Status.** Memuat: `people/loading.tsx`. Kosong: **Tidak ada karyawan ditemukan** dengan **Buat karyawan pertama untuk memulai.** Kesalahan: batas `people/error.tsx`. Nonaktif: **Karyawan baru** tersembunyi tanpa `hris.employee.create`. 403: `hris.employee.read` hilang mengalihkan ke `/403`.
 
-::: figure {#fig-pa-screen-people src="shot:platform-admin/id/desktop/people-directory" alt="Tabel direktori karyawan dengan kode karyawan, nama, unit organisasi, jabatan, dan status hasil seed" caption="Daftar direktori karyawan"}
+::: figure {#fig-pa-screen-people src="assets/screenshots/id/desktop/people-directory.webp" alt="Tabel direktori karyawan dengan kode karyawan, nama, unit organisasi, jabatan, dan status hasil seed" caption="Daftar direktori karyawan"}
 :::
 
 ## Rekaman karyawan dan karyawan baru {#platform-admin-screen-people-detail}
@@ -184,7 +184,7 @@ Kolom dialog Buat: **Karyawan** (tautan opsional; mengisi nama dan email), **Nam
 
 **Status.** Memuat: `attendance/loading.tsx`. Kosong: **Belum ada situs/shift/jadwal** dengan teks bantuan. Kesalahan: batas atau toast; `SITE_IN_USE`, `SHIFT_IN_USE`, `SHIFT_CODE_CONFLICT`, `SCHEDULE_OVERLAP`, kesalahan kolom (angka, koordinat, radius, waktu, jendela waktu, lewat tengah malam, tanggal, periode efektif, hari kerja wajib). Nonaktif: kontrol tulis tersembunyi tanpa `hris.attendance.site.manage`, `hris.attendance.schedule.manage`; Arsipkan memerlukan konfirmasi. 403: token baca atau tab hilang mengalihkan ke `/403`.
 
-::: figure {#fig-pa-screen-attendance src="shot:platform-admin/id/desktop/attendance-overview" alt="Halaman administrasi kehadiran dengan tab Situs, Shift, dan Jadwal serta tautan administrasi" caption="Halaman administrasi kehadiran"}
+::: figure {#fig-pa-screen-attendance src="assets/screenshots/id/desktop/attendance-overview.webp" alt="Halaman administrasi kehadiran dengan tab Situs, Shift, dan Jadwal serta tautan administrasi" caption="Halaman administrasi kehadiran"}
 :::
 
 ## Hari kehadiran, koreksi, massal, dan pengecualian {#platform-admin-screen-attendance-detail}
@@ -203,10 +203,10 @@ Kolom dialog Buat: **Karyawan** (tautan opsional; mengisi nama dan email), **Nam
 
 **Status.** Memuat: setiap rute punya `loading.tsx` sendiri. Kosong: **Tidak ada rekaman karyawan tertaut** saat akun tidak cocok dengan karyawan; **Belum ada catatan kehadiran**, **Tidak ada saldo cuti tersedia**, **Belum ada permintaan cuti**, **Belum ada permintaan koreksi**. Kesalahan: batas `error.tsx` rute; `NO_OPEN_CHECK_IN`, `CAMERA_PERMISSION_REQUIRED`, `CORRECTION_WINDOW_EXPIRED`, `INSUFFICIENT_LEAVE_BALANCE`, `LEAVE_OVERLAP`, `ATTACHMENT_REQUIRED`, `NO_WORKING_DAYS`, `BACKDATING_NOT_ALLOWED`. Nonaktif: tombol check-in/out dan kirim nonaktif saat tertunda; edit mandiri tersembunyi saat peran tidak punya `hris.self.update` atau tidak ada field aktif. 403: token baca hilang mengalihkan ke `/403`; rute khusus sesi mengalihkan ke `/login` tanpa sesi.
 
-::: figure {#fig-pa-screen-me-profile src="shot:platform-admin/id/desktop/me-profile" alt="Halaman Profil saya dengan ringkasan identitas hanya baca dan field layanan mandiri yang dapat diubah" caption="Halaman layanan mandiri Profil saya"}
+::: figure {#fig-pa-screen-me-profile src="assets/screenshots/id/desktop/me-profile.webp" alt="Halaman Profil saya dengan ringkasan identitas hanya baca dan field layanan mandiri yang dapat diubah" caption="Halaman layanan mandiri Profil saya"}
 :::
 
-::: figure {#fig-pa-screen-me-payslips src="shot:platform-admin/id/desktop/me-payslips" alt="Halaman Slip gaji saya yang menampilkan riwayat slip gaji pengguna yang masuk" caption="Halaman Slip gaji saya"}
+::: figure {#fig-pa-screen-me-payslips src="assets/screenshots/id/desktop/me-payslips.webp" alt="Halaman Slip gaji saya yang menampilkan riwayat slip gaji pengguna yang masuk" caption="Halaman Slip gaji saya"}
 :::
 
 ## Periode dan proses penggajian {#platform-admin-screen-payroll}
@@ -217,7 +217,7 @@ Kolom dialog Buat: **Karyawan** (tautan opsional; mengisi nama dan email), **Nam
 
 **Status.** Memuat: `payroll/loading.tsx`. Kosong: **Belum ada periode penggajian** / **Belum ada proses penggajian** dengan teks bantuan; seed bersih tidak punya periode atau proses. Kesalahan: `payroll/error.tsx`; kesalahan periode/proses seperti `CONFLICT_STATE`, `INPUT_DATA_MISSING`, `FINANCE_APPROVAL_REQUIRED`, `SELF_APPROVAL_FORBIDDEN`, `AMOUNT_MISMATCH`. Nonaktif: kontrol buat/buka/tutup tersembunyi tanpa tokennya; aksi tampil sesuai status proses. 403: token baca hilang mengalihkan ke `/403`.
 
-::: figure {#fig-pa-screen-payroll src="shot:platform-admin/id/desktop/payroll-periods" alt="Halaman Penggajian dengan bagian Periode penggajian dan Proses penggajian yang kosong" caption="Halaman periode dan proses penggajian"}
+::: figure {#fig-pa-screen-payroll src="assets/screenshots/id/desktop/payroll-periods.webp" alt="Halaman Penggajian dengan bagian Periode penggajian dan Proses penggajian yang kosong" caption="Halaman periode dan proses penggajian"}
 :::
 
 ## Detail proses, penyesuaian, dan slip gaji {#platform-admin-screen-payroll-detail}
@@ -236,7 +236,7 @@ Kolom dialog Buat: **Karyawan** (tautan opsional; mengisi nama dan email), **Nam
 
 **Status.** Memuat: `hiring/loading.tsx` dan `hiring/vacancies/[id]/loading.tsx`. Kosong: **Belum ada lowongan** dengan teks bantuan; seed bersih tidak punya lowongan. Kesalahan: batas; `PIPELINE_CONFIG_INVALID`, `VALIDATION_FAILED`, pemberitahuan kursor tidak valid. Nonaktif: aksi buat/ubah/terbitkan/tunda/tutup/arsipkan tersembunyi tanpa `hris.hiring.vacancy.edit`. 403: `hris.hiring.vacancy.read` hilang mengalihkan ke `/403`.
 
-::: figure {#fig-pa-screen-hiring src="shot:platform-admin/id/desktop/hiring-vacancies" alt="Halaman Lowongan dengan pencarian, filter status, dan daftar lowongan kosong" caption="Halaman lowongan perekrutan"}
+::: figure {#fig-pa-screen-hiring src="assets/screenshots/id/desktop/hiring-vacancies.webp" alt="Halaman Lowongan dengan pencarian, filter status, dan daftar lowongan kosong" caption="Halaman lowongan perekrutan"}
 :::
 
 ## Pipeline, kandidat, wawancara, dan penawaran perekrutan {#platform-admin-screen-hiring-detail}
@@ -255,7 +255,7 @@ Kolom dialog Buat: **Karyawan** (tautan opsional; mengisi nama dan email), **Nam
 
 **Status.** Memuat: `performance/loading.tsx`. Kosong: **Belum ada siklus kinerja** dengan teks bantuan; seed bersih tidak punya siklus. Kesalahan: batas; `WEIGHT_CONFIG_INVALID`, `SCORE_OUT_OF_RANGE`, `ASSESSMENT_WINDOW_CLOSED`, `CALIBRATION_NOT_ENABLED`, `CONFLICT_STATE`. Nonaktif: buat/ubah tersembunyi tanpa cycle.manage; kalibrasi tersembunyi tanpa token calibrate; tombol mengikuti status siklus. 403: token penjaga hilang mengalihkan ke `/403`.
 
-::: figure {#fig-pa-screen-performance src="shot:platform-admin/id/desktop/performance-cycles" alt="Halaman siklus kinerja dengan filter status dan daftar siklus kosong" caption="Halaman siklus kinerja"}
+::: figure {#fig-pa-screen-performance src="assets/screenshots/id/desktop/performance-cycles.webp" alt="Halaman siklus kinerja dengan filter status dan daftar siklus kosong" caption="Halaman siklus kinerja"}
 :::
 
 ## Kinerja saya, tim, kompetensi, pengembangan, dan karier {#platform-admin-screen-performance-detail}
