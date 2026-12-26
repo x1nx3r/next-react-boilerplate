@@ -29,6 +29,7 @@ All demo accounts use the password `password` from `prisma/seed.ts`.
 docs/manual/
   README.md                      this file
   evidence/foundation.md         W9.0 commands, timings, results
+  evidence/tooling-fix.md        W9.0b shared verify/capture tooling fixes
   evidence/<role>.md             written by each role slice
   src/
     shared/
@@ -51,7 +52,8 @@ scripts/manual/
   capture.mjs                    screenshot + annotation harness
   coverage.mjs                   completeness matrix CLI
   verify.mjs                     PDF internals / determinism / PII checks
-  lib/{roles,markdown,pdf}.mjs   shared modules
+  lib/{roles,markdown,pdf,db}.mjs shared modules
+  lib/frozen-clock.cjs           optional fixed-time preload for captures
 
 .manus/manual/                   ignored cache (screenshots, HTML, intermediates)
 ```
@@ -71,9 +73,12 @@ node scripts/manual/build.mjs --role employee --locale en --out /tmp/manual
 make manual-build-all
 node scripts/manual/build.mjs --all
 
-# Verify the sample PDFs: internals, determinism, layout, PII hygiene
+# Verify all role packages: source layout + published PDFs, determinism, PII
 make manual-verify
+node scripts/manual/verify.mjs
+# Verify one role (skeleton or published)
 node scripts/manual/verify.mjs --role sample-role
+node scripts/manual/verify.mjs --role employee
 
 # Enumerate reachable pages/actions and gaps for a role
 make manual-coverage ROLE=platform-admin
@@ -82,6 +87,8 @@ node scripts/manual/coverage.mjs --role platform-admin --json
 # Capture screenshots for a role (app must be running with seeded demo data)
 make manual-capture ROLE=sample-role
 node scripts/manual/capture.mjs --role sample-role --base-url http://localhost:3000
+# Prove deterministic captures: two runs, identical SHA-256 hashes + DB baseline
+node scripts/manual/capture.mjs --self-test --role sample-role
 
 # npm equivalents
 npm run manual:build -- --role sample-role
@@ -93,7 +100,11 @@ npm run manual:capture -- --role sample-role
 
 `--all` only builds roles whose `role.json` has `"status": "published"`.
 Explicit `--role <id>` builds any role, including `skeleton` roles, so a slice
-author can preview work in progress without publishing it.
+author can preview work in progress without publishing it. `verify.mjs`
+accepts `role.json` status `skeleton` or `published` for every role: skeleton
+packages are checked for source/manifest consistency and may omit committed
+PDFs (or preview PDFs if present), while published packages must ship both
+committed PDFs and pass the full generic PDF/content/determinism checks.
 
 ## Outputs and PDF internals
 
@@ -202,7 +213,10 @@ change against the foundation if a shared chapter needs work.
 
 `scripts/manual/capture.mjs` signs in with the role's seeded demo account
 through the auth API (falling back to the login form), fixes `theme=light`,
-`color-theme=default` and `locale`, and visits the read-only pages listed in
+`color-theme=default`, `locale`, `timezone=UTC` and the browser clock
+(`2026-01-01T00:00:00.000Z`, override with `--fixed-time`), disables CSS
+animations/transitions and the caret, waits for network idle, fonts, decoded
+images and stable consecutive frames, and visits the read-only pages listed in
 the manifest. It writes optimised WebP images into the ignored cache:
 
 ```
@@ -240,29 +254,50 @@ Prisma (tracked by session id before/after sign-in, so this also holds when a
 capture fails) and then asserts the database baseline is unchanged. With
 `DATABASE_URL` set, it snapshots every public table (row count + row md5)
 before capture, prints the before/after digests and exits non-zero if any table
-differs after cleanup. For the seeded dev database the counts are always
-`tables=87 rowsum=1028`, and the row-md5 digest is identical before and after a
-capture run (it changes between runs only if you re-seed, because seed
-regenerates password hashes and timestamps). Pass `--no-db-check` when capturing against a
-remote URL without a reachable database. Screenshots must contain only seeded
-demo data.
+differs after cleanup. The seeded dev database has 87 tables and an identical
+row-md5 digest before and after a capture run (the row sum and digest are
+recorded in each tooling evidence report and change between re-seeds because
+seed regenerates password hashes and timestamps). Pass `--no-db-check` when
+capturing against a remote URL without a reachable database. Screenshots must
+contain only seeded demo data.
+
+`node scripts/manual/capture.mjs --self-test --role sample-role` captures the
+role twice into temporary directories and asserts both runs produce identical
+raw SHA-256 hashes for every image (WebP and annotated WebP), the DB baseline is
+identical before/after each run and across runs, and the login session cleanup
+has removed every session row created by the harness. When `--base-url` is not
+already serving an app, the self-test starts a local production server with
+`scripts/manual/lib/frozen-clock.cjs` preloaded so server-rendered wall-clock
+values such as `As of {time}` stay fixed between runs; load the same preload
+with `NODE_OPTIONS="--require ./scripts/manual/lib/frozen-clock.cjs"` and
+`MANUAL_FIXED_TIME=2026-01-01T00:00:00.000Z` for a manually started server.
 
 ## Verification
 
-`node scripts/manual/verify.mjs` checks the foundation contract:
+`node scripts/manual/verify.mjs` checks the foundation contract for every role
+directory by default (or one role with `--role <role>`):
 
-- source layout: shared chapters in EN+ID, fonts/OFL files, stylesheet, all 12
-  role skeletons (`role.json`, `conventions.md`, EN+ID chapters), sample role
-  manifest, README and evidence;
-- PDF internals: `%PDF-` header, A4 page boxes, page count, outline/bookmarks
-  with in-range pages, metadata fields and deterministic dates, EN+ID sample
-  strings, running header/footer, TOC page numbers matching every bookmark,
-  embedded images + tagged alt text, tagged structure and language, embedded
-  Inter and Instrument Serif fonts, internal links only;
+- source layout: shared chapters in EN+ID, fonts/OFL files, stylesheet, every
+  role package (`role.json` with status `skeleton` or `published`, EN+ID
+  titles/summary/audience, catalog role codes/demo account, `conventions.md`,
+  EN+ID chapters), sample manifest, README and evidence;
+- manifest/coverage consistency: `coverage.mjs --role <role> --json` metadata
+  matches the package; optional `screenshots.json` has valid shots, annotations
+  and reachable paths for that role;
+- published PDFs: both committed dist PDFs exist; generic internals checks
+  (`%PDF-`, A4 page boxes, page count, outline/bookmarks with in-range pages,
+  metadata/Title matching the role's manual title, deterministic dates, shared
+  EN+ID strings, role headings/summary/audience/figures/tables derived from
+  that role's actual source, running header/footer, TOC page numbers matching
+  every bookmark, embedded images/alt text for that role's figures, tagged
+  structure/language, embedded Inter and Instrument Serif fonts, internal
+  links only); skeleton roles skip PDF requirements unless preview PDFs exist;
+- sample-specific assertions (Sample Role Manual title, sample chapters,
+  figures/alt text, image sizes) remain scoped to `sample-role`;
 - PII hygiene: only seeded demo emails, no secrets/database URLs/tokens/phone
   numbers;
-- determinism: rebuilding the sample role into a temp directory produces
-  byte-identical PDFs.
+- determinism: rebuilding each role with committed PDFs into a temp directory
+  (`--no-rebuild` skips) produces byte-identical PDFs.
 
 ## Troubleshooting
 

@@ -16,6 +16,30 @@ row count and row hash) is identical before and after the run. Pass
 node scripts/manual/capture.mjs --role sample-role
 ```
 
+### Deterministic output {#deterministic-capture}
+
+Each capture freezes the browser clock at `2026-01-01T00:00:00.000Z` (override
+with `--fixed-time`), pins the timezone to `UTC`, and fixes locale, light
+theme, default colour theme and reduced motion. CSS animations/transitions and
+the caret are disabled, chart animation is allowed to settle, and the harness
+waits for network idle, fonts, decoded images and two identical consecutive
+frames before it encodes WebP. Output files are compared by raw SHA-256.
+Prove determinism for a role with the built-in self-test:
+
+```sh
+node scripts/manual/capture.mjs --self-test --role sample-role
+```
+
+The self-test captures the role twice into temporary directories, compares
+every file SHA-256 (WebP and annotated WebP), asserts the database baseline is
+identical before/after both runs and identical across runs, and removes the
+temporary directories. If `--base-url` is not already serving an app, it starts
+a local production server with `scripts/manual/lib/frozen-clock.cjs` preloaded
+so server-rendered wall-clock values such as `As of {time}` do not vary between
+runs. For a manually started server, load the same preload with
+`NODE_OPTIONS="--require ./scripts/manual/lib/frozen-clock.cjs"` and
+`MANUAL_FIXED_TIME=2026-01-01T00:00:00.000Z`.
+
 ## Viewports and locales {#viewports-and-locales}
 
 Every listed page may be captured in four combinations:
