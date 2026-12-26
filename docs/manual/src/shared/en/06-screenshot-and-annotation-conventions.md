@@ -1,0 +1,78 @@
+# Screenshot and annotation conventions {#screenshot-conventions}
+
+## Capture harness {#capture-harness}
+
+Screenshots are captured by `scripts/manual/capture.mjs`. The harness signs in
+with the seeded demo account for the role, applies a fixed theme and locale,
+visits the listed read-only pages and writes optimised WebP images into the
+ignored cache under `.manus/manual/screenshots/`. It never edits source files
+and never performs writes in the application beyond creating its own login
+session.
+
+```sh
+node scripts/manual/capture.mjs --role sample-role
+```
+
+## Viewports and locales {#viewports-and-locales}
+
+Every listed page may be captured in four combinations:
+
+- Desktop: viewport `1440x900`.
+- Mobile: viewport `390x844`.
+- Locales: `en` and `id` via the `locale` cookie.
+
+The theme is fixed to light (`theme=light`) and the default colour theme
+(`color-theme=default`) so screenshots do not drift between runs.
+
+## Naming and cache {#naming}
+
+Images are stored as:
+
+```
+.manus/manual/screenshots/<role>/<locale>/<viewport>/<name>.webp
+```
+
+An annotated variant is stored next to it as `<name>.annotated.webp`. Chapters
+reference either variant with the `shot:` scheme:
+
+```
+::: figure {src="shot:sample-role/en/desktop/dashboard" alt="..." caption="..."}
+:::
+```
+
+The build fails when a referenced screenshot is missing, so run the capture
+harness before building a role manual.
+
+## Annotation manifests {#annotation-manifests}
+
+Annotations are declared in `docs/manual/src/roles/<role>/screenshots.json`
+and applied by the harness — never by hand-editing images. Each entry names a
+page, viewport, locale and a list of annotations:
+
+```json
+{
+  "name": "dashboard",
+  "path": "/dashboard",
+  "annotations": [
+    { "type": "box", "x": 24, "y": 120, "w": 320, "h": 180, "label": "1" },
+    { "type": "arrow", "from": [640, 240], "to": [340, 200], "label": "2" },
+    { "type": "label", "x": 640, "y": 320, "text": "Sidebar" }
+  ]
+}
+```
+
+- `box` — outline a region, optional numbered `label` badge.
+- `arrow` — draw a pointer from `from` to `to`, optional label.
+- `label` — place a text chip at `x`/`y`.
+
+Coordinates are image pixels at device scale factor 1. Boxes use the accent
+colour, arrows warning colour, and labels render as a small numbered badge.
+
+## Privacy and alt text {#privacy}
+
+- Only seeded demo data may appear: demo accounts, seeded employees and
+  synthetic amounts. Never capture real names, emails, payroll values or tokens.
+- Every figure needs descriptive `alt` text that states what the screenshot
+  shows and why it matters; the build rejects figures without alt text.
+- Keep the screenshot area free of browser chrome; the harness captures the
+  page viewport only.

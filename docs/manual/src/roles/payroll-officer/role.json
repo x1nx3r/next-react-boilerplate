@@ -1,0 +1,19 @@
+{
+  "id": "payroll-officer",
+  "status": "skeleton",
+  "baseVersion": "W9.0",
+  "title": {
+    "en": "Payroll Officer",
+    "id": "Petugas Payroll"
+  },
+  "summary": {
+    "en": "Draft role manual for the Payroll Officer role. Slice W9.4 fills this skeleton.",
+    "id": "Draf panduan peran untuk peran Petugas Payroll. Slice W9.4 mengisi kerangka ini."
+  },
+  "audience": {
+    "en": "Written for Payroll Officer users in the seeded demo environment; replace with the real audience before publishing.",
+    "id": "Ditulis untuk pengguna Petugas Payroll di lingkungan demo hasil seed; ganti dengan pembaca nyata sebelum menerbitkan."
+  },
+  "roleCodes": ["HRIS-ROLE-004"],
+  "demoAccount": "payroll@example.com"
+}

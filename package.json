@@ -23,6 +23,11 @@
     "db:reset": "prisma migrate reset",
     "setup": "npm run db:migrate:deploy && npm run db:generate && npm run db:seed",
     "rename": "tsx scripts/rename.ts",
+    "manual:build": "node scripts/manual/build.mjs",
+    "manual:build:all": "node scripts/manual/build.mjs --all",
+    "manual:verify": "node scripts/manual/verify.mjs",
+    "manual:capture": "node scripts/manual/capture.mjs",
+    "manual:coverage": "node scripts/manual/coverage.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test"

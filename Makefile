@@ -3,6 +3,7 @@ SHELL := /bin/bash
 
 .PHONY: help setup install env dev test test-e2e lint format typecheck build \
 	db-start db-create-postgres db-migrate db-seed db-reset db-studio \
+	manual-build manual-build-all manual-verify manual-capture manual-coverage \
 	docker-up docker-down docker-logs clean
 
 help:
@@ -24,6 +25,11 @@ help:
 	  'docker-up            Build and start the Compose stack' \
 	  'docker-down          Stop the Compose stack (keeps the data volume)' \
 	  'docker-logs          Follow Compose logs' \
+	  'manual-build ROLE=<r> Build one role manual (EN+ID PDFs)' \
+	  'manual-build-all     Build every published role manual' \
+	  'manual-verify        Verify sample manual PDF internals and determinism' \
+	  'manual-capture ROLE=<r> Capture screenshots for a role (app must be running)' \
+	  'manual-coverage ROLE=<r> Enumerate reachable pages/actions and gaps' \
 	  'clean                Remove the Next.js build output'
 
 install:
@@ -93,6 +99,24 @@ docker-down:
 
 docker-logs:
 	docker compose logs -f
+
+manual-build:
+	@if [ -z "$(ROLE)" ]; then echo 'usage: make manual-build ROLE=<role>'; exit 2; fi
+	node scripts/manual/build.mjs --role $(ROLE)
+
+manual-build-all:
+	node scripts/manual/build.mjs --all
+
+manual-verify:
+	node scripts/manual/verify.mjs
+
+manual-capture:
+	@if [ -z "$(ROLE)" ]; then echo 'usage: make manual-capture ROLE=<role>'; exit 2; fi
+	node scripts/manual/capture.mjs --role $(ROLE)
+
+manual-coverage:
+	@if [ -z "$(ROLE)" ]; then echo 'usage: make manual-coverage ROLE=<role>'; exit 2; fi
+	node scripts/manual/coverage.mjs --role $(ROLE)
 
 clean:
 	rm -rf .next

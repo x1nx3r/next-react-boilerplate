@@ -1,0 +1,19 @@
+{
+  "id": "tenant-admin",
+  "status": "skeleton",
+  "baseVersion": "W9.0",
+  "title": {
+    "en": "Tenant Admin",
+    "id": "Admin Tenant"
+  },
+  "summary": {
+    "en": "Draft role manual for the Tenant Admin role. Slice W9.2 fills this skeleton.",
+    "id": "Draf panduan peran untuk peran Admin Tenant. Slice W9.2 mengisi kerangka ini."
+  },
+  "audience": {
+    "en": "Written for Tenant Admin users in the seeded demo environment; replace with the real audience before publishing.",
+    "id": "Ditulis untuk pengguna Admin Tenant di lingkungan demo hasil seed; ganti dengan pembaca nyata sebelum menerbitkan."
+  },
+  "roleCodes": ["HRIS-ROLE-002"],
+  "demoAccount": "tenant.admin@example.com"
+}

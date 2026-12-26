@@ -1,0 +1,633 @@
+/* STC HRIS role manual print stylesheet.
+ * Shared by every role manual; role slices must not fork this file.
+ * Uses local OFL fonts from docs/manual/src/shared/fonts (inlined at build). */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src: url("../fonts/Inter-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src: url("../fonts/Inter-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: block;
+  src: url("../fonts/Inter-Italic-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: block;
+  src: url("../fonts/Inter-Italic-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("../fonts/InstrumentSerif-400-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("../fonts/InstrumentSerif-400-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: block;
+  src: url("../fonts/InstrumentSerif-400-italic-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: block;
+  src: url("../fonts/InstrumentSerif-400-italic-latin-ext.woff2")
+    format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@page {
+  size: 210mm 297mm;
+  margin: 24mm 18mm 22mm 18mm;
+}
+
+:root {
+  --ink: #161a1d;
+  --ink-soft: #3d454d;
+  --muted: #66707a;
+  --rule: #d5dbe1;
+  --rule-strong: #aeb8c2;
+  --surface: #f4f6f8;
+  --paper: #ffffff;
+  --accent: #0f5c4b;
+  --accent-soft: #e6f2ee;
+  --warning: #8a5a00;
+  --warning-soft: #fff4dc;
+  --danger: #a12b2b;
+  --danger-soft: #fdecec;
+  --info: #1d4f91;
+  --info-soft: #eaf2fd;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 10.5pt;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+p {
+  margin: 0 0 7pt;
+  orphans: 3;
+  widows: 3;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+strong {
+  font-weight: 650;
+}
+
+code {
+  font-family: "Inter", sans-serif;
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface);
+  border: 0.5pt solid var(--rule);
+  border-radius: 2pt;
+  padding: 0.5pt 2.5pt;
+}
+
+pre.code {
+  background: var(--surface);
+  border: 0.6pt solid var(--rule);
+  border-radius: 3pt;
+  padding: 8pt 10pt;
+  font-size: 9pt;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  break-inside: avoid;
+  margin: 9pt 0;
+}
+
+pre.code code {
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+/* ---------- Cover ---------- */
+
+.manual-cover {
+  min-height: 246mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  break-after: page;
+  position: relative;
+  padding-top: 6mm;
+}
+
+.cover__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1.5pt solid var(--ink);
+  padding-bottom: 5mm;
+}
+
+.cover__brand {
+  font-size: 9pt;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.cover__edition {
+  font-size: 8.5pt;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cover__main {
+  padding-top: 10mm;
+}
+
+.manual-cover h1 {
+  font-family: "Instrument Serif", serif;
+  font-weight: 400;
+  font-size: 46pt;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin: 0 0 6mm;
+  border: none;
+  padding: 0;
+  max-width: 150mm;
+}
+
+.manual-cover h1::after {
+  content: "";
+  display: block;
+  width: 34mm;
+  height: 2.4pt;
+  background: var(--accent);
+  margin-top: 6mm;
+}
+
+.manual-cover p {
+  font-size: 12pt;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  max-width: 140mm;
+  margin-bottom: 4mm;
+}
+
+.manual-cover p:first-of-type {
+  margin-top: 6mm;
+}
+
+.cover__meta {
+  display: grid;
+  grid-template-columns: 38mm 1fr;
+  gap: 2.5pt 6mm;
+  font-size: 9pt;
+  border-top: 0.75pt solid var(--rule);
+  padding-top: 5mm;
+  margin-top: 8mm;
+  max-width: 150mm;
+}
+
+.cover__meta dt {
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 7.5pt;
+  padding-top: 1.5pt;
+}
+
+.cover__meta dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.cover__bottom {
+  border-top: 0.75pt solid var(--rule);
+  padding-top: 4mm;
+  display: flex;
+  justify-content: space-between;
+  gap: 8mm;
+  font-size: 8pt;
+  color: var(--muted);
+}
+
+/* ---------- Table of contents ---------- */
+
+.toc {
+  break-before: page;
+  break-after: page;
+  padding-top: 2mm;
+}
+
+.toc__title {
+  font-family: "Instrument Serif", serif;
+  font-size: 30pt;
+  line-height: 1.05;
+  margin: 0 0 3mm;
+  color: var(--ink);
+}
+
+.toc__intro {
+  font-size: 9.5pt;
+  color: var(--muted);
+  margin-bottom: 10mm;
+}
+
+.toc__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 10pt;
+}
+
+.toc__item {
+  margin: 0;
+}
+
+.toc__row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 0 4pt;
+  color: var(--ink);
+  padding: 1.6pt 0;
+}
+
+.toc__row:hover {
+  text-decoration: none;
+}
+
+.toc__text {
+  grid-column: 1;
+}
+
+.toc__dots {
+  grid-column: 2;
+  border-bottom: 0.75pt dotted var(--rule-strong);
+  transform: translateY(-2.5pt);
+  min-width: 8mm;
+}
+
+.toc__page {
+  grid-column: 3;
+  font-variant-numeric: tabular-nums;
+  font-size: 9pt;
+  color: var(--ink-soft);
+}
+
+.toc__chapter {
+  margin-top: 3.5pt;
+}
+
+.toc__chapter > .toc__row {
+  font-weight: 650;
+  font-size: 10.5pt;
+}
+
+.toc__sections {
+  list-style: none;
+  margin: 0 0 0 7mm;
+  padding: 0;
+}
+
+.toc__sections .toc__row {
+  font-size: 9.5pt;
+  color: var(--ink-soft);
+  padding: 1pt 0;
+}
+
+/* ---------- Chapters ---------- */
+
+.chapter {
+  break-before: page;
+}
+
+h1 {
+  font-family: "Inter", sans-serif;
+  font-weight: 650;
+  font-size: 24pt;
+  line-height: 1.12;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+  margin: 0 0 3mm;
+  padding-bottom: 2.5mm;
+  border-bottom: 1.25pt solid var(--ink);
+  break-after: avoid;
+}
+
+h2 {
+  font-family: "Inter", sans-serif;
+  font-weight: 650;
+  font-size: 13.5pt;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  margin: 7mm 0 2mm;
+  break-after: avoid;
+}
+
+h3 {
+  font-family: "Inter", sans-serif;
+  font-weight: 650;
+  font-size: 11pt;
+  line-height: 1.3;
+  color: var(--ink);
+  margin: 5mm 0 1.5mm;
+  break-after: avoid;
+}
+
+h4 {
+  font-family: "Inter", sans-serif;
+  font-weight: 650;
+  font-size: 10pt;
+  margin: 4mm 0 1mm;
+  break-after: avoid;
+}
+
+ul,
+ol {
+  margin: 0 0 8pt;
+  padding-left: 5.5mm;
+}
+
+li {
+  margin-bottom: 2pt;
+}
+
+li > ul,
+li > ol {
+  margin-top: 2pt;
+  margin-bottom: 2pt;
+}
+
+hr {
+  border: none;
+  border-top: 0.75pt solid var(--rule);
+  margin: 8pt 0;
+}
+
+blockquote {
+  margin: 8pt 0;
+  padding: 2pt 0 2pt 5mm;
+  border-left: 1.5pt solid var(--rule-strong);
+  color: var(--ink-soft);
+}
+
+/* ---------- Figures, tables ---------- */
+
+.figure {
+  margin: 10pt 0 12pt;
+  break-inside: avoid;
+}
+
+.figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 0.75pt solid var(--rule);
+  border-radius: 2pt;
+  background: var(--surface);
+}
+
+.figure figcaption {
+  margin-top: 3.5pt;
+  font-size: 8.5pt;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.figure__label,
+.table__label {
+  font-weight: 650;
+  color: var(--ink-soft);
+  letter-spacing: 0.02em;
+}
+
+.table-figure {
+  margin: 10pt 0 12pt;
+  break-inside: avoid;
+}
+
+.table__caption {
+  font-size: 8.5pt;
+  color: var(--muted);
+  margin-bottom: 3pt;
+  line-height: 1.4;
+}
+
+.table__scroll {
+  border: 0.75pt solid var(--rule);
+  border-radius: 3pt;
+  overflow: hidden;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9pt;
+  line-height: 1.42;
+}
+
+th {
+  text-align: left;
+  font-weight: 650;
+  color: var(--ink);
+  background: var(--surface);
+  border-bottom: 0.75pt solid var(--rule);
+  padding: 4pt 6pt;
+  vertical-align: bottom;
+}
+
+td {
+  border-top: 0.5pt solid var(--rule);
+  padding: 3.5pt 6pt;
+  vertical-align: top;
+  color: var(--ink-soft);
+}
+
+tbody tr:first-child td {
+  border-top: none;
+}
+
+/* ---------- Callouts ---------- */
+
+.callout {
+  break-inside: avoid;
+  margin: 9pt 0 11pt;
+  padding: 7pt 9pt 3pt;
+  border: 0.5pt solid var(--rule);
+  border-left: 3pt solid var(--info);
+  border-radius: 2pt;
+  background: var(--info-soft);
+}
+
+.callout__title {
+  margin: 0 0 3pt;
+  font-size: 8pt;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--info);
+}
+
+.callout p {
+  font-size: 9.5pt;
+  color: var(--ink-soft);
+}
+
+.callout p:last-child {
+  margin-bottom: 4pt;
+}
+
+.callout--tip {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.callout--tip .callout__title {
+  color: var(--accent);
+}
+
+.callout--warning {
+  border-left-color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.callout--warning .callout__title {
+  color: var(--warning);
+}
+
+.callout--danger {
+  border-left-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.callout--danger .callout__title {
+  color: var(--danger);
+}
+
+/* ---------- Glossary ---------- */
+
+.glossary {
+  margin: 8pt 0 10pt;
+}
+
+.glossary__entry {
+  display: grid;
+  grid-template-columns: 40mm 1fr;
+  gap: 0 5mm;
+  padding: 4pt 0;
+  border-top: 0.5pt solid var(--rule);
+  break-inside: avoid;
+}
+
+.glossary__entry:first-child {
+  border-top: 0.75pt solid var(--rule-strong);
+}
+
+.glossary dt {
+  font-weight: 650;
+  font-size: 9.5pt;
+  color: var(--ink);
+  margin: 0;
+}
+
+.glossary dd {
+  margin: 0;
+  font-size: 9.5pt;
+  color: var(--ink-soft);
+}
+
+/* ---------- Misc ---------- */
+
+@media print {
+  a {
+    color: var(--accent);
+  }
+}

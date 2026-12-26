@@ -1,0 +1,49 @@
+{
+  "role": "sample-role",
+  "shots": [
+    {
+      "name": "dashboard",
+      "path": "/dashboard",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 304,
+          "y": 32,
+          "w": 1088,
+          "h": 72,
+          "label": "1"
+        },
+        {
+          "type": "arrow",
+          "from": [640, 420],
+          "to": [420, 300],
+          "label": "2"
+        }
+      ]
+    },
+    {
+      "name": "my-profile",
+      "path": "/me/profile",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 304,
+          "y": 136,
+          "w": 1088,
+          "h": 240,
+          "label": "1"
+        },
+        {
+          "type": "label",
+          "x": 1090,
+          "y": 470,
+          "text": "Self-service fields"
+        }
+      ]
+    }
+  ]
+}

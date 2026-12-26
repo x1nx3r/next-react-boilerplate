@@ -1,0 +1,19 @@
+{
+  "id": "sample-role",
+  "status": "published",
+  "baseVersion": "W9.0",
+  "title": {
+    "en": "Sample Role",
+    "id": "Peran Contoh"
+  },
+  "summary": {
+    "en": "A compact reference role used to prove the manual publishing pipeline end to end.",
+    "id": "Peran rujukan ringkas untuk membuktikan pipeline penerbitan panduan dari awal hingga akhir."
+  },
+  "audience": {
+    "en": "Maintainers and reviewers of the W9.1-W9.12 role manual slices. This sample is not a product role; copy its structure when authoring a real role manual.",
+    "id": "Pemelihara dan peninjau slice panduan peran W9.1-W9.12. Peran contoh ini bukan peran produk; salin strukturnya saat menulis panduan peran nyata."
+  },
+  "roleCodes": ["HRIS-ROLE-008"],
+  "demoAccount": "employee@example.com"
+}

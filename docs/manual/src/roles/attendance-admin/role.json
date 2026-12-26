@@ -1,0 +1,19 @@
+{
+  "id": "attendance-admin",
+  "status": "skeleton",
+  "baseVersion": "W9.0",
+  "title": {
+    "en": "Attendance Admin",
+    "id": "Admin Kehadiran"
+  },
+  "summary": {
+    "en": "Draft role manual for the Attendance Admin role. Slice W9.10 fills this skeleton.",
+    "id": "Draf panduan peran untuk peran Admin Kehadiran. Slice W9.10 mengisi kerangka ini."
+  },
+  "audience": {
+    "en": "Written for Attendance Admin users in the seeded demo environment; replace with the real audience before publishing.",
+    "id": "Ditulis untuk pengguna Admin Kehadiran di lingkungan demo hasil seed; ganti dengan pembaca nyata sebelum menerbitkan."
+  },
+  "roleCodes": ["HRIS-ROLE-010"],
+  "demoAccount": "attendance@example.com"
+}

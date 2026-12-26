@@ -1,0 +1,19 @@
+{
+  "id": "hr-admin",
+  "status": "skeleton",
+  "baseVersion": "W9.0",
+  "title": {
+    "en": "HR Admin",
+    "id": "Admin HR"
+  },
+  "summary": {
+    "en": "Draft role manual for the HR Admin role. Slice W9.3 fills this skeleton.",
+    "id": "Draf panduan peran untuk peran Admin HR. Slice W9.3 mengisi kerangka ini."
+  },
+  "audience": {
+    "en": "Written for HR Admin users in the seeded demo environment; replace with the real audience before publishing.",
+    "id": "Ditulis untuk pengguna Admin HR di lingkungan demo hasil seed; ganti dengan pembaca nyata sebelum menerbitkan."
+  },
+  "roleCodes": ["HRIS-ROLE-003"],
+  "demoAccount": "hrd@example.com"
+}

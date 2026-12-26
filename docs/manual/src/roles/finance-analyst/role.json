@@ -1,0 +1,19 @@
+{
+  "id": "finance-analyst",
+  "status": "skeleton",
+  "baseVersion": "W9.0",
+  "title": {
+    "en": "Finance Analyst",
+    "id": "Analis Keuangan"
+  },
+  "summary": {
+    "en": "Draft role manual for the Finance Analyst role. Slice W9.9 fills this skeleton.",
+    "id": "Draf panduan peran untuk peran Analis Keuangan. Slice W9.9 mengisi kerangka ini."
+  },
+  "audience": {
+    "en": "Written for Finance Analyst users in the seeded demo environment; replace with the real audience before publishing.",
+    "id": "Ditulis untuk pengguna Analis Keuangan di lingkungan demo hasil seed; ganti dengan pembaca nyata sebelum menerbitkan."
+  },
+  "roleCodes": ["HRIS-ROLE-009"],
+  "demoAccount": "finance@example.com"
+}

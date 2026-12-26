@@ -1,0 +1,19 @@
+{
+  "id": "hiring-manager",
+  "status": "skeleton",
+  "baseVersion": "W9.0",
+  "title": {
+    "en": "Hiring Manager",
+    "id": "Manajer Perekrutan"
+  },
+  "summary": {
+    "en": "Draft role manual for the Hiring Manager role. Slice W9.6 fills this skeleton.",
+    "id": "Draf panduan peran untuk peran Manajer Perekrutan. Slice W9.6 mengisi kerangka ini."
+  },
+  "audience": {
+    "en": "Written for Hiring Manager users in the seeded demo environment; replace with the real audience before publishing.",
+    "id": "Ditulis untuk pengguna Manajer Perekrutan di lingkungan demo hasil seed; ganti dengan pembaca nyata sebelum menerbitkan."
+  },
+  "roleCodes": ["HRIS-ROLE-006"],
+  "demoAccount": "hiring.manager@example.com"
+}

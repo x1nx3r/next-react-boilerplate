@@ -1,0 +1,19 @@
+{
+  "id": "platform-admin",
+  "status": "skeleton",
+  "baseVersion": "W9.0",
+  "title": {
+    "en": "Platform Admin",
+    "id": "Admin Platform"
+  },
+  "summary": {
+    "en": "Draft role manual for the Platform Admin role. Slice W9.1 fills this skeleton.",
+    "id": "Draf panduan peran untuk peran Admin Platform. Slice W9.1 mengisi kerangka ini."
+  },
+  "audience": {
+    "en": "Written for Platform Admin users in the seeded demo environment; replace with the real audience before publishing.",
+    "id": "Ditulis untuk pengguna Admin Platform di lingkungan demo hasil seed; ganti dengan pembaca nyata sebelum menerbitkan."
+  },
+  "roleCodes": ["HRIS-ROLE-001"],
+  "demoAccount": "platform@example.com"
+}

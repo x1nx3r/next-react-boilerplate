@@ -1,0 +1,19 @@
+{
+  "id": "hr-head",
+  "status": "skeleton",
+  "baseVersion": "W9.0",
+  "title": {
+    "en": "HR Head",
+    "id": "Kepala HR"
+  },
+  "summary": {
+    "en": "Draft role manual for the HR Head role. Slice W9.12 fills this skeleton.",
+    "id": "Draf panduan peran untuk peran Kepala HR. Slice W9.12 mengisi kerangka ini."
+  },
+  "audience": {
+    "en": "Written for HR Head users in the seeded demo environment; replace with the real audience before publishing.",
+    "id": "Ditulis untuk pengguna Kepala HR di lingkungan demo hasil seed; ganti dengan pembaca nyata sebelum menerbitkan."
+  },
+  "roleCodes": ["HRIS-ROLE-003", "LEAVE_HR_HEAD"],
+  "demoAccount": "hr.head@example.com"
+}

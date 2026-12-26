@@ -1,0 +1,19 @@
+{
+  "id": "employee",
+  "status": "skeleton",
+  "baseVersion": "W9.0",
+  "title": {
+    "en": "Employee",
+    "id": "Karyawan"
+  },
+  "summary": {
+    "en": "Draft role manual for the Employee role. Slice W9.8 fills this skeleton.",
+    "id": "Draf panduan peran untuk peran Karyawan. Slice W9.8 mengisi kerangka ini."
+  },
+  "audience": {
+    "en": "Written for Employee users in the seeded demo environment; replace with the real audience before publishing.",
+    "id": "Ditulis untuk pengguna Karyawan di lingkungan demo hasil seed; ganti dengan pembaca nyata sebelum menerbitkan."
+  },
+  "roleCodes": ["HRIS-ROLE-008"],
+  "demoAccount": "employee@example.com"
+}
