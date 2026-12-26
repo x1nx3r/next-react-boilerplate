@@ -5,9 +5,12 @@
 Screenshots are captured by `scripts/manual/capture.mjs`. The harness signs in
 with the seeded demo account for the role, applies a fixed theme and locale,
 visits the listed read-only pages and writes optimised WebP images into the
-ignored cache under `.manus/manual/screenshots/`. It never edits source files
-and never performs writes in the application beyond creating its own login
-session.
+ignored cache under `.manus/manual/screenshots/`. It never edits source files.
+The login temporarily creates an auth session row; in a `finally` block the
+harness deletes every session row it created via Prisma and, when
+`DATABASE_URL` is set, asserts that the database baseline (every public table's
+row count and row hash) is identical before and after the run. Pass
+`--no-db-check` to skip that assertion.
 
 ```sh
 node scripts/manual/capture.mjs --role sample-role

@@ -30,13 +30,13 @@ No product runtime code, Prisma schema/migrations, `docs/hris/**` or
 
 ```sh
 make manual-build ROLE=sample-role
-# built docs/manual/dist/sample-role/manual-sample-role-en.pdf — 16 pages, 844 KB, 41 bookmarks, 1122 ms
-# built docs/manual/dist/sample-role/manual-sample-role-id.pdf — 16 pages, 820 KB, 41 bookmarks, 963 ms
-# done: 2 PDF(s) in 2085 ms  (real 0m2.691s)
+# built docs/manual/dist/sample-role/manual-sample-role-en.pdf — 16 pages, 848 KB, 41 bookmarks, 1229 ms
+# built docs/manual/dist/sample-role/manual-sample-role-id.pdf — 16 pages, 824 KB, 41 bookmarks, 1080 ms
+# done: 2 PDF(s) in 2309 ms  (real 0m3.125s)
 
 make manual-build-all
 # role.json status "published" -> sample-role only
-# built EN + ID, done in 2073 ms  (real 0m2.641s)
+# built EN + ID, done in 2071 ms  (real 0m2.785s)
 
 node scripts/manual/build.mjs --role platform-admin --out /tmp/manual-preview
 # skeleton preview builds without publishing:
@@ -47,8 +47,8 @@ node scripts/manual/build.mjs --role platform-admin --out /tmp/manual-preview
 Committed sample PDFs:
 
 ```
-ef298391d33d73e121a96433858216c8db863c83d167cdfd5ee926341c436a13  docs/manual/dist/sample-role/manual-sample-role-en.pdf
-b7193bc440fba3e065a20ef15887a5afb208c63353ca0ae6c9d8f77b209fb423  docs/manual/dist/sample-role/manual-sample-role-id.pdf
+06cee3a5a6f17340f2c82ace4f65b69ae757530d43d9ff6e43894c6d6d55d626  docs/manual/dist/sample-role/manual-sample-role-en.pdf
+eb97c8afe8fef473ec3ede5add74b05c3fda17fae47e8d811c34ea02b1dce194  docs/manual/dist/sample-role/manual-sample-role-id.pdf
 ```
 
 Rebuilding the same sources twice produces byte-identical PDFs (verified by
@@ -82,7 +82,7 @@ SHA-256; also confirmed manually with two consecutive builds).
   (`@example.com` demo list); no secrets, database URLs, tokens or phone
   numbers.
 - Result (after this evidence file is present):
-  `verify: 497 checks passed, 0 failed` (real ≈ 3.1 s including the
+  `verify: 497 checks passed, 0 failed` (real ≈ 3.2 s including the
   deterministic rebuild).
 
 ### Coverage matrix generator
@@ -107,6 +107,7 @@ after capture):
 
 ```sh
 node scripts/manual/capture.mjs --role sample-role --base-url http://localhost:3000
+# db baseline before: tables=87 rowsum=1028 digest=5f370f23fabb1b7f
 # signed in as employee@example.com via auth API (session shared across captures)
 # captured .manus/manual/screenshots/sample-role/en/desktop/dashboard.webp (1440x900)
 # captured .manus/manual/screenshots/sample-role/en/desktop/my-profile.webp (1440x900)
@@ -114,8 +115,11 @@ node scripts/manual/capture.mjs --role sample-role --base-url http://localhost:3
 # captured .manus/manual/screenshots/sample-role/id/desktop/dashboard.webp (1440x900)
 # captured .manus/manual/screenshots/sample-role/id/desktop/my-profile.webp (1440x900)
 # captured .manus/manual/screenshots/sample-role/id/mobile/dashboard.webp (390x844)
+# db cleanup: deleted 1 auth session row(s) created by capture
+# db baseline after: tables=87 rowsum=1028 digest=5f370f23fabb1b7f
+# db baseline: identical before and after capture
 # capture: 6 image(s) for sample-role from docs/manual/src/roles/sample-role/screenshots.json, 0 failed
-# real 0m8.850s
+# real 0m9.863s
 ```
 
 - Fixed viewports desktop 1440×900 and mobile 390×844; locales `en` and `id`
@@ -124,11 +128,17 @@ node scripts/manual/capture.mjs --role sample-role --base-url http://localhost:3
 - Annotation manifests (`screenshots.json`: box / arrow / label) produce
   `<name>.annotated.webp` via SVG overlay + sharp; no hand-edited images.
 - Output cache is `.manus/manual/screenshots/**` (already git-ignored).
-- Read-only: only GET navigations after a single login; the sole DB write is
-  the auth session row for the seeded demo account. Screenshots contain seeded
-  demo data only (`employee@example.com`, "Software Engineer").
-- Capture ran before the DB baseline snapshot below; all later counts are
-  unchanged.
+- Read-only: only GET navigations after a single login. The auth session row
+  created by that login is deleted via Prisma in a `finally` block (session ids
+  before/after sign-in are tracked, so cleanup also runs on failure). The
+  harness then snapshots every public table (row count + row md5) and asserts
+  the seeded dev DB baseline is identical before and after: `tables=87`,
+  `rowsum=1028`, `digest=5f370f23fabb1b7f` in both snapshots, `sessions` table
+  count 7 before and 7 after; any difference fails the capture (exit non-zero
+  listing the changed tables). Use `--no-db-check` only for a remote URL with
+  no reachable database.
+- Screenshots contain seeded demo data only (`employee@example.com`,
+  "Software Engineer").
 
 ## Gate results
 
@@ -140,14 +150,14 @@ Baseline dev DB snapshot (`tables=87`, per-table row counts hash
 | 1    | `make db-start`   | exit 0, postgres ready                                                                        | 0 s                |
 | 2    | `make db-migrate` | exit 0                                                                                        | 1 s                |
 | 3    | `make db-seed`    | exit 0, "Seed complete: 100 permissions, 12 roles, 12 demo users."                            | 2 s                |
-| 4    | `make lint`       | exit 0 (ESLint, i18n 3008 keys, Prettier, tsc)                                                | 9 s                |
-| 5    | `make test`       | exit 0 (Vitest)                                                                               | 42 s               |
-| 6    | `npm run build`   | exit 0 (Next.js production build)                                                             | 40 s               |
-|      | **Gate total**    | `make db-start && make db-migrate && make db-seed && make lint && make test && npm run build` | **94 s (< 300 s)** |
+| 4    | `make lint`       | exit 0 (ESLint, i18n 3008 keys, Prettier, tsc)                                                | 8 s                |
+| 5    | `make test`       | exit 0 (Vitest)                                                                               | 46 s               |
+| 6    | `npm run build`   | exit 0 (Next.js production build)                                                             | 32 s               |
+|      | **Gate total**    | `make db-start && make db-migrate && make db-seed && make lint && make test && npm run build` | **89 s (< 300 s)** |
 
 - After the gate, dev DB snapshot identical: `tables=87`,
   `rowsum=1028`, `hash=9f4a83ad73677bd7`.
-- Second `make test`: exit 0, 40 s; dev DB snapshot still identical
+- Second `make test`: exit 0, 45 s; dev DB snapshot still identical
   (`tables=87`, `rowsum=1028`, `hash=9f4a83ad73677bd7`).
 - `make test-e2e`: exit 0, 28 s, 10 Playwright tests passed on
   `next_boilerplate_test` port 3100.

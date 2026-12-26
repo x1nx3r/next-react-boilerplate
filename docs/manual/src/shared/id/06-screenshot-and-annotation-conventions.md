@@ -6,8 +6,11 @@ Tangkapan layar diambil oleh `scripts/manual/capture.mjs`. Harness masuk
 dengan akun demo hasil seed untuk peran tersebut, menerapkan tema dan bahasa
 yang tetap, mengunjungi halaman baca-saja yang terdaftar, lalu menulis gambar
 WebP teroptimasi ke cache terabaikan di `.manus/manual/screenshots/`. Harness
-tidak pernah menyunting berkas sumber dan tidak pernah menulis di aplikasi
-selain membuat sesi masuknya sendiri.
+tidak pernah menyunting berkas sumber. Proses masuk sementara membuat satu
+baris sesi auth; pada blok `finally` harness menghapus semua baris sesi yang
+dibuatnya lewat Prisma dan, bila `DATABASE_URL` disetel, memastikan baseline
+basis data (jumlah baris dan hash baris setiap tabel publik) identik sebelum
+dan sesudah eksekusi. Lewatkan pemeriksaan itu dengan `--no-db-check`.
 
 ```sh
 node scripts/manual/capture.mjs --role sample-role

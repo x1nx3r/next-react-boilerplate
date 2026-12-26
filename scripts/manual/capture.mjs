@@ -8,9 +8,11 @@
  * .manus/manual/screenshots/<role>/<locale>/<viewport>/<name>.webp
  * (plus <name>.annotated.webp when the manifest declares annotations).
  *
- * The harness only issues GET navigations after sign-in; the sole write is the
- * login session created for the demo account. Point --base-url at an app
- * connected to the seeded demo database (or the test database).
+ * The harness only issues GET navigations after sign-in. Login creates an auth
+ * session row; every session row created by the harness is deleted via Prisma
+ * in a finally block, and with DATABASE_URL set the harness snapshots all
+ * public tables (count + row md5) before/after and fails if the DB baseline
+ * changed. Point --base-url at an app connected to that same seeded database.
  *
  * Usage:
  *   node scripts/manual/capture.mjs --role sample-role --base-url http://localhost:3000
@@ -27,6 +29,7 @@ import {
   SCREENSHOT_ROOT,
   roleById,
 } from "./lib/roles.mjs";
+import { diffSnapshots, openManualDb, snapshotDatabase } from "./lib/db.mjs";
 
 const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
@@ -43,6 +46,7 @@ function parseArgs(argv) {
     locales: [...LOCALES],
     viewports: Object.keys(VIEWPORTS),
     quiet: false,
+    dbCheck: true,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -73,6 +77,7 @@ function parseArgs(argv) {
           `Unknown viewport "${value}" (expected desktop, mobile or both).`,
         );
     } else if (arg === "--quiet") options.quiet = true;
+    else if (arg === "--no-db-check") options.dbCheck = false;
     else if (arg === "--help" || arg === "-h") options.help = true;
     else throw new Error(`Unknown argument "${arg}".`);
   }
@@ -321,6 +326,44 @@ writes optimised WebP images under .manus/manual/screenshots/.`);
     (fs.existsSync("/opt/chromium/chrome")
       ? "/opt/chromium/chrome"
       : undefined);
+  let prisma = null;
+  let baselineBefore = null;
+  let baselineAfter = null;
+  let cleanupError = null;
+  if (options.dbCheck) {
+    prisma = await openManualDb();
+    if (prisma) {
+      baselineBefore = await snapshotDatabase(prisma);
+      if (!options.quiet) {
+        console.log(
+          `db baseline before: tables=${baselineBefore.tableCount} rowsum=${baselineBefore.rowsum} digest=${baselineBefore.digest}`,
+        );
+      }
+    } else if (!options.quiet) {
+      console.log("db baseline check skipped: DATABASE_URL is not set");
+    }
+  }
+  let demoUserId = null;
+  let preSessionIds = new Set();
+  let createdSessionIds = [];
+  if (prisma) {
+    const demoUser = await prisma.user.findUnique({
+      where: { email: role.demoAccount },
+      select: { id: true },
+    });
+    if (!demoUser) {
+      await prisma.$disconnect();
+      throw new Error(
+        `Demo account ${role.demoAccount} was not found in the database at DATABASE_URL.`,
+      );
+    }
+    demoUserId = demoUser.id;
+    const existing = await prisma.session.findMany({
+      where: { userId: demoUserId },
+      select: { id: true },
+    });
+    preSessionIds = new Set(existing.map((row) => row.id));
+  }
   const browser = await chromium.launch({
     executablePath,
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
@@ -342,6 +385,15 @@ writes optimised WebP images under .manus/manual/screenshots/.`);
     const authCookies = storage.cookies.filter(
       (cookie) => !fixedCookieNames.has(cookie.name),
     );
+    if (prisma) {
+      const current = await prisma.session.findMany({
+        where: { userId: demoUserId },
+        select: { id: true },
+      });
+      createdSessionIds = current
+        .map((row) => row.id)
+        .filter((id) => !preSessionIds.has(id));
+    }
     if (!options.quiet) {
       console.log(
         `signed in as ${role.demoAccount} via ${method === "api" ? "auth API" : "login form"} (session shared across captures)`,
@@ -391,7 +443,59 @@ writes optimised WebP images under .manus/manual/screenshots/.`);
     }
   } finally {
     await browser.close();
+    if (prisma) {
+      try {
+        const current = await prisma.session.findMany({
+          where: { userId: demoUserId },
+          select: { id: true },
+        });
+        const toDelete = [
+          ...new Set([
+            ...createdSessionIds,
+            ...current
+              .map((row) => row.id)
+              .filter((id) => !preSessionIds.has(id)),
+          ]),
+        ];
+        if (toDelete.length > 0) {
+          const deleted = await prisma.session.deleteMany({
+            where: { id: { in: toDelete } },
+          });
+          if (!options.quiet) {
+            console.log(
+              `db cleanup: deleted ${deleted.count} auth session row(s) created by capture`,
+            );
+          }
+        } else if (!options.quiet) {
+          console.log("db cleanup: no auth session rows created by capture");
+        }
+        if (baselineBefore) {
+          baselineAfter = await snapshotDatabase(prisma);
+          const changes = diffSnapshots(baselineBefore, baselineAfter);
+          if (!options.quiet) {
+            console.log(
+              `db baseline after: tables=${baselineAfter.tableCount} rowsum=${baselineAfter.rowsum} digest=${baselineAfter.digest}`,
+            );
+          }
+          if (changes.length > 0) {
+            cleanupError = `DB baseline changed after cleanup: ${changes
+              .map(
+                (change) =>
+                  `${change.table}(${change.change}${change.before ? `:${change.before.count}->` : ":"}${change.after ? change.after.count : ""})`,
+              )
+              .join(", ")}`;
+          } else if (!options.quiet) {
+            console.log("db baseline: identical before and after capture");
+          }
+        }
+      } catch (error) {
+        cleanupError = `DB cleanup/baseline check failed: ${error.message}`;
+      } finally {
+        await prisma.$disconnect();
+      }
+    }
   }
+  if (cleanupError) failures.push(cleanupError);
   console.log(
     `capture: ${results.length} image(s) for ${role.id} from ${path.relative(process.cwd(), manifestPath)}, ${failures.length} failed`,
   );

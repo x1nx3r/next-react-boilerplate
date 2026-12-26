@@ -234,10 +234,16 @@ Viewports are `desktop` 1440×900 and `mobile` 390×844; locales are `en` and
 
 Annotations are applied by the harness with SVG overlays — never edit images
 by hand. Coordinates are image pixels at device scale factor 1. The harness
-only performs GET navigations after sign-in; the only database write is the
-login session for the demo account. Prefer running it against the test
-database if you must keep the dev baseline untouched; no other state changes.
-Screenshots must contain only seeded demo data.
+only performs GET navigations after sign-in. Signing in creates an auth session
+row; in a `finally` block the harness deletes every session row it created via
+Prisma (tracked by session id before/after sign-in, so this also holds when a
+capture fails) and then asserts the database baseline is unchanged. With
+`DATABASE_URL` set, it snapshots every public table (row count + row md5)
+before capture and prints the before/after digest — for the seeded dev database
+`tables=87 rowsum=1028 digest=5f370f23fabb1b7f` — and exits non-zero if any
+table differs after cleanup. Pass `--no-db-check` when capturing against a
+remote URL without a reachable database. Screenshots must contain only seeded
+demo data.
 
 ## Verification
 
