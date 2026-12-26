@@ -6,19 +6,20 @@ This chapter is the lookup index for the Platform Admin manual: a document map, 
 
 ::: table {#tbl-pa-docmap caption="Document map"}
 
-| Chapter                                 | Anchor                            | Contents                                                           |
-| --------------------------------------- | --------------------------------- | ------------------------------------------------------------------ |
-| Role overview                           | `#platform-admin-overview`        | Role facts, capabilities, cannot-do list, scope                    |
-| Reachable pages and actions             | `#platform-admin-pages`           | Navigation map, permission matrix, pages, actions, APIs, coverage  |
-| Daily workflows                         | `#platform-admin-workflows`       | Step-by-step tasks with figures                                    |
-| Troubleshooting                         | `#platform-admin-troubleshooting` | 403s, empty states, validation, error codes, FAQ                   |
-| Role glossary                           | `#platform-admin-glossary`        | Role-specific vocabulary                                           |
-| Screen reference                        | `#platform-admin-screens`         | Field-by-field tour and states for every screen                    |
-| Platform capabilities                   | `#platform-admin-platform`        | Tenancy, configuration, workflow, numbering, service-only surfaces |
-| Shared: Logging in                      | `#login`                          | Accounts, sign-in, session safety                                  |
-| Shared: Navigation and permission model | `#navigation-and-permissions`     | Sidebar groups, roles, scopes, 403                                 |
-| Shared: Common errors                   | `#common-errors`                  | Generic HTTP and form errors                                       |
-| Shared: Glossary                        | `#glossary`                       | Shared vocabulary                                                  |
+| Chapter                                 | Anchor                            | Contents                                                                         |
+| --------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------- |
+| Role overview                           | `#platform-admin-overview`        | Role facts, capabilities, cannot-do list, scope                                  |
+| Reachable pages and actions             | `#platform-admin-pages`           | Navigation map, permission matrix, pages, actions, APIs, coverage                |
+| Daily workflows                         | `#platform-admin-workflows`       | Step-by-step tasks with figures                                                  |
+| Troubleshooting                         | `#platform-admin-troubleshooting` | 403s, empty states, validation, error codes, FAQ                                 |
+| Role glossary                           | `#platform-admin-glossary`        | Role-specific vocabulary                                                         |
+| Screen reference                        | `#platform-admin-screens`         | Field-by-field tour and states for every screen                                  |
+| Platform capabilities                   | `#platform-admin-platform`        | Tenancy, configuration, workflow, numbering, service-only surfaces               |
+| Public career portal                    | `#platform-admin-public-careers`  | Public careers pages and `/api/v1/public` endpoints, sessions, responses, errors |
+| Shared: Logging in                      | `#login`                          | Accounts, sign-in, session safety                                                |
+| Shared: Navigation and permission model | `#navigation-and-permissions`     | Sidebar groups, roles, scopes, 403                                               |
+| Shared: Common errors                   | `#common-errors`                  | Generic HTTP and form errors                                                     |
+| Shared: Glossary                        | `#glossary`                       | Shared vocabulary                                                                |
 
 :::
 

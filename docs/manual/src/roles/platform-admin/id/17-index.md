@@ -6,19 +6,20 @@ Bab ini adalah indeks rujukan untuk panduan Admin Platform: peta dokumen, indeks
 
 ::: table {#tbl-pa-docmap caption="Peta dokumen"}
 
-| Bab                        | Anchor                            | Isi                                                            |
-| -------------------------- | --------------------------------- | -------------------------------------------------------------- |
-| Sekilas peran              | `#platform-admin-overview`        | Fakta peran, kemampuan, daftar tidak bisa, cakupan             |
-| Halaman dan aksi           | `#platform-admin-pages`           | Peta navigasi, matriks izin, halaman, aksi, API, cakupan       |
-| Alur kerja harian          | `#platform-admin-workflows`       | Tugas langkah demi langkah dengan gambar                       |
-| Pemecahan masalah          | `#platform-admin-troubleshooting` | 403, status kosong, validasi, kode kesalahan, FAQ              |
-| Glosarium peran            | `#platform-admin-glossary`        | Kosakata khusus peran                                          |
-| Referensi layar            | `#platform-admin-screens`         | Tur per kolom dan status setiap layar                          |
-| Kemampuan platform         | `#platform-admin-platform`        | Tenancy, konfigurasi, alur kerja, penomoran, permukaan layanan |
-| Bersama: Masuk             | `#login`                          | Akun, masuk, keamanan sesi                                     |
-| Bersama: Navigasi dan izin | `#navigation-and-permissions`     | Grup sidebar, peran, cakupan, 403                              |
-| Bersama: Kesalahan umum    | `#common-errors`                  | Kesalahan HTTP dan formulir umum                               |
-| Bersama: Glosarium         | `#glossary`                       | Kosakata bersama                                               |
+| Bab                        | Anchor                            | Isi                                                                           |
+| -------------------------- | --------------------------------- | ----------------------------------------------------------------------------- |
+| Sekilas peran              | `#platform-admin-overview`        | Fakta peran, kemampuan, daftar tidak bisa, cakupan                            |
+| Halaman dan aksi           | `#platform-admin-pages`           | Peta navigasi, matriks izin, halaman, aksi, API, cakupan                      |
+| Alur kerja harian          | `#platform-admin-workflows`       | Tugas langkah demi langkah dengan gambar                                      |
+| Pemecahan masalah          | `#platform-admin-troubleshooting` | 403, status kosong, validasi, kode kesalahan, FAQ                             |
+| Glosarium peran            | `#platform-admin-glossary`        | Kosakata khusus peran                                                         |
+| Referensi layar            | `#platform-admin-screens`         | Tur per kolom dan status setiap layar                                         |
+| Kemampuan platform         | `#platform-admin-platform`        | Tenancy, konfigurasi, alur kerja, penomoran, permukaan layanan                |
+| Portal karier publik       | `#platform-admin-public-careers`  | Halaman karier publik dan endpoint `/api/v1/public`, sesi, respons, kesalahan |
+| Bersama: Masuk             | `#login`                          | Akun, masuk, keamanan sesi                                                    |
+| Bersama: Navigasi dan izin | `#navigation-and-permissions`     | Grup sidebar, peran, cakupan, 403                                             |
+| Bersama: Kesalahan umum    | `#common-errors`                  | Kesalahan HTTP dan formulir umum                                              |
+| Bersama: Glosarium         | `#glossary`                       | Kosakata bersama                                                              |
 
 :::
 

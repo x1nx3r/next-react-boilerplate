@@ -1,6 +1,6 @@
 # Halaman, navigasi, dan aksi yang dapat dijangkau {#platform-admin-pages}
 
-Admin Platform melihat **34 item sidebar di 9 grup**, menjangkau **51 halaman** yang tercantum di CLI cakupan, dapat memanggil **86 dari 102 aksi server**, dan juga menjangkau halaman khusus sesi `/me/attendance/corrections` serta `/settings` (yang mengalihkan ke `/settings/profile`). Setiap rute di bawah dihasilkan dengan `node scripts/manual/coverage.mjs --role platform-admin` lalu dicocokkan dengan tabel rute dan penjaga halaman.
+Admin Platform melihat **34 item sidebar di 9 grup**, menjangkau **51 halaman** yang tercantum di CLI cakupan, dapat memanggil **86 dari 102 aksi server**, dan juga menjangkau halaman khusus sesi `/me/attendance/corrections` — **52 baris halaman internal terdokumentasi** pada tabel di bawah (51 CLI + 1 khusus sesi). `/settings` adalah pengalihan ke `/settings/profile` dan dicantumkan terpisah, tidak dihitung sebagai halaman konten. Halaman portal karier publik dan endpoint `/api/v1/public` bukan layar internal yang dijaga izin dan didokumentasikan terpisah di [Permukaan portal karier publik](#platform-admin-public-portal) dan [Portal karier publik](#platform-admin-public-careers).
 
 ## Peta navigasi {#platform-admin-navigation}
 
@@ -113,7 +113,7 @@ Otorisasi bersifat gagal-tertutup: token tidak dikenal, izin hilang, sesi tidak 
 
 ## Halaman yang dapat dijangkau {#platform-admin-pages-table}
 
-51 halaman memiliki token penjaga yang dipegang peran atau ditautkan dari navigasi. Empat tabel memisahkannya per area: Administrasi dan Pengaturan (9), Beranda/Pekerjaan/Laporan (7), Orang/Saya/Organisasi/Kehadiran (15), dan Penggajian/Perekrutan/Kinerja (20). Baris `ID dinamis` memerlukan ID rekaman yang dibuka dari daftar; baris `tautan dalam halaman` adalah halaman detail atau pembuatan dari layar induk.
+51 halaman memiliki token penjaga yang dipegang peran atau ditautkan dari navigasi, ditambah baris khusus sesi `/me/attendance/corrections`, sehingga menjadi **52 baris halaman internal terdokumentasi**. Empat tabel memisahkannya per area: Administrasi dan Pengaturan (9), Beranda/Pekerjaan/Laporan (7), Orang/Saya/Organisasi/Kehadiran (16, termasuk `/me/attendance/corrections`), dan Penggajian/Perekrutan/Kinerja (20). `/settings` adalah baris pengalihan yang dicatat di callout di bawah dan tidak dihitung. Baris `ID dinamis` memerlukan ID rekaman yang dibuka dari daftar; baris `tautan dalam halaman` adalah halaman detail atau pembuatan dari layar induk.
 
 ::: table {#tbl-pa-pages-admin caption="Halaman Administrasi dan Pengaturan"}
 
@@ -384,26 +384,69 @@ Mutasi UI web memakai aksi server. Kemampuan platform tanpa layar khusus (konfig
 
 :::
 
+## Permukaan portal karier publik {#platform-admin-public-portal}
+
+Portal karier publik dipasang di luar shell aplikasi terautentikasi. `proxy.ts` mengizinkan pola publik tertentu tanpa cookie sesi; permukaan ini **bukan** bagian dari matriks izin Admin Platform. Akun HRIS tidak dapat memakai endpoint khusus kandidat, dan akun `CANDIDATE` tidak dapat memanggil endpoint internal. Dokumentasi kolom/status/endpoint lengkap ada di [Portal karier publik](#platform-admin-public-careers).
+
+::: table {#tbl-pa-public-pages caption="Halaman portal karier publik (tanpa penjaga izin internal)"}
+
+| Rute                           | Sesi / akses                                                                            | Tujuan                                                                                                                                                                                         |
+| ------------------------------ | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/careers/[tenant]`            | Publik; tanpa sesi; kode tenant aktif wajib                                             | Menampilkan lowongan OPEN yang diterbitkan sebagai kartu dengan tautan Lihat detail; tenant tidak dikenal/nonaktif menghasilkan 404; status kosong Belum ada posisi terbuka                    |
+| `/careers/[tenant]/jobs/[id]`  | Publik; sesi CANDIDATE pada tenant sama mengaktifkan formulir lamaran                   | Menampilkan deskripsi dan kualifikasi lowongan; non-kandidat melihat Masuk untuk melamar dan Area kandidat; lowongan tidak dikenal atau bukan OPEN menghasilkan 404                            |
+| `/careers/[tenant]/me/profile` | Sesi wajib (anonim dialihkan ke `/login?next=…`); akun CANDIDATE pada tenant sama wajib | Ringkasan profil kandidat (nama lengkap, email, telepon), formulir ubah, dan daftar Lamaran saya; akun HRIS melihat Akun kandidat diperlukan; kandidat tenant lain melihat Portal karier salah |
+
+:::
+
+::: table {#tbl-pa-public-api-1 caption="Endpoint API publik untuk penemuan dan pendaftaran"}
+
+| Endpoint                                                | Sesi / aturan                                                                                                                                                                                           | Sukses                                          | Kesalahan                                                                                                                                                                  |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/public/[tenantCode]/vacancies`             | Publik; batas laju 120/menit per tenant+scope; query `q` (≤100), `cursor`, `limit` (default 20, maks 50)                                                                                                | `200 { data: PublicVacancyView[], nextCursor }` | `404 NOT_FOUND` (tenant tidak dikenal/nonaktif), `422 VALIDATION_FAILED` (`q` too_long, invalid_cursor, limit), `429 RATE_LIMITED`                                         |
+| `GET /api/v1/public/[tenantCode]/vacancies/[vacancyId]` | Publik; batas laju 120/menit; hanya lowongan OPEN                                                                                                                                                       | `200 { data: PublicVacancyView }`               | `404 NOT_FOUND` (tenant/lowongan tidak dikenal atau bukan OPEN), `422 VALIDATION_FAILED` (id kosong), `429 RATE_LIMITED`                                                   |
+| `POST /api/v1/public/[tenantCode]/candidate/register`   | Publik; same-origin; `Idempotency-Key` atau body `client_request_id`; batas laju 30/menit; body `email`, `password` (8–128), `fullName` (1–200), opsional `phone`, `profile` JSON (≤16 KB, kedalaman 8) | `201 { data: RegisteredCandidate }`             | `404 NOT_FOUND` tenant, `422 VALIDATION_FAILED` (invalid_email, already_registered, password too_short, profile too_large), `409 IDEMPOTENCY_CONFLICT`, `429 RATE_LIMITED` |
+
+:::
+
+::: table {#tbl-pa-public-api-2 caption="Endpoint API publik untuk kandidat dan lamaran"}
+
+| Endpoint                                                       | Sesi / aturan                                                                                                                                                                          | Sukses                                            | Kesalahan                                                                                                                                                                                                                   |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/public/[tenantCode]/vacancies/[vacancyId]/apply` | Sesi CANDIDATE pada tenant sama; same-origin; kunci idempotensi; batas laju 30/menit; body opsional `source` (default `CAREER_PORTAL`), `sourceDetail`                                 | `201 { data: ApplicationView }`                   | `401 UNAUTHORIZED`, `403 FORBIDDEN_SCOPE` (non-kandidat atau tenant lain), `404 NOT_FOUND`, `409 VACANCY_CLOSED`, `409 DUPLICATE_APPLICATION`, `422 VALIDATION_FAILED`, `409 IDEMPOTENCY_CONFLICT`, `429 RATE_LIMITED`      |
+| `GET` / `PATCH /api/v1/public/[tenantCode]/me/profile`         | Sesi CANDIDATE pada tenant sama; PATCH butuh same-origin + kunci idempotensi; body `fullName` (1–200), `phone` (≤32), `profile` JSON                                                   | `200 { data: CandidateView }`                     | `401 UNAUTHORIZED`, `403 FORBIDDEN_SCOPE`, `404 NOT_FOUND` (tanpa profil kandidat), `422 VALIDATION_FAILED`, `409 IDEMPOTENCY_CONFLICT`, `429 RATE_LIMITED`                                                                 |
+| `GET /api/v1/public/[tenantCode]/me/applications`              | Sesi CANDIDATE pada tenant sama; query `cursor`, `limit`; batas laju 120/menit                                                                                                         | `200 { data: ApplicationListItem[], nextCursor }` | `401 UNAUTHORIZED`, `403 FORBIDDEN_SCOPE`, `422 VALIDATION_FAILED` (cursor/limit), `429 RATE_LIMITED`                                                                                                                       |
+| `POST /api/v1/public/[tenantCode]/offers/[offerId]/respond`    | Sesi CANDIDATE pada tenant sama; same-origin; kunci idempotensi; body menyediakan tepat satu dari `response`/`decision`/`status` = `ACCEPTED` atau `DECLINED`, opsional `note` (≤1000) | `200 { data: OfferView }`                         | `401 UNAUTHORIZED`, `403 FORBIDDEN_SCOPE`, `404 NOT_FOUND`, `409 CONFLICT_STATE` (penawaran bukan SENT), `422 VALIDATION_FAILED` (response required / provide_one_response), `409 IDEMPOTENCY_CONFLICT`, `429 RATE_LIMITED` |
+
+:::
+
+::: callout {type="note" title="Aturan respons dan keamanan API publik"}
+Semua respons `/api/v1/public` membawa `X-Request-Id`; kesalahan memakai amplop `{ "error": { "code", "message", "requestId", "fields"? } }`. Mutasi mewajibkan permintaan same-origin dan kunci idempotensi (`Idempotency-Key` header atau `request_id` body). `requirePortalCandidateSession` mengembalikan `401 UNAUTHORIZED` tanpa sesi dan `403 FORBIDDEN_SCOPE` untuk akun non-kandidat; `assertPortalTenant` mengembalikan `403 FORBIDDEN_SCOPE` saat tenant kandidat berbeda dari kode tenant path. Akun kandidat ditolak pada endpoint internal dengan `FORBIDDEN_SCOPE`.
+:::
+
 ## Ringkasan cakupan {#platform-admin-coverage}
 
-CLI cakupan adalah pemindaian statis atas navigasi, penjaga halaman, dan ekspor `"use server"`. Hasilnya nol token tidak dikenal, nol rute navigasi hilang, nol kode peran hilang, dan akun demo ada di seed. Satu-satunya temuan adalah halaman aplikasi dan aksi yang sengaja tanpa token seperti di dua tabel berikut; semuanya dijelaskan dan tidak ada celah yang belum terjelaskan.
+CLI cakupan adalah pemindaian statis atas navigasi, penjaga halaman, dan ekspor `"use server"`. Hasilnya nol token tidak dikenal, nol rute navigasi hilang, nol kode peran hilang, dan akun demo ada di seed. Satu-satunya temuan di antara halaman/aksi aplikasi internal adalah halaman dan aksi yang sengaja tanpa token seperti di tabel berikut; semuanya dijelaskan. Halaman portal karier publik dan endpoint `/api/v1/public` memang tidak dijaga token izin (permukaan publik atau sesi kandidat) dan didokumentasikan di [Permukaan portal karier publik](#platform-admin-public-portal); tidak ada celah yang belum terjelaskan.
 
 ::: table {#tbl-pa-coverage-summary caption="Ringkasan CLI cakupan untuk platform-admin"}
 
-| Metrik                                     | Nilai                                           |
-| ------------------------------------------ | ----------------------------------------------- |
-| Token izin diberikan                       | 100                                             |
-| Item navigasi terlihat                     | 34 (9 grup)                                     |
-| Halaman terjangkau (CLI)                   | 51                                              |
-| Rute khusus sesi / pengalihan tambahan     | `/me/attendance/corrections`, `/settings`       |
-| Aksi server terjangkau                     | 86 / 102                                        |
-| Kode peran hilang                          | 0                                               |
-| Akun demo hilang dari seed                 | false                                           |
-| Item navigasi tanpa rute halaman           | 0                                               |
-| Token tidak dikenal (nav / halaman / aksi) | 0 / 0 / 0                                       |
-| Halaman app tanpa token izin               | 8 (semua dijaga sesi)                           |
-| Aksi tanpa pemeriksaan izin literal        | 16 (dijaga di perintah domain atau kepemilikan) |
-| Halaman terjangkau di luar navigasi        | 17 (halaman detail dan pembuatan)               |
+| Metrik                                     | Nilai                                                                                                                    |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Token izin diberikan                       | 100                                                                                                                      |
+| Item navigasi terlihat                     | 34 (9 grup)                                                                                                              |
+| Halaman terjangkau (CLI)                   | 51                                                                                                                       |
+| Baris halaman internal terdokumentasi      | 52 (51 CLI + `/me/attendance/corrections`)                                                                               |
+| Pengalihan `/settings` (bukan halaman)     | terpisah (`/settings` → `/settings/profile`)                                                                             |
+| Rincian baris halaman internal             | 9 Admin/Pengaturan + 7 Beranda/Pekerjaan/Laporan + 16 Orang/Saya/Organisasi/Kehadiran + 20 Penggajian/Perekrutan/Kinerja |
+| Halaman portal karier publik (tanpa izin)  | 3 (`/careers/[tenant]`, `/careers/[tenant]/jobs/[id]`, `/careers/[tenant]/me/profile`)                                   |
+| Endpoint `/api/v1/public` publik           | 7 (lihat `tbl-pa-public-api-1` / `tbl-pa-public-api-2`)                                                                  |
+| Aksi server terjangkau                     | 86 / 102                                                                                                                 |
+| Kode peran hilang                          | 0                                                                                                                        |
+| Akun demo hilang dari seed                 | false                                                                                                                    |
+| Item navigasi tanpa rute halaman           | 0                                                                                                                        |
+| Token tidak dikenal (nav / halaman / aksi) | 0 / 0 / 0                                                                                                                |
+| Halaman app tanpa token izin               | 8 (semua dijaga sesi)                                                                                                    |
+| Aksi tanpa pemeriksaan izin literal        | 16 (dijaga di perintah domain atau kepemilikan)                                                                          |
+| Halaman terjangkau di luar navigasi        | 17 (halaman detail dan pembuatan)                                                                                        |
 
 :::
 
@@ -449,17 +492,19 @@ CLI cakupan adalah pemindaian statis atas navigasi, penjaga halaman, dan ekspor 
 
 ::: table {#tbl-pa-boundaries caption="Saat Admin Platform menemui batas"}
 
-| Situasi                                               | Hasil                                                              |
-| ----------------------------------------------------- | ------------------------------------------------------------------ |
-| Tidak ada cookie sesi atau sesi kedaluwarsa           | Dialihkan ke `/login?next=…` oleh `proxy.ts` dan `requireActor`    |
-| Akun portal kandidat memanggil halaman internal       | `FORBIDDEN_SCOPE`; dialihkan ke `/403`                             |
-| Token izin halaman hilang                             | Penjaga halaman memanggil `redirect("/403")`                       |
-| Rekaman di tenant lain (misalnya peristiwa audit TCN) | `TENANT_SCOPE_VIOLATION`; pembacaan audit tetap di tenant asal STC |
-| Rekaman di perusahaan di luar cakupan terselesaikan   | `FORBIDDEN_SCOPE`; daftar hanya mengembalikan baris sesuai cakupan |
-| Token izin tidak dikenal di kode atau data            | Tolak gagal-tertutup; cakupan menandai token                       |
-| Bertindak atas tugas persetujuan pengguna lain        | Kesalahan kepemilikan tugas; keputusan ditolak                     |
-| Menulis saat penyamaran hanya baca                    | Server menolak mutasi; penyamaran berbatas waktu                   |
-| ID peran atau kunci laporan tidak dikenal             | `notFound()` menampilkan kartu 404                                 |
-| Mengubah peran sistem dari UI                         | Kontrol ubah disembunyikan; server mengembalikan `immutableRole`   |
+| Situasi                                                                 | Hasil                                                                |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Tidak ada cookie sesi atau sesi kedaluwarsa                             | Dialihkan ke `/login?next=…` oleh `proxy.ts` dan `requireActor`      |
+| Akun portal kandidat memanggil halaman internal                         | `FORBIDDEN_SCOPE`; dialihkan ke `/403`                               |
+| Token izin halaman hilang                                               | Penjaga halaman memanggil `redirect("/403")`                         |
+| Rekaman di tenant lain (misalnya peristiwa audit TCN)                   | `TENANT_SCOPE_VIOLATION`; pembacaan audit tetap di tenant asal STC   |
+| Rekaman di perusahaan di luar cakupan terselesaikan                     | `FORBIDDEN_SCOPE`; daftar hanya mengembalikan baris sesuai cakupan   |
+| Token izin tidak dikenal di kode atau data                              | Tolak gagal-tertutup; cakupan menandai token                         |
+| Bertindak atas tugas persetujuan pengguna lain                          | Kesalahan kepemilikan tugas; keputusan ditolak                       |
+| Menulis saat penyamaran hanya baca                                      | Server menolak mutasi; penyamaran berbatas waktu                     |
+| ID peran atau kunci laporan tidak dikenal                               | `notFound()` menampilkan kartu 404                                   |
+| Mengubah peran sistem dari UI                                           | Kontrol ubah disembunyikan; server mengembalikan `immutableRole`     |
+| Admin Platform memanggil endpoint publik khusus kandidat                | `FORBIDDEN_SCOPE` (akun kandidat diperlukan); gunakan sesi CANDIDATE |
+| Rute karier publik dengan tenant tidak dikenal atau lowongan bukan OPEN | 404 (`NOT_FOUND`) atau halaman `notFound()`                          |
 
 :::

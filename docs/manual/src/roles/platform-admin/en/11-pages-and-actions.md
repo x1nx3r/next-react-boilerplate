@@ -1,6 +1,6 @@
 # Reachable pages, navigation and actions {#platform-admin-pages}
 
-The Platform Admin sees **34 sidebar items across 9 groups**, reaches **51 pages** listed by the coverage CLI, can invoke **86 of 102 server actions**, and also reaches the session-only pages `/me/attendance/corrections` and `/settings` (which redirects to `/settings/profile`). Every route below was produced with `node scripts/manual/coverage.mjs --role platform-admin` and checked against the route table and page guards.
+The Platform Admin sees **34 sidebar items across 9 groups**, reaches **51 pages** listed by the coverage CLI, can invoke **86 of 102 server actions**, and also reaches the session-only page `/me/attendance/corrections` — **52 documented internal page rows** in the tables below (51 CLI + 1 session-only). `/settings` is a redirect to `/settings/profile` and is listed separately, not counted as a content page. Public career portal pages and `/api/v1/public` endpoints are not permission-gated internal screens and are documented separately in [Public career portal surfaces](#platform-admin-public-portal) and [Public career portal](#platform-admin-public-careers).
 
 ## Navigation map {#platform-admin-navigation}
 
@@ -113,7 +113,7 @@ Authorization is fail-closed: an unknown token, a missing permission, an inactiv
 
 ## Reachable pages {#platform-admin-pages-table}
 
-51 pages carry a guard token the role holds or are linked from the navigation. The four tables split them by area: Administration and Settings (9), Home/Work/Reports (7), People/Me/Organization/Attendance (15), and Payroll/Hiring/Performance (20). `dynamic id` rows need a record id opened from a list; `in-page link` rows are detail or creation pages reached from a parent screen.
+51 pages carry a guard token the role holds or are linked from the navigation, plus the session-only `/me/attendance/corrections` row, for **52 documented internal page rows**. The four tables split them by area: Administration and Settings (9), Home/Work/Reports (7), People/Me/Organization/Attendance (16, including `/me/attendance/corrections`), and Payroll/Hiring/Performance (20). `/settings` is a redirect row noted in the callout below and is not counted. `dynamic id` rows need a record id opened from a list; `in-page link` rows are detail or creation pages reached from a parent screen.
 
 ::: table {#tbl-pa-pages-admin caption="Administration and Settings pages"}
 
@@ -384,26 +384,69 @@ Web UI mutations use server actions. The platform capabilities without a dedicat
 
 :::
 
+## Public career portal surfaces {#platform-admin-public-portal}
+
+The public career portal is mounted outside the authenticated app shell. `proxy.ts` allows the exact public patterns without a session cookie; these surfaces are **not** part of the Platform Admin permission matrix. HRIS accounts cannot use candidate-only endpoints, and `CANDIDATE` accounts cannot call internal endpoints. Full field/state/endpoint documentation is in [Public career portal](#platform-admin-public-careers).
+
+::: table {#tbl-pa-public-pages caption="Public career portal pages (no internal permission gate)"}
+
+| Route                          | Session / access                                                                                         | Purpose                                                                                                                                                                                 |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/careers/[tenant]`            | Public; no session; active tenant code required                                                          | Lists OPEN published vacancies as cards with View details links; unknown/inactive tenant renders 404; empty state says No open positions                                                |
+| `/careers/[tenant]/jobs/[id]`  | Public; a CANDIDATE session bound to the same tenant enables the apply form                              | Shows vacancy description and requirements; non-candidates see Sign in to apply and Candidate area; unknown or non-OPEN vacancy renders 404                                             |
+| `/careers/[tenant]/me/profile` | Session required (anonymous redirects to `/login?next=…`); CANDIDATE account in the same tenant required | Candidate profile summary (full name, email, phone), edit form, and My applications list; HRIS accounts see Candidate account required; other-tenant candidates see Wrong career portal |
+
+:::
+
+::: table {#tbl-pa-public-api-1 caption="Public discovery and registration API endpoints"}
+
+| Endpoint                                                | Session / rules                                                                                                                                                                                          | Success                                         | Errors                                                                                                                                                                     |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/public/[tenantCode]/vacancies`             | Public; rate limit 120/min per tenant+scope; query `q` (≤100), `cursor`, `limit` (default 20, max 50)                                                                                                    | `200 { data: PublicVacancyView[], nextCursor }` | `404 NOT_FOUND` (unknown/inactive tenant), `422 VALIDATION_FAILED` (`q` too_long, invalid_cursor, limit), `429 RATE_LIMITED`                                               |
+| `GET /api/v1/public/[tenantCode]/vacancies/[vacancyId]` | Public; rate limit 120/min; only OPEN vacancies                                                                                                                                                          | `200 { data: PublicVacancyView }`               | `404 NOT_FOUND` (unknown tenant/vacancy or not OPEN), `422 VALIDATION_FAILED` (empty id), `429 RATE_LIMITED`                                                               |
+| `POST /api/v1/public/[tenantCode]/candidate/register`   | Public; same-origin; `Idempotency-Key` or body `client_request_id`; rate limit 30/min; body `email`, `password` (8–128), `fullName` (1–200), optional `phone`, optional `profile` JSON (≤16 KB, depth 8) | `201 { data: RegisteredCandidate }`             | `404 NOT_FOUND` tenant, `422 VALIDATION_FAILED` (invalid_email, already_registered, password too_short, profile too_large), `409 IDEMPOTENCY_CONFLICT`, `429 RATE_LIMITED` |
+
+:::
+
+::: table {#tbl-pa-public-api-2 caption="Public candidate and application API endpoints"}
+
+| Endpoint                                                       | Session / rules                                                                                                                                                                     | Success                                           | Errors                                                                                                                                                                                                                 |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/public/[tenantCode]/vacancies/[vacancyId]/apply` | CANDIDATE session in the same tenant; same-origin; idempotency key; rate limit 30/min; optional body `source` (default `CAREER_PORTAL`), `sourceDetail`                             | `201 { data: ApplicationView }`                   | `401 UNAUTHORIZED`, `403 FORBIDDEN_SCOPE` (non-candidate or other tenant), `404 NOT_FOUND`, `409 VACANCY_CLOSED`, `409 DUPLICATE_APPLICATION`, `422 VALIDATION_FAILED`, `409 IDEMPOTENCY_CONFLICT`, `429 RATE_LIMITED` |
+| `GET` / `PATCH /api/v1/public/[tenantCode]/me/profile`         | CANDIDATE session in the same tenant; PATCH needs same-origin + idempotency key; body `fullName` (1–200), `phone` (≤32), `profile` JSON                                             | `200 { data: CandidateView }`                     | `401 UNAUTHORIZED`, `403 FORBIDDEN_SCOPE`, `404 NOT_FOUND` (no candidate profile), `422 VALIDATION_FAILED`, `409 IDEMPOTENCY_CONFLICT`, `429 RATE_LIMITED`                                                             |
+| `GET /api/v1/public/[tenantCode]/me/applications`              | CANDIDATE session in the same tenant; query `cursor`, `limit`; rate limit 120/min                                                                                                   | `200 { data: ApplicationListItem[], nextCursor }` | `401 UNAUTHORIZED`, `403 FORBIDDEN_SCOPE`, `422 VALIDATION_FAILED` (cursor/limit), `429 RATE_LIMITED`                                                                                                                  |
+| `POST /api/v1/public/[tenantCode]/offers/[offerId]/respond`    | CANDIDATE session in the same tenant; same-origin; idempotency key; body provides exactly one of `response`/`decision`/`status` = `ACCEPTED` or `DECLINED`, optional `note` (≤1000) | `200 { data: OfferView }`                         | `401 UNAUTHORIZED`, `403 FORBIDDEN_SCOPE`, `404 NOT_FOUND`, `409 CONFLICT_STATE` (offer not SENT), `422 VALIDATION_FAILED` (response required / provide_one_response), `409 IDEMPOTENCY_CONFLICT`, `429 RATE_LIMITED`  |
+
+:::
+
+::: callout {type="note" title="Public API response and security rules"}
+All `/api/v1/public` responses carry `X-Request-Id`; errors use the envelope `{ "error": { "code", "message", "requestId", "fields"? } }`. Mutations require same-origin requests and an idempotency key (`Idempotency-Key` header or `client_request_id` body). `requirePortalCandidateSession` returns `401 UNAUTHORIZED` without a session and `403 FORBIDDEN_SCOPE` for non-candidate accounts; `assertPortalTenant` returns `403 FORBIDDEN_SCOPE` when the candidate's tenant differs from the path tenant code. Candidate accounts are rejected on internal endpoints with `FORBIDDEN_SCOPE`.
+:::
+
 ## Coverage summary {#platform-admin-coverage}
 
-The coverage CLI is a static scan of navigation, page guards and `"use server"` exports. It reports zero unknown tokens, zero missing nav routes, zero missing role codes and the demo account present in the seed. The only findings are the intentionally unguarded app pages and actions listed in the two tables below; each is explained and none is an unexplained gap.
+The coverage CLI is a static scan of navigation, page guards and `"use server"` exports. It reports zero unknown tokens, zero missing nav routes, zero missing role codes and the demo account present in the seed. The only findings among internal app pages/actions are the intentionally unguarded pages and actions listed in the tables below; each is explained. Public career portal pages and `/api/v1/public` endpoints are not permission-token gated by design (public or candidate-session surfaces) and are documented in [Public career portal surfaces](#platform-admin-public-portal); they add no unexplained gap.
 
 ::: table {#tbl-pa-coverage-summary caption="Coverage CLI summary for platform-admin"}
 
-| Metric                                     | Value                                           |
-| ------------------------------------------ | ----------------------------------------------- |
-| Permission tokens granted                  | 100                                             |
-| Navigation items visible                   | 34 (9 groups)                                   |
-| Reachable pages (CLI)                      | 51                                              |
-| Additional session-only / redirect routes  | `/me/attendance/corrections`, `/settings`       |
-| Reachable server actions                   | 86 / 102                                        |
-| Missing role codes                         | 0                                               |
-| Demo account missing from seed             | false                                           |
-| Nav items without a page route             | 0                                               |
-| Unknown tokens (nav / page / action)       | 0 / 0 / 0                                       |
-| App pages without a permission token       | 8 (all session-guarded)                         |
-| Actions without a literal permission check | 16 (guarded in domain commands or by ownership) |
-| Reachable pages not in navigation          | 17 (detail and creation pages)                  |
+| Metric                                     | Value                                                                                                |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Permission tokens granted                  | 100                                                                                                  |
+| Navigation items visible                   | 34 (9 groups)                                                                                        |
+| Reachable pages (CLI)                      | 51                                                                                                   |
+| Documented internal page rows              | 52 (51 CLI + `/me/attendance/corrections`)                                                           |
+| `/settings` redirect (not a content page)  | separate (`/settings` → `/settings/profile`)                                                         |
+| Internal page row split                    | 9 Admin/Settings + 7 Home/Work/Reports + 16 People/Me/Org/Attendance + 20 Payroll/Hiring/Performance |
+| Public career portal pages (not gated)     | 3 (`/careers/[tenant]`, `/careers/[tenant]/jobs/[id]`, `/careers/[tenant]/me/profile`)               |
+| Public `/api/v1/public` endpoints          | 7 (documented in `tbl-pa-public-api-1` / `tbl-pa-public-api-2`)                                      |
+| Reachable server actions                   | 86 / 102                                                                                             |
+| Missing role codes                         | 0                                                                                                    |
+| Demo account missing from seed             | false                                                                                                |
+| Nav items without a page route             | 0                                                                                                    |
+| Unknown tokens (nav / page / action)       | 0 / 0 / 0                                                                                            |
+| App pages without a permission token       | 8 (all session-guarded)                                                                              |
+| Actions without a literal permission check | 16 (guarded in domain commands or by ownership)                                                      |
+| Reachable pages not in navigation          | 17 (detail and creation pages)                                                                       |
 
 :::
 
@@ -449,17 +492,19 @@ The coverage CLI is a static scan of navigation, page guards and `"use server"` 
 
 ::: table {#tbl-pa-boundaries caption="Where the Platform Admin meets a boundary"}
 
-| Situation                                                | Result                                                        |
-| -------------------------------------------------------- | ------------------------------------------------------------- |
-| No session cookie or expired session                     | Redirect to `/login?next=…` by `proxy.ts` and `requireActor`  |
-| Candidate portal account calling an internal page        | `FORBIDDEN_SCOPE`; redirect to `/403`                         |
-| Missing page permission token                            | Page guard calls `redirect("/403")`                           |
-| Record in another tenant (for example a TCN audit event) | `TENANT_SCOPE_VIOLATION`; audit reads stay on home tenant STC |
-| Record in a company outside resolved scope               | `FORBIDDEN_SCOPE`; list returns only scoped rows              |
-| Unknown permission token in code or data                 | Fail-closed deny; coverage flags the token                    |
-| Acting on another user's approval task                   | Task ownership error; decision refused                        |
-| Writing during read-only impersonation                   | Server rejects the mutation; impersonation is time-boxed      |
-| Unknown role id or report key                            | `notFound()` renders the 404 card                             |
-| Editing a system role from the UI                        | Edit control hidden; server returns `immutableRole`           |
+| Situation                                                | Result                                                                  |
+| -------------------------------------------------------- | ----------------------------------------------------------------------- |
+| No session cookie or expired session                     | Redirect to `/login?next=…` by `proxy.ts` and `requireActor`            |
+| Candidate portal account calling an internal page        | `FORBIDDEN_SCOPE`; redirect to `/403`                                   |
+| Missing page permission token                            | Page guard calls `redirect("/403")`                                     |
+| Record in another tenant (for example a TCN audit event) | `TENANT_SCOPE_VIOLATION`; audit reads stay on home tenant STC           |
+| Record in a company outside resolved scope               | `FORBIDDEN_SCOPE`; list returns only scoped rows                        |
+| Unknown permission token in code or data                 | Fail-closed deny; coverage flags the token                              |
+| Acting on another user's approval task                   | Task ownership error; decision refused                                  |
+| Writing during read-only impersonation                   | Server rejects the mutation; impersonation is time-boxed                |
+| Unknown role id or report key                            | `notFound()` renders the 404 card                                       |
+| Editing a system role from the UI                        | Edit control hidden; server returns `immutableRole`                     |
+| Platform Admin calling a candidate-only public endpoint  | `FORBIDDEN_SCOPE` (candidate account required); use a CANDIDATE session |
+| Public career route with unknown tenant or non-OPEN job  | 404 (`NOT_FOUND`) or `notFound()` page                                  |
 
 :::
