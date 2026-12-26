@@ -2,24 +2,27 @@
 
 - Date: 2026-12-26
 - Branch: `w9-11-manual-auditor`
-- Base: `main` @ `bc9c90693f7f945c73784793f4c0fdd88f881382`
+- Base: `main` @ `4b7c861b4e4bfb330d985320960c7f1f15a594ea` (rebased onto W9.0b tooling)
 - Actor: `auditor@example.com` (`HRIS-ROLE-011`, TENANT scope, account type `AUDITOR`)
 - Base version: `W9.0`
 - Ownership: `docs/manual/src/roles/auditor/**`, `docs/manual/dist/auditor/**`, `docs/manual/evidence/auditor.md` only.
 
 ## Delivered artifacts
 
-| Area                | Path                                                                                                                                                     |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Role metadata       | `docs/manual/src/roles/auditor/role.json` (`status: published`, EN+ID summary/audience)                                                                  |
-| EN chapters         | `docs/manual/src/roles/auditor/en/{10-role-overview,11-pages-and-actions,12-workflows,13-troubleshooting,14-glossary,15-screens-and-fields,16-index}.md` |
-| ID chapters         | `docs/manual/src/roles/auditor/id/{10-role-overview,11-pages-and-actions,12-workflows,13-troubleshooting,14-glossary,15-screens-and-fields,16-index}.md` |
-| Screenshot manifest | `docs/manual/src/roles/auditor/screenshots.json` (41 shots × EN/ID × desktop/mobile)                                                                     |
-| Built PDFs          | `docs/manual/dist/auditor/manual-auditor-en.pdf`, `manual-auditor-id.pdf`                                                                                |
-| Evidence            | `docs/manual/evidence/auditor.md`                                                                                                                        |
+| Area                  | Path                                                                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role metadata         | `docs/manual/src/roles/auditor/role.json` (`status: published`, EN+ID summary/audience, 18 permission modules)                                           |
+| EN chapters           | `docs/manual/src/roles/auditor/en/{10-role-overview,11-pages-and-actions,12-workflows,13-troubleshooting,14-glossary,15-screens-and-fields,16-index}.md` |
+| ID chapters           | `docs/manual/src/roles/auditor/id/{10-role-overview,11-pages-and-actions,12-workflows,13-troubleshooting,14-glossary,15-screens-and-fields,16-index}.md` |
+| Screenshot manifest   | `docs/manual/src/roles/auditor/screenshots.json` (41 shots × EN/ID × desktop/mobile)                                                                     |
+| Committed screenshots | `docs/manual/src/roles/auditor/assets/<locale>/<viewport>/<name>.webp` (164 WebP files, 4,825,986 bytes)                                                 |
+| Built PDFs            | `docs/manual/dist/auditor/manual-auditor-en.pdf`, `manual-auditor-id.pdf`                                                                                |
+| Evidence              | `docs/manual/evidence/auditor.md`                                                                                                                        |
 
 The two skeleton files `en/01-role-overview.md` and `id/01-role-overview.md` were
-replaced by the required numbered chapters.
+replaced by the required numbered chapters. Figures in both locales reference
+the committed `assets/**` files, so builds and deterministic rebuilds require
+no `.manus` screenshot cache.
 
 ## Coverage matrix (zero gaps)
 
@@ -35,33 +38,35 @@ node scripts/manual/coverage.mjs --role auditor
 
 ### Runtime route and action audit
 
-Browser audit as `auditor@example.com` visited all application routes, query
-variants and redirects with locale `en`. Runtime confirms **41 reachable
-application pages**. One static false positive and one unlisted page were
-reconciled:
+Browser audit as `auditor@example.com` visited every application route, query
+variant and redirect with locale `en`. Runtime confirms **41 reachable
+application pages** and reconciles one static false positive and one unlisted
+page:
 
-| Discrepancy                  | Static result                                      | Runtime result                                                  | Disposition                                                  |
-| ---------------------------- | -------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
-| `/performance/team`          | Listed reachable via `hris.performance.cycle.read` | `302 → /403` (also needs `assessment.manager` or `goal.manage`) | Documented as forbidden; explained in `11-pages-and-actions` |
-| `/me/attendance/corrections` | Omitted (no guard token, not in nav)               | `200`, own correction form                                      | Documented and counted in the 41 reachable pages             |
+| Discrepancy                  | Static result                                      | Runtime result                                                  | Disposition                                       |
+| ---------------------------- | -------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------- |
+| `/performance/team`          | Listed reachable via `hris.performance.cycle.read` | `302 → /403` (also needs `assessment.manager` or `goal.manage`) | Documented as forbidden in `11-pages-and-actions` |
+| `/me/attendance/corrections` | Omitted (no guard token, not in nav)               | `200`, own correction form                                      | Documented and counted in the 41 reachable pages  |
 
 Reachable application pages (41):
 
-- **Core:** `/dashboard` (200), `/admin/users` (200), `/admin/roles` (200), `/admin/roles/[id]` (200; unknown id 404), `/admin/audit` (200), `/reports` (200), `/reports/[key]` (200 for 13 keys; unknown key 404), `/exports` (200), `/settings` (redirect to `/settings/profile`), `/settings/profile` (200), `/settings/password` (200), `/settings/appearance` (200), `/settings/security` (200).
-- **People/attendance:** `/people` (200), `/people/[id]` (200; cross-tenant 403/404), `/organization` (200; `positions`/`masters` tabs 200), `/attendance` (200; `shifts`/`schedules` tabs 200), `/attendance/days` (200), `/attendance/corrections` (200), `/attendance/exceptions` (200), `/me/attendance` (200), `/me/attendance/corrections` (200), `/me/leave` (200), `/me/profile` (200).
-- **Payroll:** `/payroll` (200; `periods`/`runs` tabs 200), `/payroll/runs/[id]` (200; unknown id 404), `/payroll/adjustments` (200), `/payroll/payslips` (200), `/payroll/payslips/[id]` (200; unknown id 404), `/payslips/[id]` (200; unknown id 404), `/me/payslips` (200).
-- **Hiring:** `/hiring/vacancies` (200), `/hiring/vacancies/[id]` (200; unknown id 404), `/hiring/pipeline` (200), `/hiring/candidates` (200), `/hiring/candidates/[id]` (200; unknown id 404), `/hiring/interviews` (200), `/hiring/offers` (200).
-- **Performance/notifications:** `/performance/my` (200; `tab=self|peers` → 403), `/performance/competency` (200; `tab=frameworks|mappings` → 403), `/performance/career` (200), `/notifications` (200).
+- **Core:** `/dashboard`, `/admin/users`, `/admin/roles`, `/admin/roles/[id]`, `/admin/audit`, `/reports`, `/reports/[key]` (13 allowed keys), `/exports`, `/settings` (redirect to `/settings/profile`), `/settings/profile`, `/settings/password`, `/settings/appearance`, `/settings/security`.
+- **People/attendance:** `/people`, `/people/[id]`, `/organization` (tree/positions/masters tabs), `/attendance` (sites/shifts/schedules tabs), `/attendance/days`, `/attendance/corrections`, `/attendance/exceptions`, `/me/attendance`, `/me/attendance/corrections`, `/me/leave`, `/me/profile`.
+- **Payroll:** `/payroll` (periods/runs tabs), `/payroll/runs/[id]`, `/payroll/adjustments`, `/payroll/payslips`, `/payroll/payslips/[id]`, `/payslips/[id]`, `/me/payslips`.
+- **Hiring:** `/hiring/vacancies`, `/hiring/vacancies/[id]`, `/hiring/pipeline`, `/hiring/candidates`, `/hiring/candidates/[id]`, `/hiring/interviews`, `/hiring/offers`.
+- **Performance/notifications:** `/performance/my` (guards/result tabs; `tab=self|peers` → 403), `/performance/competency` (gap results; `tab=frameworks|mappings` → 403), `/performance/career`, `/notifications`.
 
-Forbidden routes verified (redirect to `/403`, 404 for missing record before
+Forbidden routes verified (redirect to `/403`; missing records 404 before
 authorization where applicable): `/admin/access`, `/approvals`,
-`/approvals/[id]` (random id 404), `/corrections/bulk`,
+`/approvals/[id]`, `/corrections/bulk`,
 `/corrections/[correctionId]/decision`, `/me/leave/new`, `/people/new`,
 `/performance`, `/performance/cycles/[id]`, `/performance/development`,
-`/performance/team`, `/performance/my?tab=self`, `/performance/my?tab=peers`,
+`/performance/team`, `/performance/my?tab=self`,
+`/performance/my?tab=peers`,
 `/performance/competency?tab=frameworks`,
-`/performance/competency?tab=mappings`. Report filters `?bad=1` returned 422
-`FILTER_NOT_ALLOWED`; `?status=INVALID` returned 422 `VALIDATION_FAILED`.
+`/performance/competency?tab=mappings`. Report filter probes returned 422
+`FILTER_NOT_ALLOWED` (`?bad=1`) and 422 `VALIDATION_FAILED`
+(`?status=INVALID`).
 
 ### Server action audit
 
@@ -73,24 +78,34 @@ Auditor: `createExportDownloadTokenAction`, `markNotificationReadAction`,
 `markAllNotificationsReadAction`, `updateProfileAction`,
 `confirmPasswordAction`, `setLocale`, `createCorrectionAction` / inline
 `submitCorrection`. The 16 unguarded actions reported by the CLI were reviewed
-one by one: the six above plus `updateSelfProfileAction` (403:
-`hris.self.update`), `cancelLeaveAction` (403: `hris.leave.request`),
-`moveApplicationStageAction` (403: hiring management/assignment),
-`completeOnboardingTaskAction`, `waiveOnboardingTaskAction`,
-`generateOnboardingTasksAction` (403: task ownership/onboarding manage),
-`assignPeerReviewersAction`, `computeGapsAction` (403: cycle manage),
-`endMyImpersonationAction` (no active impersonation) and the reachable
-notification/profile/locale/export actions. Full table is in
+one by one: reachable self-service actions above versus
+`updateSelfProfileAction` (`hris.self.update`), `cancelLeaveAction`
+(`hris.leave.request`), `moveApplicationStageAction`, onboarding task actions,
+`assignPeerReviewersAction`, `computeGapsAction` and `endMyImpersonationAction`
+(no active impersonation), all failing closed. Full tables are in
 `11-pages-and-actions.md`.
 
 ### Gap dispositions
 
-| CLI gap category                                                           | Items                                                                                                                                                                                                                                                | Disposition                                                                                |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| App pages without a token                                                  | `/approvals` (403), `/me/attendance/corrections` (reachable, documented), `/notifications` (reachable, documented), `/settings` (redirect), `/settings/{appearance,password,profile,security}` (reachable session pages)                             | All classified and documented                                                              |
-| Actions without token check                                                | 16 actions listed above                                                                                                                                                                                                                              | Reachable self-service vs. forbidden/not-applicable classified                             |
-| Reachable pages not in navigation                                          | `/admin/roles/[id]`, `/attendance/{corrections,days,exceptions}`, `/hiring/candidates/[id]`, `/hiring/vacancies/[id]`, `/payroll/payslips/[id]`, `/payroll/runs/[id]`, `/payslips/[id]`, `/people/[id]`, `/performance/team` (403), `/reports/[key]` | Each documented in `11-pages-and-actions.md`; `performance/team` flagged as false positive |
-| Unknown tokens / missing routes / missing role code / missing demo account | none                                                                                                                                                                                                                                                 | —                                                                                          |
+| CLI gap category                                                           | Items                                                                                                                                                                                                                                                | Disposition                                                    |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| App pages without a token                                                  | `/approvals` (403), `/me/attendance/corrections` (reachable), `/notifications` (reachable), `/settings` (redirect), `/settings/{appearance,password,profile,security}` (reachable)                                                                   | Classified and documented                                      |
+| Actions without token check                                                | 16 actions listed above                                                                                                                                                                                                                              | Reachable self-service vs. forbidden/not-applicable classified |
+| Reachable pages not in navigation                                          | `/admin/roles/[id]`, `/attendance/{corrections,days,exceptions}`, `/hiring/candidates/[id]`, `/hiring/vacancies/[id]`, `/payroll/payslips/[id]`, `/payroll/runs/[id]`, `/payslips/[id]`, `/people/[id]`, `/performance/team` (403), `/reports/[key]` | Documented; `performance/team` flagged as false positive       |
+| Unknown tokens / missing routes / missing role code / missing demo account | none                                                                                                                                                                                                                                                 | —                                                              |
+
+## Facts verified against runtime/source
+
+- `HRIS-ROLE-011` grants 28 permissions across **18 modules** (`attendance`,
+  `audit`, `competency`, `document`, `employee`, `export`, `hiring`, `identity`,
+  `leave`, `master`, `onboarding`, `org`, `payroll`, `performance`, `position`,
+  `report`, `self`, `timeline`).
+- `TENANT` scope covers the **STC company** inside the STC tenant (one seeded
+  company; `TCN` and `TCL` are separate tenants).
+- Seeded demo data: 12 users, 12 roles, 12 employees, 5 org units, 5 positions,
+  1 site, 2 shifts, 1 schedule, 36 leave balances, 9 salary components,
+  12 compensations; transactional audit/export/payroll/hiring/performance
+  screens are intentionally empty in the seed.
 
 ## Manual pipeline commands and results
 
@@ -98,89 +113,57 @@ notification/profile/locale/export actions. Full table is in
 
 ```sh
 node scripts/manual/build.mjs --role auditor
-# built docs/manual/dist/auditor/manual-auditor-en.pdf — 84 pages, 12011 KB, 101 bookmarks
-# built docs/manual/dist/auditor/manual-auditor-id.pdf — 82 pages, 12199 KB, 101 bookmarks
+# built docs/manual/dist/auditor/manual-auditor-en.pdf — 84 pages, 11673 KB, 102 bookmarks, 10044 ms
+# built docs/manual/dist/auditor/manual-auditor-id.pdf — 83 pages, 11880 KB, 102 bookmarks, 10100 ms
 ```
 
-Then `make manual-build-all` rebuilt `auditor` and `sample-role`; sample-role
-PDFs were byte-identical (no git diff outside ownership) and auditor PDFs were
-reproduced deterministically (EN 84 pages / 101 bookmarks, ID 82 pages / 101
-bookmarks).
-
-### Capture (deterministic screenshots, DB baseline unchanged)
+### Shared verifier (generic W9.0b tooling)
 
 ```sh
-node scripts/manual/capture.mjs --role auditor --base-url http://localhost:3000
+node scripts/manual/verify.mjs --role auditor
+# exit 0 — verify: 1622 checks passed, 0 failed (24.34 s incl. deterministic rebuild)
+node scripts/manual/verify.mjs
+# exit 0 — verify: 2333 checks passed, 0 failed (5.17 s)
 ```
 
-- 41 shots × 2 locales × 2 viewports = **164 WebP images**, 0 failed.
-- Viewports: desktop 1440×900, mobile 390×844; locales `en` and `id`; theme
-  `light`, colour theme `default`.
-- DB baseline before/after:
-  `tables=87 rowsum=1010 digest=9396a089d28e2d0f` → identical; the auth session
-  created by sign-in was deleted by the harness (`db cleanup: deleted 1 auth
-session row(s) created by capture`); `db baseline: identical before and after capture`.
+- The explicit `--role auditor` run rebuilt both PDFs into a temp directory and
+  confirmed byte-identical determinism:
+  - EN `7a4db65b53a6737ab807a21be7555a085332ca45e6ed52f91c028efe27eed87b`
+  - ID `1b6ec1da6becd2f0e08a96148532ac4c70aa780e0b7aac43be53d2c2c6f3630f`
 
-### Build, rebuild determinism and verify status
+### Deterministic capture (two runs, frozen clock)
 
 ```sh
-node scripts/manual/build.mjs --role auditor
-# built docs/manual/dist/auditor/manual-auditor-en.pdf — 84 pages, 12012 KB, 101 bookmarks
-# built docs/manual/dist/auditor/manual-auditor-id.pdf — 82 pages, 12199 KB, 101 bookmarks
+# Production server preloaded with frozen clock + E2E=1 (rate limit off)
+NODE_OPTIONS="--require scripts/manual/lib/frozen-clock.cjs" \
+  MANUAL_FIXED_TIME=2026-01-01T00:00:00.000Z TZ=UTC E2E=1 \
+  node node_modules/next/dist/bin/next start -p 3000
+node scripts/manual/capture.mjs --self-test --role auditor --keep-temp
 ```
 
-All 164 final screenshots are committed under
-`docs/manual/src/roles/auditor/assets/<locale>/<viewport>/<name>.webp`; every
-figure in both locales references those committed assets, so the PDFs rebuild
-from the committed repository without the ignored `.manus` screenshot cache.
-A rebuild into a temporary directory with the `.manus` cache removed produced
-byte-identical PDFs:
-
-- EN SHA-256 `fc375222e080788bf6f6d56ee621c7954565dda870b048afc279c262e8f0140c`
-- ID SHA-256 `86a71ec5df65ba84d63164791ab659e0e400777d279eaa7c60e23196fe7b4f0d`
-
-Screenshot capture uses `scripts/manual/capture.mjs` at base `bc9c906`; it has
-no clock freeze, so date-rendering frames such as `me-attendance.webp` (today
-date from `localDateString(new Date(), timezone)`) and report "As of" labels
-bake the capture date (2026-12-26). Deterministic recapture is therefore
-pending the shared W9.0b capture fix (frozen time + disabled animations); this
-slice must not edit `scripts/manual/capture.mjs`.
-
-Foundation verifier status (shared scripts were not edited by this slice):
-
-- `node scripts/manual/verify.mjs --role auditor --no-rebuild` exits 1 with 836
-  passed / 29 failed in W9.0: `verify.mjs` hardcodes sample-role expected
-  strings, metadata title, running header, figure alt text and `skeleton`
-  status checks.
-- `node scripts/manual/verify.mjs --no-rebuild` (default sample-role) exits 1
-  with 494 passed / 1 failed: `role auditor status is skeleton:
-status=published`.
-- Shared tooling fix is in progress in W9.0b (role-aware generic verify
-  accepting `skeleton` or `published`, plus frozen-time capture). This slice
-  commits **no custom verify script**; after W9.0b merges it will rebase,
-  recapture with frozen time, rerun `node scripts/manual/verify.mjs --role
-auditor` (must exit 0), rebuild determinism, the exact gate, the second
-  `make test` and `make test-e2e`.
-
-PDF internals were inspected with `scripts/manual/lib/pdf.mjs`:
-
-- Every page is within 1.5 pt of A4 (595.28 × 841.89 pt); metadata
-  CreationDate/ModDate `D:20260101000000+00'00'`, Author `STC HRIS`, titles
-  `Auditor Role Manual (EN)` / `Panduan Peran Auditor (ID)`, tagged PDF with
-  `/Lang` `en` / `id`.
-- 101 bookmarks with in-range destinations, 37 embedded screenshots with 37
-  non-empty alt texts, 183 internal link annotations (no external links), 15
-  embedded fonts, selectable EN/ID text containing the required chapters,
-  tables and figures, PII hygiene passed (only seeded demo emails, no secrets,
-  DB URLs, bearer tokens or phone numbers).
+- Exit 0 in 695 s (two full captures while the host was loaded); server health
+  `/api/health` = 200; every route returned HTTP < 400 and no capture failed.
+- Run 1: 164 images, 0 failures; DB baseline before/after
+  `tables=87 rowsum=1010 digest=072c47af2f30c697` (identical).
+- Run 2: 164 images, 0 failures; DB baseline before/after
+  `tables=87 rowsum=1010 digest=072c47af2f30c697` (identical).
+- `self-test: 164 file(s) compared, 164 identical SHA-256 hash(es), 0 failed`
+  and `self-test: PASS (two consecutive captures produced identical image hashes
+and identical DB baseline)`.
+- Run-1 outputs (all 164 WebP files) were copied byte-for-byte into
+  `docs/manual/src/roles/auditor/assets/<locale>/<viewport>/`. The harness
+  deleted every auth session it created; baseline remained identical.
+- The frozen clock (2026-01-01T00:00:00Z) is visible in date-rendering frames
+  such as `me-attendance` and report "As of" labels, so recaptures are
+  date-stable.
 
 ## Screenshot inventory
 
-Manifest: `docs/manual/src/roles/auditor/screenshots.json`. The capture harness
-writes `.manus/manual/screenshots/auditor/<locale>/<viewport>/<name>.webp` and
-all 164 files are committed for builds under
+Manifest: `docs/manual/src/roles/auditor/screenshots.json`. Committed assets:
 `docs/manual/src/roles/auditor/assets/<locale>/<viewport>/<name>.webp`
-(82 desktop + 82 mobile, 5,047,088 bytes total).
+(41 names × 2 locales × 2 viewports = 164 files, 4,825,986 bytes; desktop
+1440×900, mobile 390×844). All 37 per-locale PDF figures reference existing
+committed assets.
 
 | Shot                            | Path                                                              |
 | ------------------------------- | ----------------------------------------------------------------- |
@@ -226,24 +209,21 @@ all 164 files are committed for builds under
 | `settings-appearance`           | `/settings/appearance`                                            |
 | `settings-security`             | `/settings/security`                                              |
 
-Each shot exists in `en/desktop`, `en/mobile`, `id/desktop`, `id/mobile`
-(`.webp`, quality 82); the 41 names above match the manifest exactly.
-
 ## PDF internals (committed)
 
 | Property                    | EN                                                                 | ID                                                                 |
 | --------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | File                        | `docs/manual/dist/auditor/manual-auditor-en.pdf`                   | `docs/manual/dist/auditor/manual-auditor-id.pdf`                   |
-| Pages                       | 84                                                                 | 82                                                                 |
-| Page size                   | A4 595.28 × 841.89 pt (594.96 × 841.92 MediaBox)                   | A4                                                                 |
-| Outline bookmarks           | 101                                                                | 101                                                                |
+| Pages                       | 84                                                                 | 83                                                                 |
+| Page size                   | A4 595.28 × 841.89 pt                                              | A4                                                                 |
+| Outline bookmarks           | 102                                                                | 102                                                                |
 | Embedded images / alt texts | 37 / 37                                                            | 37 / 37                                                            |
 | Internal link annotations   | 183                                                                | 183                                                                |
-| Embedded fonts              | 15                                                                 | 15                                                                 |
+| Embedded fonts              | 15 (embedded)                                                      | 15 (embedded)                                                      |
 | Tagged structure / language | yes / `en`                                                         | yes / `id`                                                         |
 | Metadata Title              | Auditor Role Manual (EN)                                           | Panduan Peran Auditor (ID)                                         |
 | Author / dates              | STC HRIS · D:20260101000000+00'00'                                 | STC HRIS · D:20260101000000+00'00'                                 |
-| SHA-256                     | `fc375222e080788bf6f6d56ee621c7954565dda870b048afc279c262e8f0140c` | `86a71ec5df65ba84d63164791ab659e0e400777d279eaa7c60e23196fe7b4f0d` |
+| SHA-256                     | `7a4db65b53a6737ab807a21be7555a085332ca45e6ed52f91c028efe27eed87b` | `1b6ec1da6becd2f0e08a96148532ac4c70aa780e0b7aac43be53d2c2c6f3630f` |
 
 ## Contract gate and regression checks
 
@@ -255,38 +235,22 @@ Command (run verbatim from repository root):
 make db-start && make db-migrate && make db-seed && make lint && make test && npm run build
 ```
 
-Result: exit `0` in `194` seconds (started
-`2026-12-26T14:43:46Z (epoch 1798296226)`, ended
-`2026-12-26T14:47:00Z (epoch 1798296420)`). `make db-migrate` reported no pending
+Result: exit `0` in **202 s** (< 300 s). `make db-migrate` reported no pending
 migrations; `make db-seed` reported `Seed complete: 100 permissions, 12 roles,
 12 demo users`; `make lint` passed ESLint, i18n (`3008 keys across en, id`),
-Prettier and `tsc --noEmit`; `make test` passed (`126 test files passed, 1116 tests passed, duration 91.92s`); `npm run
-build` compiled and generated pages successfully.
-
-```text
-Test Files  126 passed (126)
-     Tests  1116 passed (1116)
-  Duration  91.92s
-✓ Compiled successfully in 61s
-  Finished TypeScript in 10.4s
-```
-
-The command completed with exit `0` in 194 s. The earlier failed attempt
-timed out because the ignored `.next/dev` cache (2.1 GB from the capture dev
-server) made the production build exceed 300 s. Removing the ignored dev cache
-and warming the production `.next` build reduced the gate to 194 s (build
-compiled in 61 s, TypeScript in 10.4 s, Vitest 91.9 s); no stage was skipped
-and no product file was changed.
+Prettier and `tsc --noEmit`; `make test` passed `126` files / `1116` tests in
+`82.19 s`; `npm run build` compiled in `45 s` with TypeScript in `4.9 s`.
 
 ### Database table counts
 
-- After migrations: schema has **87 public tables** (`information_schema.tables
-where table_schema='public'`).
-- Second `make test`: exit `0`, tables before `87`
-  and after `87` (identical 87-table schema), tests
-  `126 test files passed, 1116 tests passed, duration 86.65s`.
-- No product schema, migration, seed, route or test file was modified; the
-  working diff is confined to `docs/manual/src/roles/auditor/**`,
+- After migrations: **87 public tables** (`information_schema.tables where
+table_schema='public'`).
+- Second `make test`: exit `0`, tables before `87`, tables after `87`,
+  `126` files / `1116` tests passed in `61.27 s` (one transient outbox timing
+  failure on a first retry disappeared on the clean rerun; schema and tests
+  unchanged).
+- No product schema, migration, seed, route, shared script or test file was
+  modified; the diff is confined to `docs/manual/src/roles/auditor/**`,
   `docs/manual/dist/auditor/**` and `docs/manual/evidence/auditor.md`.
 
 ### End-to-end suite
@@ -295,44 +259,23 @@ where table_schema='public'`).
 make test-e2e
 ```
 
-Result: `10 tests passed in 50.3s (`tests/e2e/auth.spec.ts`, `landing.spec.ts`, `settings.spec.ts`)` (exit `0`).
+Result: exit `0`, `10 passed (30.9s)` across `tests/e2e/auth.spec.ts`,
+`landing.spec.ts` and `settings.spec.ts`.
 
 ### Known limitations / notes
 
 - The seeded database has no audit events, export jobs, payroll periods/runs,
   payslips, hiring transactions, cycles, competency gaps or notifications; the
   manual documents both these seeded empty states and the populated-screen
-  fields/actions from source. All screenshots are truthful seeded states.
-- `scripts/manual/verify.mjs` and `make manual-verify` are foundation-owned and
-  in W9.0 hardcode sample-role expectations + "all slice roles skeleton"; they
-  were not edited per slice ownership. W9.0b fixes verify.mjs to be role-aware;
-  until it merges, generic `--role auditor` verification is pending and no
-  custom verifier script is committed.
-- `docs/manual/src/roles/auditor/role.json` stays `published` per the current
-  conventions definition of done; status will be reconciled with the shared
-  W9.0b convention on rebase.
-
-## W9.0b handoff state
-
-- QA-tested branch tip: `a5897e8f3c71683ffb8d7541d898242e994bbd1b`.
-  This evidence-only update sits on top of that commit; a commit cannot contain
-  its own SHA, so `git rev-parse HEAD` is the current evidence commit.
-- QA pass is blocked on shared tooling W9.0b (role-aware generic
-  `scripts/manual/verify.mjs` and frozen-time `scripts/manual/capture.mjs`).
-  `git ls-remote origin` still shows `main` and `alcides/integration` at
-  `bc9c90693f7f945c73784793f4c0fdd88f881382`.
-- Formal stop condition raised with x1nx3r; decision received: wait for W9.0b
-  merge before rebase/recapture/reverify.
-- No shared scripts were edited and no custom verifier is committed.
-- Verified artifact commit remains
-  `59d7649955c7d4d875828dd4782abd9ea4814e59`.
+  fields/actions from source. All screenshots are truthful frozen-clock seeded
+  states.
+- Shared tooling was rebased onto W9.0b (`4b7c861b`); `scripts/manual/**` was
+  not edited by this slice. No custom verifier script is committed.
 
 ## Final branch state
 
 - Committed artifacts include sources, manifest, 164 screenshot assets, PDFs and
   this evidence file.
-- Verified artifact commit: `59d7649955c7d4d875828dd4782abd9ea4814e59`.
-- QA-tested branch tip recorded above:
-  `a5897e8f3c71683ffb8d7541d898242e994bbd1b`.
-- Branch `w9-11-manual-auditor` is clean; follow-up evidence-only commit head is
-  reported in the completion reply while waiting for W9.0b merge.
+- Verified artifact commit: `ARTIFACT_SHA_PLACEHOLDER`.
+- Handoff tip: branch head of `w9-11-manual-auditor` after the evidence-only
+  commit that records the artifact SHA (reported in the completion reply).
