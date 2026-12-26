@@ -31,6 +31,11 @@
 - Default invocation checks all roles without rebuilding (fast, no redundant
   rebuild); explicit `--role <role>` runs the deterministic rebuild of committed
   PDFs unless `--no-rebuild` is passed (`--rebuild` forces it).
+- Determinism dependency detection parses only structured figure directives and
+  standalone image sources (`src="shot:..."` / `![...](shot:...)`); prose
+  mentions of `shot:` are ignored. If a referenced capture asset is genuinely
+  missing from `.manus/manual/screenshots`, the check fails loudly with the full
+  missing list instead of silently skipping the rebuild.
 
 ### `scripts/manual/capture.mjs` + `scripts/manual/lib/frozen-clock.cjs`
 
@@ -95,7 +100,7 @@ The exact combined contract command was then re-run verbatim in one shell:
 
 ```sh
 node scripts/manual/verify.mjs && node scripts/manual/verify.mjs --role sample-role && node scripts/manual/capture.mjs --self-test --role sample-role && make db-start && make db-migrate && make db-seed && make lint && make test && npm run build && make test && make test-e2e
-# exit 0 in 293 s (< 300 s quality-gate timeout)
+# exit 0 in 215 s (< 300 s quality-gate timeout; an earlier loaded run took 293 s)
 ```
 
 ### Verify commands
@@ -120,6 +125,8 @@ run `node scripts/manual/verify.mjs --role platform-admin` →
 
 ```text
 verify: 509 checks passed, 0 failed
+ok - platform-admin deterministic rebuild en byte-identical (…)
+ok - platform-admin deterministic rebuild id byte-identical (…)
 ```
 
 ### Deterministic capture self-test

@@ -910,8 +910,17 @@ function missingShotSources(role) {
   ];
   for (const file of files) {
     const source = stripCodeFences(fs.readFileSync(file, "utf8"));
-    for (const match of source.matchAll(/shot:([A-Za-z0-9_./-]+)/g)) {
-      const rest = match[1].replace(/^\/+/, "");
+    const srcs = [];
+    for (const match of source.matchAll(/^:::[ \t]*figure\b([^\n]*)/gm)) {
+      const attrs = parseDirectiveAttrs(match[1]);
+      if (attrs.src) srcs.push(attrs.src);
+    }
+    for (const match of source.matchAll(/!\[[^\]]*\]\(([^)\s]+)/g)) {
+      srcs.push(match[1]);
+    }
+    for (const src of srcs) {
+      if (!src.startsWith("shot:")) continue;
+      const rest = src.slice("shot:".length).replace(/^\/+/, "");
       const base = path.join(SCREENSHOT_ROOT, rest);
       const found = extensions.some((extension) =>
         fs.existsSync(`${base}${extension}`),
@@ -936,7 +945,15 @@ function checkRolePdfs(role) {
 }
 function checkDeterminism(role, presentLocales) {
   if (presentLocales.length === 0) return;
-  if (missingShotSources(role).length > 0) return;
+  const missingShots = missingShotSources(role);
+  if (missingShots.length > 0) {
+    check(
+      `deterministic rebuild has all referenced screenshot assets`,
+      false,
+      `missing capture cache for ${missingShots.join(", ")}; run node scripts/manual/capture.mjs --role ${role.id}`,
+    );
+    return;
+  }
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "manual-verify-"));
   try {
     let built = false;

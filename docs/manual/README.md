@@ -299,7 +299,9 @@ directory by default (or one role with `--role <role>`):
 - determinism: explicit `--role <role>` runs a deterministic rebuild of roles
   with committed PDFs into a temp directory and compares byte-for-byte (`--no-rebuild`
   skips it; default all-role verification skips the redundant rebuild for speed,
-  while the verification run also checks `--role sample-role`).
+  while the verification run also checks `--role sample-role`). The rebuild guard
+  parses only actual figure/standalone-image `shot:` sources (not prose mentions)
+  and fails loudly with the missing list if a referenced capture asset is absent.
 
 ## Troubleshooting
 
