@@ -103,6 +103,9 @@ Create dialog fields: **Employee** (optional link; fills name and email), **Name
 
 **States.** Loading: `src/app/(app)/organization/loading.tsx`. Empty: **No organization units yet**, **No positions yet**, **No master values for this type**, each with a helper line. Error: boundary or toast; `ORG_CYCLE_DETECTED`, `ORG_DEPTH_EXCEEDED`, `ORG_UNIT_CODE_CONFLICT`, `MASTER_IN_USE`, `NOT_FOUND`, `VALIDATION_FAILED`. Disabled: write controls (`New unit`, **New position**, **New value**, **Edit**, **Archive**) are hidden without the matching manage token; Archive needs confirmation. 403: missing `hris.org.read`, or opening a tab without its read token, redirects to `/403`.
 
+::: figure {#fig-pa-screen-positions src="assets/screenshots/en/desktop/organization-positions.webp" alt="Organization positions tab with the positions table and a New position button" caption="Organization positions tab"}
+:::
+
 ::: figure {#fig-pa-screen-masters src="assets/screenshots/en/desktop/organization-masters.webp" alt="Organization master data tab with a type filter and a master values table" caption="Organization master data tab"}
 :::
 

@@ -293,20 +293,25 @@ This chapter is the lookup index for the Platform Admin manual: a document map, 
 
 ::: table {#tbl-pa-shots-1 caption="Screenshot manifest (1 of 2)"}
 
-| Shot                 | Route                       | Variants                 | Annotated |
-| -------------------- | --------------------------- | ------------------------ | --------- |
-| admin-audit          | `/admin/audit`              | desktop, mobile / en, id | —         |
-| organization-tree    | `/organization`             | desktop, mobile / en, id | —         |
-| organization-masters | `/organization?tab=masters` | desktop, mobile / en, id | —         |
-| reports-catalog      | `/reports`                  | desktop, mobile / en, id | —         |
-| exports              | `/exports`                  | desktop, mobile / en, id | —         |
-| notifications        | `/notifications`            | desktop, mobile / en, id | —         |
-| approvals            | `/approvals`                | desktop, mobile / en, id | —         |
-| settings-profile     | `/settings/profile`         | desktop, mobile / en, id | —         |
-| settings-security    | `/settings/security`        | desktop, mobile / en, id | —         |
-| settings-password    | `/settings/password`        | desktop, mobile / en, id | —         |
-| settings-appearance  | `/settings/appearance`      | desktop, mobile / en, id | —         |
-| people-directory     | `/people`                   | desktop, mobile / en, id | —         |
+| Shot                   | Route                         | Variants                 | Annotated |
+| ---------------------- | ----------------------------- | ------------------------ | --------- |
+| dashboard              | `/dashboard`                  | desktop, mobile / en, id | —         |
+| admin-users            | `/admin/users`                | desktop, mobile / en, id | —         |
+| admin-roles            | `/admin/roles`                | desktop, mobile / en, id | —         |
+| admin-access           | `/admin/access`               | desktop, mobile / en, id | —         |
+| admin-audit            | `/admin/audit`                | desktop, mobile / en, id | —         |
+| organization-tree      | `/organization`               | desktop, mobile / en, id | —         |
+| organization-positions | `/organization?tab=positions` | desktop, mobile / en, id | —         |
+| organization-masters   | `/organization?tab=masters`   | desktop, mobile / en, id | —         |
+| reports-catalog        | `/reports`                    | desktop, mobile / en, id | —         |
+| reports-detail         | `/reports/employee.directory` | desktop, mobile / en, id | —         |
+| exports                | `/exports`                    | desktop, mobile / en, id | —         |
+| notifications          | `/notifications`              | desktop, mobile / en, id | —         |
+| approvals              | `/approvals`                  | desktop, mobile / en, id | —         |
+| settings-profile       | `/settings/profile`           | desktop, mobile / en, id | —         |
+| settings-security      | `/settings/security`          | desktop, mobile / en, id | —         |
+| settings-password      | `/settings/password`          | desktop, mobile / en, id | —         |
+| settings-appearance    | `/settings/appearance`        | desktop, mobile / en, id | —         |
 
 :::
 
@@ -314,12 +319,17 @@ This chapter is the lookup index for the Platform Admin manual: a document map, 
 
 | Shot                        | Route                | Variants                 | Annotated |
 | --------------------------- | -------------------- | ------------------------ | --------- |
+| people-directory            | `/people`            | desktop, mobile / en, id | —         |
 | attendance-overview         | `/attendance`        | desktop, mobile / en, id | —         |
 | payroll-periods             | `/payroll`           | desktop, mobile / en, id | —         |
 | hiring-vacancies            | `/hiring/vacancies`  | desktop, mobile / en, id | —         |
 | performance-cycles          | `/performance`       | desktop, mobile / en, id | —         |
 | me-profile                  | `/me/profile`        | desktop, mobile / en, id | —         |
 | me-payslips                 | `/me/payslips`       | desktop, mobile / en, id | —         |
+| dashboard-annotated         | `/dashboard`         | desktop / en, id         | yes       |
+| admin-users-annotated       | `/admin/users`       | desktop / en, id         | yes       |
+| admin-roles-annotated       | `/admin/roles`       | desktop / en, id         | yes       |
+| admin-access-annotated      | `/admin/access`      | desktop / en, id         | yes       |
 | admin-audit-annotated       | `/admin/audit`       | desktop / en, id         | yes       |
 | organization-annotated      | `/organization`      | desktop / en, id         | yes       |
 | reports-catalog-annotated   | `/reports`           | desktop / en, id         | yes       |

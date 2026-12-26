@@ -10,6 +10,9 @@ Bab ini menelusuri tugas yang dijalankan Admin Platform sehari-hari. Setiap bagi
 4. Buka **Pengguna terbaru** atau **Lihat semua pengguna** untuk menuju `/admin/users`.
 5. Ganti bahasa lewat kontrol bahasa di bilah atas; pilihan disimpan di cookie `locale` dan bertahan antarhalaman.
 
+::: figure {#fig-pa-dashboard src="assets/screenshots/id/desktop/dashboard-annotated.annotated.webp" alt="Dasbor dengan empat kartu ringkasan dikotakkan sebagai area 1, sidebar dikotakkan sebagai area 2, dan label penanda tabel pengguna terbaru" caption="Ringkasan dasbor dengan kartu ringkasan (1), sidebar (2), dan pengguna terbaru"}
+:::
+
 ::: callout {type="tip" title="Tampilan deterministik"}
 Tangkapan layar panduan menetapkan `theme=light`, `color-theme=default`, dan locale halaman agar gambar dapat direproduksi. Peramban Anda mungkin menampilkan tema warna berbeda dari **Pengaturan → Tampilan**.
 :::
@@ -34,6 +37,9 @@ Tangkapan layar panduan menetapkan `theme=light`, `color-theme=default`, dan loc
 
 :::
 
+::: figure {#fig-pa-users src="assets/screenshots/id/desktop/admin-users-annotated.annotated.webp" alt="Layar Pengguna dengan panel filter dikotakkan 1, tabel pengguna dikotakkan 2, dan panah ke tombol Buat pengguna" caption="Daftar pengguna dengan filter (1), tabel akun (2), dan Buat pengguna"}
+:::
+
 ::: callout {type="warning" title="Penyamaran berbatas waktu dan dicatat audit"}
 Dialog mewajibkan alasan 5–500 karakter, durasi 1–60 menit, dan mode (`READ_ONLY` default atau `READ_WRITE`). Memulai sesi menulis `IMPERSONATION_STARTED` ke log audit dan menampilkan banner. Sesi hanya baca menolak semua mutasi. Hentikan sesi dari kartu sesi aktif atau banner penyamaran; penghentian menulis `IMPERSONATION_STOPPED`.
 :::
@@ -45,6 +51,9 @@ Dialog mewajibkan alasan 5–500 karakter, durasi 1–60 menit, dan mode (`READ_
 3. Buat peran lokal tenant dengan **Buat peran**: **Kode** harus diawali `CUSTOM_` (huruf besar, angka, garis bawah), **Nama** memakai huruf kecil, angka, dan garis bawah, dan minimal satu izin wajib dipilih.
 4. Ubah atau hapus peran tenant dari daftar atau halaman detail. Peran yang masih ditetapkan ke pengguna tidak dapat dihapus (`roleInUse`).
 5. Peran sistem dibagikan lintas tenant; halaman detailnya menampilkan **Peran sistem dibagikan ke semua tenant dan tidak dapat diubah atau dihapus**, tanpa kontrol ubah atau hapus.
+
+::: figure {#fig-pa-roles src="assets/screenshots/id/desktop/admin-roles-annotated.annotated.webp" alt="Layar Peran dengan tabel peran dikotakkan 1 dan panah ke tombol Buat peran" caption="Daftar peran dengan aksi peran tenant dan Buat peran"}
+:::
 
 ::: callout {type="warning" title="Peran terlindungi"}
 Sebelas peran kanonis (`HRIS-ROLE-001` sampai `HRIS-ROLE-011`) dan peran tenant `LEAVE_HR_HEAD` berasal dari seed. Perintah server menolak `SELF_ESCALATION_FORBIDDEN` jika Anda mencoba memberi peran atau izin ke diri sendiri, dan menolak `immutableRole` / `defaultRole` untuk peran terlindungi.
@@ -68,6 +77,9 @@ Sebelas peran kanonis (`HRIS-ROLE-001` sampai `HRIS-ROLE-011`) dan peran tenant 
 | TENANT         | Whole tenant boundary; no company or org unit target                                    |
 | GROUP          | Whole group boundary; resolves the group's companies across tenants                     |
 
+:::
+
+::: figure {#fig-pa-access src="assets/screenshots/id/desktop/admin-access-annotated.annotated.webp" alt="Layar Cakupan akses dengan tabel cakupan dikotakkan 1 dan panah ke tombol Hibah akses baru" caption="Tabel cakupan akses dengan hibah berlaku tanggal"}
 :::
 
 ## Menelusuri log audit {#platform-admin-audit-tasks}
@@ -104,6 +116,9 @@ Meskipun Admin Platform memiliki cakupan `GROUP`, kueri audit difilter ke tenant
 5. Kolom sensitif direktori karyawan (NIK, NPWP, BPJS, bank, gaji) memerlukan `hris.statutory.view` dan `hris.salary.view`; Admin Platform memegang keduanya, dan ekspor sensitif juga memeriksa `hris.export`.
 
 ::: figure {#fig-pa-report-catalog src="assets/screenshots/id/desktop/reports-catalog-annotated.annotated.webp" alt="Katalog Laporan dengan kartu laporan pertama dikotakkan 1 dan label bahwa laporan dikelompokkan per modul" caption="Katalog laporan dikelompokkan per modul"}
+:::
+
+::: figure {#fig-pa-report-detail src="assets/screenshots/id/desktop/reports-detail.webp" alt="Laporan Employee directory dengan formulir filter, bagian tampilan tersimpan, dan tabel dua belas baris karyawan hasil seed" caption="Laporan Employee directory dengan filter, tampilan tersimpan, dan hasil"}
 :::
 
 ::: figure {#fig-pa-exports src="assets/screenshots/id/desktop/exports-annotated.annotated.webp" alt="Layar Ekspor dengan tombol Minta ekspor dikotakkan 1 dan panel pekerjaan kosong dikotakkan 2" caption="Daftar Ekspor dengan kontrol permintaan dan status kosong"}
@@ -191,4 +206,7 @@ Bab [Kemampuan platform](#platform-admin-platform) mencantumkan setiap area dan 
 | Mulai/hentikan penyamaran      | Banner tampil untuk aktor; setiap aksi dicatat audit; hanya baca memblokir penulisan                           |
 | Templat kode karyawan          | Karyawan baru mengalokasikan kode berikutnya dari templat aktif; tabrakan dicoba ulang sekali                  |
 
+:::
+
+::: figure {#fig-pa-mobile-users src="assets/screenshots/id/mobile/admin-users.webp" alt="Tampilan seluler layar Pengguna dengan menu hamburger, panel filter, dan tabel pengguna bertumpuk" caption="Layar Pengguna pada viewport seluler (390 × 844)"}
 :::

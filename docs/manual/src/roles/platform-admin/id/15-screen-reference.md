@@ -103,6 +103,9 @@ Kolom dialog Buat: **Karyawan** (tautan opsional; mengisi nama dan email), **Nam
 
 **Status.** Memuat: `src/app/(app)/organization/loading.tsx`. Kosong: **Belum ada unit organisasi**, **Belum ada jabatan**, **Belum ada nilai master untuk tipe ini**, masing-masing dengan baris bantuan. Kesalahan: batas atau toast; `ORG_CYCLE_DETECTED`, `ORG_DEPTH_EXCEEDED`, `ORG_UNIT_CODE_CONFLICT`, `MASTER_IN_USE`, `NOT_FOUND`, `VALIDATION_FAILED`. Nonaktif: kontrol tulis (`Unit baru`, **Jabatan baru**, **Nilai baru**, **Ubah**, **Arsipkan**) tersembunyi tanpa token manage yang cocok; Arsipkan memerlukan konfirmasi. 403: `hris.org.read` hilang, atau membuka tab tanpa token baca-nya, mengalihkan ke `/403`.
 
+::: figure {#fig-pa-screen-positions src="assets/screenshots/id/desktop/organization-positions.webp" alt="Tab jabatan Organisasi dengan tabel jabatan dan tombol Jabatan baru" caption="Tab jabatan organisasi"}
+:::
+
 ::: figure {#fig-pa-screen-masters src="assets/screenshots/id/desktop/organization-masters.webp" alt="Tab data master Organisasi dengan filter tipe dan tabel nilai master" caption="Tab data master organisasi"}
 :::
 

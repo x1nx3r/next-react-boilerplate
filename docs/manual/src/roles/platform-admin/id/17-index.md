@@ -293,20 +293,25 @@ Bab ini adalah indeks rujukan untuk panduan Admin Platform: peta dokumen, indeks
 
 ::: table {#tbl-pa-shots-1 caption="Manifes tangkapan layar (1 dari 2)"}
 
-| Tangkapan            | Rute                        | Varian                   | Beranotasi |
-| -------------------- | --------------------------- | ------------------------ | ---------- |
-| admin-audit          | `/admin/audit`              | desktop, mobile / en, id | —          |
-| organization-tree    | `/organization`             | desktop, mobile / en, id | —          |
-| organization-masters | `/organization?tab=masters` | desktop, mobile / en, id | —          |
-| reports-catalog      | `/reports`                  | desktop, mobile / en, id | —          |
-| exports              | `/exports`                  | desktop, mobile / en, id | —          |
-| notifications        | `/notifications`            | desktop, mobile / en, id | —          |
-| approvals            | `/approvals`                | desktop, mobile / en, id | —          |
-| settings-profile     | `/settings/profile`         | desktop, mobile / en, id | —          |
-| settings-security    | `/settings/security`        | desktop, mobile / en, id | —          |
-| settings-password    | `/settings/password`        | desktop, mobile / en, id | —          |
-| settings-appearance  | `/settings/appearance`      | desktop, mobile / en, id | —          |
-| people-directory     | `/people`                   | desktop, mobile / en, id | —          |
+| Tangkapan              | Rute                          | Varian                   | Beranotasi |
+| ---------------------- | ----------------------------- | ------------------------ | ---------- |
+| dashboard              | `/dashboard`                  | desktop, mobile / en, id | —          |
+| admin-users            | `/admin/users`                | desktop, mobile / en, id | —          |
+| admin-roles            | `/admin/roles`                | desktop, mobile / en, id | —          |
+| admin-access           | `/admin/access`               | desktop, mobile / en, id | —          |
+| admin-audit            | `/admin/audit`                | desktop, mobile / en, id | —          |
+| organization-tree      | `/organization`               | desktop, mobile / en, id | —          |
+| organization-positions | `/organization?tab=positions` | desktop, mobile / en, id | —          |
+| organization-masters   | `/organization?tab=masters`   | desktop, mobile / en, id | —          |
+| reports-catalog        | `/reports`                    | desktop, mobile / en, id | —          |
+| reports-detail         | `/reports/employee.directory` | desktop, mobile / en, id | —          |
+| exports                | `/exports`                    | desktop, mobile / en, id | —          |
+| notifications          | `/notifications`              | desktop, mobile / en, id | —          |
+| approvals              | `/approvals`                  | desktop, mobile / en, id | —          |
+| settings-profile       | `/settings/profile`           | desktop, mobile / en, id | —          |
+| settings-security      | `/settings/security`          | desktop, mobile / en, id | —          |
+| settings-password      | `/settings/password`          | desktop, mobile / en, id | —          |
+| settings-appearance    | `/settings/appearance`        | desktop, mobile / en, id | —          |
 
 :::
 
@@ -314,12 +319,17 @@ Bab ini adalah indeks rujukan untuk panduan Admin Platform: peta dokumen, indeks
 
 | Tangkapan                   | Rute                 | Varian                   | Beranotasi |
 | --------------------------- | -------------------- | ------------------------ | ---------- |
+| people-directory            | `/people`            | desktop, mobile / en, id | —          |
 | attendance-overview         | `/attendance`        | desktop, mobile / en, id | —          |
 | payroll-periods             | `/payroll`           | desktop, mobile / en, id | —          |
 | hiring-vacancies            | `/hiring/vacancies`  | desktop, mobile / en, id | —          |
 | performance-cycles          | `/performance`       | desktop, mobile / en, id | —          |
 | me-profile                  | `/me/profile`        | desktop, mobile / en, id | —          |
 | me-payslips                 | `/me/payslips`       | desktop, mobile / en, id | —          |
+| dashboard-annotated         | `/dashboard`         | desktop / en, id         | ya         |
+| admin-users-annotated       | `/admin/users`       | desktop / en, id         | ya         |
+| admin-roles-annotated       | `/admin/roles`       | desktop / en, id         | ya         |
+| admin-access-annotated      | `/admin/access`      | desktop / en, id         | ya         |
 | admin-audit-annotated       | `/admin/audit`       | desktop / en, id         | ya         |
 | organization-annotated      | `/organization`      | desktop / en, id         | ya         |
 | reports-catalog-annotated   | `/reports`           | desktop / en, id         | ya         |
