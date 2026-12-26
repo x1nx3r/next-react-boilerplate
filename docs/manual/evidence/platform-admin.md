@@ -3,6 +3,7 @@
 - Date: 2026-12-26
 - Branch: `w9-1-manual-platform-admin`
 - Rebase base: `4b7c861b4e4bfb330d985320960c7f1f15a594ea` (W9.0b tooling fix merged to main; rebased from original base `bc9c90693f7f945c73784793f4c0fdd88f881382`)
+- Verified delivery commit: `d7517e92dfc89c0d20d44d53196a9e7408d3e013` (`git cat-file -t d7517e92dfc89c0d20d44d53196a9e7408d3e013` = `commit`; current history commit containing all manual source, tracked screenshots, PDFs and this evidence). The final delivery tip (this evidence-only SHA record) is reported in the handoff.
 - Role slice: W9.1 — `platform-admin` (`HRIS-ROLE-001`, `platform@example.com`, scope `GROUP`); `role.json` status **published**
 - Canonical ownership path: `docs/manual/src/roles/platform-admin/**` (per W9.0 foundation `docs/manual/README.md` and `docs/manual/src/roles/platform-admin/conventions.md`; the slice brief shorthand `docs/manual/roles/platform-admin/**` is not a foundation convention).
 - Diff vs rebase base `4b7c861b`: only role-owned paths — `docs/manual/src/roles/platform-admin/**`, `docs/manual/dist/platform-admin/**`, `docs/manual/evidence/platform-admin.md`. The shared tooling/README/shared-chapter/sample-role changes visible in a diff from `bc9c906` are upstream W9.0b commits that the branch was instructed to rebase onto, not slice edits.
