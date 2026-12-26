@@ -75,6 +75,7 @@ Pencarian ringkas untuk panduan Karyawan. Deskripsi rinci ada di
 | `createCorrectionAction`            | Cakupan sendiri                        | [Action runtime](#employee-runtime-actions) |
 | `cancelLeaveAction`                 | Cakupan sendiri + `hris.leave.request` | [Action runtime](#employee-runtime-actions) |
 | `updateSelfProfileAction`           | `hris.self.update` + daftar putih      | [Action runtime](#employee-runtime-actions) |
+| `updateProfileAction`               | Akun sendiri (sesi)                    | [Action runtime](#employee-runtime-actions) |
 | `markNotificationReadAction`        | Notifikasi sendiri                     | [Action runtime](#employee-runtime-actions) |
 | `markAllNotificationsReadAction`    | Notifikasi sendiri                     | [Action runtime](#employee-runtime-actions) |
 | `setLocale`                         | Sesi                                   | [Action runtime](#employee-runtime-actions) |

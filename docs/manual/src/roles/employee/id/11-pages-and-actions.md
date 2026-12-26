@@ -32,12 +32,27 @@ Bagian **celah** CLI adalah kebisingan analisis statis untuk slice ini:
   kueri cakupan sendiri; `/approvals` mengalihkan ke `/403` karena halaman
   memerlukan token persetujuan. Hanya `/notifications`, `/settings/**`, dan
   `/me/attendance/corrections` yang dapat dijangkau Karyawan.
-- _Server action tanpa pemeriksaan izin_: daftarnya berisi action admin dan
-  lintas modul yang tidak dapat dijalankan Karyawan yang masuk (fungsi domain
-  memeriksa izin atau cakupan). Action cakupan-sendiri yang **benar-benar**
-  dapat dipanggil Karyawan tercantum di
-  [Tindakan yang dapat dijangkau saat runtime](#employee-runtime-actions) di
-  bawah.
+- _Server action tanpa pemeriksaan izin_: 16 action yang tercantum adalah
+  `createCorrectionAction`, `cancelLeaveAction`, `confirmPasswordAction`,
+  `moveApplicationStageAction`, `setLocale`, `endMyImpersonationAction`,
+  `updateSelfProfileAction`, `completeOnboardingTaskAction`,
+  `waiveOnboardingTaskAction`, `generateOnboardingTasksAction`,
+  `assignPeerReviewersAction`, `computeGapsAction`,
+  `createExportDownloadTokenAction`, `updateProfileAction`,
+  `markNotificationReadAction`, `markAllNotificationsReadAction`. Action yang
+  benar-benar dapat dipanggil Karyawan tercantum di
+  [Tindakan yang dapat dijangkau saat runtime](#employee-runtime-actions):
+  action akun sendiri (`createCorrectionAction`, `cancelLeaveAction`,
+  `updateSelfProfileAction`, `updateProfileAction`,
+  `markNotificationReadAction`, `markAllNotificationsReadAction`) dan action
+  sesi (`setLocale`, `confirmPasswordAction`). Delapan lainnya memerlukan izin
+  atau konteks yang tidak dimiliki Karyawan —
+  `moveApplicationStageAction` (hiring application manage),
+  `endMyImpersonationAction` (hanya saat impersonasi aktif),
+  `complete/waive/generateOnboardingTasksAction` (rute onboarding HR),
+  `assignPeerReviewersAction` / `computeGapsAction` (cycle/manager/kompetensi
+  manage), `createExportDownloadTokenAction` (report export) — dan tidak ada
+  layar Karyawan yang menampilkannya.
 - _Halaman yang dapat dijangkau tidak tertaut dari navigasi_:
   `/attendance/corrections`, `/attendance/days`, `/attendance/exceptions`,
   `/me/leave/new`, `/payroll/payslips/[id]`, `/payslips/[id]`,
@@ -121,19 +136,20 @@ fungsi domain (`authActionClient`). Action tersebut dapat dijangkau Karyawan:
 
 ::: table {#employee-own-actions-table caption="Action dan endpoint cakupan-sendiri yang dapat dipanggil Karyawan"}
 
-| Action / endpoint                         | Berkas                                          | Penegakan cakupan / izin                                                                         |
-| ----------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `createCorrectionAction`                  | `src/lib/attendance/me-actions.ts`              | Aktor yang masuk; memulai workflow `ATTENDANCE_CORRECTION` untuk karyawan sendiri                |
-| `cancelLeaveAction`                       | `src/lib/attendance/me-actions.ts`              | Pemohon sendiri + `hris.leave.request`; `REASON_REQUIRED` saat sudah disetujui                   |
-| `updateSelfProfileAction`                 | `src/lib/people/ui-actions.ts`                  | `hris.self.update`; daftar putih `EMPLOYMENT.self_service_fields`; selain itu `FIELD_RESTRICTED` |
-| `markNotificationReadAction`              | `src/app/(app)/notifications/actions.ts`        | Baris notifikasi sendiri saja (`NOT_FOUND` selain itu)                                           |
-| `markAllNotificationsReadAction`          | `src/app/(app)/notifications/actions.ts`        | Notifikasi `SENT` milik sendiri saja                                                             |
-| `setLocale`                               | `src/lib/i18n/locale-actions.ts`                | Sesi apa pun; mengatur cookie `locale`                                                           |
-| `confirmPasswordAction`                   | `src/lib/auth/confirm-password-actions.ts`      | Sesi apa pun; konfirmasi kata sandi terbaru                                                      |
-| `POST /api/v1/attendance/check-in`        | `src/app/api/v1/attendance/check-in/route.ts`   | Karyawan sendiri, `Idempotency-Key`, kepegawaian aktif, aturan geofence/WFH/foto                 |
-| `POST /api/v1/attendance/check-out`       | `src/app/api/v1/attendance/check-out/route.ts`  | Sama dengan check-in ditambah syarat check-in terbuka                                            |
-| `POST /api/v1/leave/attachments`          | `src/app/api/v1/leave/attachments/route.ts`     | `hris.leave.request`; maks 10 MB; tipe MIME diizinkan                                            |
-| `submitCorrection` (server action inline) | `src/app/(app)/attendance/corrections/page.tsx` | Aktor yang masuk; karyawan sendiri melalui `createCorrection`                                    |
+| Action / endpoint                         | Berkas                                          | Penegakan cakupan / izin                                                                                                                                                         |
+| ----------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createCorrectionAction`                  | `src/lib/attendance/me-actions.ts`              | Aktor yang masuk; memulai workflow `ATTENDANCE_CORRECTION` untuk karyawan sendiri                                                                                                |
+| `cancelLeaveAction`                       | `src/lib/attendance/me-actions.ts`              | Pemohon sendiri + `hris.leave.request`; `REASON_REQUIRED` saat sudah disetujui                                                                                                   |
+| `updateSelfProfileAction`                 | `src/lib/people/ui-actions.ts`                  | `hris.self.update`; daftar putih `EMPLOYMENT.self_service_fields`; selain itu `FIELD_RESTRICTED`                                                                                 |
+| `updateProfileAction`                     | `src/lib/settings/actions.ts`                   | Akun yang masuk saja (`authActionClient`); memperbarui nama/email/telepon/jabatan User sendiri; `errors.emailInUse`; ubah email mereset verifikasi dan mengirim email verifikasi |
+| `markNotificationReadAction`              | `src/app/(app)/notifications/actions.ts`        | Baris notifikasi sendiri saja (`NOT_FOUND` selain itu)                                                                                                                           |
+| `markAllNotificationsReadAction`          | `src/app/(app)/notifications/actions.ts`        | Notifikasi `SENT` milik sendiri saja                                                                                                                                             |
+| `setLocale`                               | `src/lib/i18n/locale-actions.ts`                | Sesi apa pun; mengatur cookie `locale`                                                                                                                                           |
+| `confirmPasswordAction`                   | `src/lib/auth/confirm-password-actions.ts`      | Sesi apa pun; konfirmasi kata sandi terbaru                                                                                                                                      |
+| `POST /api/v1/attendance/check-in`        | `src/app/api/v1/attendance/check-in/route.ts`   | Karyawan sendiri, `Idempotency-Key`, kepegawaian aktif, aturan geofence/WFH/foto                                                                                                 |
+| `POST /api/v1/attendance/check-out`       | `src/app/api/v1/attendance/check-out/route.ts`  | Sama dengan check-in ditambah syarat check-in terbuka                                                                                                                            |
+| `POST /api/v1/leave/attachments`          | `src/app/api/v1/leave/attachments/route.ts`     | `hris.leave.request`; maks 10 MB; tipe MIME diizinkan                                                                                                                            |
+| `submitCorrection` (server action inline) | `src/app/(app)/attendance/corrections/page.tsx` | Aktor yang masuk; karyawan sendiri melalui `createCorrection`                                                                                                                    |
 
 :::
 
@@ -159,7 +175,7 @@ Keadaan: tidak ada keadaan kosong. Tampilan ini tidak pernah menampilkan
 jumlah pengguna atau karyawan lain. Lihat [Masuk ke aplikasi](#login) untuk
 proses masuk dan [gambar dasbor](#fig-employee-dashboard-id).
 
-::: figure {#fig-employee-dashboard-mobile-id src="shot:employee/id/mobile/dashboard" alt="Dasbor Karyawan versi seluler dengan kartu profil pribadi, lencana peran dan status serta kartu statistik bertumpuk" caption="Dasbor pribadi yang sama pada viewport seluler 390x844"}
+::: figure {#fig-employee-dashboard-mobile-id src="assets/id/mobile/dashboard.webp" alt="Dasbor Karyawan versi seluler dengan kartu profil pribadi, lencana peran dan status serta kartu statistik bertumpuk" caption="Dasbor pribadi yang sama pada viewport seluler 390x844"}
 
 :::
 
@@ -222,7 +238,7 @@ memiliki catatan karyawan; bidang di luar daftar mengembalikan
 `FIELD_RESTRICTED`; kegagalan validasi menampilkan kesalahan bidang
 terjemahan. Penyimpanan menulis diff audit `EMPLOYEE_UPDATED`.
 
-::: figure {#fig-employee-profile-desktop-id src="shot:employee/id/desktop/me-profile" alt="Halaman Profil saya menampilkan peringatan bidang tersamar, ringkasan identitas dan kepegawaian hanya-baca serta kartu detail yang dapat disunting untuk telepon, alamat, kontak darurat dan pendidikan" caption="Profil saya menggabungkan ringkasan HR hanya-baca dengan formulir layanan mandiri berdaftar putih"}
+::: figure {#fig-employee-profile-desktop-id src="assets/id/desktop/me-profile.webp" alt="Halaman Profil saya menampilkan peringatan bidang tersamar, ringkasan identitas dan kepegawaian hanya-baca serta kartu detail yang dapat disunting untuk telepon, alamat, kontak darurat dan pendidikan" caption="Profil saya menggabungkan ringkasan HR hanya-baca dengan formulir layanan mandiri berdaftar putih"}
 
 :::
 
@@ -306,11 +322,11 @@ menampilkan **Enter a valid latitude (-90 to 90) and longitude (-180 to 180).**
 
 :::
 
-::: figure {#fig-employee-attendance-desktop-id src="shot:employee/id/desktop/me-attendance" alt="Halaman Kehadiran saya dengan kartu Today yang menampilkan mode kerja, foto absensi, bidang lintang dan bujur, tombol check-in dan check-out, riwayat kehadiran kosong dan tiga kartu kuota cuti" caption="Kartu punch desktop, riwayat, dan kuota cuti di /me/attendance"}
+::: figure {#fig-employee-attendance-desktop-id src="assets/id/desktop/me-attendance.webp" alt="Halaman Kehadiran saya dengan kartu Today yang menampilkan mode kerja, foto absensi, bidang lintang dan bujur, tombol check-in dan check-out, riwayat kehadiran kosong dan tiga kartu kuota cuti" caption="Kartu punch desktop, riwayat, dan kuota cuti di /me/attendance"}
 
 :::
 
-::: figure {#fig-employee-attendance-mobile-id src="shot:employee/id/mobile/me-attendance" alt="Layar Kehadiran saya versi seluler dengan kartu Today bertumpuk untuk jempol, bidang foto dan mode kerja serta tombol check-in dan check-out selebar penuh" caption="Tangkapan kehadiran mobile-first: kartu punch menumpuk kontrol selebar penuh pada 390x844"}
+::: figure {#fig-employee-attendance-mobile-id src="assets/id/mobile/me-attendance.webp" alt="Layar Kehadiran saya versi seluler dengan kartu Today bertumpuk untuk jempol, bidang foto dan mode kerja serta tombol check-in dan check-out selebar penuh" caption="Tangkapan kehadiran mobile-first: kartu punch menumpuk kontrol selebar penuh pada 390x844"}
 
 :::
 
@@ -346,7 +362,7 @@ inline `submitCorrection`; halaman mengalihkan kembali dengan `?submitted=1`
 atau `?error=<CODE>` dan mencantumkan koreksi dalam cakupan (milik sendiri).
 Lihat [layar koreksi lama](#employee-screen-attendance-admin).
 
-::: figure {#fig-employee-corrections-mobile-id src="shot:employee/id/mobile/me-attendance-corrections" alt="Halaman Koreksi kehadiran versi seluler menampilkan formulir permintaan koreksi dengan bidang tanggal kerja, jenis koreksi, waktu punch yang diusulkan dan alasan serta riwayat koreksi kosong di bawahnya" caption="Koreksi kehadiran dapat digunakan di ponsel untuk melaporkan punch hilang"}
+::: figure {#fig-employee-corrections-mobile-id src="assets/id/mobile/me-attendance-corrections.webp" alt="Halaman Koreksi kehadiran versi seluler menampilkan formulir permintaan koreksi dengan bidang tanggal kerja, jenis koreksi, waktu punch yang diusulkan dan alasan serta riwayat koreksi kosong di bawahnya" caption="Koreksi kehadiran dapat digunakan di ponsel untuk melaporkan punch hilang"}
 
 :::
 
@@ -383,7 +399,7 @@ Keadaan: saldo kosong (**No leave balances available.**), permintaan kosong
 here." dan tombol **Request leave**), tanpa catatan karyawan (keadaan kosong),
 dan peringatan kesalahan per aksi.
 
-::: figure {#fig-employee-leave-desktop-id src="shot:employee/id/desktop/me-leave" alt="Halaman Cuti saya menampilkan tiga kartu saldo cuti untuk Annual Leave, Sick Leave dan Unpaid Leave serta keadaan permintaan cuti kosong dengan tombol Request leave" caption="Cuti saya mencantumkan saldo dan permintaan sendiri dengan aksi batal bila memenuhi syarat"}
+::: figure {#fig-employee-leave-desktop-id src="assets/id/desktop/me-leave.webp" alt="Halaman Cuti saya menampilkan tiga kartu saldo cuti untuk Annual Leave, Sick Leave dan Unpaid Leave serta keadaan permintaan cuti kosong dengan tombol Request leave" caption="Cuti saya mencantumkan saldo dan permintaan sendiri dengan aksi batal bila memenuhi syarat"}
 
 :::
 
@@ -441,7 +457,7 @@ karyawan → **No employee record linked**; semua kesalahan validasi muncul di
 bawah bidangnya dan kesalahan server di peringatan formulir melalui
 `attendance.errors.<CODE>`.
 
-::: figure {#fig-employee-leave-new-desktop-id src="shot:employee/id/desktop/me-leave-new" alt="Formulir Ajukan cuti dengan pemilih jenis cuti Annual Leave, Sick Leave dan Unpaid Leave, input tanggal mulai dan selesai, checkbox setengah hari, textarea alasan, unggah lampiran dan pratinjau dampak kuota" caption="Formulir permintaan cuti meninjau dampak kuota dan memperingatkan saat lampiran diwajibkan"}
+::: figure {#fig-employee-leave-new-desktop-id src="assets/id/desktop/me-leave-new.webp" alt="Formulir Ajukan cuti dengan pemilih jenis cuti Annual Leave, Sick Leave dan Unpaid Leave, input tanggal mulai dan selesai, checkbox setengah hari, textarea alasan, unggah lampiran dan pratinjau dampak kuota" caption="Formulir permintaan cuti meninjau dampak kuota dan memperingatkan saat lampiran diwajibkan"}
 
 :::
 
@@ -474,7 +490,7 @@ kosong: **No payslips yet** dengan petunjuk "Your payslips will appear here
 after payroll is finalized." Tidak ada slip gaji di seed, sehingga akun demo
 Karyawan melihat keadaan kosong sampai run penggajian difinalkan.
 
-::: figure {#fig-employee-payslips-desktop-id src="shot:employee/id/desktop/me-payslips" alt="Halaman Slip gaji saya menampilkan judul, deskripsi dan keadaan kosong yang menyatakan slip gaji akan muncul setelah penggajian difinalkan" caption="Slip gaji saya kosong pada demo hasil seed sampai run penggajian difinalkan"}
+::: figure {#fig-employee-payslips-desktop-id src="assets/id/desktop/me-payslips.webp" alt="Halaman Slip gaji saya menampilkan judul, deskripsi dan keadaan kosong yang menyatakan slip gaji akan muncul setelah penggajian difinalkan" caption="Slip gaji saya kosong pada demo hasil seed sampai run penggajian difinalkan"}
 
 :::
 
@@ -558,7 +574,7 @@ ditugaskan kepada Anda. Mengirim penilaian diri menulis audit
 `SELF_ASSESSMENT_SUBMITTED`; saat diri, manajer, dan rekan yang ditugaskan
 telah mengirim, tinjauan diagregasi otomatis.
 
-::: figure {#fig-employee-performance-desktop-id src="shot:employee/id/desktop/performance-my" alt="Halaman Kinerja saya menampilkan keadaan kosong No published cycles dengan tombol Back to dashboard" caption="Kinerja saya kosong pada demo hasil seed sampai HRD menerbitkan siklus"}
+::: figure {#fig-employee-performance-desktop-id src="assets/id/desktop/performance-my.webp" alt="Halaman Kinerja saya menampilkan keadaan kosong No published cycles dengan tombol Back to dashboard" caption="Kinerja saya kosong pada demo hasil seed sampai HRD menerbitkan siklus"}
 
 :::
 
@@ -576,7 +592,7 @@ Kartu hasil kesenjangan mencantumkan kompetensi dengan status kesenjangan
 sendiri. Keadaan kosong: **No competency gaps yet** / "Compute gaps after
 mapping competencies to positions." Tidak ada kesenjangan di seed.
 
-::: figure {#fig-employee-competency-desktop-id src="shot:employee/id/desktop/performance-competency" alt="Halaman Kompetensi dengan hanya tab Gap results aktif dan kartu kesenjangan kompetensi kosong" caption="Karyawan hanya melihat tab Gap results hanya-baca pada halaman kompetensi"}
+::: figure {#fig-employee-competency-desktop-id src="assets/id/desktop/performance-competency.webp" alt="Halaman Kompetensi dengan hanya tab Gap results aktif dan kartu kesenjangan kompetensi kosong" caption="Karyawan hanya melihat tab Gap results hanya-baca pada halaman kompetensi"}
 
 :::
 
@@ -605,7 +621,7 @@ plans yet** / "Create a development plan to track growth actions." dengan aksi
 `FORBIDDEN_SCOPE` (di luar cakupan sendiri), `CONFLICT_STATE`, dan
 `VALIDATION_FAILED`.
 
-::: figure {#fig-employee-development-desktop-id src="shot:employee/id/desktop/performance-development" alt="Halaman Rencana pengembangan dengan tombol New plan dan keadaan kosong No development plans yet" caption="Rencana pengembangan mulai kosong untuk akun Karyawan hasil seed"}
+::: figure {#fig-employee-development-desktop-id src="assets/id/desktop/performance-development.webp" alt="Halaman Rencana pengembangan dengan tombol New plan dan keadaan kosong No development plans yet" caption="Rencana pengembangan mulai kosong untuk akun Karyawan hasil seed"}
 
 :::
 
@@ -626,7 +642,7 @@ kriteria kesiapan dan kriteria gagal bila ada. Kartu **Career paths** kosong
 tidak ditampilkan untuk Karyawan. Pemilih karyawan disembunyikan bila hanya
 diri sendiri dalam cakupan.
 
-::: figure {#fig-employee-career-desktop-id src="shot:employee/id/desktop/performance-career" alt="Halaman Karier menampilkan kesiapan promosi Insufficient data dengan posisi Software Engineer, masa kerja, nol rencana pengembangan terbuka dan data hilang Performance rating serta Competency gaps, plus kartu jalur karier kosong" caption="Kesiapan karier hanya deskriptif dan mencantumkan data hilang alih-alih mengarang peringkat"}
+::: figure {#fig-employee-career-desktop-id src="assets/id/desktop/performance-career.webp" alt="Halaman Karier menampilkan kesiapan promosi Insufficient data dengan posisi Software Engineer, masa kerja, nol rencana pengembangan terbuka dan data hilang Performance rating serta Competency gaps, plus kartu jalur karier kosong" caption="Kesiapan karier hanya deskriptif dan mencantumkan data hilang alih-alih mengarang peringkat"}
 
 :::
 
@@ -648,8 +664,12 @@ Appearance, Security). Formulir Profil menyunting catatan pengguna Better Auth:
 
 :::
 
-Formulir ini terpisah dari profil layanan mandiri HR di `/me/profile`:
-formulir ini mengubah bidang tampilan akun/masuk, bukan catatan induk karyawan.
+Formulir mengirim ke `updateProfileAction` (`authActionClient`; tidak ada
+token izin selain sesi yang masuk; action hanya memperbarui baris `User` aktor
+sendiri, mengembalikan `errors.emailInUse` untuk email duplikat, dan mengirim
+email verifikasi saat email berubah). Formulir ini terpisah dari profil layanan
+mandiri HR di `/me/profile`: formulir ini mengubah bidang tampilan akun/masuk,
+bukan catatan induk karyawan.
 
 ## Pengaturan kata sandi {#employee-screen-settings-password}
 
@@ -686,7 +706,7 @@ tidak valid menampilkan kesalahan server / **That code is invalid.** Setelah
 diaktifkan, masuk berikutnya mengalihkan ke `/two-factor` untuk tantangan TOTP
 atau kode cadangan.
 
-::: figure {#fig-employee-security-desktop-id src="shot:employee/id/desktop/settings-security" alt="Halaman Settings Security menampilkan Two-factor authentication dengan lencana Disabled dan tombol Enable 2FA" caption="Autentikasi dua faktor mulai nonaktif untuk akun Karyawan hasil seed"}
+::: figure {#fig-employee-security-desktop-id src="assets/id/desktop/settings-security.webp" alt="Halaman Settings Security menampilkan Two-factor authentication dengan lencana Disabled dan tombol Enable 2FA" caption="Autentikasi dua faktor mulai nonaktif untuk akun Karyawan hasil seed"}
 
 :::
 
@@ -713,7 +733,7 @@ Nilai filter tidak valid menampilkan **Check the entered values and try again.**
 kueri. Halaman ini adalah titik masuk sekunder; layar layanan mandiri utama
 tetap `/me/attendance` dan `/me/attendance/corrections`.
 
-::: figure {#fig-employee-attendance-admin-desktop-id src="shot:employee/id/desktop/attendance-admin" alt="Halaman Administrasi kehadiran dalam mode hanya-baca menampilkan tab Sites dengan situs seed STC HQ, zona waktu Asia/Jakarta dan geofence 150 meter, serta tab Shifts dan Schedules" caption="Karyawan melihat halaman admin kehadiran hanya-baca dengan data dalam cakupan sendiri"}
+::: figure {#fig-employee-attendance-admin-desktop-id src="assets/id/desktop/attendance-admin.webp" alt="Halaman Administrasi kehadiran dalam mode hanya-baca menampilkan tab Sites dengan situs seed STC HQ, zona waktu Asia/Jakarta dan geofence 150 meter, serta tab Shifts dan Schedules" caption="Karyawan melihat halaman admin kehadiran hanya-baca dengan data dalam cakupan sendiri"}
 
 :::
 

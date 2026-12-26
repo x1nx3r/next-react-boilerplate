@@ -221,6 +221,6 @@ Shared chapters: [Logging in](#login),
 [Common errors](#common-errors) and
 [Screenshot and annotation conventions](#screenshot-conventions).
 
-::: figure {#fig-employee-dashboard-en src="shot:employee/en/desktop/dashboard" alt="Employee dashboard showing the personal profile card with Software Engineer, the Employee role badge, Active status and three stat cards for role, status and security" caption="The Employee dashboard is the personal view because the role has no user-administration permission"}
+::: figure {#fig-employee-dashboard-en src="assets/en/desktop/dashboard.webp" alt="Employee dashboard showing the personal profile card with Software Engineer, the Employee role badge, Active status and three stat cards for role, status and security" caption="The Employee dashboard is the personal view because the role has no user-administration permission"}
 
 :::

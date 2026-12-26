@@ -75,6 +75,7 @@ A compact lookup for the Employee manual. Detailed descriptions live in
 | `createCorrectionAction`            | Own scope                          | [Runtime actions](#employee-runtime-actions) |
 | `cancelLeaveAction`                 | Own scope + `hris.leave.request`   | [Runtime actions](#employee-runtime-actions) |
 | `updateSelfProfileAction`           | `hris.self.update` + whitelist     | [Runtime actions](#employee-runtime-actions) |
+| `updateProfileAction`               | Own account (session)              | [Runtime actions](#employee-runtime-actions) |
 | `markNotificationReadAction`        | Own notification                   | [Runtime actions](#employee-runtime-actions) |
 | `markAllNotificationsReadAction`    | Own notifications                  | [Runtime actions](#employee-runtime-actions) |
 | `setLocale`                         | Session                            | [Runtime actions](#employee-runtime-actions) |

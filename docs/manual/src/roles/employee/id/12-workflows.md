@@ -36,7 +36,7 @@ kesalahannya **The work site has no geofence configured.**
 (`GEOFENCE_NOT_CONFIGURED`). Pemeriksaan ini tidak dapat dinonaktifkan.
 :::
 
-::: figure {#fig-employee-workflow-checkin-id src="shot:employee/id/desktop/me-attendance" alt="Layar Kehadiran saya siap untuk check-in WFO dengan mode kerja At office, input foto, input lintang dan bujur opsional dan tombol Check-in" caption="Langkah 1-5: formulir check-in WFO sebelum dikirim"}
+::: figure {#fig-employee-workflow-checkin-id src="assets/id/desktop/me-attendance.webp" alt="Layar Kehadiran saya siap untuk check-in WFO dengan mode kerja At office, input foto, input lintang dan bujur opsional dan tombol Check-in" caption="Langkah 1-5: formulir check-in WFO sebelum dikirim"}
 
 :::
 
@@ -116,7 +116,7 @@ already exists for this date and type.** (`CORRECTION_ALREADY_EXISTS`); tanggal
 masa depan → kesalahan bidang (`VALIDATION_FAILED`, `workDate` =
 `must_not_be_in_future`).
 
-::: figure {#fig-employee-workflow-correction-id src="shot:employee/id/desktop/me-attendance-corrections" alt="Halaman Koreksi kehadiran dengan formulir permintaan koreksi di atas daftar My correction requests yang kosong" caption="Kirim koreksi dengan tanggal kerja, jenis koreksi, waktu yang diusulkan dan alasan"}
+::: figure {#fig-employee-workflow-correction-id src="assets/id/desktop/me-attendance-corrections.webp" alt="Halaman Koreksi kehadiran dengan formulir permintaan koreksi di atas daftar My correction requests yang kosong" caption="Kirim koreksi dengan tanggal kerja, jenis koreksi, waktu yang diusulkan dan alasan"}
 
 :::
 
@@ -178,7 +178,7 @@ lampiran wajib hanya bila hari cuti terhitung **lebih dari 2**.
    generik). Kegagalan unggah menampilkan `VALIDATION_FAILED` (file kosong,
    terlalu besar, MIME tidak didukung) atau `DOCUMENT_TYPE_NOT_ALLOWED`.
 
-::: figure {#fig-employee-workflow-leave-new-id src="shot:employee/id/desktop/me-leave-new" alt="Formulir Ajukan cuti menampilkan pemilih jenis cuti dengan Sick Leave tersedia, bidang tanggal, input lampiran dan pratinjau dampak kuota" caption="Pilih Sick Leave dan tanggal lebih dari dua hari kerja untuk melihat syarat lampiran"}
+::: figure {#fig-employee-workflow-leave-new-id src="assets/id/desktop/me-leave-new.webp" alt="Formulir Ajukan cuti menampilkan pemilih jenis cuti dengan Sick Leave tersedia, bidang tanggal, input lampiran dan pratinjau dampak kuota" caption="Pilih Sick Leave dan tanggal lebih dari dua hari kerja untuk melihat syarat lampiran"}
 
 :::
 

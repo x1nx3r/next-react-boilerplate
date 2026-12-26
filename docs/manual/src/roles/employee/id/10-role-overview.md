@@ -225,6 +225,6 @@ Bab bersama: [Masuk ke aplikasi](#login),
 [Kesalahan umum](#common-errors) dan
 [Konvensi tangkapan layar dan anotasi](#screenshot-conventions).
 
-::: figure {#fig-employee-dashboard-id src="shot:employee/id/desktop/dashboard" alt="Dasbor Karyawan menampilkan kartu profil pribadi dengan Software Engineer, lencana peran Employee, status Active, dan tiga kartu statistik peran, status, dan keamanan" caption="Dasbor Karyawan adalah tampilan pribadi karena peran ini tidak memiliki izin administrasi pengguna"}
+::: figure {#fig-employee-dashboard-id src="assets/id/desktop/dashboard.webp" alt="Dasbor Karyawan menampilkan kartu profil pribadi dengan Software Engineer, lencana peran Employee, status Active, dan tiga kartu statistik peran, status, dan keamanan" caption="Dasbor Karyawan adalah tampilan pribadi karena peran ini tidak memiliki izin administrasi pengguna"}
 
 :::

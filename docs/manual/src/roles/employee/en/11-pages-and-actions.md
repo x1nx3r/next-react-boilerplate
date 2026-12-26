@@ -32,11 +32,27 @@ The CLI's **gaps** section is static-analysis noise for this slice:
   own-scope queries; `/approvals` redirects to `/403` because the page requires
   an approval token. Only `/notifications`, `/settings/**` and
   `/me/attendance/corrections` are reachable for Employee.
-- _Server actions without a permission check_: the list contains admin and
-  cross-module actions that a signed-in Employee cannot successfully execute
-  (their domain functions assert permissions or scope). The own-scope actions
-  that **are** callable for Employee are listed in
-  [Runtime-reachable actions](#employee-static-actions) below.
+- _Server actions without a permission check_: the 16 actions listed are
+  `createCorrectionAction`, `cancelLeaveAction`, `confirmPasswordAction`,
+  `moveApplicationStageAction`, `setLocale`, `endMyImpersonationAction`,
+  `updateSelfProfileAction`, `completeOnboardingTaskAction`,
+  `waiveOnboardingTaskAction`, `generateOnboardingTasksAction`,
+  `assignPeerReviewersAction`, `computeGapsAction`,
+  `createExportDownloadTokenAction`, `updateProfileAction`,
+  `markNotificationReadAction`, `markAllNotificationsReadAction`. The actions
+  the Employee can actually invoke are listed under
+  [Runtime-reachable actions](#employee-runtime-actions): the own-account
+  actions (`createCorrectionAction`, `cancelLeaveAction`,
+  `updateSelfProfileAction`, `updateProfileAction`,
+  `markNotificationReadAction`, `markAllNotificationsReadAction`) and the
+  session actions (`setLocale`, `confirmPasswordAction`). The other eight need
+  permissions or context the Employee does not have —
+  `moveApplicationStageAction` (hiring application manage),
+  `endMyImpersonationAction` (only during an active impersonation),
+  `complete/waive/generateOnboardingTasksAction` (HR onboarding routes),
+  `assignPeerReviewersAction` / `computeGapsAction` (cycle/manager/competency
+  manage), `createExportDownloadTokenAction` (report export) — and no Employee
+  screen exposes them.
 - _Reachable pages not linked from navigation_: `/attendance/corrections`,
   `/attendance/days`, `/attendance/exceptions`, `/me/leave/new`,
   `/payroll/payslips/[id]`, `/payslips/[id]`, `/performance/team`. The
@@ -120,19 +136,20 @@ domain function (`authActionClient`). They are reachable for Employee:
 
 ::: table {#employee-own-actions-table caption="Own-scope actions and API endpoints callable by Employee"}
 
-| Action / endpoint                         | File                                            | Scope / permission enforcement                                                               |
-| ----------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `createCorrectionAction`                  | `src/lib/attendance/me-actions.ts`              | Signed-in actor; starts `ATTENDANCE_CORRECTION` workflow for own employee                    |
-| `cancelLeaveAction`                       | `src/lib/attendance/me-actions.ts`              | Own requester + `hris.leave.request`; `REASON_REQUIRED` when approved                        |
-| `updateSelfProfileAction`                 | `src/lib/people/ui-actions.ts`                  | `hris.self.update`; whitelist `EMPLOYMENT.self_service_fields`; `FIELD_RESTRICTED` otherwise |
-| `markNotificationReadAction`              | `src/app/(app)/notifications/actions.ts`        | Own notification row only (`NOT_FOUND` otherwise)                                            |
-| `markAllNotificationsReadAction`          | `src/app/(app)/notifications/actions.ts`        | Own `SENT` notifications only                                                                |
-| `setLocale`                               | `src/lib/i18n/locale-actions.ts`                | Any session; sets `locale` cookie                                                            |
-| `confirmPasswordAction`                   | `src/lib/auth/confirm-password-actions.ts`      | Any session; recent-password confirmation                                                    |
-| `POST /api/v1/attendance/check-in`        | `src/app/api/v1/attendance/check-in/route.ts`   | Own employee, `Idempotency-Key`, active employment, geofence/WFH/photo rules                 |
-| `POST /api/v1/attendance/check-out`       | `src/app/api/v1/attendance/check-out/route.ts`  | Same as check-in plus open check-in requirement                                              |
-| `POST /api/v1/leave/attachments`          | `src/app/api/v1/leave/attachments/route.ts`     | `hris.leave.request`; max 10 MB; allowed MIME types                                          |
-| `submitCorrection` (inline server action) | `src/app/(app)/attendance/corrections/page.tsx` | Signed-in actor; own employee through `createCorrection`                                     |
+| Action / endpoint                         | File                                            | Scope / permission enforcement                                                                                                                                                |
+| ----------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createCorrectionAction`                  | `src/lib/attendance/me-actions.ts`              | Signed-in actor; starts `ATTENDANCE_CORRECTION` workflow for own employee                                                                                                     |
+| `cancelLeaveAction`                       | `src/lib/attendance/me-actions.ts`              | Own requester + `hris.leave.request`; `REASON_REQUIRED` when approved                                                                                                         |
+| `updateSelfProfileAction`                 | `src/lib/people/ui-actions.ts`                  | `hris.self.update`; whitelist `EMPLOYMENT.self_service_fields`; `FIELD_RESTRICTED` otherwise                                                                                  |
+| `updateProfileAction`                     | `src/lib/settings/actions.ts`                   | Signed-in account only (`authActionClient`); updates own User name/email/phone/jobTitle; `errors.emailInUse`; email change resets verification and sends a verification email |
+| `markNotificationReadAction`              | `src/app/(app)/notifications/actions.ts`        | Own notification row only (`NOT_FOUND` otherwise)                                                                                                                             |
+| `markAllNotificationsReadAction`          | `src/app/(app)/notifications/actions.ts`        | Own `SENT` notifications only                                                                                                                                                 |
+| `setLocale`                               | `src/lib/i18n/locale-actions.ts`                | Any session; sets `locale` cookie                                                                                                                                             |
+| `confirmPasswordAction`                   | `src/lib/auth/confirm-password-actions.ts`      | Any session; recent-password confirmation                                                                                                                                     |
+| `POST /api/v1/attendance/check-in`        | `src/app/api/v1/attendance/check-in/route.ts`   | Own employee, `Idempotency-Key`, active employment, geofence/WFH/photo rules                                                                                                  |
+| `POST /api/v1/attendance/check-out`       | `src/app/api/v1/attendance/check-out/route.ts`  | Same as check-in plus open check-in requirement                                                                                                                               |
+| `POST /api/v1/leave/attachments`          | `src/app/api/v1/leave/attachments/route.ts`     | `hris.leave.request`; max 10 MB; allowed MIME types                                                                                                                           |
+| `submitCorrection` (inline server action) | `src/app/(app)/attendance/corrections/page.tsx` | Signed-in actor; own employee through `createCorrection`                                                                                                                      |
 
 :::
 
@@ -157,7 +174,7 @@ user-statistics dashboard.
 States: no empty state. The view never exposes user counts or other employees.
 See [Logging in](#login) for sign-in and [the dashboard figure](#fig-employee-dashboard-en).
 
-::: figure {#fig-employee-dashboard-mobile src="shot:employee/en/mobile/dashboard" alt="Mobile Employee dashboard with the personal profile card, role and status badges and stacked stat cards" caption="The same personal dashboard on the 390x844 mobile viewport"}
+::: figure {#fig-employee-dashboard-mobile src="assets/en/mobile/dashboard.webp" alt="Mobile Employee dashboard with the personal profile card, role and status badges and stacked stat cards" caption="The same personal dashboard on the 390x844 mobile viewport"}
 
 :::
 
@@ -218,7 +235,7 @@ record linked** when the account has no employee record; restricted fields
 return `FIELD_RESTRICTED`; validation failures show translated field errors.
 Saving writes an `EMPLOYEE_UPDATED` audit diff.
 
-::: figure {#fig-employee-profile-desktop src="shot:employee/en/desktop/me-profile" alt="My profile page showing the masked-fields alert, the read-only identity and employment summary and the editable details card with phone, address, emergency contact and education fields" caption="My profile combines a read-only HR summary with the whitelisted self-service form"}
+::: figure {#fig-employee-profile-desktop src="assets/en/desktop/me-profile.webp" alt="My profile page showing the masked-fields alert, the read-only identity and employment summary and the editable details card with phone, address, emergency contact and education fields" caption="My profile combines a read-only HR summary with the whitelisted self-service form"}
 
 :::
 
@@ -301,11 +318,11 @@ latitude and longitude; entering only one or an out-of-range value shows
 
 :::
 
-::: figure {#fig-employee-attendance-desktop src="shot:employee/en/desktop/me-attendance" alt="My attendance page with the Today punch card showing work mode, attendance photo, latitude and longitude fields, check-in and check-out buttons, empty attendance history and three leave quota cards" caption="The desktop punch card, history and leave quota on /me/attendance"}
+::: figure {#fig-employee-attendance-desktop src="assets/en/desktop/me-attendance.webp" alt="My attendance page with the Today punch card showing work mode, attendance photo, latitude and longitude fields, check-in and check-out buttons, empty attendance history and three leave quota cards" caption="The desktop punch card, history and leave quota on /me/attendance"}
 
 :::
 
-::: figure {#fig-employee-attendance-mobile src="shot:employee/en/mobile/me-attendance" alt="Mobile My attendance screen with the Today card stacked for thumb use, photo and work mode fields and check-in and check-out buttons full width" caption="Mobile-first attendance capture: the punch card stacks controls full width at 390x844"}
+::: figure {#fig-employee-attendance-mobile src="assets/en/mobile/me-attendance.webp" alt="Mobile My attendance screen with the Today card stacked for thumb use, photo and work mode fields and check-in and check-out buttons full width" caption="Mobile-first attendance capture: the punch card stacks controls full width at 390x844"}
 
 :::
 
@@ -341,7 +358,7 @@ action; it redirects back with `?submitted=1` or `?error=<CODE>` and lists
 corrections in scope (own only). See
 [the legacy correction screen](#employee-screen-attendance-admin).
 
-::: figure {#fig-employee-corrections-mobile src="shot:employee/en/mobile/me-attendance-corrections" alt="Mobile Attendance corrections page showing the correction request form with work date, correction type, proposed punch time and reason fields and the empty correction history below" caption="Attendance corrections is usable on mobile for on-the-go missing punch reports"}
+::: figure {#fig-employee-corrections-mobile src="assets/en/mobile/me-attendance-corrections.webp" alt="Mobile Attendance corrections page showing the correction request form with work date, correction type, proposed punch time and reason fields and the empty correction history below" caption="Attendance corrections is usable on mobile for on-the-go missing punch reports"}
 
 :::
 
@@ -379,7 +396,7 @@ States: empty balances (**No leave balances available.**), empty requests
 here." and a **Request leave** button), no employee record (empty state), and
 per-action error alerts.
 
-::: figure {#fig-employee-leave-desktop src="shot:employee/en/desktop/me-leave" alt="My leave page showing three leave balance cards for Annual Leave, Sick Leave and Unpaid Leave and the empty leave requests state with a Request leave button" caption="My leave lists balances and own requests with cancel actions when eligible"}
+::: figure {#fig-employee-leave-desktop src="assets/en/desktop/me-leave.webp" alt="My leave page showing three leave balance cards for Annual Leave, Sick Leave and Unpaid Leave and the empty leave requests state with a Request leave button" caption="My leave lists balances and own requests with cancel actions when eligible"}
 
 :::
 
@@ -438,7 +455,7 @@ States: no active leave types → **No leave types available**; no employee →
 and server errors in the form alert via
 `attendance.errors.<CODE>`.
 
-::: figure {#fig-employee-leave-new-desktop src="shot:employee/en/desktop/me-leave-new" alt="Request leave form with leave type selector showing Annual Leave, Sick Leave and Unpaid Leave, start and end date inputs, half day checkbox, reason textarea, attachment upload and quota impact preview" caption="The leave request form previews the quota impact and warns when an attachment is required"}
+::: figure {#fig-employee-leave-new-desktop src="assets/en/desktop/me-leave-new.webp" alt="Request leave form with leave type selector showing Annual Leave, Sick Leave and Unpaid Leave, start and end date inputs, half day checkbox, reason textarea, attachment upload and quota impact preview" caption="The leave request form previews the quota impact and warns when an attachment is required"}
 
 :::
 
@@ -471,7 +488,7 @@ yet** with helper "Your payslips will appear here after payroll is finalized."
 No payslips are seeded, so the employee demo account sees the empty state
 until a payroll run is finalized.
 
-::: figure {#fig-employee-payslips-desktop src="shot:employee/en/desktop/me-payslips" alt="My payslips page showing the title, description and empty state stating that payslips will appear after payroll is finalized" caption="My payslips is empty in the seeded demo until a payroll run is finalized"}
+::: figure {#fig-employee-payslips-desktop src="assets/en/desktop/me-payslips.webp" alt="My payslips page showing the title, description and empty state stating that payslips will appear after payroll is finalized" caption="My payslips is empty in the seeded demo until a payroll run is finalized"}
 
 :::
 
@@ -554,7 +571,7 @@ not assigned to; `SELF_APPROVAL_FORBIDDEN` does not apply to assessments.
 Submitting a self assessment writes audit `SELF_ASSESSMENT_SUBMITTED`; when
 self, manager and assigned peers have submitted, reviews auto-aggregate.
 
-::: figure {#fig-employee-performance-desktop src="shot:employee/en/desktop/performance-my" alt="My performance page showing the empty state No published cycles with a Back to dashboard button" caption="My performance is empty in the seeded demo until HRD publishes a cycle"}
+::: figure {#fig-employee-performance-desktop src="assets/en/desktop/performance-my.webp" alt="My performance page showing the empty state No published cycles with a Back to dashboard button" caption="My performance is empty in the seeded demo until HRD publishes a cycle"}
 
 :::
 
@@ -571,7 +588,7 @@ The gap results card lists competencies with gap status (`OPEN`,
 **No competency gaps yet** / "Compute gaps after mapping competencies to
 positions." No gaps are seeded.
 
-::: figure {#fig-employee-competency-desktop src="shot:employee/en/desktop/performance-competency" alt="Competency page with only the Gap results tab active and an empty competency gaps card" caption="Employee sees only the read-only Gap results tab on the competency page"}
+::: figure {#fig-employee-competency-desktop src="assets/en/desktop/performance-competency.webp" alt="Competency page with only the Gap results tab active and an empty competency gaps card" caption="Employee sees only the read-only Gap results tab on the competency page"}
 
 :::
 
@@ -599,7 +616,7 @@ plans yet** / "Create a development plan to track growth actions." with a
 `FORBIDDEN_SCOPE` (outside own scope), `CONFLICT_STATE` and
 `VALIDATION_FAILED`.
 
-::: figure {#fig-employee-development-desktop src="shot:employee/en/desktop/performance-development" alt="Development plans page with the New plan button and the empty state No development plans yet" caption="Development plans starts empty for the seeded Employee account"}
+::: figure {#fig-employee-development-desktop src="assets/en/desktop/performance-development.webp" alt="Development plans page with the New plan button and the empty state No development plans yet" caption="Development plans starts empty for the seeded Employee account"}
 
 :::
 
@@ -620,7 +637,7 @@ Competency gaps), readiness criteria and failed criteria when present. The
 seeded and no manage dialog is shown for Employee. Employee selector is hidden
 when only yourself is in scope.
 
-::: figure {#fig-employee-career-desktop src="shot:employee/en/desktop/performance-career" alt="Career page showing promotion readiness as Insufficient data with position Software Engineer, tenure, zero open development plans and missing data Performance rating and Competency gaps, plus the empty career paths card" caption="Career readiness is descriptive only and lists missing data instead of inventing a rating"}
+::: figure {#fig-employee-career-desktop src="assets/en/desktop/performance-career.webp" alt="Career page showing promotion readiness as Insufficient data with position Software Engineer, tenure, zero open development plans and missing data Performance rating and Competency gaps, plus the empty career paths card" caption="Career readiness is descriptive only and lists missing data instead of inventing a rating"}
 
 :::
 
@@ -642,8 +659,12 @@ Appearance, Security). The Profile form edits the Better Auth user record:
 
 :::
 
-This form is separate from the HR self-service profile on `/me/profile`: it
-changes the login/account display fields, not the employee master record.
+The form submits to `updateProfileAction` (`authActionClient`; no permission
+token beyond the signed-in session; the action updates only the actor's own
+`User` row, returns `errors.emailInUse` on a duplicate email and sends a
+verification email when the email changes). This form is separate from the HR
+self-service profile on `/me/profile`: it changes the login/account display
+fields, not the employee master record.
 
 ## Settings password {#employee-screen-settings-password}
 
@@ -680,7 +701,7 @@ status badge refreshes. Disable dialog asks for the password and shows toast
 **That code is invalid.** After enabling, the next sign-in redirects to
 `/two-factor` for the TOTP or backup-code challenge.
 
-::: figure {#fig-employee-security-desktop src="shot:employee/en/desktop/settings-security" alt="Settings Security page showing Two-factor authentication with a Disabled badge and an Enable 2FA button" caption="Two-factor authentication starts disabled for the seeded Employee account"}
+::: figure {#fig-employee-security-desktop src="assets/en/desktop/settings-security.webp" alt="Settings Security page showing Two-factor authentication with a Disabled badge and an Enable 2FA button" caption="Two-factor authentication starts disabled for the seeded Employee account"}
 
 :::
 
@@ -707,7 +728,7 @@ Invalid filter values show **Check the entered values and try again.**
 querying. These pages are secondary entry points; the primary self-service
 screens remain `/me/attendance` and `/me/attendance/corrections`.
 
-::: figure {#fig-employee-attendance-admin-desktop src="shot:employee/en/desktop/attendance-admin" alt="Attendance administration page in read-only mode showing the Sites tab with the seeded STC HQ site, timezone Asia/Jakarta and 150 metre geofence, and tabs for Shifts and Schedules" caption="The Employee sees the attendance admin pages read-only with own-scope data"}
+::: figure {#fig-employee-attendance-admin-desktop src="assets/en/desktop/attendance-admin.webp" alt="Attendance administration page in read-only mode showing the Sites tab with the seeded STC HQ site, timezone Asia/Jakarta and 150 metre geofence, and tabs for Shifts and Schedules" caption="The Employee sees the attendance admin pages read-only with own-scope data"}
 
 :::
 
