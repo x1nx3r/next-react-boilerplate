@@ -16,7 +16,7 @@ pemiliknya. Semua tangkapan layar memakai data demo hasil seed untuk
 4. Gunakan sidebar untuk membuka semua layar; item yang tidak boleh dipakai
    disembunyikan sehingga tidak ada tautan mati.
 
-::: figure {#fig-auditor-dashboard src="shot:auditor/id/desktop/dashboard" alt="Dasbor Auditor dengan empat kartu statistik, grafik pengguna per peran, grafik pertumbuhan pengguna dan tabel pengguna terbaru" caption="Dasbor Auditor dengan total tenant hasil seed dan pengguna terbaru"}
+::: figure {#fig-auditor-dashboard src="assets/id/desktop/dashboard.webp" alt="Dasbor Auditor dengan empat kartu statistik, grafik pengguna per peran, grafik pertumbuhan pengguna dan tabel pengguna terbaru" caption="Dasbor Auditor dengan total tenant hasil seed dan pengguna terbaru"}
 :::
 
 ::: callout {type="tip" title="Gunakan pemilih bahasa untuk tinjauan dua bahasa"}
@@ -48,10 +48,10 @@ Log audit adalah jejak tenant append-only. Buka **Administrasi → Log audit**
    valid menampilkan _Kursor halaman kedaluwarsa; menampilkan halaman pertama_
    dan kembali ke halaman satu.
 
-::: figure {#fig-auditor-audit-log src="shot:auditor/id/desktop/admin-audit" alt="Halaman log audit dengan filter aktor, aksi, tipe entitas, ID entitas, dari dan ke di atas tabel audit kosong" caption="Log audit dengan state kosong hasil seed dan pemberitahuan read-only"}
+::: figure {#fig-auditor-audit-log src="assets/id/desktop/admin-audit.webp" alt="Halaman log audit dengan filter aktor, aksi, tipe entitas, ID entitas, dari dan ke di atas tabel audit kosong" caption="Log audit dengan state kosong hasil seed dan pemberitahuan read-only"}
 :::
 
-::: figure {#fig-auditor-audit-filtered src="shot:auditor/id/desktop/admin-audit-filtered" alt="Log audit yang difilter dengan aksi EXPORT_REQUESTED dan tipe entitas ReportExportJob menampilkan hasil kosong" caption="Log audit setelah menerapkan filter aksi dan tipe entitas"}
+::: figure {#fig-auditor-audit-filtered src="assets/id/desktop/admin-audit-filtered.webp" alt="Log audit yang difilter dengan aksi EXPORT_REQUESTED dan tipe entitas ReportExportJob menampilkan hasil kosong" caption="Log audit setelah menerapkan filter aksi dan tipe entitas"}
 :::
 
 ::: callout {type="warning" title="Tidak ada kontrol ubah atau hapus"}
@@ -80,7 +80,7 @@ dengan laporan lain.
    berakhir. Alur yang sama dijelaskan di
    [Pantau ekspor dan unduh artefak](#auditor-wf-exports).
 
-::: figure {#fig-auditor-report-audit-events src="shot:auditor/id/desktop/report-audit-events" alt="Laporan audit events dengan form filter, nol baris dan pesan state kosong" caption="Laporan audit events dengan filter dan hasil seed kosong"}
+::: figure {#fig-auditor-report-audit-events src="assets/id/desktop/report-audit-events.webp" alt="Laporan audit events dengan form filter, nol baris dan pesan state kosong" caption="Laporan audit events dengan filter dan hasil seed kosong"}
 :::
 
 ::: callout {type="note" title="Ekspor audit adalah laporan sensitif"}
@@ -115,13 +115,13 @@ juga memerlukan izin ekspor sensitif_.
    atau disamarkan. Sel bermasker tampil `••••`; kolom yang tidak boleh dibaca
    dihapus dari tabel dan disebut di alert.
 
-::: figure {#fig-auditor-reports src="shot:auditor/id/desktop/reports" alt="Katalog laporan dengan 13 kartu dalam tujuh bagian modul" caption="Katalog laporan menampilkan 13 laporan seed per modul"}
+::: figure {#fig-auditor-reports src="assets/id/desktop/reports.webp" alt="Katalog laporan dengan 13 kartu dalam tujuh bagian modul" caption="Katalog laporan menampilkan 13 laporan seed per modul"}
 :::
 
-::: figure {#fig-auditor-report-directory src="shot:auditor/id/desktop/report-employee-directory" alt="Laporan direktori karyawan menampilkan alert field bermasker dan sel bermasker untuk baris selain diri" caption="Laporan direktori karyawan dengan masking dan alert field"}
+::: figure {#fig-auditor-report-directory src="assets/id/desktop/report-employee-directory.webp" alt="Laporan direktori karyawan menampilkan alert field bermasker dan sel bermasker untuk baris selain diri" caption="Laporan direktori karyawan dengan masking dan alert field"}
 :::
 
-::: figure {#fig-auditor-report-leave-balances src="shot:auditor/id/desktop/report-leave-balances" alt="Laporan saldo cuti menampilkan baris saldo cuti seed untuk 12 karyawan demo" caption="Laporan saldo cuti dengan baris seed tanpa kolom bermasker"}
+::: figure {#fig-auditor-report-leave-balances src="assets/id/desktop/report-leave-balances.webp" alt="Laporan saldo cuti menampilkan baris saldo cuti seed untuk 12 karyawan demo" caption="Laporan saldo cuti dengan baris seed tanpa kolom bermasker"}
 :::
 
 ### Referensi laporan dan matriks masking {#auditor-wf-report-reference}
@@ -165,7 +165,7 @@ disebut di alert masking. Masking tingkat baris dapat mengganti sel dengan
 
 :::
 
-::: figure {#fig-auditor-report-identity src="shot:auditor/id/desktop/report-identity-access-review" alt="Laporan tinjauan akses identitas menampilkan 12 pengguna demo dengan kode peran, cakupan dan tipe akun" caption="Tinjauan akses identitas dengan pengguna, peran dan tipe cakupan seed"}
+::: figure {#fig-auditor-report-identity src="assets/id/desktop/report-identity-access-review.webp" alt="Laporan tinjauan akses identitas menampilkan 12 pengguna demo dengan kode peran, cakupan dan tipe akun" caption="Tinjauan akses identitas dengan pengguna, peran dan tipe cakupan seed"}
 :::
 
 ### Simpan dan terapkan tampilan {#auditor-wf-views}
@@ -205,7 +205,7 @@ disebut di alert masking. Masking tingkat baris dapat mengganti sel dengan
    `EXPORT_EXPIRED` (410) dan `URL_EXPIRED` dijelaskan di
    [Pemecahan masalah Auditor](#auditor-troubleshooting).
 
-::: figure {#fig-auditor-exports src="shot:auditor/id/desktop/exports" alt="Pusat job ekspor menampilkan aksi Minta ekspor dan Jelajahi laporan dengan state job kosong" caption="Pusat job ekspor dengan state kosong hasil seed"}
+::: figure {#fig-auditor-exports src="assets/id/desktop/exports.webp" alt="Pusat job ekspor menampilkan aksi Minta ekspor dan Jelajahi laporan dengan state job kosong" caption="Pusat job ekspor dengan state kosong hasil seed"}
 :::
 
 ::: callout {type="warning" title="Unduhan berumur pendek"}
@@ -238,10 +238,10 @@ baru dari halaman Ekspor.
 6. **Cakupan akses** (`/admin/access`) tidak tersedia; butuh
    `hris.identity.access.manage` dan mengalihkan ke `/403`.
 
-::: figure {#fig-auditor-users src="shot:auditor/id/desktop/admin-users" alt="Halaman Pengguna dengan filter cari, status dan tipe akun serta tabel pengguna dengan kode karyawan bermasker" caption="Daftar pengguna identitas dengan kode karyawan bermasker dan aksi read-only"}
+::: figure {#fig-auditor-users src="assets/id/desktop/admin-users.webp" alt="Halaman Pengguna dengan filter cari, status dan tipe akun serta tabel pengguna dengan kode karyawan bermasker" caption="Daftar pengguna identitas dengan kode karyawan bermasker dan aksi read-only"}
 :::
 
-::: figure {#fig-auditor-roles src="shot:auditor/id/desktop/admin-roles" alt="Daftar peran menampilkan peran sistem dan tenant dengan jumlah izin, pengguna dan aksi Lihat peran" caption="Katalog peran dengan 12 peran seed"}
+::: figure {#fig-auditor-roles src="assets/id/desktop/admin-roles.webp" alt="Daftar peran menampilkan peran sistem dan tenant dengan jumlah izin, pengguna dan aksi Lihat peran" caption="Katalog peran dengan 12 peran seed"}
 :::
 
 ## Memeriksa direktori karyawan bermasker {#auditor-wf-directory}
@@ -266,10 +266,10 @@ baru dari halaman Ekspor.
    direktori seed berisi 12 karyawan. Paginasi memakai **Sebelumnya** dan
    **Berikutnya** 20 baris per halaman.
 
-::: figure {#fig-auditor-people src="shot:auditor/id/desktop/people" alt="Direktori karyawan dengan kolom bermasker, pemberitahuan masking dan baris Auditor sendiri terlihat" caption="Direktori karyawan bermasker dengan baris sendiri terlihat dan rekan bermasker"}
+::: figure {#fig-auditor-people src="assets/id/desktop/people.webp" alt="Direktori karyawan dengan kolom bermasker, pemberitahuan masking dan baris Auditor sendiri terlihat" caption="Direktori karyawan bermasker dengan baris sendiri terlihat dan rekan bermasker"}
 :::
 
-::: figure {#fig-auditor-me-profile src="shot:auditor/id/desktop/me-profile" alt="Halaman Profil saya dengan ringkasan karyawan read-only, field statutori dan bank bermasker serta pemberitahuan read-only" caption="Profil saya menampilkan ringkasan karyawan Auditor sendiri secara read-only"}
+::: figure {#fig-auditor-me-profile src="assets/id/desktop/me-profile.webp" alt="Halaman Profil saya dengan ringkasan karyawan read-only, field statutori dan bank bermasker serta pemberitahuan read-only" caption="Profil saya menampilkan ringkasan karyawan Auditor sendiri secara read-only"}
 :::
 
 ## Meninjau struktur organisasi {#auditor-wf-org}
@@ -285,7 +285,7 @@ baru dari halaman Ekspor.
 4. Tidak ada tombol buat, ubah atau arsip karena Auditor tidak punya
    `hris.org.manage`, `hris.position.manage` dan `hris.master.manage`.
 
-::: figure {#fig-auditor-organization src="shot:auditor/id/desktop/organization" alt="Tab pohon organisasi dengan unit seed Engineering, Platform, Platform Team, Product dan Product Team" caption="Pohon organisasi dengan unit seed dan jumlah karyawan"}
+::: figure {#fig-auditor-organization src="assets/id/desktop/organization.webp" alt="Tab pohon organisasi dengan unit seed Engineering, Platform, Platform Team, Product dan Product Team" caption="Pohon organisasi dengan unit seed dan jumlah karyawan"}
 :::
 
 ## Membaca penggajian, slip gaji dan penyesuaian {#auditor-wf-payroll}
@@ -314,10 +314,10 @@ baru dari halaman Ekspor.
 6. Serahkan pertanyaan penggajian ke Petugas Penggajian; Auditor hanya dapat
    mengutip agregat laporan bermasker.
 
-::: figure {#fig-auditor-payroll src="shot:auditor/id/desktop/payroll" alt="Halaman Penggajian dengan kartu periode dan proses kosong serta tanpa tombol manajemen" caption="Periode dan proses penggajian dengan state kosong hasil seed"}
+::: figure {#fig-auditor-payroll src="assets/id/desktop/payroll.webp" alt="Halaman Penggajian dengan kartu periode dan proses kosong serta tanpa tombol manajemen" caption="Periode dan proses penggajian dengan state kosong hasil seed"}
 :::
 
-::: figure {#fig-auditor-payroll-payslips src="shot:auditor/id/desktop/payroll-payslips" alt="Halaman Slip gaji menjelaskan masking nominal dan menampilkan state kosong hasil seed" caption="Daftar slip gaji dengan pemberitahuan masking dan state kosong"}
+::: figure {#fig-auditor-payroll-payslips src="assets/id/desktop/payroll-payslips.webp" alt="Halaman Slip gaji menjelaskan masking nominal dan menampilkan state kosong hasil seed" caption="Daftar slip gaji dengan pemberitahuan masking dan state kosong"}
 :::
 
 ## Meninjau konteks kehadiran dan kehadiran pribadi {#auditor-wf-attendance}
@@ -341,16 +341,16 @@ baru dari halaman Ekspor.
    adalah swalayan. Mengirim koreksi mencatat permintaan koreksi kehadiran
    sendiri; ini bukan aksi approval.
 
-::: figure {#fig-auditor-attendance src="shot:auditor/id/desktop/attendance" alt="Halaman administrasi kehadiran dengan tab Situs, Shift dan Jadwal menampilkan baris situs seed" caption="Administrasi kehadiran dengan tab situs, shift dan jadwal seed"}
+::: figure {#fig-auditor-attendance src="assets/id/desktop/attendance.webp" alt="Halaman administrasi kehadiran dengan tab Situs, Shift dan Jadwal menampilkan baris situs seed" caption="Administrasi kehadiran dengan tab situs, shift dan jadwal seed"}
 :::
 
-::: figure {#fig-auditor-attendance-corrections src="shot:auditor/id/desktop/attendance-corrections" alt="Halaman koreksi kehadiran dengan form permintaan koreksi dan daftar permintaan kosong" caption="Halaman koreksi kehadiran dengan form swalayan"}
+::: figure {#fig-auditor-attendance-corrections src="assets/id/desktop/attendance-corrections.webp" alt="Halaman koreksi kehadiran dengan form permintaan koreksi dan daftar permintaan kosong" caption="Halaman koreksi kehadiran dengan form swalayan"}
 :::
 
-::: figure {#fig-auditor-me-attendance src="shot:auditor/id/desktop/me-attendance" alt="Halaman Kehadiran saya dengan kartu punch hari ini, riwayat kehadiran dan tiga kartu kuota cuti" caption="Kehadiran saya dengan kartu punch dan saldo cuti seed"}
+::: figure {#fig-auditor-me-attendance src="assets/id/desktop/me-attendance.webp" alt="Halaman Kehadiran saya dengan kartu punch hari ini, riwayat kehadiran dan tiga kartu kuota cuti" caption="Kehadiran saya dengan kartu punch dan saldo cuti seed"}
 :::
 
-::: figure {#fig-auditor-me-leave src="shot:auditor/id/desktop/me-leave" alt="Halaman Cuti saya dengan kartu saldo cuti dan daftar permintaan kosong" caption="Cuti saya dengan saldo seed dan tanpa aksi buat permintaan"}
+::: figure {#fig-auditor-me-leave src="assets/id/desktop/me-leave.webp" alt="Halaman Cuti saya dengan kartu saldo cuti dan daftar permintaan kosong" caption="Cuti saya dengan saldo seed dan tanpa aksi buat permintaan"}
 :::
 
 ## Membaca data rekrutmen {#auditor-wf-hiring}
@@ -369,10 +369,10 @@ baru dari halaman Ekspor.
 4. Detail kandidat menampilkan profil, lamaran dan tahap; tidak ada aksi pindah,
    jadwal, scorecard, penawaran atau konversi.
 
-::: figure {#fig-auditor-hiring-vacancies src="shot:auditor/id/desktop/hiring-vacancies" alt="Halaman Lowongan dengan filter status, kolom cari dan state lowongan kosong seed" caption="Daftar lowongan dengan filter read-only dan state kosong seed"}
+::: figure {#fig-auditor-hiring-vacancies src="assets/id/desktop/hiring-vacancies.webp" alt="Halaman Lowongan dengan filter status, kolom cari dan state lowongan kosong seed" caption="Daftar lowongan dengan filter read-only dan state kosong seed"}
 :::
 
-::: figure {#fig-auditor-hiring-offers src="shot:auditor/id/desktop/hiring-offers" alt="Halaman Penawaran dengan filter status, tabel penawaran kosong dan bagian template penawaran kosong" caption="Halaman penawaran dengan filter status dan state kosong seed"}
+::: figure {#fig-auditor-hiring-offers src="assets/id/desktop/hiring-offers.webp" alt="Halaman Penawaran dengan filter status, tabel penawaran kosong dan bagian template penawaran kosong" caption="Halaman penawaran dengan filter status dan state kosong seed"}
 :::
 
 ## Membaca data kinerja dan karier {#auditor-wf-performance}
@@ -394,10 +394,10 @@ baru dari halaman Ekspor.
    (`/performance/cycles/[id]`), tinjauan tim (`/performance/team`) dan rencana
    pengembangan (`/performance/development`) mengalihkan ke `/403`.
 
-::: figure {#fig-auditor-performance-my src="shot:auditor/id/desktop/performance-my" alt="Halaman Kinerja saya dengan state kosong belum ada siklus terbit dan aksi kembali ke dasbor" caption="Kinerja saya dengan state kosong siklus seed"}
+::: figure {#fig-auditor-performance-my src="assets/id/desktop/performance-my.webp" alt="Halaman Kinerja saya dengan state kosong belum ada siklus terbit dan aksi kembali ke dasbor" caption="Kinerja saya dengan state kosong siklus seed"}
 :::
 
-::: figure {#fig-auditor-performance-career src="shot:auditor/id/desktop/performance-career" alt="Halaman Karier dengan pemilih karyawan menampilkan Auditor dan kesiapan promosi deskriptif" caption="Kesiapan karier untuk data karyawan Auditor"}
+::: figure {#fig-auditor-performance-career src="assets/id/desktop/performance-career.webp" alt="Halaman Karier dengan pemilih karyawan menampilkan Auditor dan kesiapan promosi deskriptif" caption="Kesiapan karier untuk data karyawan Auditor"}
 :::
 
 ## Memakai notifikasi {#auditor-wf-notifications}
@@ -411,7 +411,7 @@ baru dari halaman Ekspor.
    memanggil `markAllNotificationsReadAction` dan melaporkan jumlah di toast.
 4. Gagal memuat menampilkan _Tidak dapat memuat notifikasi_ dengan **Coba lagi**.
 
-::: figure {#fig-auditor-notifications src="shot:auditor/id/desktop/notifications" alt="Halaman Notifikasi dengan filter Semua dan Hanya belum dibaca, tombol Tandai semua dibaca dan state kosong" caption="Notifikasi dengan filter dan state kosong seed"}
+::: figure {#fig-auditor-notifications src="assets/id/desktop/notifications.webp" alt="Halaman Notifikasi dengan filter Semua dan Hanya belum dibaca, tombol Tandai semua dibaca dan state kosong" caption="Notifikasi dengan filter dan state kosong seed"}
 :::
 
 ## Memperbarui pengaturan akun dan keamanan {#auditor-wf-settings}
@@ -436,13 +436,13 @@ baru dari halaman Ekspor.
    salah_ atau _Kode itu tidak valid_.
 5. Ini pengaturan akun sendiri; mengubahnya tidak memberi izin bisnis baru.
 
-::: figure {#fig-auditor-settings-profile src="shot:auditor/id/desktop/settings-profile" alt="Form profil Pengaturan dengan field nama, email, telepon dan jabatan serta tombol Simpan profil" caption="Form pengaturan profil untuk akun Auditor"}
+::: figure {#fig-auditor-settings-profile src="assets/id/desktop/settings-profile.webp" alt="Form profil Pengaturan dengan field nama, email, telepon dan jabatan serta tombol Simpan profil" caption="Form pengaturan profil untuk akun Auditor"}
 :::
 
-::: figure {#fig-auditor-settings-appearance src="shot:auditor/id/desktop/settings-appearance" alt="Pengaturan tampilan dengan toggle tema, pilihan bahasa dan kartu tema warna" caption="Pengaturan tampilan dengan kontrol tema, bahasa dan tema warna"}
+::: figure {#fig-auditor-settings-appearance src="assets/id/desktop/settings-appearance.webp" alt="Pengaturan tampilan dengan toggle tema, pilihan bahasa dan kartu tema warna" caption="Pengaturan tampilan dengan kontrol tema, bahasa dan tema warna"}
 :::
 
-::: figure {#fig-auditor-settings-security src="shot:auditor/id/desktop/settings-security" alt="Halaman pengaturan keamanan menampilkan autentikasi dua faktor nonaktif dan tombol Aktifkan 2FA" caption="Pengaturan keamanan dengan kontrol autentikasi dua faktor"}
+::: figure {#fig-auditor-settings-security src="assets/id/desktop/settings-security.webp" alt="Halaman pengaturan keamanan menampilkan autentikasi dua faktor nonaktif dan tombol Aktifkan 2FA" caption="Pengaturan keamanan dengan kontrol autentikasi dua faktor"}
 :::
 
 ## Tinjauan dasbor {#auditor-wf-dashboard}

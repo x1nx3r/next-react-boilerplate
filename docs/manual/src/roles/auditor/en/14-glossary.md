@@ -23,7 +23,7 @@ Report catalog :: The 13-entry catalog grouped into People, Attendance & leave, 
 Report key :: The stable identifier such as `employee.directory` or `audit.events` used in `/reports/<key>` and export requests.
 Idempotency key :: A client request id attached to export and saved-view mutations so retries do not duplicate work.
 Request ID :: A server-assigned identifier carried in errors and audit detail for tracing a request.
-TENANT scope :: The Auditor default scope allowing reads across companies inside the STC tenant only.
+TENANT scope :: The Auditor default scope allowing reads for the STC company inside the STC tenant only (one seeded company).
 Role code :: The system identifier for the role; the Auditor is `HRIS-ROLE-011`.
 Seeded employee :: The Auditor demo user is linked to employee `STC-00011` and can read its own unmasked identity, contact and administrative fields.
 Masked directory :: The `/people` directory view where colleagues' identity, contact and administrative cells render as `••••`.

@@ -37,24 +37,24 @@ Bab bersama wajib dibaca lebih dulu:
 
 ::: table {#tbl-auditor-facts caption="Fakta dan bawaan peran Auditor"}
 
-| Atribut                                | Nilai                                               |
-| -------------------------------------- | --------------------------------------------------- |
-| Panduan peran                          | `auditor` (slice W9.11)                             |
-| Kode peran                             | `HRIS-ROLE-011`                                     |
-| Tipe akun                              | `AUDITOR`                                           |
-| Akun demo                              | `auditor@example.com`                               |
-| Kata sandi demo                        | `password`                                          |
-| Cakupan bawaan                         | `TENANT` (tenant STC, semua perusahaan di dalamnya) |
-| Tautan karyawan seed                   | `STC-00011` — Auditor                               |
-| Token izin                             | 28                                                  |
-| Item navigasi (termasuk pengaturan)    | 29                                                  |
-| Halaman aplikasi terverifikasi runtime | 41                                                  |
-| Versi dasar                            | `W9.0`                                              |
+| Atribut                                | Nilai                                                              |
+| -------------------------------------- | ------------------------------------------------------------------ |
+| Panduan peran                          | `auditor` (slice W9.11)                                            |
+| Kode peran                             | `HRIS-ROLE-011`                                                    |
+| Tipe akun                              | `AUDITOR`                                                          |
+| Akun demo                              | `auditor@example.com`                                              |
+| Kata sandi demo                        | `password`                                                         |
+| Cakupan bawaan                         | `TENANT` (tenant STC; tenant STC hasil seed berisi perusahaan STC) |
+| Tautan karyawan seed                   | `STC-00011` — Auditor                                              |
+| Token izin                             | 28                                                                 |
+| Item navigasi (termasuk pengaturan)    | 29                                                                 |
+| Halaman aplikasi terverifikasi runtime | 41                                                                 |
+| Versi dasar                            | `W9.0`                                                             |
 
 :::
 
-Cakupan `TENANT` berarti Auditor dapat membaca data perusahaan di dalam tenant
-STC dan tidak pernah menembus tenant lain seperti `TCN` atau `TCL`. Cakupan ini
+Cakupan `TENANT` berarti Auditor dapat membaca data perusahaan STC di dalam
+tenant STC dan tidak pernah menembus tenant lain seperti `TCN` atau `TCL`. Cakupan ini
 tidak melewati masking field: NIK/NPWP/BPJS, data bank, nominal gaji dan data
 pribadi orang lain tetap bermasker kecuali peran memiliki izin field-nya.
 

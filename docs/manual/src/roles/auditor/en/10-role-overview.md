@@ -38,24 +38,24 @@ Shared chapters apply to every role and should be read first:
 
 ::: table {#tbl-auditor-facts caption="Auditor role facts and defaults"}
 
-| Attribute                             | Value                                           |
-| ------------------------------------- | ----------------------------------------------- |
-| Role manual                           | `auditor` (slice W9.11)                         |
-| Role code                             | `HRIS-ROLE-011`                                 |
-| Account type                          | `AUDITOR`                                       |
-| Demo account                          | `auditor@example.com`                           |
-| Demo password                         | `password`                                      |
-| Default scope                         | `TENANT` (STC tenant, both companies inside it) |
-| Seeded employee link                  | `STC-00011` — Auditor                           |
-| Granted permission tokens             | 28                                              |
-| Navigation items (including settings) | 29                                              |
-| Runtime-verified reachable app pages  | 41                                              |
-| Base version                          | `W9.0`                                          |
+| Attribute                             | Value                                                                 |
+| ------------------------------------- | --------------------------------------------------------------------- |
+| Role manual                           | `auditor` (slice W9.11)                                               |
+| Role code                             | `HRIS-ROLE-011`                                                       |
+| Account type                          | `AUDITOR`                                                             |
+| Demo account                          | `auditor@example.com`                                                 |
+| Demo password                         | `password`                                                            |
+| Default scope                         | `TENANT` (STC tenant; the seeded STC tenant contains the STC company) |
+| Seeded employee link                  | `STC-00011` — Auditor                                                 |
+| Granted permission tokens             | 28                                                                    |
+| Navigation items (including settings) | 29                                                                    |
+| Runtime-verified reachable app pages  | 41                                                                    |
+| Base version                          | `W9.0`                                                                |
 
 :::
 
-The `TENANT` scope means the Auditor can read records for companies inside its
-own tenant (STC) and never crosses into another tenant such as `TCN` or `TCL`.
+The `TENANT` scope means the Auditor can read records for the STC company inside
+its own tenant (STC) and never crosses into another tenant such as `TCN` or `TCL`.
 It does not bypass field masking: statutory identifiers, bank details, salary
 amounts and other people's personal data remain masked unless the role holds
 the field permission.

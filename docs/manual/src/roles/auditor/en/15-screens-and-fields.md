@@ -21,7 +21,7 @@ horizontally.
 - **Error handling** — page errors redirect to `/403` or the 404 page; action
   errors appear in a `FormAlert` or toast with a localized error key.
 
-::: figure {#fig-auditor-mobile-dashboard src="shot:auditor/en/mobile/dashboard" alt="Mobile dashboard at 390 by 844 pixels showing collapsed sidebar toggle, statistic cards and recent users" caption="Mobile dashboard layout with collapsible navigation"}
+::: figure {#fig-auditor-mobile-dashboard src="assets/en/mobile/dashboard.webp" alt="Mobile dashboard at 390 by 844 pixels showing collapsed sidebar toggle, statistic cards and recent users" caption="Mobile dashboard layout with collapsible navigation"}
 :::
 
 ## Dashboard {#auditor-screen-dashboard}
@@ -69,7 +69,7 @@ horizontally.
 
 :::
 
-::: figure {#fig-auditor-mobile-audit src="shot:auditor/en/mobile/admin-audit" alt="Mobile audit log screen showing filter form and empty audit result" caption="Mobile audit log layout with filters and empty state"}
+::: figure {#fig-auditor-mobile-audit src="assets/en/mobile/admin-audit.webp" alt="Mobile audit log screen showing filter form and empty audit result" caption="Mobile audit log layout with filters and empty state"}
 :::
 
 ## Reports catalog {#auditor-screen-reports}
@@ -86,7 +86,7 @@ horizontally.
 
 :::
 
-::: figure {#fig-auditor-mobile-reports src="shot:auditor/en/mobile/reports" alt="Mobile reports catalog showing report cards in a single column" caption="Mobile reports catalog layout"}
+::: figure {#fig-auditor-mobile-reports src="assets/en/mobile/reports.webp" alt="Mobile reports catalog showing report cards in a single column" caption="Mobile reports catalog layout"}
 :::
 
 ## Report detail and masking {#auditor-screen-report-detail}
@@ -133,10 +133,10 @@ horizontally.
 
 :::
 
-::: figure {#fig-auditor-report-headcount src="shot:auditor/en/desktop/report-employee-headcount" alt="Employee headcount report showing one seeded row for Engineering with headcount 12" caption="Employee headcount report with one seeded aggregate row"}
+::: figure {#fig-auditor-report-headcount src="assets/en/desktop/report-employee-headcount.webp" alt="Employee headcount report showing one seeded row for Engineering with headcount 12" caption="Employee headcount report with one seeded aggregate row"}
 :::
 
-::: figure {#fig-auditor-report-payroll-summary src="shot:auditor/en/desktop/report-payroll-summary" alt="Payroll summary report with masked fields alert and empty report result" caption="Payroll summary report with masked salary columns omitted"}
+::: figure {#fig-auditor-report-payroll-summary src="assets/en/desktop/report-payroll-summary.webp" alt="Payroll summary report with masked fields alert and empty report result" caption="Payroll summary report with masked salary columns omitted"}
 :::
 
 ## Exports job center and dialogs {#auditor-screen-exports}
@@ -177,7 +177,7 @@ horizontally.
 | Roles list columns    | **Name**, **Code**, **Kind** (System/Tenant), **Description**, **Permissions** count, **Users** count, **Actions** (**View role**)                                 |
 | Role detail header    | Role name, description, **Back to roles**                                                                                                                          |
 | Role detail card      | **Code**, **Kind**, **Permissions** count, **Assignments** count; system-role footer _System roles are shared across every tenant and cannot be edited or deleted_ |
-| Permissions by module | Grouped cards showing permission key and label; `HRIS-ROLE-011` shows 28 permissions across 13 modules                                                             |
+| Permissions by module | Grouped cards showing permission key and label; `HRIS-ROLE-011` shows 28 permissions across 18 modules                                                             |
 | Write controls        | None; no create, edit or delete button for the Auditor                                                                                                             |
 
 :::
@@ -214,7 +214,7 @@ horizontally.
 
 :::
 
-::: figure {#fig-auditor-mobile-people src="shot:auditor/en/mobile/people" alt="Mobile employee directory showing filter form and masked colleague rows" caption="Mobile masked employee directory layout"}
+::: figure {#fig-auditor-mobile-people src="assets/en/mobile/people.webp" alt="Mobile employee directory showing filter form and masked colleague rows" caption="Mobile masked employee directory layout"}
 :::
 
 ## Organization screen {#auditor-screen-org}
@@ -230,7 +230,7 @@ horizontally.
 
 :::
 
-::: figure {#fig-auditor-organization-positions src="shot:auditor/en/desktop/organization-positions" alt="Organization positions tab with five seeded positions, levels, grades and occupancy counts" caption="Organization Positions tab with seeded positions"}
+::: figure {#fig-auditor-organization-positions src="assets/en/desktop/organization-positions.webp" alt="Organization positions tab with five seeded positions, levels, grades and occupancy counts" caption="Organization Positions tab with seeded positions"}
 :::
 
 ## Attendance and leave screens {#auditor-screen-attendance}
@@ -262,7 +262,7 @@ horizontally.
 
 :::
 
-::: figure {#fig-auditor-attendance-shifts src="shot:auditor/en/desktop/attendance-shifts" alt="Attendance shifts tab showing the seeded Day and Night shifts with times, break and late tolerance" caption="Attendance Shifts tab with seeded shift definitions"}
+::: figure {#fig-auditor-attendance-shifts src="assets/en/desktop/attendance-shifts.webp" alt="Attendance shifts tab showing the seeded Day and Night shifts with times, break and late tolerance" caption="Attendance Shifts tab with seeded shift definitions"}
 :::
 
 ::: table {#tbl-screen-me-attendance caption="My attendance and My leave fields"}
@@ -361,7 +361,7 @@ horizontally.
 
 :::
 
-::: figure {#fig-auditor-settings-password src="shot:auditor/en/desktop/settings-password" alt="Settings password form with current, new and confirm password fields and Update password button" caption="Password settings form"}
+::: figure {#fig-auditor-settings-password src="assets/en/desktop/settings-password.webp" alt="Settings password form with current, new and confirm password fields and Update password button" caption="Password settings form"}
 :::
 
 ## Error pages {#auditor-screen-error-pages}

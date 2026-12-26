@@ -121,21 +121,41 @@ node scripts/manual/capture.mjs --role auditor --base-url http://localhost:3000
   created by sign-in was deleted by the harness (`db cleanup: deleted 1 auth
 session row(s) created by capture`); `db baseline: identical before and after capture`.
 
-### Verification of auditor PDFs
+### Build, rebuild determinism and verify status
 
-`node scripts/manual/verify.mjs --role auditor --no-rebuild` is hardcoded to
-sample-role content (`EXPECTED_STRINGS` for Sample Role and metadata title
-"Sample Role Manual") and checks that every slice role remains `skeleton`; after
-publishing auditor it reports 29 failures, all from those sample-role
-expectations. The foundation script was not edited (owned by W9.0). An
-equivalent auditor verifier was run against `scripts/manual/lib/pdf.mjs` and
-passed:
-
-```text
-en pages 84 outline 101 images 37 links 183 fonts 15 hash bff2aa138bcfb646…
-id pages 82 outline 101 images 37 links 183 fonts 15 hash e267885de2b62dc9…
-CUSTOM VERIFY: 80 passed, 0 failed
+```sh
+node scripts/manual/build.mjs --role auditor
+# built docs/manual/dist/auditor/manual-auditor-en.pdf — 84 pages, 12012 KB, 101 bookmarks
+# built docs/manual/dist/auditor/manual-auditor-id.pdf — 82 pages, 12199 KB, 101 bookmarks
 ```
+
+All 164 final screenshots are committed under
+`docs/manual/src/roles/auditor/assets/<locale>/<viewport>/<name>.webp`; every
+figure in both locales references those committed assets, so the PDFs rebuild
+from the committed repository without the ignored `.manus` screenshot cache.
+A rebuild into a temporary directory with the `.manus` cache removed produced
+byte-identical PDFs:
+
+- EN SHA-256 `fc375222e080788bf6f6d56ee621c7954565dda870b048afc279c262e8f0140c`
+- ID SHA-256 `86a71ec5df65ba84d63164791ab659e0e400777d279eaa7c60e23196fe7b4f0d`
+
+Foundation verifier status (shared scripts were not edited by this slice):
+
+- `node scripts/manual/verify.mjs --role auditor --no-rebuild` exits 1 with 836
+  passed / 29 failed in W9.0: `verify.mjs` hardcodes sample-role expected
+  strings, metadata title, running header, figure alt text and `skeleton`
+  status checks.
+- `node scripts/manual/verify.mjs --no-rebuild` (default sample-role) exits 1
+  with 494 passed / 1 failed: `role auditor status is skeleton:
+status=published`.
+- Shared tooling fix is in progress in W9.0b (role-aware generic verify
+  accepting `skeleton` or `published`, plus frozen-time capture). This slice
+  commits **no custom verify script**; after W9.0b merges it will rebase,
+  recapture with frozen time, rerun `node scripts/manual/verify.mjs --role
+auditor` (must exit 0), rebuild determinism, the exact gate, the second
+  `make test` and `make test-e2e`.
+
+PDF internals were inspected with `scripts/manual/lib/pdf.mjs`:
 
 - Every page is within 1.5 pt of A4 (595.28 × 841.89 pt); metadata
   CreationDate/ModDate `D:20260101000000+00'00'`, Author `STC HRIS`, titles
@@ -143,19 +163,17 @@ CUSTOM VERIFY: 80 passed, 0 failed
   `/Lang` `en` / `id`.
 - 101 bookmarks with in-range destinations, 37 embedded screenshots with 37
   non-empty alt texts, 183 internal link annotations (no external links), 15
-  embedded fonts, selectable EN/ID text containing every required chapter,
-  table and figure, PII hygiene passed (only seeded demo emails, no secrets,
+  embedded fonts, selectable EN/ID text containing the required chapters,
+  tables and figures, PII hygiene passed (only seeded demo emails, no secrets,
   DB URLs, bearer tokens or phone numbers).
-- Deterministic rebuild into a temporary directory produced byte-identical EN
-  and ID PDFs:
-  - EN SHA-256 `bff2aa138bcfb64669e8d490b3cdf4fce08d57046b277caa8314f26794f0eeb6` (full hash below after final build)
-  - ID SHA-256 `e267885de2b62dc9dc50193234f3e221a5f2de1b480585bf17f22e12a099e814`
 
 ## Screenshot inventory
 
-Manifest: `docs/manual/src/roles/auditor/screenshots.json`. Harness output path
-pattern: `.manus/manual/screenshots/auditor/<locale>/<viewport>/<name>.webp`
-(ignored cache, 164 files, 82 desktop + 82 mobile, 5,047,088 bytes total).
+Manifest: `docs/manual/src/roles/auditor/screenshots.json`. The capture harness
+writes `.manus/manual/screenshots/auditor/<locale>/<viewport>/<name>.webp` and
+all 164 files are committed for builds under
+`docs/manual/src/roles/auditor/assets/<locale>/<viewport>/<name>.webp`
+(82 desktop + 82 mobile, 5,047,088 bytes total).
 
 | Shot                            | Path                                                              |
 | ------------------------------- | ----------------------------------------------------------------- |
@@ -218,7 +236,7 @@ Each shot exists in `en/desktop`, `en/mobile`, `id/desktop`, `id/mobile`
 | Tagged structure / language | yes / `en`                                                         | yes / `id`                                                         |
 | Metadata Title              | Auditor Role Manual (EN)                                           | Panduan Peran Auditor (ID)                                         |
 | Author / dates              | STC HRIS · D:20260101000000+00'00'                                 | STC HRIS · D:20260101000000+00'00'                                 |
-| SHA-256                     | `bff2aa138bcfb64669e8d490b3cdf4fce08d57046b277caa8314f26794f0eeb6` | `e267885de2b62dc9dc50193234f3e221a5f2de1b480585bf17f22e12a099e814` |
+| SHA-256                     | `fc375222e080788bf6f6d56ee621c7954565dda870b048afc279c262e8f0140c` | `86a71ec5df65ba84d63164791ab659e0e400777d279eaa7c60e23196fe7b4f0d` |
 
 ## Contract gate and regression checks
 
@@ -279,14 +297,16 @@ Result: `10 tests passed in 50.3s (`tests/e2e/auth.spec.ts`, `landing.spec.ts`, 
   manual documents both these seeded empty states and the populated-screen
   fields/actions from source. All screenshots are truthful seeded states.
 - `scripts/manual/verify.mjs` and `make manual-verify` are foundation-owned and
-  hardcode sample-role expectations + "all slice roles skeleton"; they were not
-  edited per slice ownership. Auditor verification was performed with the
-  equivalent pdf.mjs checks recorded above (`80 passed, 0 failed`).
-- `docs/manual/src/roles/auditor/role.json` was set to `published` per the
-  conventions definition of done; `make manual-build-all` now builds both
-  `auditor` and `sample-role`.
+  in W9.0 hardcode sample-role expectations + "all slice roles skeleton"; they
+  were not edited per slice ownership. W9.0b fixes verify.mjs to be role-aware;
+  until it merges, generic `--role auditor` verification is pending and no
+  custom verifier script is committed.
+- `docs/manual/src/roles/auditor/role.json` stays `published` per the current
+  conventions definition of done; status will be reconciled with the shared
+  W9.0b convention on rebase.
 
 ## Final branch state
 
-- Committed artifacts include sources, manifest, PDFs and this evidence file.
-- Working tree clean after commit; head SHA: `reported in the completion report (this file is committed with the artifact)`.
+- Committed artifacts include sources, manifest, 164 screenshot assets, PDFs and this evidence file.
+- Verified artifact commit: `ARTIFACT_SHA_PLACEHOLDER`.
+- Handoff tip: branch head of `w9-11-manual-auditor` after the evidence-only commit that records the artifact SHA; waiting for W9.0b merge to rebase, recapture with frozen time and rerun the shared generic verify + gates.

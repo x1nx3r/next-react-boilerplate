@@ -19,7 +19,7 @@ belakang tombol dan tabel bergulir horizontal.
 - **Penanganan error** — error halaman mengalihkan ke `/403` atau halaman 404;
   error aksi tampil di `FormAlert` atau toast dengan key terlokalisasi.
 
-::: figure {#fig-auditor-mobile-dashboard src="shot:auditor/id/mobile/dashboard" alt="Dasbor seluler 390 kali 844 piksel menampilkan tombol sidebar, kartu statistik dan pengguna terbaru" caption="Tata letak dasbor seluler dengan navigasi yang dapat diciutkan"}
+::: figure {#fig-auditor-mobile-dashboard src="assets/id/mobile/dashboard.webp" alt="Dasbor seluler 390 kali 844 piksel menampilkan tombol sidebar, kartu statistik dan pengguna terbaru" caption="Tata letak dasbor seluler dengan navigasi yang dapat diciutkan"}
 :::
 
 ## Dasbor {#auditor-screen-dashboard}
@@ -67,7 +67,7 @@ belakang tombol dan tabel bergulir horizontal.
 
 :::
 
-::: figure {#fig-auditor-mobile-audit src="shot:auditor/id/mobile/admin-audit" alt="Layar log audit seluler menampilkan form filter dan hasil audit kosong" caption="Tata letak log audit seluler dengan filter dan state kosong"}
+::: figure {#fig-auditor-mobile-audit src="assets/id/mobile/admin-audit.webp" alt="Layar log audit seluler menampilkan form filter dan hasil audit kosong" caption="Tata letak log audit seluler dengan filter dan state kosong"}
 :::
 
 ## Katalog laporan {#auditor-screen-reports}
@@ -84,7 +84,7 @@ belakang tombol dan tabel bergulir horizontal.
 
 :::
 
-::: figure {#fig-auditor-mobile-reports src="shot:auditor/id/mobile/reports" alt="Katalog laporan seluler menampilkan kartu laporan dalam satu kolom" caption="Tata letak katalog laporan seluler"}
+::: figure {#fig-auditor-mobile-reports src="assets/id/mobile/reports.webp" alt="Katalog laporan seluler menampilkan kartu laporan dalam satu kolom" caption="Tata letak katalog laporan seluler"}
 :::
 
 ## Detail laporan dan masking {#auditor-screen-report-detail}
@@ -131,10 +131,10 @@ belakang tombol dan tabel bergulir horizontal.
 
 :::
 
-::: figure {#fig-auditor-report-headcount src="shot:auditor/id/desktop/report-employee-headcount" alt="Laporan headcount karyawan menampilkan satu baris seed Engineering dengan headcount 12" caption="Laporan headcount karyawan dengan satu baris agregat seed"}
+::: figure {#fig-auditor-report-headcount src="assets/id/desktop/report-employee-headcount.webp" alt="Laporan headcount karyawan menampilkan satu baris seed Engineering dengan headcount 12" caption="Laporan headcount karyawan dengan satu baris agregat seed"}
 :::
 
-::: figure {#fig-auditor-report-payroll-summary src="shot:auditor/id/desktop/report-payroll-summary" alt="Laporan ringkasan penggajian dengan alert field bermasker dan hasil laporan kosong" caption="Laporan ringkasan penggajian dengan kolom gaji bermasker dihilangkan"}
+::: figure {#fig-auditor-report-payroll-summary src="assets/id/desktop/report-payroll-summary.webp" alt="Laporan ringkasan penggajian dengan alert field bermasker dan hasil laporan kosong" caption="Laporan ringkasan penggajian dengan kolom gaji bermasker dihilangkan"}
 :::
 
 ## Pusat job ekspor dan dialog {#auditor-screen-exports}
@@ -175,7 +175,7 @@ belakang tombol dan tabel bergulir horizontal.
 | Kolom daftar peran  | **Nama**, **Kode**, **Jenis** (Sistem/Tenant), **Deskripsi**, jumlah **Izin**, jumlah **Pengguna**, **Aksi** (**Lihat peran**)                             |
 | Header detail peran | Nama peran, deskripsi, **Kembali ke peran**                                                                                                                |
 | Kartu detail        | **Kode**, **Jenis**, jumlah **Izin**, jumlah **Penetapan**; footer peran sistem _Peran sistem dibagikan lintas tenant dan tidak dapat diubah atau dihapus_ |
-| Izin per modul      | Kartu per grup berisi key dan label izin; `HRIS-ROLE-011` menampilkan 28 izin dalam 13 modul                                                               |
+| Izin per modul      | Kartu per grup berisi key dan label izin; `HRIS-ROLE-011` menampilkan 28 izin dalam 18 modul                                                               |
 | Kontrol tulis       | Tidak ada; tanpa tombol buat, ubah atau hapus                                                                                                              |
 
 :::
@@ -212,7 +212,7 @@ belakang tombol dan tabel bergulir horizontal.
 
 :::
 
-::: figure {#fig-auditor-mobile-people src="shot:auditor/id/mobile/people" alt="Direktori karyawan seluler menampilkan form filter dan baris rekan bermasker" caption="Tata letak direktori karyawan bermasker seluler"}
+::: figure {#fig-auditor-mobile-people src="assets/id/mobile/people.webp" alt="Direktori karyawan seluler menampilkan form filter dan baris rekan bermasker" caption="Tata letak direktori karyawan bermasker seluler"}
 :::
 
 ## Layar organisasi {#auditor-screen-org}
@@ -228,7 +228,7 @@ belakang tombol dan tabel bergulir horizontal.
 
 :::
 
-::: figure {#fig-auditor-organization-positions src="shot:auditor/id/desktop/organization-positions" alt="Tab Posisi organisasi dengan lima posisi seed, level, grade dan jumlah okupansi" caption="Tab Posisi organisasi dengan posisi seed"}
+::: figure {#fig-auditor-organization-positions src="assets/id/desktop/organization-positions.webp" alt="Tab Posisi organisasi dengan lima posisi seed, level, grade dan jumlah okupansi" caption="Tab Posisi organisasi dengan posisi seed"}
 :::
 
 ## Layar kehadiran dan cuti {#auditor-screen-attendance}
@@ -260,7 +260,7 @@ belakang tombol dan tabel bergulir horizontal.
 
 :::
 
-::: figure {#fig-auditor-attendance-shifts src="shot:auditor/id/desktop/attendance-shifts" alt="Tab Shift kehadiran menampilkan shift Day dan Night seed dengan waktu, istirahat dan toleransi terlambat" caption="Tab Shift kehadiran dengan definisi shift seed"}
+::: figure {#fig-auditor-attendance-shifts src="assets/id/desktop/attendance-shifts.webp" alt="Tab Shift kehadiran menampilkan shift Day dan Night seed dengan waktu, istirahat dan toleransi terlambat" caption="Tab Shift kehadiran dengan definisi shift seed"}
 :::
 
 ::: table {#tbl-screen-me-attendance caption="Field Kehadiran saya dan Cuti saya"}
@@ -359,7 +359,7 @@ belakang tombol dan tabel bergulir horizontal.
 
 :::
 
-::: figure {#fig-auditor-settings-password src="shot:auditor/id/desktop/settings-password" alt="Form kata sandi pengaturan dengan field kata sandi saat ini, baru dan konfirmasi serta tombol Perbarui kata sandi" caption="Form pengaturan kata sandi"}
+::: figure {#fig-auditor-settings-password src="assets/id/desktop/settings-password.webp" alt="Form kata sandi pengaturan dengan field kata sandi saat ini, baru dan konfirmasi serta tombol Perbarui kata sandi" caption="Form pengaturan kata sandi"}
 :::
 
 ## Halaman error {#auditor-screen-error-pages}

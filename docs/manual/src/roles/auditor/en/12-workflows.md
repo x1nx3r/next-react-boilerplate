@@ -17,7 +17,7 @@ handoff to the role that owns it. All screenshots show the seeded demo data for
 4. Use the sidebar to reach every screen; items the role cannot use are hidden,
    so you never see a dead link.
 
-::: figure {#fig-auditor-dashboard src="shot:auditor/en/desktop/dashboard" alt="Auditor dashboard with four statistic cards, users by role chart, user growth chart and recent users table" caption="Auditor dashboard with seeded tenant totals and recent users"}
+::: figure {#fig-auditor-dashboard src="assets/en/desktop/dashboard.webp" alt="Auditor dashboard with four statistic cards, users by role chart, user growth chart and recent users table" caption="Auditor dashboard with seeded tenant totals and recent users"}
 :::
 
 ::: callout {type="tip" title="Use the language switcher for bilingual review"}
@@ -55,10 +55,10 @@ log** (`/admin/audit`).
    or invalid cursor shows _The pagination cursor expired; showing the first
    page_ and falls back to page one.
 
-::: figure {#fig-auditor-audit-log src="shot:auditor/en/desktop/admin-audit" alt="Audit log page with actor, action, entity type, entity ID, from and to filters above an empty audit table" caption="Audit log with the seeded empty state and read-only notice"}
+::: figure {#fig-auditor-audit-log src="assets/en/desktop/admin-audit.webp" alt="Audit log page with actor, action, entity type, entity ID, from and to filters above an empty audit table" caption="Audit log with the seeded empty state and read-only notice"}
 :::
 
-::: figure {#fig-auditor-audit-filtered src="shot:auditor/en/desktop/admin-audit-filtered" alt="Audit log filtered by action EXPORT_REQUESTED and entity type ReportExportJob showing the empty result state" caption="Audit log after applying an action and entity-type filter"}
+::: figure {#fig-auditor-audit-filtered src="assets/en/desktop/admin-audit-filtered.webp" alt="Audit log filtered by action EXPORT_REQUESTED and entity type ReportExportJob showing the empty result state" caption="Audit log after applying an action and entity-type filter"}
 :::
 
 ::: callout {type="warning" title="There is no edit or delete control"}
@@ -87,7 +87,7 @@ identical to every other report.
    24-hour retention window ends. The same workflow is described in
    [Track exports and download artifacts](#auditor-wf-exports).
 
-::: figure {#fig-auditor-report-audit-events src="shot:auditor/en/desktop/report-audit-events" alt="Audit events report with filter form, zero rows and empty-state message" caption="Audit events report with its filters and empty seeded result"}
+::: figure {#fig-auditor-report-audit-events src="assets/en/desktop/report-audit-events.webp" alt="Audit events report with filter form, zero rows and empty-state message" caption="Audit events report with its filters and empty seeded result"}
 :::
 
 ::: callout {type="note" title="Audit export is a sensitive report"}
@@ -122,13 +122,13 @@ report also requires the sensitive export permission_.
    masked fields. The table renders masked cells as `••••`; columns the role
    cannot read at all are removed from the table and listed in the alert.
 
-::: figure {#fig-auditor-reports src="shot:auditor/en/desktop/reports" alt="Reports catalog with 13 cards grouped into seven module sections" caption="Reports catalog showing all 13 seeded reports grouped by module"}
+::: figure {#fig-auditor-reports src="assets/en/desktop/reports.webp" alt="Reports catalog with 13 cards grouped into seven module sections" caption="Reports catalog showing all 13 seeded reports grouped by module"}
 :::
 
-::: figure {#fig-auditor-report-directory src="shot:auditor/en/desktop/report-employee-directory" alt="Employee directory report showing masked fields alert and masked cells for non-self rows" caption="Employee directory report with field masking and the masked-fields alert"}
+::: figure {#fig-auditor-report-directory src="assets/en/desktop/report-employee-directory.webp" alt="Employee directory report showing masked fields alert and masked cells for non-self rows" caption="Employee directory report with field masking and the masked-fields alert"}
 :::
 
-::: figure {#fig-auditor-report-leave-balances src="shot:auditor/en/desktop/report-leave-balances" alt="Leave balances report showing seeded leave balance rows for the 12 demo employees" caption="Leave balances report with seeded rows and no masked columns"}
+::: figure {#fig-auditor-report-leave-balances src="assets/en/desktop/report-leave-balances.webp" alt="Leave balances report showing seeded leave balance rows for the 12 demo employees" caption="Leave balances report with seeded rows and no masked columns"}
 :::
 
 ### Report reference and masking matrix {#auditor-wf-report-reference}
@@ -172,7 +172,7 @@ replace cells with `••••`.
 
 :::
 
-::: figure {#fig-auditor-report-identity src="shot:auditor/en/desktop/report-identity-access-review" alt="Identity access review report listing 12 demo users with role codes, scopes and account types" caption="Identity access review with seeded users, roles and scope types"}
+::: figure {#fig-auditor-report-identity src="assets/en/desktop/report-identity-access-review.webp" alt="Identity access review report listing 12 demo users with role codes, scopes and account types" caption="Identity access review with seeded users, roles and scope types"}
 :::
 
 ### Save and apply views {#auditor-wf-views}
@@ -214,7 +214,7 @@ replace cells with `••••`.
    `EXPORT_EXPIRED` (410) and `URL_EXPIRED` are documented in
    [Auditor troubleshooting](#auditor-troubleshooting).
 
-::: figure {#fig-auditor-exports src="shot:auditor/en/desktop/exports" alt="Exports job center showing Request export and Browse reports actions with the empty job state" caption="Exports job center with the seeded empty state"}
+::: figure {#fig-auditor-exports src="assets/en/desktop/exports.webp" alt="Exports job center showing Request export and Browse reports actions with the empty job state" caption="Exports job center with the seeded empty state"}
 :::
 
 ::: callout {type="warning" title="Downloads are short-lived"}
@@ -247,10 +247,10 @@ from the Exports page instead.
 6. **Access scopes** (`/admin/access`) is not available; it requires
    `hris.identity.access.manage` and redirects to `/403`.
 
-::: figure {#fig-auditor-users src="shot:auditor/en/desktop/admin-users" alt="Users page showing search, status and account type filters and the user table with masked employee codes" caption="Identity users list with masked employee codes and read-only actions"}
+::: figure {#fig-auditor-users src="assets/en/desktop/admin-users.webp" alt="Users page showing search, status and account type filters and the user table with masked employee codes" caption="Identity users list with masked employee codes and read-only actions"}
 :::
 
-::: figure {#fig-auditor-roles src="shot:auditor/en/desktop/admin-roles" alt="Roles list showing system and tenant roles with permission and user counts and View role actions" caption="Role catalog with 12 seeded roles"}
+::: figure {#fig-auditor-roles src="assets/en/desktop/admin-roles.webp" alt="Roles list showing system and tenant roles with permission and user counts and View role actions" caption="Role catalog with 12 seeded roles"}
 :::
 
 ## Inspect the masked employee directory {#auditor-wf-directory}
@@ -275,10 +275,10 @@ from the Exports page instead.
    directory contains 12 employees. Pagination uses **Previous** and
    **Next** in pages of 20.
 
-::: figure {#fig-auditor-people src="shot:auditor/en/desktop/people" alt="Employee directory with masked columns, masked notice and the Auditor own row visible" caption="Masked employee directory showing the Auditor own row and masked colleagues"}
+::: figure {#fig-auditor-people src="assets/en/desktop/people.webp" alt="Employee directory with masked columns, masked notice and the Auditor own row visible" caption="Masked employee directory showing the Auditor own row and masked colleagues"}
 :::
 
-::: figure {#fig-auditor-me-profile src="shot:auditor/en/desktop/me-profile" alt="My profile page with read-only employee summary, masked statutory and bank fields and the read-only notice" caption="My profile shows the Auditor own employee summary read-only"}
+::: figure {#fig-auditor-me-profile src="assets/en/desktop/me-profile.webp" alt="My profile page with read-only employee summary, masked statutory and bank fields and the read-only notice" caption="My profile shows the Auditor own employee summary read-only"}
 :::
 
 ## Review organization structure {#auditor-wf-org}
@@ -294,7 +294,7 @@ from the Exports page instead.
 4. No create, edit or archive control is rendered because the Auditor lacks
    `hris.org.manage`, `hris.position.manage` and `hris.master.manage`.
 
-::: figure {#fig-auditor-organization src="shot:auditor/en/desktop/organization" alt="Organization tree tab with seeded Engineering, Platform, Platform Team, Product and Product Team units" caption="Organization tree with seeded units and employee counts"}
+::: figure {#fig-auditor-organization src="assets/en/desktop/organization.webp" alt="Organization tree tab with seeded Engineering, Platform, Platform Team, Product and Product Team units" caption="Organization tree with seeded units and employee counts"}
 :::
 
 ## Read payroll, payslips and adjustments {#auditor-wf-payroll}
@@ -323,10 +323,10 @@ from the Exports page instead.
 6. Hand off payroll questions to the Payroll Officer; the Auditor can quote
    masked report aggregates only.
 
-::: figure {#fig-auditor-payroll src="shot:auditor/en/desktop/payroll" alt="Payroll page with empty periods and runs cards and no management buttons" caption="Payroll periods and runs with seeded empty state"}
+::: figure {#fig-auditor-payroll src="assets/en/desktop/payroll.webp" alt="Payroll page with empty periods and runs cards and no management buttons" caption="Payroll periods and runs with seeded empty state"}
 :::
 
-::: figure {#fig-auditor-payroll-payslips src="shot:auditor/en/desktop/payroll-payslips" alt="Payslips page describing amount masking and showing the empty seeded state" caption="Payslips list with salary masking notice and seeded empty state"}
+::: figure {#fig-auditor-payroll-payslips src="assets/en/desktop/payroll-payslips.webp" alt="Payslips page describing amount masking and showing the empty seeded state" caption="Payslips list with salary masking notice and seeded empty state"}
 :::
 
 ## Review attendance context and personal attendance {#auditor-wf-attendance}
@@ -351,16 +351,16 @@ from the Exports page instead.
    `/attendance/corrections` are self-service. Submitting a correction records
    an own attendance correction request; it is not an approval action.
 
-::: figure {#fig-auditor-attendance src="shot:auditor/en/desktop/attendance" alt="Attendance administration page with Sites, Shifts and Schedules tabs showing seeded site rows" caption="Attendance administration with seeded site, shift and schedule tabs"}
+::: figure {#fig-auditor-attendance src="assets/en/desktop/attendance.webp" alt="Attendance administration page with Sites, Shifts and Schedules tabs showing seeded site rows" caption="Attendance administration with seeded site, shift and schedule tabs"}
 :::
 
-::: figure {#fig-auditor-attendance-corrections src="shot:auditor/en/desktop/attendance-corrections" alt="Attendance corrections page with a correction request form and empty request list" caption="Attendance corrections page with the self-service request form"}
+::: figure {#fig-auditor-attendance-corrections src="assets/en/desktop/attendance-corrections.webp" alt="Attendance corrections page with a correction request form and empty request list" caption="Attendance corrections page with the self-service request form"}
 :::
 
-::: figure {#fig-auditor-me-attendance src="shot:auditor/en/desktop/me-attendance" alt="My attendance page with today punch card, attendance history and three leave quota cards" caption="My attendance with punch card and seeded leave balances"}
+::: figure {#fig-auditor-me-attendance src="assets/en/desktop/me-attendance.webp" alt="My attendance page with today punch card, attendance history and three leave quota cards" caption="My attendance with punch card and seeded leave balances"}
 :::
 
-::: figure {#fig-auditor-me-leave src="shot:auditor/en/desktop/me-leave" alt="My leave page with leave balance cards and empty request list" caption="My leave with seeded balances and no request creation action"}
+::: figure {#fig-auditor-me-leave src="assets/en/desktop/me-leave.webp" alt="My leave page with leave balance cards and empty request list" caption="My leave with seeded balances and no request creation action"}
 :::
 
 ## Read hiring data {#auditor-wf-hiring}
@@ -379,10 +379,10 @@ from the Exports page instead.
 4. Candidate detail pages show profile, applications and stages; no move,
    schedule, scorecard, offer or convert action is rendered.
 
-::: figure {#fig-auditor-hiring-vacancies src="shot:auditor/en/desktop/hiring-vacancies" alt="Vacancies page with status filters, search field and empty seeded vacancy state" caption="Vacancies list with read-only filters and seeded empty state"}
+::: figure {#fig-auditor-hiring-vacancies src="assets/en/desktop/hiring-vacancies.webp" alt="Vacancies page with status filters, search field and empty seeded vacancy state" caption="Vacancies list with read-only filters and seeded empty state"}
 :::
 
-::: figure {#fig-auditor-hiring-offers src="shot:auditor/en/desktop/hiring-offers" alt="Offers page with status filters, empty offers table and empty offer templates section" caption="Offers page with status filters and seeded empty state"}
+::: figure {#fig-auditor-hiring-offers src="assets/en/desktop/hiring-offers.webp" alt="Offers page with status filters, empty offers table and empty offer templates section" caption="Offers page with status filters and seeded empty state"}
 :::
 
 ## Read performance and career data {#auditor-wf-performance}
@@ -405,10 +405,10 @@ from the Exports page instead.
    (`/performance/cycles/[id]`), team reviews (`/performance/team`) and
    development plans (`/performance/development`) redirect to `/403`.
 
-::: figure {#fig-auditor-performance-my src="shot:auditor/en/desktop/performance-my" alt="My performance page with no published cycles empty state and back to dashboard action" caption="My performance with seeded empty cycles state"}
+::: figure {#fig-auditor-performance-my src="assets/en/desktop/performance-my.webp" alt="My performance page with no published cycles empty state and back to dashboard action" caption="My performance with seeded empty cycles state"}
 :::
 
-::: figure {#fig-auditor-performance-career src="shot:auditor/en/desktop/performance-career" alt="Career page with employee selector showing the Auditor and descriptive promotion readiness" caption="Career readiness for the Auditor employee record"}
+::: figure {#fig-auditor-performance-career src="assets/en/desktop/performance-career.webp" alt="Career page with employee selector showing the Auditor and descriptive promotion readiness" caption="Career readiness for the Auditor employee record"}
 :::
 
 ## Use notifications {#auditor-wf-notifications}
@@ -422,7 +422,7 @@ from the Exports page instead.
    `markAllNotificationsReadAction` and reports the count in a toast.
 4. A failed load shows _Could not load notifications_ with **Try again**.
 
-::: figure {#fig-auditor-notifications src="shot:auditor/en/desktop/notifications" alt="Notifications page with All and Unread only filters, Mark all read button and empty state" caption="Notifications with filters and seeded empty state"}
+::: figure {#fig-auditor-notifications src="assets/en/desktop/notifications.webp" alt="Notifications page with All and Unread only filters, Mark all read button and empty state" caption="Notifications with filters and seeded empty state"}
 :::
 
 ## Update account settings and security {#auditor-wf-settings}
@@ -449,13 +449,13 @@ from the Exports page instead.
 5. These are own-account settings. Updating them does not grant the Auditor
    any business permission.
 
-::: figure {#fig-auditor-settings-profile src="shot:auditor/en/desktop/settings-profile" alt="Settings profile form with name, email, phone and job title fields and Save profile button" caption="Profile settings form for the Auditor account"}
+::: figure {#fig-auditor-settings-profile src="assets/en/desktop/settings-profile.webp" alt="Settings profile form with name, email, phone and job title fields and Save profile button" caption="Profile settings form for the Auditor account"}
 :::
 
-::: figure {#fig-auditor-settings-appearance src="shot:auditor/en/desktop/settings-appearance" alt="Appearance settings with theme toggles, language select and colour theme cards" caption="Appearance settings with theme, language and colour theme controls"}
+::: figure {#fig-auditor-settings-appearance src="assets/en/desktop/settings-appearance.webp" alt="Appearance settings with theme toggles, language select and colour theme cards" caption="Appearance settings with theme, language and colour theme controls"}
 :::
 
-::: figure {#fig-auditor-settings-security src="shot:auditor/en/desktop/settings-security" alt="Security settings page showing two-factor authentication disabled and Enable 2FA button" caption="Security settings with two-factor authentication controls"}
+::: figure {#fig-auditor-settings-security src="assets/en/desktop/settings-security.webp" alt="Security settings page showing two-factor authentication disabled and Enable 2FA button" caption="Security settings with two-factor authentication controls"}
 :::
 
 ## Dashboard review {#auditor-wf-dashboard}
