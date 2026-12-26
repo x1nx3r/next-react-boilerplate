@@ -296,8 +296,10 @@ directory by default (or one role with `--role <role>`):
   figures/alt text, image sizes) remain scoped to `sample-role`;
 - PII hygiene: only seeded demo emails, no secrets/database URLs/tokens/phone
   numbers;
-- determinism: rebuilding each role with committed PDFs into a temp directory
-  (`--no-rebuild` skips) produces byte-identical PDFs.
+- determinism: explicit `--role <role>` runs a deterministic rebuild of roles
+  with committed PDFs into a temp directory and compares byte-for-byte (`--no-rebuild`
+  skips it; default all-role verification skips the redundant rebuild for speed,
+  while the verification run also checks `--role sample-role`).
 
 ## Troubleshooting
 

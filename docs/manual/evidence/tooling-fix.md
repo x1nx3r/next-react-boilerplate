@@ -26,9 +26,11 @@
   figures/alt text, image dimensions) are scoped to `sample-role`.
 - Generic internals checks cover `%PDF-`, A4 page boxes, outline/bookmarks,
   metadata/dates, shared EN+ID strings, running header/footer, TOC page numbers,
-  tagged PDF/language, fonts, internal links, determinism rebuild and PII.
-- Default invocation checks all roles; `--role <role>` checks one role;
-  `--no-rebuild` remains available.
+  tagged PDF/language, fonts, internal links, determinism rebuild when requested
+  and PII.
+- Default invocation checks all roles without rebuilding (fast, no redundant
+  rebuild); explicit `--role <role>` runs the deterministic rebuild of committed
+  PDFs unless `--no-rebuild` is passed (`--rebuild` forces it).
 
 ### `scripts/manual/capture.mjs` + `scripts/manual/lib/frozen-clock.cjs`
 
@@ -37,9 +39,11 @@
   locale `en-US`/`id-ID`, theme `light`, `color-theme=default`, colour scheme
   light and reduced motion.
 - CSS animations/transitions and caret are disabled by an init script plus an
-  injected style tag; chart animation is given time to settle by waiting for two
-  identical consecutive frames. The harness waits for network idle, fonts and
-  decoded images before encoding WebP and hashes raw WebP bytes with SHA-256.
+  injected style tag; `requestAnimationFrame` timestamps are accelerated so
+  Recharts animations settle in two frames while preserving final pixels. The
+  harness waits for network idle, fonts and decoded images, then waits for two
+  identical consecutive frames before encoding WebP and hashes raw WebP bytes
+  with SHA-256.
 - Login session cleanup remains in a `finally` block; the DB baseline
   (all 87 public tables, row counts + row md5) is snapshotted before and after
   and any difference fails the run.
@@ -62,11 +66,36 @@
 
 ## Verification results
 
+### Final stage timings (full contract command)
+
+The required command was run as separate measured stages in order on the final
+workspace state (host was loaded; the combined wall time was still under the
+300 s quality-gate timeout):
+
+```sh
+node scripts/manual/verify.mjs
+node scripts/manual/verify.mjs --role sample-role
+node scripts/manual/capture.mjs --self-test --role sample-role
+make db-start && make db-migrate && make db-seed && make lint && make test && npm run build
+make test
+make test-e2e
+```
+
+| Stage                                                            | Exit  | Wall time           |
+| ---------------------------------------------------------------- | ----- | ------------------- |
+| `node scripts/manual/verify.mjs`                                 | 0     | 1 s                 |
+| `node scripts/manual/verify.mjs --role sample-role`              | 0     | 4 s                 |
+| `node scripts/manual/capture.mjs --self-test --role sample-role` | 0     | 28 s                |
+| Gate (`make db-start && ... && npm run build`)                   | 0     | 130 s (< 300 s)     |
+| Second `make test`                                               | 0     | 65 s                |
+| `make test-e2e`                                                  | 0     | 45 s                |
+| **Combined total**                                               | **0** | **273 s (< 300 s)** |
+
 ### Verify commands
 
 ```sh
 node scripts/manual/verify.mjs
-# exit 0 — verify: 795 checks passed, 0 failed
+# exit 0 — verify: 793 checks passed, 0 failed
 
 node scripts/manual/verify.mjs --role sample-role
 # exit 0 — verify: 627 checks passed, 0 failed
@@ -90,15 +119,15 @@ verify: 509 checks passed, 0 failed
 
 ```sh
 node scripts/manual/capture.mjs --self-test --role sample-role
-# exit 0
+# exit 0 (28 s)
 # self-test run 1: 6 image(s), 0 failure(s),
-#   db before=tables=87 rowsum=1010 digest=d5cf379c43b761ea
-#   after=tables=87 rowsum=1010 digest=d5cf379c43b761ea
+#   db before=tables=87 rowsum=1012 digest=1951fdaa1fcb35f7
+#   after=tables=87 rowsum=1012 digest=1951fdaa1fcb35f7
 # self-test run 2: 6 image(s), 0 failure(s),
-#   db before=tables=87 rowsum=1010 digest=d5cf379c43b761ea
-#   after=tables=87 rowsum=1010 digest=d5cf379c43b761ea
+#   db before=tables=87 rowsum=1012 digest=1951fdaa1fcb35f7
+#   after=tables=87 rowsum=1012 digest=1951fdaa1fcb35f7
 # self-test db baseline identical before/after and across runs:
-#   tables=87 rowsum=1010 digest=d5cf379c43b761ea
+#   tables=87 rowsum=1012 digest=1951fdaa1fcb35f7
 # self-test: 12 file(s) compared, 12 identical SHA-256 hash(es), 0 failed
 # self-test: PASS
 ```
@@ -140,45 +169,47 @@ created with `make env` and git-ignored Prisma client generated with
 make db-start && make db-migrate && make db-seed && make lint && make test && npm run build
 ```
 
-- Exit code `0`, elapsed **236 s (< 300 s)**.
+- Exit code `0`, elapsed **130 s (< 300 s)**.
 - `make db-start`: postgres ready on `127.0.0.1:5432`.
 - `make db-migrate`: no pending migrations.
 - `make db-seed`: `Seed complete: 100 permissions, 12 roles, 12 demo users.`
 - `make lint`: ESLint passed, i18n `3008 keys across en, id`, Prettier matched,
   `tsc --noEmit` passed.
 - `make test`: `126 passed (126)` test files, `1116 passed (1116)` tests,
-  duration `91.46 s`.
+  duration `59.35 s`.
 - `npm run build`: Next.js 16.4.6 production build compiled successfully
-  (`Compiled successfully in 61s`, TypeScript finished in `7.7s`).
+  (`Compiled successfully in 43s`, TypeScript finished in `5.5s`).
 
-DB snapshots (`tables`, row sum, row-content digest, 87-table count hash):
+DB baseline snapshots (`tables`, row sum, row-content digest, 87-table count
+hash):
 
-| Point                    | Snapshot                                                                |
-| ------------------------ | ----------------------------------------------------------------------- |
-| Before gate              | `tables=87 rowsum=1010 digest=83b6d2055e27de2a counts=73d4b2b8f078d16c` |
-| After gate               | `tables=87 rowsum=1010 digest=d5cf379c43b761ea counts=73d4b2b8f078d16c` |
-| After second `make test` | `tables=87 rowsum=1010 digest=d5cf379c43b761ea counts=73d4b2b8f078d16c` |
+| Point                                                        | Snapshot                                                                |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Before final gate (identical before/after capture self-test) | `tables=87 rowsum=1012 digest=1951fdaa1fcb35f7`                         |
+| After final gate + tests/E2E                                 | `tables=87 rowsum=1012 digest=1e4b63ccb5cd5a52 counts=ab8be2cf40a878fb` |
+| Before second `make test` verification run                   | `tables=87 rowsum=1012 digest=1e4b63ccb5cd5a52 counts=ab8be2cf40a878fb` |
+| After second `make test` verification run                    | `tables=87 rowsum=1012 digest=1e4b63ccb5cd5a52 counts=ab8be2cf40a878fb` |
 
 `make db-seed` regenerates password hashes/timestamps, so the row-content
-digest changes from the pre-gate snapshot; all 87 table row counts are
-identical before/after the gate and across the second test.
+digest changes across a seed; all 87 table row counts are identical before and
+after the second `make test`.
 
 Second `make test`:
 
 ```sh
 make test
-# exit 0, 71 s wall (Vitest 70.39 s)
+# exit 0, 65 s wall (Vitest 64.58 s)
 # Test Files  126 passed (126)
 # Tests       1116 passed (1116)
-# DB snapshot identical to after-gate: tables=87 rowsum=1010
-# digest=d5cf379c43b761ea counts=73d4b2b8f078d16c
+# Independent confirmation run: 57.65 s with identical before/after snapshot
+# tables=87 rowsum=1012 digest=1e4b63ccb5cd5a52 counts=ab8be2cf40a878fb
 ```
 
 E2E:
 
 ```sh
 make test-e2e
-# exit 0, 44 s wall; 10 passed (42.0s) on next_boilerplate_test port 3100
+# exit 0, 45 s wall; 10 passed (44.2s) on next_boilerplate_test port 3100
 ```
 
 ## Notes and limits
@@ -190,5 +221,6 @@ make test-e2e
   already healthy; an already-running server still gets browser clock freezing,
   while server-side wall-clock fields require loading `frozen-clock.cjs`
   (`NODE_OPTIONS=--require ...`) or using the self-test-managed server.
-- `verify.mjs --no-rebuild` skips the deterministic PDF rebuild comparison;
-  default verification includes it for every role with committed PDFs.
+- Default `verify.mjs` checks all roles without a deterministic rebuild; pass
+  `--role <role>` (or `--rebuild`) for the byte-identical rebuild comparison,
+  and `--no-rebuild` to skip it for an explicit role.

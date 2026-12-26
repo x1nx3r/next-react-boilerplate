@@ -102,7 +102,7 @@ const SHARED_CHAPTERS = [
 ];
 const VIEWPORT_NAMES = new Set(["desktop", "mobile"]);
 function parseArgs(argv) {
-  const options = { role: null, rebuild: true, help: false };
+  const options = { role: null, rebuild: null, help: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--role") {
@@ -110,6 +110,8 @@ function parseArgs(argv) {
       i += 1;
     } else if (arg === "--no-rebuild") {
       options.rebuild = false;
+    } else if (arg === "--rebuild") {
+      options.rebuild = true;
     } else if (arg === "--help" || arg === "-h") {
       options.help = true;
     } else {
@@ -984,7 +986,7 @@ function main() {
   const options = parseArgs(process.argv.slice(2));
   if (options.help) {
     console.log(
-      "Usage: node scripts/manual/verify.mjs [--role <role>] [--no-rebuild]",
+      "Usage: node scripts/manual/verify.mjs [--role <role>] [--rebuild|--no-rebuild]",
     );
     return;
   }
@@ -1023,7 +1025,8 @@ function main() {
       );
     }
     const presentLocales = checkRolePdfs(role);
-    if (options.rebuild) checkDeterminism(role, presentLocales);
+    const shouldRebuild = options.rebuild ?? Boolean(options.role);
+    if (shouldRebuild) checkDeterminism(role, presentLocales);
   }
   currentRole = null;
   for (const name of checks) console.log(`ok - ${name}`);

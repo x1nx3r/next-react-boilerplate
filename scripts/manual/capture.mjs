@@ -185,6 +185,14 @@ async function applyDeterministicContext(context, options) {
       if (!inject()) {
         document.addEventListener("DOMContentLoaded", inject, { once: true });
       }
+      const realRequestAnimationFrame =
+        window.requestAnimationFrame.bind(window);
+      let frameOffset = 0;
+      window.requestAnimationFrame = (callback) =>
+        realRequestAnimationFrame((timestamp) => {
+          frameOffset += 10_000;
+          callback(timestamp + frameOffset);
+        });
     },
     { css: CAPTURE_CSS },
   );
@@ -282,7 +290,7 @@ function renderLabel(text, x, y, width, height, fontSize) {
   ].join("");
 }
 async function waitForStableScreenshot(page) {
-  const deadline = Date.now() + 8000;
+  const deadline = Date.now() + 5000;
   let previousHash = null;
   let lastPng = null;
   while (Date.now() <= deadline) {
@@ -296,7 +304,7 @@ async function waitForStableScreenshot(page) {
     lastPng = png;
     if (previousHash === hash) return png;
     previousHash = hash;
-    await page.waitForTimeout(120);
+    await page.waitForTimeout(60);
   }
   return lastPng;
 }
