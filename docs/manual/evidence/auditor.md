@@ -314,19 +314,25 @@ Result: `10 tests passed in 50.3s (`tests/e2e/auth.spec.ts`, `landing.spec.ts`, 
 
 ## W9.0b handoff state
 
+- QA-tested branch tip: `a5897e8f3c71683ffb8d7541d898242e994bbd1b`.
+  This evidence-only update sits on top of that commit; a commit cannot contain
+  its own SHA, so `git rev-parse HEAD` is the current evidence commit.
 - QA pass is blocked on shared tooling W9.0b (role-aware generic
   `scripts/manual/verify.mjs` and frozen-time `scripts/manual/capture.mjs`).
   `git ls-remote origin` still shows `main` and `alcides/integration` at
   `bc9c90693f7f945c73784793f4c0fdd88f881382`.
-- Human decision: wait for W9.0b merge before rebase/recapture/reverify.
+- Formal stop condition raised with x1nx3r; decision received: wait for W9.0b
+  merge before rebase/recapture/reverify.
 - No shared scripts were edited and no custom verifier is committed.
-- Previous verified head recorded for continuity:
-  `93fbd1846bf7179713a636e9b05628c1e997a944`; the evidence-only update commit
-  that records this handoff is reported in the completion reply.
+- Verified artifact commit remains
+  `59d7649955c7d4d875828dd4782abd9ea4814e59`.
 
 ## Final branch state
 
-- Committed artifacts include sources, manifest, 164 screenshot assets, PDFs and this evidence file.
+- Committed artifacts include sources, manifest, 164 screenshot assets, PDFs and
+  this evidence file.
 - Verified artifact commit: `59d7649955c7d4d875828dd4782abd9ea4814e59`.
-- Reviewed handoff tip (QA run): `b157a51fa09b687283935eb55508916892517c59`.
-- Follow-up head after this evidence-only update: reported in the completion reply; branch `w9-11-manual-auditor` remains clean while waiting for W9.0b merge to rebase, recapture with frozen time and rerun the shared generic verify + gates.
+- QA-tested branch tip recorded above:
+  `a5897e8f3c71683ffb8d7541d898242e994bbd1b`.
+- Branch `w9-11-manual-auditor` is clean; follow-up evidence-only commit head is
+  reported in the completion reply while waiting for W9.0b merge.
