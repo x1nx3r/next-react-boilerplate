@@ -307,7 +307,8 @@ Bab ini adalah indeks rujukan untuk panduan Admin Platform: peta dokumen, indeks
 | settings-password    | `/settings/password`        | desktop, mobile / en, id | —          |
 | settings-appearance  | `/settings/appearance`      | desktop, mobile / en, id | —          |
 | people-directory     | `/people`                   | desktop, mobile / en, id | —          |
-| :::                  |
+
+:::
 
 ::: table {#tbl-pa-shots-2 caption="Manifes tangkapan layar (2 dari 2)"}
 
@@ -325,4 +326,5 @@ Bab ini adalah indeks rujukan untuk panduan Admin Platform: peta dokumen, indeks
 | settings-security-annotated | `/settings/security` | desktop / en, id         | ya         |
 | notifications-annotated     | `/notifications`     | desktop / en, id         | ya         |
 | exports-annotated           | `/exports`           | desktop / en, id         | ya         |
-| :::                         |
+
+:::

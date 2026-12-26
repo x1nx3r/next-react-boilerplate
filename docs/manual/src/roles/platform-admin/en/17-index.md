@@ -307,7 +307,8 @@ This chapter is the lookup index for the Platform Admin manual: a document map, 
 | settings-password    | `/settings/password`        | desktop, mobile / en, id | —         |
 | settings-appearance  | `/settings/appearance`      | desktop, mobile / en, id | —         |
 | people-directory     | `/people`                   | desktop, mobile / en, id | —         |
-| :::                  |
+
+:::
 
 ::: table {#tbl-pa-shots-2 caption="Screenshot manifest (2 of 2)"}
 
@@ -325,4 +326,5 @@ This chapter is the lookup index for the Platform Admin manual: a document map, 
 | settings-security-annotated | `/settings/security` | desktop / en, id         | yes       |
 | notifications-annotated     | `/notifications`     | desktop / en, id         | yes       |
 | exports-annotated           | `/exports`           | desktop / en, id         | yes       |
-| :::                         |
+
+:::
