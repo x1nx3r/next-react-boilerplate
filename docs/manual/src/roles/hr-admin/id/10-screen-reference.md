@@ -39,13 +39,13 @@ Halaman dasbor memiliki dua tampilan. Admin HR tidak memiliki `hris.identity.use
 - **Kartu statistik** — Role, Status, dan Security (Enabled/Disabled untuk autentikasi dua faktor).
 - **Tombol pintas** — Profile, Password, dan Security menuju halaman pengaturan terkait.
 
-::: figure {#fig-hr-admin-dashboard src="shot:hr-admin/id/desktop/dashboard" alt="Dasbor Admin HR menampilkan kartu profil pribadi, kartu peran/status/keamanan, dan tombol pengaturan dengan sidebar yang difilter" caption="Dasbor Admin HR: fallback pribadi karena identity user read tidak diberikan"}
+::: figure {#fig-hr-admin-dashboard src="assets/id/desktop/dashboard.webp" alt="Dasbor Admin HR menampilkan kartu profil pribadi, kartu peran/status/keamanan, dan tombol pengaturan dengan sidebar yang difilter" caption="Dasbor Admin HR: fallback pribadi karena identity user read tidak diberikan"}
 :::
 
-::: figure {#fig-hr-admin-dashboard-mobile src="shot:hr-admin/id/mobile/dashboard-annotated-mobile.annotated" alt="Dasbor seluler dengan header navigasi terlipat dan kartu profil pribadi berlabel 1" caption="Dasbor seluler dengan kerangka terlipat dan ringkasan profil"}
+::: figure {#fig-hr-admin-dashboard-mobile src="assets/id/mobile/dashboard-annotated-mobile.annotated.webp" alt="Dasbor seluler dengan header navigasi terlipat dan kartu profil pribadi berlabel 1" caption="Dasbor seluler dengan kerangka terlipat dan ringkasan profil"}
 :::
 
-::: figure {#fig-hr-admin-dashboard-annotated src="shot:hr-admin/id/desktop/dashboard-annotated-desktop.annotated" alt="Dasbor desktop beranotasi dengan kotak 1 di sekitar sidebar dan kotak 2 di sekitar kartu profil dan statistik" caption="Dasbor beranotasi: 1 grup sidebar, 2 ringkasan peran dan akun"}
+::: figure {#fig-hr-admin-dashboard-annotated src="assets/id/desktop/dashboard-annotated-desktop.annotated.webp" alt="Dasbor desktop beranotasi dengan kotak 1 di sekitar sidebar dan kotak 2 di sekitar kartu profil dan statistik" caption="Dasbor beranotasi: 1 grup sidebar, 2 ringkasan peran dan akun"}
 :::
 
 ## Modul People {#hr-admin-people-screens}
@@ -62,10 +62,10 @@ Direktori menampilkan karyawan dalam cakupan `COMPANY`, 20 baris per halaman den
 - **Footer** — jumlah baris, Previous, nomor halaman aktif, Next. Halaman kosong dengan kursor kembali ke halaman pertama.
 - **Keadaan kosong** — _No employees found_ dengan tombol **New employee**.
 
-::: figure {#fig-hr-admin-people-directory src="shot:hr-admin/id/desktop/people-directory" alt="Direktori karyawan dengan kontrol pencarian dan filter di atas tabel karyawan hasil seed" caption="Direktori karyawan dengan filter, tabel sadar-samar, dan paginasi"}
+::: figure {#fig-hr-admin-people-directory src="assets/id/desktop/people-directory.webp" alt="Direktori karyawan dengan kontrol pencarian dan filter di atas tabel karyawan hasil seed" caption="Direktori karyawan dengan filter, tabel sadar-samar, dan paginasi"}
 :::
 
-::: figure {#fig-hr-admin-people-directory-annotated src="shot:hr-admin/id/desktop/people-directory-annotated-desktop.annotated" alt="Direktori karyawan beranotasi dengan kotak 1 di sekitar panel filter dan kotak 2 di sekitar tabel karyawan" caption="Direktori beranotasi: 1 filter, 2 baris karyawan"}
+::: figure {#fig-hr-admin-people-directory-annotated src="assets/id/desktop/people-directory-annotated-desktop.annotated.webp" alt="Direktori karyawan beranotasi dengan kotak 1 di sekitar panel filter dan kotak 2 di sekitar tabel karyawan" caption="Direktori beranotasi: 1 filter, 2 baris karyawan"}
 :::
 
 ### Karyawan baru (`/people/new`) {#hr-admin-people-new}
@@ -116,7 +116,7 @@ Empat tab tersedia; tab aktif disimpan di `?tab=`:
 
 Dialog **Edit employee profile** hanya mengubah field person: Legal name (wajib), Preferred name, Personal email, Phone, Date of birth, Gender, Marital status, Address line/city/province/postal code, Emergency contact name/phone, Education school/level/year, NIK, NPWP, BPJS, Bank name/account/holder. Field yang dikendalikan employment (status, unit, position, tanggal) tidak dapat diedit di sini; gunakan peristiwa employment. Simpan memanggil `updateEmployeeProfileAction` (`hris.employee.update`), menampilkan _Profile updated._ bila sukses dan mempertahankan dialog saat galat validasi.
 
-::: figure {#fig-hr-admin-people-profile src="shot:hr-admin/id/desktop/people-profile" alt="Tab profil karyawan dengan kartu identitas, kontak, statutori, bank, dan employment untuk karyawan hasil seed" caption="Tab profil karyawan dengan kartu baca-saja dan pengalih tab"}
+::: figure {#fig-hr-admin-people-profile src="assets/id/desktop/people-profile.webp" alt="Tab profil karyawan dengan kartu identitas, kontak, statutori, bank, dan employment untuk karyawan hasil seed" caption="Tab profil karyawan dengan kartu baca-saja dan pengalih tab"}
 :::
 
 ### Timeline employment (`/people/[id]?tab=timeline`) {#hr-admin-people-timeline}
@@ -128,7 +128,7 @@ Timeline mendaftar peristiwa employment bertanggal efektif dengan kolom Effectiv
 - **Aturan jenis** — Promotion butuh position; Transfer butuh organization unit; Manager change butuh manager; Company change butuh company, unit, position; Contract change butuh salah satu tanggal kontrak atau metadata; Status change butuh status baru; status Resignation harus Notice period atau Terminated. Promotion, Transfer, dan Company change mewajibkan dokumen pendukung. Tanggal efektif tidak boleh lebih dari 30 hari ke belakang.
 - **Cancel event** — tersedia untuk status Pending approval atau Scheduled dengan alasan opsional. Peristiwa Applied, Rejected, Cancelled tidak dapat dibatalkan.
 
-::: figure {#fig-hr-admin-people-timeline src="shot:hr-admin/id/desktop/people-timeline" alt="Tab timeline employment menampilkan aksi Create event dan tabel timeline kosong" caption="Tab timeline employment dengan aksi Create event dan keadaan kosong"}
+::: figure {#fig-hr-admin-people-timeline src="assets/id/desktop/people-timeline.webp" alt="Tab timeline employment menampilkan aksi Create event dan tabel timeline kosong" caption="Tab timeline employment dengan aksi Create event dan keadaan kosong"}
 :::
 
 ### Dokumen karyawan (`/people/[id]?tab=documents`) {#hr-admin-people-documents}
@@ -139,7 +139,7 @@ Tab Documents menampilkan kolom Title, Type (badge Sensitive bila relevan), Curr
 - **Download** — memakai alur unduhan bertanda tangan; gagal menampilkan _Could not prepare the download._
 - **Keadaan kosong** — _No documents_ dengan panduan mengunggah kontrak, SK, atau sertifikat.
 
-::: figure {#fig-hr-admin-people-documents src="shot:hr-admin/id/desktop/people-documents" alt="Tab dokumen karyawan dengan aksi unggah dan tabel dokumen kosong" caption="Tab dokumen karyawan dengan aksi Upload document"}
+::: figure {#fig-hr-admin-people-documents src="assets/id/desktop/people-documents.webp" alt="Tab dokumen karyawan dengan aksi unggah dan tabel dokumen kosong" caption="Tab dokumen karyawan dengan aksi Upload document"}
 :::
 
 ### Onboarding (`/people/[id]?tab=onboarding`) {#hr-admin-people-onboarding}
@@ -154,12 +154,12 @@ Tab onboarding memiliki dua kartu ringkasan dan tabel tugas:
 - **Waive** (`hris.onboarding.waive`) — alasan waiver wajib. Mengirim `waiveOnboardingTaskAction`.
 - **Keadaan kosong** — _No onboarding tasks_ dengan panduan membuat tugas.
 
-::: figure {#fig-hr-admin-people-onboarding src="shot:hr-admin/id/desktop/people-onboarding" alt="Tab onboarding dengan kartu progres dan gerbang aktivasi di atas tabel tugas kosong dan tombol Generate tasks" caption="Tab onboarding dengan progres, gerbang aktivasi, dan Generate tasks"}
+::: figure {#fig-hr-admin-people-onboarding src="assets/id/desktop/people-onboarding.webp" alt="Tab onboarding dengan kartu progres dan gerbang aktivasi di atas tabel tugas kosong dan tombol Generate tasks" caption="Tab onboarding dengan progres, gerbang aktivasi, dan Generate tasks"}
 :::
 
 ### Tangkapan layar karyawan baru {#hr-admin-people-new-figure}
 
-::: figure {#fig-hr-admin-people-new src="shot:hr-admin/id/desktop/people-new" alt="Formulir karyawan baru dengan bagian identitas, statutori, dan employment" caption="Formulir karyawan baru dengan tiga kartu terkelompok"}
+::: figure {#fig-hr-admin-people-new src="assets/id/desktop/people-new.webp" alt="Formulir karyawan baru dengan bagian identitas, statutori, dan employment" caption="Formulir karyawan baru dengan tiga kartu terkelompok"}
 :::
 
 ## Modul Organisasi {#hr-admin-organization-screens}
@@ -175,7 +175,7 @@ Header menampilkan **Organization** dan deskripsi _Manage the organization tree,
 - Unit yang ada memiliki **Edit** dan **Archive**. Konfirmasi arsip menyatakan unit tetap di riwayat tetapi tersembunyi dari pemilihan aktif.
 - Galat: `ORG_CYCLE_DETECTED`, `ORG_DEPTH_EXCEEDED`, `ORG_UNIT_CODE_CONFLICT`, `MASTER_IN_USE`, `NOT_FOUND`, `ASSIGNMENT_CONFLICT`, `VALIDATION_FAILED`.
 
-::: figure {#fig-hr-admin-organization-tree src="shot:hr-admin/id/desktop/organization-tree" alt="Tab pohon organisasi menampilkan unit Engineering, Platform, dan Product hasil seed beserta occupancy" caption="Pohon organisasi dengan aksi New unit, edit, dan arsip"}
+::: figure {#fig-hr-admin-organization-tree src="assets/id/desktop/organization-tree.webp" alt="Tab pohon organisasi menampilkan unit Engineering, Platform, dan Product hasil seed beserta occupancy" caption="Pohon organisasi dengan aksi New unit, edit, dan arsip"}
 :::
 
 #### Posisi {#hr-admin-organization-positions}
@@ -185,7 +185,7 @@ Header menampilkan **Organization** dan deskripsi _Manage the organization tree,
 - Field dialog posisi: Title (wajib, maks 200), Organization unit (opsional), Job family (opsional dari master aktif), Level (opsional), Grade (opsional), Status (Active/Inactive/Archived).
 - Edit dan Archive tersedia per baris; posisi terarsip menyembunyikan aksi arsip. Keadaan kosong menawarkan **New position**.
 
-::: figure {#fig-hr-admin-organization-positions src="shot:hr-admin/id/desktop/organization-positions" alt="Tab posisi menampilkan posisi hasil seed, klasifikasi, status, dan occupancy" caption="Tab posisi dengan klasifikasi, status, dan occupancy"}
+::: figure {#fig-hr-admin-organization-positions src="assets/id/desktop/organization-positions.webp" alt="Tab posisi menampilkan posisi hasil seed, klasifikasi, status, dan occupancy" caption="Tab posisi dengan klasifikasi, status, dan occupancy"}
 :::
 
 #### Data master {#hr-admin-organization-masters}
@@ -195,7 +195,7 @@ Header menampilkan **Organization** dan deskripsi _Manage the organization tree,
 - Kolom tabel: Code, Name, Rank, Parent, Description, Status (Active/Archived), Actions (Edit, Archive). Saat edit, Type dan Code tidak diubah; arsip diblokir bila nilai masih dipakai (`MASTER_IN_USE`).
 - Keadaan kosong: _No master values for this type_.
 
-::: figure {#fig-hr-admin-organization-masters src="shot:hr-admin/id/desktop/organization-masters" alt="Tab data master dengan filter tipe, aksi New value, dan tabel nilai master" caption="Tab data master dengan filter tipe dan nilai hasil seed"}
+::: figure {#fig-hr-admin-organization-masters src="assets/id/desktop/organization-masters.webp" alt="Tab data master dengan filter tipe, aksi New value, dan tabel nilai master" caption="Tab data master dengan filter tipe dan nilai hasil seed"}
 :::
 
 ## Modul Kehadiran {#hr-admin-attendance-screens}
@@ -210,10 +210,10 @@ Header memiliki _Attendance administration_ dan tiga tombol pintas: **Attendance
 - Field **Create site** / **Edit work site** (`hris.attendance.site.manage`): Company (wajib), Name (wajib, maks 200), Address (maks 500), Timezone (wajib, IANA seperti `Asia/Jakarta`), Latitude (-90..90), Longitude (-180..180), Radius meter (bilangan bulat positif), toggle Active. Latitude dan longitude harus diisi berpasangan.
 - Arsip tersedia untuk situs aktif; situs yang dipakai mengembalikan `SITE_IN_USE`. Keadaan kosong: _No work sites yet_.
 
-::: figure {#fig-hr-admin-attendance-sites src="shot:hr-admin/id/desktop/attendance-sites" alt="Tab situs kehadiran menampilkan situs STC HQ hasil seed dengan timezone dan geofence" caption="Tab situs kehadiran dengan aksi dialog situs dan kolom geofence"}
+::: figure {#fig-hr-admin-attendance-sites src="assets/id/desktop/attendance-sites.webp" alt="Tab situs kehadiran menampilkan situs STC HQ hasil seed dengan timezone dan geofence" caption="Tab situs kehadiran dengan aksi dialog situs dan kolom geofence"}
 :::
 
-::: figure {#fig-hr-admin-attendance-annotated src="shot:hr-admin/id/desktop/attendance-sites-annotated-desktop.annotated" alt="Layar kehadiran beranotasi dengan kotak 1 di sekitar header dan kotak 2 di sekitar tabel situs" caption="Administrasi kehadiran beranotasi: 1 aksi header, 2 tabel situs"}
+::: figure {#fig-hr-admin-attendance-annotated src="assets/id/desktop/attendance-sites-annotated-desktop.annotated.webp" alt="Layar kehadiran beranotasi dengan kotak 1 di sekitar header dan kotak 2 di sekitar tabel situs" caption="Administrasi kehadiran beranotasi: 1 aksi header, 2 tabel situs"}
 :::
 
 #### Shift {#hr-admin-attendance-shifts}
@@ -222,7 +222,7 @@ Header memiliki _Attendance administration_ dan tiga tombol pintas: **Attendance
 - Field **Create shift** / **Edit shift**: Code (wajib, maks 64), Name (wajib, maks 200), Company (opsional; _No company (tenant-wide)_), Start time dan End time (`HH:MM`), toggle Crosses midnight, Break minutes (>= 0 bilangan bulat), Late tolerance minutes (>= 0 bilangan bulat), toggle Active.
 - Validasi: end time harus setelah start time kecuali Crosses midnight aktif; bila aktif, end harus sebelum start. Kode duplikat mengembalikan `SHIFT_CODE_CONFLICT`; shift terpakai mengembalikan `SHIFT_IN_USE`.
 
-::: figure {#fig-hr-admin-attendance-shifts src="shot:hr-admin/id/desktop/attendance-shifts" alt="Tab shift menampilkan Day Shift dan Night Shift dengan jendela waktu, istirahat, dan toleransi" caption="Tab shift dengan Day Shift dan Night Shift melewati tengah malam"}
+::: figure {#fig-hr-admin-attendance-shifts src="assets/id/desktop/attendance-shifts.webp" alt="Tab shift menampilkan Day Shift dan Night Shift dengan jendela waktu, istirahat, dan toleransi" caption="Tab shift dengan Day Shift dan Night Shift melewati tengah malam"}
 :::
 
 #### Jadwal {#hr-admin-attendance-schedules}
@@ -231,7 +231,7 @@ Header memiliki _Attendance administration_ dan tiga tombol pintas: **Attendance
 - Field **Create work schedule** / **Edit work schedule**: Employee (wajib saat membuat), Shift (opsional; _No shift_), Effective from (wajib), Effective to (opsional, >= Effective from), Work days (minimal satu checkbox Senin–Minggu), toggle Active.
 - Periode efektif yang tumpang tindih untuk karyawan yang sama mengembalikan `SCHEDULE_OVERLAP`. Keadaan kosong: _No schedules yet_.
 
-::: figure {#fig-hr-admin-attendance-schedules src="shot:hr-admin/id/desktop/attendance-schedules" alt="Tab jadwal menampilkan jadwal karyawan hasil seed dengan Day Shift dan hari kerja Senin hingga Jumat" caption="Tab jadwal dengan periode efektif dan pilihan hari kerja"}
+::: figure {#fig-hr-admin-attendance-schedules src="assets/id/desktop/attendance-schedules.webp" alt="Tab jadwal menampilkan jadwal karyawan hasil seed dengan Day Shift dan hari kerja Senin hingga Jumat" caption="Tab jadwal dengan periode efektif dan pilihan hari kerja"}
 :::
 
 ### Hari kehadiran (`/attendance/days`) {#hr-admin-attendance-days}
@@ -242,7 +242,7 @@ Header memiliki _Attendance administration_ dan tiga tombol pintas: **Attendance
 - **Keadaan kosong** — _No attendance days found._
 - Tombol **Correction requests** menuju `/attendance/corrections`.
 
-::: figure {#fig-hr-admin-attendance-days src="shot:hr-admin/id/desktop/attendance-days" alt="Halaman hari kehadiran dengan filter karyawan, tanggal, dan status di atas tabel hasil kosong" caption="Filter hari kehadiran dan keadaan kosong hasil seed"}
+::: figure {#fig-hr-admin-attendance-days src="assets/id/desktop/attendance-days.webp" alt="Halaman hari kehadiran dengan filter karyawan, tanggal, dan status di atas tabel hasil kosong" caption="Filter hari kehadiran dan keadaan kosong hasil seed"}
 :::
 
 ### Pengecualian kehadiran (`/attendance/exceptions`) {#hr-admin-attendance-exceptions}
@@ -252,7 +252,7 @@ Header memiliki _Attendance administration_ dan tiga tombol pintas: **Attendance
 - **Kolom tabel** — Employee, Work date, Type (Missing check-in / Missing check-out), Status, Detected at (format timezone perusahaan).
 - **Keadaan** — tanggal/status tidak valid menampilkan alert validasi; keadaan kosong _No attendance exceptions found_ dengan bantuan bahwa pengecualian muncul saat job mendeteksi; galat cakupan/tenant mengalihkan ke `/403`.
 
-::: figure {#fig-hr-admin-attendance-exceptions src="shot:hr-admin/id/desktop/attendance-exceptions" alt="Halaman pengecualian kehadiran dengan tiga filter dan panel keadaan kosong" caption="Filter pengecualian kehadiran dan keadaan kosong"}
+::: figure {#fig-hr-admin-attendance-exceptions src="assets/id/desktop/attendance-exceptions.webp" alt="Halaman pengecualian kehadiran dengan tiga filter dan panel keadaan kosong" caption="Filter pengecualian kehadiran dan keadaan kosong"}
 :::
 
 ### Koreksi kehadiran (`/attendance/corrections`) {#hr-admin-attendance-corrections}
@@ -264,7 +264,7 @@ Halaman ini menggabungkan formulir pengajuan koreksi inline (tersedia untuk kary
 - Tombol **Bulk corrections** (`hris.attendance.correction.admin`) menuju `/corrections/bulk`.
 - **Keadaan kosong** — _No correction requests found._
 
-::: figure {#fig-hr-admin-attendance-corrections src="shot:hr-admin/id/desktop/attendance-corrections" alt="Halaman koreksi kehadiran dengan formulir pengajuan inline dan daftar pengajuan kosong" caption="Halaman koreksi kehadiran dengan formulir inline dan aksi Bulk corrections"}
+::: figure {#fig-hr-admin-attendance-corrections src="assets/id/desktop/attendance-corrections.webp" alt="Halaman koreksi kehadiran dengan formulir pengajuan inline dan daftar pengajuan kosong" caption="Halaman koreksi kehadiran dengan formulir inline dan aksi Bulk corrections"}
 :::
 
 ### Keputusan koreksi (`/corrections/[correctionId]/decision`) {#hr-admin-correction-decision}
@@ -284,7 +284,7 @@ Memerlukan `hris.attendance.correction.admin`.
 - **Batas** — maksimal 200 baris (`BATCH_LIMIT_EXCEEDED`); JSON tidak valid mengalihkan dengan `VALIDATION_FAILED`.
 - **Back to corrections** kembali ke `/attendance/corrections`.
 
-::: figure {#fig-hr-admin-corrections-bulk src="shot:hr-admin/id/desktop/corrections-bulk" alt="Halaman koreksi kehadiran massal dengan alasan, textarea baris JSON, dan checkbox dry-run" caption="Formulir koreksi massal dengan baris JSON dan opsi dry-run"}
+::: figure {#fig-hr-admin-corrections-bulk src="assets/id/desktop/corrections-bulk.webp" alt="Halaman koreksi kehadiran massal dengan alasan, textarea baris JSON, dan checkbox dry-run" caption="Formulir koreksi massal dengan baris JSON dan opsi dry-run"}
 :::
 
 ## Modul Me dan layanan mandiri {#hr-admin-me-screens}
@@ -300,7 +300,7 @@ Memerlukan `hris.attendance.correction.admin`.
 - **Attendance history** — hari terhitung terbaru dengan work date, badge status, clock-in, clock-out, worked minutes; keadaan kosong _No attendance records yet_.
 - **Leave quota** — satu kartu per saldo cuti berisi Available, Entitlement, Used, Pending; tombol **Correction requests** (`/me/attendance/corrections`) dan **My leave** (`/me/leave`). Keadaan kosong _No leave balances available._
 
-::: figure {#fig-hr-admin-my-attendance src="shot:hr-admin/id/desktop/my-attendance" alt="Halaman kehadiran saya dengan kartu absen hari ini, riwayat kehadiran, dan bagian kuota cuti" caption="Kehadiran saya dengan kartu absen, riwayat, dan kartu kuota cuti"}
+::: figure {#fig-hr-admin-my-attendance src="assets/id/desktop/my-attendance.webp" alt="Halaman kehadiran saya dengan kartu absen hari ini, riwayat kehadiran, dan bagian kuota cuti" caption="Kehadiran saya dengan kartu absen, riwayat, dan kartu kuota cuti"}
 :::
 
 ### Koreksi saya (`/me/attendance/corrections`) {#hr-admin-my-corrections}
@@ -310,7 +310,7 @@ Memerlukan `hris.attendance.correction.admin`.
 - **Tabel My correction requests** — Work date, Type, Status, Reason; keadaan kosong _No correction requests yet._
 - **Keadaan tanpa data karyawan** — menyembunyikan formulir dan menjelaskan akun belum terhubung.
 
-::: figure {#fig-hr-admin-my-attendance-corrections src="shot:hr-admin/id/desktop/my-attendance-corrections" alt="Halaman koreksi kehadiran saya dengan formulir pengajuan dan daftar kosong" caption="Koreksi kehadiran saya dengan formulir pengajuan"}
+::: figure {#fig-hr-admin-my-attendance-corrections src="assets/id/desktop/my-attendance-corrections.webp" alt="Halaman koreksi kehadiran saya dengan formulir pengajuan dan daftar kosong" caption="Koreksi kehadiran saya dengan formulir pengajuan"}
 :::
 
 ### Cuti saya (`/me/leave`) {#hr-admin-my-leave}
@@ -322,21 +322,21 @@ Memerlukan `hris.leave.read`. Admin HR tidak memiliki `hris.leave.request`, sehi
 - **Cancel request** — tampil karena `hris.leave.override` diberikan (dan pengajuan bukan Cancelled/Rejected). Dialog konfirmasi mewajibkan alasan bila berstatus Approved atau Completed, dengan tombol **Cancel leave** dan **Keep request**. Sukses menampilkan _Leave request cancelled._ Keadaan kosong _No leave requests yet_.
 - **Keadaan tanpa data karyawan** — bila akun belum terhubung ke data karyawan.
 
-::: figure {#fig-hr-admin-my-leave src="shot:hr-admin/id/desktop/my-leave" alt="Halaman cuti saya menampilkan kartu saldo cuti untuk jenis cuti hasil seed dan daftar pengajuan kosong" caption="Saldo cuti saya untuk Annual, Sick, dan Unpaid"}
+::: figure {#fig-hr-admin-my-leave src="assets/id/desktop/my-leave.webp" alt="Halaman cuti saya menampilkan kartu saldo cuti untuk jenis cuti hasil seed dan daftar pengajuan kosong" caption="Saldo cuti saya untuk Annual, Sick, dan Unpaid"}
 :::
 
 ### Profil saya (`/me/profile`) {#hr-admin-my-profile}
 
 Memerlukan `hris.self.read`. Ringkasan baca-saja menampilkan Legal name, Employee code, Status, Organization unit, Position, Employment type, Gender, Start date, End date. Bila `hris.self.update` diberikan, kartu edit hanya menampilkan field yang diaktifkan konfigurasi `EMPLOYMENT.self_service_fields` tenant; field yang didukung: phone, personal email, preferred name, marital status, address (line, city, province, postal code), emergency contact (name, phone), education (school, level, year). Photo document ditampilkan baca-saja. Bila tidak ada field yang dapat diedit, kartu menampilkan _No self-service fields are editable for your account right now._ Pemberitahuan baca-saja tampil bila `hris.self.update` tidak ada. Galat validasi diterjemahkan per field dan tombol simpan menampilkan _Saving..._.
 
-::: figure {#fig-hr-admin-my-profile src="shot:hr-admin/id/desktop/my-profile" alt="Halaman profil saya dengan ringkasan identitas dan kartu field layanan mandiri" caption="Ringkasan profil saya dan kartu edit layanan mandiri"}
+::: figure {#fig-hr-admin-my-profile src="assets/id/desktop/my-profile.webp" alt="Halaman profil saya dengan ringkasan identitas dan kartu field layanan mandiri" caption="Ringkasan profil saya dan kartu edit layanan mandiri"}
 :::
 
 ### Slip gaji saya (`/me/payslips`) {#hr-admin-my-payslips}
 
 Memerlukan `hris.payroll.payslip.read` dan `hris.self.read`. Halaman menyelesaikan karyawan tertaut dan menampilkan slip gajinya dengan kolom Payslip, Period, Status, Gross, Net, Actions (View/Print). Kolom Company disembunyikan untuk daftar mandiri. Teks kosong: _Your payslips will appear here after payroll is finalized._ Nominal disamarkan bila tampilan gaji dibatasi (Admin HR memiliki `hris.salary.view`, tetapi komponen tetap menghormati `maskedFields`). Data seed belum memiliki slip gaji, jadi keadaan awal kosong.
 
-::: figure {#fig-hr-admin-my-payslips src="shot:hr-admin/id/desktop/my-payslips" alt="Halaman slip gaji saya dengan keadaan kosong yang menjelaskan slip muncul setelah payroll difinalisasi" caption="Keadaan kosong slip gaji saya pada data demo hasil seed"}
+::: figure {#fig-hr-admin-my-payslips src="assets/id/desktop/my-payslips.webp" alt="Halaman slip gaji saya dengan keadaan kosong yang menjelaskan slip muncul setelah payroll difinalisasi" caption="Keadaan kosong slip gaji saya pada data demo hasil seed"}
 :::
 
 ## Modul Work: persetujuan dan notifikasi {#hr-admin-work-screens}
@@ -350,7 +350,7 @@ Halaman memerlukan salah satu dari `hris.leave.approve`, `hris.attendance.correc
 - **Keadaan kosong** — _No approvals to review_ dengan bantuan bahwa tugas muncul saat pengajuan membutuhkan keputusan. Data seed tidak memiliki workflow instance, jadi ini keadaan awal.
 - Halaman memfilter feed tugas ke jenis cuti dan koreksi kehadiran meskipun izin persetujuan rencana pengembangan dan payroll ikut membuat navigasi terlihat.
 
-::: figure {#fig-hr-admin-approvals src="shot:hr-admin/id/desktop/approvals" alt="Halaman persetujuan dengan tombol filter Pending dan Completed serta panel persetujuan kosong" caption="Pusat persetujuan filter pending pada keadaan demo hasil seed"}
+::: figure {#fig-hr-admin-approvals src="assets/id/desktop/approvals.webp" alt="Halaman persetujuan dengan tombol filter Pending dan Completed serta panel persetujuan kosong" caption="Pusat persetujuan filter pending pada keadaan demo hasil seed"}
 :::
 
 ### Detail persetujuan (`/approvals/[id]`) {#hr-admin-approval-detail}
@@ -368,7 +368,7 @@ Halaman memerlukan salah satu dari `hris.leave.approve`, `hris.attendance.correc
 - **Keadaan kosong** — _No notifications_ dengan **Back to dashboard**, atau _No unread notifications_ dengan **Show all notifications**.
 - **Aksi** — `markNotificationReadAction` dan `markAllNotificationsReadAction` (terautentikasi, hanya notifikasi sendiri). Konflik mengembalikan `conflictState` (_This notification is no longer unread._).
 
-::: figure {#fig-hr-admin-notifications src="shot:hr-admin/id/desktop/notifications" alt="Halaman notifikasi dengan filter All dan Unread only, tombol Mark all read nonaktif, dan keadaan kosong" caption="Halaman notifikasi pada keadaan demo hasil seed"}
+::: figure {#fig-hr-admin-notifications src="assets/id/desktop/notifications.webp" alt="Halaman notifikasi dengan filter All dan Unread only, tombol Mark all read nonaktif, dan keadaan kosong" caption="Halaman notifikasi pada keadaan demo hasil seed"}
 :::
 
 ## Modul Payroll {#hr-admin-payroll-screens}
@@ -377,7 +377,7 @@ Halaman memerlukan salah satu dari `hris.leave.approve`, `hris.attendance.correc
 
 Memerlukan `hris.payroll.payslip.read`. Admin HR dapat mendaftar slip gaji dalam cakupan dengan kolom Payslip, Employee, Period, Company, Status, Gross, Net, Actions (View/Print). Nominal disamarkan bila `maskedFields` menyertakannya. Keadaan kosong: _No payslips yet_ dengan bantuan _Payslips are generated when a payroll run is finalized._ Data demo hasil seed belum memiliki run final atau slip gaji, sehingga daftar kosong sampai run payroll difinalisasi oleh peran payroll.
 
-::: figure {#fig-hr-admin-payroll-payslips src="shot:hr-admin/id/desktop/payroll-payslips" alt="Halaman slip gaji payroll dengan keadaan kosong yang menjelaskan slip dihasilkan saat run difinalisasi" caption="Daftar slip gaji payroll pada keadaan demo hasil seed"}
+::: figure {#fig-hr-admin-payroll-payslips src="assets/id/desktop/payroll-payslips.webp" alt="Halaman slip gaji payroll dengan keadaan kosong yang menjelaskan slip dihasilkan saat run difinalisasi" caption="Daftar slip gaji payroll pada keadaan demo hasil seed"}
 :::
 
 ### Detail slip gaji (`/payroll/payslips/[id]`) {#hr-admin-payslip-detail}
@@ -403,7 +403,7 @@ Semua halaman kinerja dapat dijangkau Admin HR karena peran memiliki `hris.perfo
 - **Dialog close** — daftar review tertunda dengan checkbox **Waive {name} ({type})** dan alasan waiver opsional; _All reviews are resolved._ bila tidak ada.
 - **Keadaan kosong** — _No performance cycles yet_ dengan **New cycle**.
 
-::: figure {#fig-hr-admin-performance-cycles src="shot:hr-admin/id/desktop/performance-cycles" alt="Halaman siklus kinerja dengan filter status dan panel siklus kosong dengan aksi New cycle" caption="Halaman siklus kinerja pada keadaan demo hasil seed"}
+::: figure {#fig-hr-admin-performance-cycles src="assets/id/desktop/performance-cycles.webp" alt="Halaman siklus kinerja dengan filter status dan panel siklus kosong dengan aksi New cycle" caption="Halaman siklus kinerja pada keadaan demo hasil seed"}
 :::
 
 ### Detail siklus (`/performance/cycles/[id]`) {#hr-admin-performance-cycle-detail}
@@ -426,7 +426,7 @@ Semua halaman kinerja dapat dijangkau Admin HR karena peran memiliki `hris.perfo
 - **Result** — rating final/kalibrasi/agregat, band, status self/manager, jumlah peer; _Result not available yet_ sampai agregasi; skor manajer disamarkan dengan catatan agregat saja.
 - **Keadaan tanpa siklus/karyawan** — panel kosong eksplisit dengan panduan dasbor/HR.
 
-::: figure {#fig-hr-admin-performance-my src="shot:hr-admin/id/desktop/performance-my" alt="Halaman kinerja saya menampilkan keadaan kosong tanpa siklus terpublikasi" caption="Kinerja saya pada keadaan demo hasil seed tanpa siklus terpublikasi"}
+::: figure {#fig-hr-admin-performance-my src="assets/id/desktop/performance-my.webp" alt="Halaman kinerja saya menampilkan keadaan kosong tanpa siklus terpublikasi" caption="Kinerja saya pada keadaan demo hasil seed tanpa siklus terpublikasi"}
 :::
 
 ### Tinjauan tim (`/performance/team`) {#hr-admin-performance-team}
@@ -438,7 +438,7 @@ Semua halaman kinerja dapat dijangkau Admin HR karena peran memiliki `hris.perfo
 - **Dialog Assign peer reviewers** — pilih reviewer untuk karyawan; anonim secara bawaan; butuh izin cycle-manager atau manager-assessment.
 - **Keadaan kosong** — _No team members in scope_ atau _No published cycles_.
 
-::: figure {#fig-hr-admin-performance-team src="shot:hr-admin/id/desktop/performance-team" alt="Halaman tinjauan tim dengan pemilih siklus dan keadaan kosong tanpa siklus terpublikasi" caption="Tinjauan tim pada keadaan demo hasil seed"}
+::: figure {#fig-hr-admin-performance-team src="assets/id/desktop/performance-team.webp" alt="Halaman tinjauan tim dengan pemilih siklus dan keadaan kosong tanpa siklus terpublikasi" caption="Tinjauan tim pada keadaan demo hasil seed"}
 :::
 
 ### Kompetensi (`/performance/competency`) {#hr-admin-performance-competency}
@@ -449,13 +449,13 @@ Halaman memakai tab pertama yang dapat dilihat peran; Admin HR dapat melihat ket
 - **Frameworks** — kartu per kerangka dengan nama, badge status (Active/Inactive/Archived), **Edit framework**, **Add competency**, dan tabel Code, Name, Category, Levels (jumlah), Description, Edit. Dialog **New competency framework** berisi Name, Status, dan toggle **Clone SHINE template**. Dialog **Add competency** berisi Framework, Code, Name, Category, Description, dan placeholder JSON Levels.
 - **Mappings** — tabel Position, Framework, Competency, Expected level, Required (Required/Optional); dialog **New competency mapping** memilih Position, Framework, Competency, Expected level, toggle Required; mapping opsional bersifat informasional.
 
-::: figure {#fig-hr-admin-performance-competency src="shot:hr-admin/id/desktop/performance-competency-gaps" alt="Halaman kompetensi tab gap results dengan aksi Compute gaps dan keadaan kosong" caption="Tab hasil celah kompetensi pada keadaan demo hasil seed"}
+::: figure {#fig-hr-admin-performance-competency src="assets/id/desktop/performance-competency-gaps.webp" alt="Halaman kompetensi tab gap results dengan aksi Compute gaps dan keadaan kosong" caption="Tab hasil celah kompetensi pada keadaan demo hasil seed"}
 :::
 
-::: figure {#fig-hr-admin-performance-frameworks src="shot:hr-admin/id/desktop/performance-competency-frameworks" alt="Tab kerangka kompetensi dengan aksi New framework dan panel kerangka kosong" caption="Tab kerangka kompetensi"}
+::: figure {#fig-hr-admin-performance-frameworks src="assets/id/desktop/performance-competency-frameworks.webp" alt="Tab kerangka kompetensi dengan aksi New framework dan panel kerangka kosong" caption="Tab kerangka kompetensi"}
 :::
 
-::: figure {#fig-hr-admin-performance-mappings src="shot:hr-admin/id/desktop/performance-competency-mappings" alt="Tab pemetaan kompetensi dengan aksi New mapping dan tabel pemetaan kosong" caption="Tab pemetaan kompetensi"}
+::: figure {#fig-hr-admin-performance-mappings src="assets/id/desktop/performance-competency-mappings.webp" alt="Tab pemetaan kompetensi dengan aksi New mapping dan tabel pemetaan kosong" caption="Tab pemetaan kompetensi"}
 :::
 
 ### Rencana pengembangan (`/performance/development`) {#hr-admin-performance-development}
@@ -465,7 +465,7 @@ Halaman memakai tab pertama yang dapat dilihat peran; Admin HR dapat melihat ket
 - **Dialog rencana** — Employee, Cycle (opsional; _No cycle_), daftar item: Action, Type, Target date (minimal satu item harus punya target date), Success measure, Competency (opsional; _No competency_); tambah/hapus item. Buat, edit draft, kirim persetujuan (`submitDevelopmentPlanAction`, memulai workflow), dan tutup (`closeDevelopmentPlanAction`) dengan evaluation note.
 - **Keadaan** — kirim hanya pada Draft; tutup hanya Active atau Completed; keadaan kosong _No development plans yet_.
 
-::: figure {#fig-hr-admin-performance-development src="shot:hr-admin/id/desktop/performance-development" alt="Halaman rencana pengembangan dengan aksi New plan dan tabel rencana kosong" caption="Halaman rencana pengembangan pada keadaan demo hasil seed"}
+::: figure {#fig-hr-admin-performance-development src="assets/id/desktop/performance-development.webp" alt="Halaman rencana pengembangan dengan aksi New plan dan tabel rencana kosong" caption="Halaman rencana pengembangan pada keadaan demo hasil seed"}
 :::
 
 ### Karier (`/performance/career`) {#hr-admin-performance-career}
@@ -475,7 +475,7 @@ Halaman memakai tab pertama yang dapat dilihat peran; Admin HR dapat melihat ket
 - **Kartu promotion readiness** — badge Ready/Not ready/Insufficient data, catatan deskriptif (_tidak pernah memicu promosi_), Position, Performance rating (dengan sumber), Tenure (years) atau _Insufficient data_, Open development plans, chip kriteria kesiapan, daftar kriteria gagal, daftar data hilang, dan tabel competency gaps (Competency, Expected, Current, Gap/Incomplete, Status).
 - **Tabel Career paths** — From position, Job family, Next roles (position + notes), Criteria, Active (Active/Inactive), Edit. Dialog **Career path** berisi From position, Job family, baris next-role (Role, Notes; tambah/hapus), kriteria kesiapan (minPerformanceRating, maxCompetencyGap, minTenureYears, maxOpenDevelopmentPlans), toggle Active.
 
-::: figure {#fig-hr-admin-performance-career src="shot:hr-admin/id/desktop/performance-career" alt="Halaman karier menampilkan pemilih karyawan, kartu kesiapan promosi, dan tabel jalur karier kosong" caption="Halaman karier dengan kesiapan promosi dan jalur karier"}
+::: figure {#fig-hr-admin-performance-career src="assets/id/desktop/performance-career.webp" alt="Halaman karier menampilkan pemilih karyawan, kartu kesiapan promosi, dan tabel jalur karier kosong" caption="Halaman karier dengan kesiapan promosi dan jalur karier"}
 :::
 
 ## Laporan dan ekspor {#hr-admin-reports-screens}
@@ -486,7 +486,7 @@ Memerlukan `hris.report.view`. Katalog mengelompokkan laporan yang dapat diakses
 
 Admin HR dapat melihat laporan: `employee.directory`, `employee.headcount`, `attendance.recap`, `leave.balances`, `leave.recap`, `performance.rating_distribution`, `performance.competency_gap`, `identity.access_review` (via `hris.audit.read`), dan `audit.events`. `payroll.summary`, `payroll.variance`, `hiring.pipeline`, dan `hiring.candidates` tidak ada di katalog karena izin tampilnya tidak diberikan; membuka URL langsung mengalihkan ke `/403`.
 
-::: figure {#fig-hr-admin-reports src="shot:hr-admin/id/desktop/reports" alt="Katalog laporan dikelompokkan per modul dengan kartu laporan dan tombol Open report" caption="Katalog laporan dengan laporan yang terlihat oleh Admin HR"}
+::: figure {#fig-hr-admin-reports src="assets/id/desktop/reports.webp" alt="Katalog laporan dikelompokkan per modul dengan kartu laporan dan tombol Open report" caption="Katalog laporan dengan laporan yang terlihat oleh Admin HR"}
 :::
 
 ### Detail laporan (`/reports/[key]`) {#hr-admin-report-detail}
@@ -498,10 +498,10 @@ Admin HR dapat melihat laporan: `employee.directory`, `employee.headcount`, `att
 - **Tabel hasil** — kolom sesuai laporan, sel tersamar, dan keadaan kosong _No rows match these filters_ dengan tombol hapus filter.
 - **Dialog ekspor** — Report (tetap bila dibuka dari laporan), Format (CSV/HTML), **Request export**; toast _Export requested. Track progress in Exports._; galat seperti `RANGE_TOO_LARGE`, `FILTER_NOT_ALLOWED`, `EXPORT_FORMAT_UNSUPPORTED`, `IDEMPOTENCY_CONFLICT` tampil di dialog.
 
-::: figure {#fig-hr-admin-report-employee-directory src="shot:hr-admin/id/desktop/report-employee-directory" alt="Halaman laporan direktori karyawan dengan filter, bagian tampilan tersimpan, dan baris karyawan hasil seed" caption="Laporan direktori karyawan dengan filter, tampilan tersimpan, dan tabel hasil"}
+::: figure {#fig-hr-admin-report-employee-directory src="assets/id/desktop/report-employee-directory.webp" alt="Halaman laporan direktori karyawan dengan filter, bagian tampilan tersimpan, dan baris karyawan hasil seed" caption="Laporan direktori karyawan dengan filter, tampilan tersimpan, dan tabel hasil"}
 :::
 
-::: figure {#fig-hr-admin-report-leave-balances src="shot:hr-admin/id/desktop/report-leave-balances" alt="Halaman laporan saldo cuti dengan filter dan baris saldo cuti hasil seed" caption="Laporan saldo cuti dengan baris saldo hasil seed"}
+::: figure {#fig-hr-admin-report-leave-balances src="assets/id/desktop/report-leave-balances.webp" alt="Halaman laporan saldo cuti dengan filter dan baris saldo cuti hasil seed" caption="Laporan saldo cuti dengan baris saldo hasil seed"}
 :::
 
 ### Ekspor (`/exports`) {#hr-admin-exports}
@@ -513,7 +513,7 @@ Memerlukan `hris.report.view` dan salah satu `hris.report.export` atau `hris.aud
 - **Tabel jobs** — Report (judul + kunci), Format, Status (Queued/Running/Ready/Failed/Expired), Rows, Requested, Expires, Actions (Download). Download nonaktif dengan _The export artifact is not ready yet._ atau _This export artifact has expired._; aksi token `createExportDownloadTokenAction` menerbitkan URL bertanda tangan.
 - **Paginasi** — job lebih baru/lama dengan riwayat kursor (50 per halaman); keadaan kosong _No export jobs yet_ dengan **Browse reports**.
 
-::: figure {#fig-hr-admin-exports src="shot:hr-admin/id/desktop/exports" alt="Halaman ekspor dengan aksi Request export dan keadaan job ekspor kosong" caption="Halaman ekspor pada keadaan demo hasil seed"}
+::: figure {#fig-hr-admin-exports src="assets/id/desktop/exports.webp" alt="Halaman ekspor dengan aksi Request export dan keadaan job ekspor kosong" caption="Halaman ekspor pada keadaan demo hasil seed"}
 :::
 
 ## Administrasi dan audit {#hr-admin-audit-screens}
@@ -527,7 +527,7 @@ Memerlukan `hris.audit.read`. Halaman hanya baca dengan catatan eksplisit: _Audi
 - **Paginasi** — 50 per halaman dengan riwayat kursor; kursor tidak valid menampilkan alert _The pagination cursor expired; showing the first page._
 - **Keadaan kosong** — _No audit events match these filters._ dengan bantuan menyesuaikan/menghapus filter.
 
-::: figure {#fig-hr-admin-audit src="shot:hr-admin/id/desktop/audit" alt="Halaman log audit dengan catatan hanya baca, filter, dan tabel audit kosong" caption="Log audit dengan catatan hanya baca dan filter"}
+::: figure {#fig-hr-admin-audit src="assets/id/desktop/audit.webp" alt="Halaman log audit dengan catatan hanya baca, filter, dan tabel audit kosong" caption="Log audit dengan catatan hanya baca dan filter"}
 :::
 
 ## Pengaturan {#hr-admin-settings-screens}
@@ -538,14 +538,14 @@ Halaman pengaturan memakai tata letak dua kolom dengan nav Settings vertikal (Pr
 
 Field formulir: Name (wajib, 2–120), Email (wajib, email valid; petunjuk perubahan email mungkin perlu verifikasi), Phone, Job title. **Save profile** menampilkan keadaan sibuk dan toast _Profile updated._ Galat tingkat formulir mengikuti kunci galat server (misalnya `EMAIL_IN_USE`). Ini adalah profil akun, terpisah dari profil karyawan (`/me/profile`).
 
-::: figure {#fig-hr-admin-settings-profile src="shot:hr-admin/id/desktop/settings-profile" alt="Halaman pengaturan profil dengan field nama, email, telepon, jabatan, dan tombol Save profile" caption="Pengaturan profil akun"}
+::: figure {#fig-hr-admin-settings-profile src="assets/id/desktop/settings-profile.webp" alt="Halaman pengaturan profil dengan field nama, email, telepon, jabatan, dan tombol Save profile" caption="Pengaturan profil akun"}
 :::
 
 ### Pengaturan kata sandi (`/settings/password`) {#hr-admin-settings-password}
 
 Field: Current password (wajib), New password (8–128 karakter), Confirm new password (harus cocok). **Update password** memanggil change-password Better Auth dengan pencabutan sesi lain; toast _Password updated._ Kata sandi saat ini salah menampilkan _Your password is incorrect._
 
-::: figure {#fig-hr-admin-settings-password src="shot:hr-admin/id/desktop/settings-password" alt="Halaman pengaturan kata sandi dengan field kata sandi saat ini, baru, dan konfirmasi" caption="Pengaturan kata sandi"}
+::: figure {#fig-hr-admin-settings-password src="assets/id/desktop/settings-password.webp" alt="Halaman pengaturan kata sandi dengan field kata sandi saat ini, baru, dan konfirmasi" caption="Pengaturan kata sandi"}
 :::
 
 ### Pengaturan tampilan (`/settings/appearance`) {#hr-admin-settings-appearance}
@@ -554,7 +554,7 @@ Field: Current password (wajib), New password (8–128 karakter), Confirm new pa
 - Select **Language** — English / Bahasa Indonesia; mengganti bahasa memanggil `setLocale` dan menyegarkan komponen server.
 - Grid **Color theme** — palet hasil generate yang diekspor `src/lib/theme/theme-options.ts` (dihasilkan dari `src/lib/theme/opencode-themes.json` oleh `npm run themes:generate`); bawaan adalah palet terinspirasi Stripe. Pilihan disimpan di cookie `color-theme`.
 
-::: figure {#fig-hr-admin-settings-appearance src="shot:hr-admin/id/desktop/settings-appearance" alt="Halaman pengaturan tampilan dengan toggle tema, pilihan bahasa, dan kartu tema warna" caption="Pengaturan tampilan dengan tema, bahasa, dan palet warna"}
+::: figure {#fig-hr-admin-settings-appearance src="assets/id/desktop/settings-appearance.webp" alt="Halaman pengaturan tampilan dengan toggle tema, pilihan bahasa, dan kartu tema warna" caption="Pengaturan tampilan dengan tema, bahasa, dan palet warna"}
 :::
 
 ### Pengaturan keamanan (`/settings/security`) {#hr-admin-settings-security}
@@ -564,7 +564,7 @@ Field: Current password (wajib), New password (8–128 karakter), Confirm new pa
 - **Dialog Disable** — meminta kata sandi sebelum menonaktifkan; toast _Two-factor authentication disabled._
 - Perubahan sesi menyegarkan halaman dan kartu statistik Security di dasbor.
 
-::: figure {#fig-hr-admin-settings-security src="shot:hr-admin/id/desktop/settings-security" alt="Halaman pengaturan keamanan dengan status autentikasi dua faktor dan tombol Enable 2FA" caption="Kartu autentikasi dua faktor di pengaturan keamanan"}
+::: figure {#fig-hr-admin-settings-security src="assets/id/desktop/settings-security.webp" alt="Halaman pengaturan keamanan dengan status autentikasi dua faktor dan tombol Enable 2FA" caption="Kartu autentikasi dua faktor di pengaturan keamanan"}
 :::
 
 ## Rute portal karier publik {#hr-admin-careers-portal}
@@ -580,7 +580,7 @@ Portal karier adalah permukaan tenant terpisah di luar kerangka `(app)`. Tidak a
 - **Keadaan seed** — belum ada lowongan terpublikasi di seed, jadi `/careers/STC` merender kartu kosong dengan HTTP 200.
 - **Tanpa app shell** — tidak ada sidebar, lonceng notifikasi, atau menu akun; ini layout portal publik.
 
-::: figure {#fig-hr-admin-careers-portal src="shot:hr-admin/id/desktop/careers-portal" alt="Halaman portal karier publik untuk tenant STC menampilkan kartu keadaan kosong dan tombol Candidate area tanpa sidebar aplikasi" caption="Portal karier publik `/careers/STC` pada keadaan demo hasil seed"}
+::: figure {#fig-hr-admin-careers-portal src="assets/id/desktop/careers-portal.webp" alt="Halaman portal karier publik untuk tenant STC menampilkan kartu keadaan kosong dan tombol Candidate area tanpa sidebar aplikasi" caption="Portal karier publik `/careers/STC` pada keadaan demo hasil seed"}
 :::
 
 ### Detail lowongan karier (`/careers/[tenant]/jobs/[id]`) {#hr-admin-careers-job-detail}
@@ -598,7 +598,7 @@ Portal karier adalah permukaan tenant terpisah di luar kerangka `(app)`. Tidak a
 - **Keadaan kandidat** — ringkasan profil (nama lengkap, email, telepon atau _Not provided_), formulir _Update profile_ (`CandidateProfileForm`: Full name, Phone), dan daftar _My applications_ (judul lowongan, tanggal melamar, tahap) atau _You have not applied to any vacancies yet._; ketidakcocokan tenant menampilkan _Wrong career portal_ dengan deskripsinya; profil hilang menampilkan _Profile not found_.
 - **Aksi header** — **Browse open jobs** menuju kembali `/careers/[tenant]`.
 
-::: figure {#fig-hr-admin-careers-profile src="shot:hr-admin/id/desktop/careers-profile" alt="Rute profil kandidat untuk tenant STC menampilkan kartu Candidate account required karena akun yang masuk HRD tanpa jenis akun kandidat" caption="`/careers/STC/me/profile` dengan sesi Admin HR: kartu candidate account required"}
+::: figure {#fig-hr-admin-careers-profile src="assets/id/desktop/careers-profile.webp" alt="Rute profil kandidat untuk tenant STC menampilkan kartu Candidate account required karena akun yang masuk HRD tanpa jenis akun kandidat" caption="`/careers/STC/me/profile` dengan sesi Admin HR: kartu candidate account required"}
 :::
 
 ## Layar di luar cakupan dan halaman batas {#hr-admin-boundary-screens}

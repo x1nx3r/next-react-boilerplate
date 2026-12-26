@@ -24,7 +24,7 @@ Every list is filtered to the `COMPANY` scope of `hrd@example.com`. If a seeded 
 4. Submit **Create employee**. Success shows _Employee created._ and the employee is available in the directory; the seeded code template allocates the next `STC-######` code.
 5. Open the new employee from the directory name link to continue with profile, timeline, documents and onboarding.
 
-::: figure {#fig-hr-admin-wf-people-new src="shot:hr-admin/en/desktop/people-new" alt="New employee form showing the identity, statutory and employment sections used in WF-01" caption="WF-01: creating an employee in one step"}
+::: figure {#fig-hr-admin-wf-people-new src="assets/en/desktop/people-new.webp" alt="New employee form showing the identity, statutory and employment sections used in WF-01" caption="WF-01: creating an employee in one step"}
 :::
 
 ::: callout {type="warning" title="Duplicate contacts and codes"}
@@ -68,7 +68,7 @@ Timeline events and onboarding tasks reference employee documents by document ID
    - Press **New value** (`hris.master.manage`), fill Code, Name, optional Rank (whole number), Description, Parent value and Active.
    - Edit or Archive values; archiving an in-use value returns `MASTER_IN_USE`.
 
-::: figure {#fig-hr-admin-wf-organization src="shot:hr-admin/en/desktop/organization-positions" alt="Positions tab used in WF-03 with position rows, status and occupancy columns" caption="WF-03: positions tab after seeded data is loaded"}
+::: figure {#fig-hr-admin-wf-organization src="assets/en/desktop/organization-positions.webp" alt="Positions tab used in WF-03 with position rows, status and occupancy columns" caption="WF-03: positions tab after seeded data is loaded"}
 :::
 
 ## WF-04 — Administer attendance, corrections and bulk batches {#hr-admin-wf-attendance}
@@ -87,7 +87,7 @@ Timeline events and onboarding tasks reference employee documents by document ID
    - Enter a Batch reason and a JSON array of rows with `employeeId`, `workDate`, `correctionType`, `proposedTime` and optional `reason`.
    - Tick **Dry run only** to validate without applying; submit. Dry-run shows valid/invalid counts; a real run shows batch ID and applied/failed counts. Maximum 200 rows; invalid JSON returns `VALIDATION_FAILED`.
 
-::: figure {#fig-hr-admin-wf-attendance-corrections src="shot:hr-admin/en/desktop/attendance-corrections" alt="Attendance corrections page with the inline request form and list used in WF-04" caption="WF-04: submitting and reviewing attendance corrections"}
+::: figure {#fig-hr-admin-wf-attendance-corrections src="assets/en/desktop/attendance-corrections.webp" alt="Attendance corrections page with the inline request form and list used in WF-04" caption="WF-04: submitting and reviewing attendance corrections"}
 :::
 
 ::: callout {type="danger" title="Bulk corrections affect real attendance"}
@@ -105,7 +105,7 @@ A non-dry-run batch writes admin corrections and audit records. Validate the JSO
    - To cancel an existing own request, press **Cancel request**. The dialog explains the request will be cancelled and reserved balance released. Enter a reason when the request is Approved or Completed; confirm **Cancel leave**. The cancellation uses `hris.leave.override` and records the reason.
 5. Open **Me → My profile** (`/me/profile`) to update only the self-service fields enabled by the organisation configuration; use the account menu for account-level profile, password, appearance and 2FA.
 
-::: figure {#fig-hr-admin-wf-my-leave src="shot:hr-admin/en/desktop/my-leave" alt="My leave page with balance cards and request list used in WF-05" caption="WF-05: own leave balances and request cancellation"}
+::: figure {#fig-hr-admin-wf-my-leave src="assets/en/desktop/my-leave.webp" alt="My leave page with balance cards and request list used in WF-05" caption="WF-05: own leave balances and request cancellation"}
 :::
 
 ## WF-06 — Work through the approvals centre {#hr-admin-wf-approvals}
@@ -140,7 +140,7 @@ Approvals enforce self-approval and state checks in the workflow service. If a r
    - Review progress counts and rating distribution.
 8. Press **Close cycle** when the cycle is In progress or Calibration. Resolve or waive every outstanding review in the dialog; closing finalises the cycle.
 
-::: figure {#fig-hr-admin-wf-performance-cycles src="shot:hr-admin/en/desktop/performance-cycles" alt="Performance cycles page with status filters and New cycle action used in WF-07" caption="WF-07: starting a performance cycle"}
+::: figure {#fig-hr-admin-wf-performance-cycles src="assets/en/desktop/performance-cycles.webp" alt="Performance cycles page with status filters and New cycle action used in WF-07" caption="WF-07: starting a performance cycle"}
 :::
 
 ## WF-08 — Competencies, development plans and career paths {#hr-admin-wf-talent}
@@ -174,7 +174,7 @@ Approvals enforce self-approval and state checks in the workflow service. If a r
 6. Open **Reports → Exports** (`/exports`) to track statuses Queued, Running, Ready, Failed or Expired. Press **Download** only when Ready and not expired; download calls `createExportDownloadTokenAction` to issue a signed URL. Use **Request export** here to choose any accessible report.
 7. Export jobs are asynchronous; if status is still Queued/Running, refresh later. Failed jobs show the translated error from the job record; expired artifacts require a new request.
 
-::: figure {#fig-hr-admin-wf-reports src="shot:hr-admin/en/desktop/report-employee-directory" alt="Employee directory report page with filters, saved views and result table used in WF-10" caption="WF-10: running and saving a report view"}
+::: figure {#fig-hr-admin-wf-reports src="assets/en/desktop/report-employee-directory.webp" alt="Employee directory report page with filters, saved views and result table used in WF-10" caption="WF-10: running and saving a report view"}
 :::
 
 ::: callout {type="warning" title="Sensitive data in reports and exports"}
@@ -189,7 +189,7 @@ Approvals enforce self-approval and state checks in the workflow service. If a r
 4. Expand **Show details** on an event to read Before, After, Reason, Request ID, IP address and Sensitive flag. Audit records cannot be edited or deleted.
 5. Cross-check a workflow decision, bulk correction, export request or profile change in the audit log; the audit trail is the source of truth for sensitive actions.
 
-::: figure {#fig-hr-admin-wf-notifications src="shot:hr-admin/en/desktop/notifications" alt="Notifications page with filter toggle and empty inbox used in WF-11" caption="WF-11: notification inbox in the seeded demo state"}
+::: figure {#fig-hr-admin-wf-notifications src="assets/en/desktop/notifications.webp" alt="Notifications page with filter toggle and empty inbox used in WF-11" caption="WF-11: notification inbox in the seeded demo state"}
 :::
 
 ## WF-12 — Account settings and two-factor authentication {#hr-admin-wf-settings}
@@ -200,7 +200,7 @@ Approvals enforce self-approval and state checks in the workflow service. If a r
 4. Choose **Security** (`/settings/security`) to enable 2FA: confirm your password, scan the QR code with an authenticator app, store the backup codes and enter the 6-digit code. To disable, confirm the password in the disable dialog.
 5. Sign out from the account menu when finished; the session is revoked server-side.
 
-::: figure {#fig-hr-admin-wf-settings-security src="shot:hr-admin/en/desktop/settings-security" alt="Security settings page with the two-factor authentication card used in WF-12" caption="WF-12: enabling two-factor authentication"}
+::: figure {#fig-hr-admin-wf-settings-security src="assets/en/desktop/settings-security.webp" alt="Security settings page with the two-factor authentication card used in WF-12" caption="WF-12: enabling two-factor authentication"}
 :::
 
 ## Cross-module handoffs {#hr-admin-handoffs}

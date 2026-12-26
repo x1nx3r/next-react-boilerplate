@@ -9,18 +9,19 @@
 
 ## Delivered artifacts
 
-| Area                          | Path / result                                                                                                                                                                                                        |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Role metadata                 | `docs/manual/src/roles/hr-admin/role.json` (accurate EN+ID summary/audience; `baseVersion` `W9.0`; `status` kept `skeleton` — see foundation note below)                                                             |
-| Role conventions              | `docs/manual/src/roles/hr-admin/conventions.md` (unchanged)                                                                                                                                                          |
-| EN chapters                   | `docs/manual/src/roles/hr-admin/en/10-role-overview.md`, `10-screen-reference.md`, `11-pages-and-actions.md`, `12-workflows.md`, `13-troubleshooting.md`, `14-glossary.md`, `15-index.md`                            |
-| ID chapters                   | `docs/manual/src/roles/hr-admin/id/10-role-overview.md`, `10-screen-reference.md`, `11-pages-and-actions.md`, `12-workflows.md`, `13-troubleshooting.md`, `14-glossary.md`, `15-index.md`                            |
-| Skeleton placeholders removed | `en/01-role-overview.md`, `id/01-role-overview.md` deleted after replacing with the required `10-...` chapters                                                                                                       |
-| Screenshot manifest           | `docs/manual/src/roles/hr-admin/screenshots.json` (48 shots: 44 full desktop+mobile EN+ID shots and 4 annotated variants)                                                                                            |
-| Captured screenshot cache     | `.manus/manual/screenshots/hr-admin/<locale>/<viewport>/<name>.webp` — 192 WebP files (176 base + 8 annotated-manifest base + 8 `.annotated.webp` variants) from 184 successful capture results; cache is gitignored |
-| EN PDF                        | `docs/manual/dist/hr-admin/manual-hr-admin-en.pdf` — 124 pages, 16,149,281 bytes, SHA-256 `ba6fc87b8658157f3a5ad2a13ad0f227c2359c85ccc99e4207da952b6debe43a`                                                         |
-| ID PDF                        | `docs/manual/dist/hr-admin/manual-hr-admin-id.pdf` — 125 pages, 15,702,648 bytes, SHA-256 `44e45672c84b63f03a5db3ed7c5b849099ceab14cd49c79629b24d7597297740`                                                         |
-| Evidence                      | `docs/manual/evidence/hr-admin.md` (this file)                                                                                                                                                                       |
+| Area                               | Path / result                                                                                                                                                                                                                                                                                              |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role metadata                      | `docs/manual/src/roles/hr-admin/role.json` (accurate EN+ID summary/audience; `baseVersion` `W9.0`; `status` kept `skeleton` — see foundation note below)                                                                                                                                                   |
+| Role conventions                   | `docs/manual/src/roles/hr-admin/conventions.md` (unchanged)                                                                                                                                                                                                                                                |
+| EN chapters                        | `docs/manual/src/roles/hr-admin/en/10-role-overview.md`, `10-screen-reference.md`, `11-pages-and-actions.md`, `12-workflows.md`, `13-troubleshooting.md`, `14-glossary.md`, `15-index.md`                                                                                                                  |
+| ID chapters                        | `docs/manual/src/roles/hr-admin/id/10-role-overview.md`, `10-screen-reference.md`, `11-pages-and-actions.md`, `12-workflows.md`, `13-troubleshooting.md`, `14-glossary.md`, `15-index.md`                                                                                                                  |
+| Skeleton placeholders removed      | `en/01-role-overview.md`, `id/01-role-overview.md` deleted after replacing with the required `10-...` chapters                                                                                                                                                                                             |
+| Screenshot manifest                | `docs/manual/src/roles/hr-admin/screenshots.json` (48 shots: 44 full desktop+mobile EN+ID shots and 4 annotated variants)                                                                                                                                                                                  |
+| Capture run output (ignored cache) | `.manus/manual/screenshots/hr-admin/<locale>/<viewport>/<name>.webp` produced 192 WebP files (176 base + 8 annotated-manifest base + 8 `.annotated.webp` variants) from 184 successful capture results; all 192 files are now committed under `assets/**` (below) and the build no longer reads this cache |
+| Committed screenshot assets        | `docs/manual/src/roles/hr-admin/assets/{en,id}/{desktop,mobile}/**` — 192 WebP files, 5,726,434 bytes; 8 `.annotated.webp` variants; aggregate content SHA-256 `11b2068ff065fde0959eb60225d8d7b9f51f04072b46cf62790eee789b004368`                                                                          |
+| EN PDF                             | `docs/manual/dist/hr-admin/manual-hr-admin-en.pdf` — 124 pages, 16,149,281 bytes, SHA-256 `ba6fc87b8658157f3a5ad2a13ad0f227c2359c85ccc99e4207da952b6debe43a`                                                                                                                                               |
+| ID PDF                             | `docs/manual/dist/hr-admin/manual-hr-admin-id.pdf` — 125 pages, 15,702,648 bytes, SHA-256 `44e45672c84b63f03a5db3ed7c5b849099ceab14cd49c79629b24d7597297740`                                                                                                                                               |
+| Evidence                           | `docs/manual/evidence/hr-admin.md` (this file)                                                                                                                                                                                                                                                             |
 
 ### Foundation note on `role.json` status
 
@@ -157,6 +158,44 @@ node scripts/manual/capture.mjs --role hr-admin --base-url http://localhost:3000
 - Read-only: only GET navigations after one sign-in; one session row deleted in `finally`; database baseline (`tables=87 rowsum=1010 digest=f40be85b72a3d657`) was identical before and after the run. (`db-seed` was run later as part of the gate and changes password hashes, which changes the row-md5 digest between seeds while keeping table/row counts stable.)
 - Annotations applied by the harness via SVG overlays (no hand-editing): `dashboard-annotated-desktop`, `dashboard-annotated-mobile`, `people-directory-annotated-desktop`, `attendance-sites-annotated-desktop`; chapters reference the `.annotated` variants where used.
 
+### Committed screenshot asset inventory {#committed-screenshot-assets}
+
+Every captured WebP file is committed under the role's `assets/` directory; figure references use `src="assets/<locale>/<viewport>/<name>.webp"`. No figure or build step references `shot:` or the ignored `.manus/manual/screenshots` cache.
+
+::: table {#hr-admin-asset-inventory caption="Committed screenshot asset inventory by locale and viewport"}
+
+| Directory           | Files                         | Bytes         |
+| ------------------- | ----------------------------- | ------------- |
+| `assets/en/desktop` | 50                            | 2,053,890     |
+| `assets/en/mobile`  | 46                            | 804,526       |
+| `assets/id/desktop` | 50                            | 2,058,146     |
+| `assets/id/mobile`  | 46                            | 809,872       |
+| **Total**           | **192** (8 `.annotated.webp`) | **5,726,434** |
+
+:::
+
+- Aggregate asset-tree digest (`find . -type f -name '*.webp' -print0 | sort -z | xargs -0 sha256sum | sha256sum` from `docs/manual/src/roles/hr-admin/assets`): `11b2068ff065fde0959eb60225d8d7b9f51f04072b46cf62790eee789b004368`.
+- Naming: `<locale>/<viewport>/<shot>.webp` for every base shot in `screenshots.json`; annotated-manifest shots also commit their `<name>.webp` base and `<name>.annotated.webp` variant. `en`/`id` and `desktop`/`mobile` match the four captured variants per base shot.
+
+### Clean-state build without ignored cache {#hr-admin-clean-build}
+
+From a clean checkout (no `.manus/manual` directory at all), the build reads only the committed `assets/**` files:
+
+```sh
+rm -rf .manus/manual   # simulate clean checkout; .manus is gitignored
+node scripts/manual/build.mjs --role hr-admin
+# built docs/manual/dist/hr-admin/manual-hr-admin-en.pdf — 124 pages, 15771 KB, 160 bookmarks, 18702 ms
+# built docs/manual/dist/hr-admin/manual-hr-admin-id.pdf — 125 pages, 15335 KB, 160 bookmarks, 18254 ms
+# done: 2 PDF(s) in 36956 ms
+sha256sum docs/manual/dist/hr-admin/manual-hr-admin-en.pdf docs/manual/dist/hr-admin/manual-hr-admin-id.pdf
+# ba6fc87b8658157f3a5ad2a13ad0f227c2359c85ccc99e4207da952b6debe43a  docs/manual/dist/hr-admin/manual-hr-admin-en.pdf
+# 44e45672c84b63f03a5db3ed7c5b849099ceab14cd49c79629b24d7597297740  docs/manual/dist/hr-admin/manual-hr-admin-id.pdf
+test ! -d .manus/manual/screenshots && echo no-screenshots-cache
+# no-screenshots-cache
+```
+
+Rebuilt EN/ID PDFs are byte-identical to the committed `docs/manual/dist/hr-admin/` PDFs (same two SHA-256 values recorded above) with the screenshot cache absent.
+
 #### Screenshot list
 
 Every base shot below was captured in **EN + ID × desktop + mobile** (4 images each):
@@ -255,4 +294,6 @@ make test-e2e
 - No source files outside ownership were modified (`git status` shows only `docs/manual/src/roles/hr-admin/**`, `docs/manual/dist/hr-admin/**`, `docs/manual/evidence/hr-admin.md`).
 - PDFs are rebuilt from the final sources (124 EN pages / 125 ID pages, 160 bookmarks each); deterministic rebuild matches byte-for-byte.
 - QA fixes reconciled: careers routes added (EN/ID source + evidence), permission-gated API families added, page/action totals reconciled to auditable figures, theme path corrected to `src/lib/theme/theme-options.ts`.
+- Screenshot assets are committed under `docs/manual/src/roles/hr-admin/assets/{en,id}/{desktop,mobile}/` (192 WebP files, aggregate SHA-256 `11b2068ff065fde0959eb60225d8d7b9f51f04072b46cf62790eee789b004368`); source figures use `assets/...` paths and the clean-state build reproduces the committed PDFs byte-for-byte without `.manus` cache.
+- The shared W9.0b role-generic `verify.mjs`/capture determinism fix is still pending upstream; this slice's PDFs were verified with the clean-state build hash comparison above and `make manual-verify` (497 sample-role checks). Once W9.0b merges, rebase and run `node scripts/manual/verify.mjs --role hr-admin`.
 - Commit clean on `w9-3-manual-hr-admin`; head SHA reported in the completion message.

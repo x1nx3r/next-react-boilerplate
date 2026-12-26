@@ -26,7 +26,7 @@ Do not edit shared chapters, scripts, styles or other role directories.
 - Screenshots: add `docs/manual/src/roles/hr-admin/screenshots.json` (schema in
   the shared screenshot conventions chapter), run
   `node scripts/manual/capture.mjs --role hr-admin --base-url http://localhost:3000`,
-  then reference images with `src="shot:hr-admin/<locale>/<viewport>/<name>"`.
+  then copy the captured WebP files into `assets/<locale>/<viewport>/<name>.webp` (including `.annotated.webp` variants) and reference them with `src="assets/<locale>/<viewport>/<name>.webp"`; the PDF build reads these committed assets and does not depend on the ignored `.manus` cache.
 
 ## Required chapters
 

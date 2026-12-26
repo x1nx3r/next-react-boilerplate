@@ -39,13 +39,13 @@ The dashboard page has two renderings. HR Admin lacks `hris.identity.user.read`,
 - **Stat cards** — Role, Status and Security (Enabled/Disabled for two-factor authentication).
 - **Shortcut buttons** — Profile, Password and Security, opening the matching settings pages.
 
-::: figure {#fig-hr-admin-dashboard src="shot:hr-admin/en/desktop/dashboard" alt="HR Admin dashboard showing the personal profile card, role/status/security stat cards and settings shortcut buttons with the filtered sidebar" caption="HR Admin dashboard: personal fallback because identity user read is not granted"}
+::: figure {#fig-hr-admin-dashboard src="assets/en/desktop/dashboard.webp" alt="HR Admin dashboard showing the personal profile card, role/status/security stat cards and settings shortcut buttons with the filtered sidebar" caption="HR Admin dashboard: personal fallback because identity user read is not granted"}
 :::
 
-::: figure {#fig-hr-admin-dashboard-mobile src="shot:hr-admin/en/mobile/dashboard-annotated-mobile.annotated" alt="Mobile dashboard with a collapsed navigation header and the personal profile card labelled 1" caption="Mobile dashboard with the collapsed shell and profile summary"}
+::: figure {#fig-hr-admin-dashboard-mobile src="assets/en/mobile/dashboard-annotated-mobile.annotated.webp" alt="Mobile dashboard with a collapsed navigation header and the personal profile card labelled 1" caption="Mobile dashboard with the collapsed shell and profile summary"}
 :::
 
-::: figure {#fig-hr-admin-dashboard-annotated src="shot:hr-admin/en/desktop/dashboard-annotated-desktop.annotated" alt="Annotated desktop dashboard with box 1 around the sidebar and box 2 around the profile and stat cards" caption="Annotated dashboard: 1 sidebar groups, 2 role and account summary"}
+::: figure {#fig-hr-admin-dashboard-annotated src="assets/en/desktop/dashboard-annotated-desktop.annotated.webp" alt="Annotated desktop dashboard with box 1 around the sidebar and box 2 around the profile and stat cards" caption="Annotated dashboard: 1 sidebar groups, 2 role and account summary"}
 :::
 
 ## People module {#hr-admin-people-screens}
@@ -62,10 +62,10 @@ The directory lists employees in the `COMPANY` scope, 20 rows at a time with cur
 - **Footer** — row count, Previous, current page number and Next. Arriving at an empty page with a cursor falls back to the first page.
 - **Empty state** — _No employees found_ with the **New employee** action.
 
-::: figure {#fig-hr-admin-people-directory src="shot:hr-admin/en/desktop/people-directory" alt="Employee directory with search and filter controls above a table of seeded employees" caption="Employee directory with filters, masked-aware table and pagination"}
+::: figure {#fig-hr-admin-people-directory src="assets/en/desktop/people-directory.webp" alt="Employee directory with search and filter controls above a table of seeded employees" caption="Employee directory with filters, masked-aware table and pagination"}
 :::
 
-::: figure {#fig-hr-admin-people-directory-annotated src="shot:hr-admin/en/desktop/people-directory-annotated-desktop.annotated" alt="Annotated employee directory with box 1 around the filter panel and box 2 around the employee table" caption="Annotated directory: 1 filters, 2 employee rows"}
+::: figure {#fig-hr-admin-people-directory-annotated src="assets/en/desktop/people-directory-annotated-desktop.annotated.webp" alt="Annotated employee directory with box 1 around the filter panel and box 2 around the employee table" caption="Annotated directory: 1 filters, 2 employee rows"}
 :::
 
 ### New employee (`/people/new`) {#hr-admin-people-new}
@@ -116,7 +116,7 @@ Four tabs are available, and the active tab is stored in `?tab=`:
 
 The **Edit employee profile** dialog edits person fields only: Legal name (required), Preferred name, Personal email, Phone, Date of birth, Gender, Marital status, Address line/city/province/postal code, Emergency contact name/phone, Education school/level/year, NIK, NPWP, BPJS numbers, Bank name/account/holder. Employment-controlled fields (status, unit, position, dates) are intentionally not editable here; use an employment event. Saving calls `updateEmployeeProfileAction` (`hris.employee.update`), shows _Profile updated._ on success and keeps the dialog open on validation errors.
 
-::: figure {#fig-hr-admin-people-profile src="shot:hr-admin/en/desktop/people-profile" alt="Employee profile tab with identity, contact, statutory, bank and employment cards for a seeded employee" caption="Employee profile tab with read-only cards and the tab switcher"}
+::: figure {#fig-hr-admin-people-profile src="assets/en/desktop/people-profile.webp" alt="Employee profile tab with identity, contact, statutory, bank and employment cards for a seeded employee" caption="Employee profile tab with read-only cards and the tab switcher"}
 :::
 
 ### Employment timeline (`/people/[id]?tab=timeline`) {#hr-admin-people-timeline}
@@ -128,7 +128,7 @@ The timeline lists effective-dated employment events with columns Effective date
 - **Type rules** — Promotion requires a position; Transfer requires an organisation unit; Manager change requires a manager; Company change requires company, unit and position; Contract change requires at least one contract date or metadata; Status change requires a new status; Resignation status must be Notice period or Terminated. Promotion, Transfer and Company change require a supporting document. Effective dates cannot be more than 30 days in the past.
 - **Cancel event** dialog — available for Pending approval or Scheduled events, with optional cancellation reason. Applied, Rejected and Cancelled events cannot be cancelled.
 
-::: figure {#fig-hr-admin-people-timeline src="shot:hr-admin/en/desktop/people-timeline" alt="Employment timeline tab showing the create event action and an empty timeline table" caption="Employment timeline tab with the Create event action and empty state"}
+::: figure {#fig-hr-admin-people-timeline src="assets/en/desktop/people-timeline.webp" alt="Employment timeline tab showing the create event action and an empty timeline table" caption="Employment timeline tab with the Create event action and empty state"}
 :::
 
 ### Employee documents (`/people/[id]?tab=documents`) {#hr-admin-people-documents}
@@ -139,7 +139,7 @@ The Documents tab lists documents with columns Title, Type (with a Sensitive bad
 - **Download** — calls the signed download flow; failure shows _Could not prepare the download._
 - **Empty state** — _No documents_ with helper to upload contracts, decrees or certificates.
 
-::: figure {#fig-hr-admin-people-documents src="shot:hr-admin/en/desktop/people-documents" alt="Employee documents tab with the upload action and an empty documents table" caption="Employee documents tab with the Upload document action"}
+::: figure {#fig-hr-admin-people-documents src="assets/en/desktop/people-documents.webp" alt="Employee documents tab with the upload action and an empty documents table" caption="Employee documents tab with the Upload document action"}
 :::
 
 ### Onboarding (`/people/[id]?tab=onboarding`) {#hr-admin-people-onboarding}
@@ -154,12 +154,12 @@ The onboarding tab has two summary cards and a task table:
 - **Waive** dialog (`hris.onboarding.waive`) — waiver reason is required. Submits `waiveOnboardingTaskAction`.
 - **Empty state** — _No onboarding tasks_ with guidance to generate tasks.
 
-::: figure {#fig-hr-admin-people-onboarding src="shot:hr-admin/en/desktop/people-onboarding" alt="Onboarding tab with progress and activation gate cards above an empty task table and Generate tasks button" caption="Onboarding tab with progress, activation gate and Generate tasks"}
+::: figure {#fig-hr-admin-people-onboarding src="assets/en/desktop/people-onboarding.webp" alt="Onboarding tab with progress and activation gate cards above an empty task table and Generate tasks button" caption="Onboarding tab with progress, activation gate and Generate tasks"}
 :::
 
 ### New employee screenshots {#hr-admin-people-new-figure}
 
-::: figure {#fig-hr-admin-people-new src="shot:hr-admin/en/desktop/people-new" alt="New employee form with identity, statutory and employment sections" caption="New employee form with the three grouped cards"}
+::: figure {#fig-hr-admin-people-new src="assets/en/desktop/people-new.webp" alt="New employee form with identity, statutory and employment sections" caption="New employee form with the three grouped cards"}
 :::
 
 ## Organisation module {#hr-admin-organization-screens}
@@ -175,7 +175,7 @@ The header shows **Organization** and description _Manage the organization tree,
 - Existing units expose **Edit** and **Archive**. Archive confirmation states that archived units stay in history but are hidden from active selection.
 - Errors: `ORG_CYCLE_DETECTED`, `ORG_DEPTH_EXCEEDED`, `ORG_UNIT_CODE_CONFLICT`, `MASTER_IN_USE`, `NOT_FOUND`, `ASSIGNMENT_CONFLICT`, `VALIDATION_FAILED`.
 
-::: figure {#fig-hr-admin-organization-tree src="shot:hr-admin/en/desktop/organization-tree" alt="Organization tree tab showing seeded Engineering, Platform and Product units with occupancy" caption="Organisation tree with New unit and edit/archive actions"}
+::: figure {#fig-hr-admin-organization-tree src="assets/en/desktop/organization-tree.webp" alt="Organization tree tab showing seeded Engineering, Platform and Product units with occupancy" caption="Organisation tree with New unit and edit/archive actions"}
 :::
 
 #### Positions {#hr-admin-organization-positions}
@@ -185,7 +185,7 @@ The header shows **Organization** and description _Manage the organization tree,
 - Position dialog fields: Title (required, max 200), Organization unit (optional), Job family (optional active master), Level (optional active master), Grade (optional active master), Status (Active/Inactive/Archived).
 - Edit and Archive are available per row; archived positions hide their archive action. Empty state offers **New position**.
 
-::: figure {#fig-hr-admin-organization-positions src="shot:hr-admin/en/desktop/organization-positions" alt="Positions tab showing seeded positions, their classifications, status and occupancy" caption="Positions tab with classification, status and occupancy columns"}
+::: figure {#fig-hr-admin-organization-positions src="assets/en/desktop/organization-positions.webp" alt="Positions tab showing seeded positions, their classifications, status and occupancy" caption="Positions tab with classification, status and occupancy columns"}
 :::
 
 #### Master data {#hr-admin-organization-masters}
@@ -195,7 +195,7 @@ The header shows **Organization** and description _Manage the organization tree,
 - Table columns: Code, Name, Rank, Parent, Description, Status (Active/Archived) and Actions (Edit, Archive). Editing omits Type and Code from the editable payload; archiving is blocked when the value is in use (`MASTER_IN_USE`).
 - Empty state: _No master values for this type_.
 
-::: figure {#fig-hr-admin-organization-masters src="shot:hr-admin/en/desktop/organization-masters" alt="Master data tab with type filter, New value action and a table of master values" caption="Master data tab with the type filter and seeded values"}
+::: figure {#fig-hr-admin-organization-masters src="assets/en/desktop/organization-masters.webp" alt="Master data tab with type filter, New value action and a table of master values" caption="Master data tab with the type filter and seeded values"}
 :::
 
 ## Attendance module {#hr-admin-attendance-screens}
@@ -210,10 +210,10 @@ The header has _Attendance administration_ and three shortcut buttons: **Attenda
 - **Create site** / **Edit work site** (`hris.attendance.site.manage`) fields: Company (required), Name (required, max 200), Address (max 500), Timezone (required, IANA identifier such as `Asia/Jakarta`), Latitude (-90..90), Longitude (-180..180), Radius in metres (positive whole number) and Active toggle. Latitude and longitude must be supplied together.
 - Archive is available for active sites; a site in use returns `SITE_IN_USE`. Empty state: _No work sites yet_.
 
-::: figure {#fig-hr-admin-attendance-sites src="shot:hr-admin/en/desktop/attendance-sites" alt="Attendance sites tab showing the seeded STC HQ site with its timezone and geofence" caption="Attendance sites tab with site dialog actions and geofence column"}
+::: figure {#fig-hr-admin-attendance-sites src="assets/en/desktop/attendance-sites.webp" alt="Attendance sites tab showing the seeded STC HQ site with its timezone and geofence" caption="Attendance sites tab with site dialog actions and geofence column"}
 :::
 
-::: figure {#fig-hr-admin-attendance-annotated src="shot:hr-admin/en/desktop/attendance-sites-annotated-desktop.annotated" alt="Annotated attendance screen with box 1 around the header and box 2 around the sites table" caption="Annotated attendance administration: 1 header actions, 2 sites table"}
+::: figure {#fig-hr-admin-attendance-annotated src="assets/en/desktop/attendance-sites-annotated-desktop.annotated.webp" alt="Annotated attendance screen with box 1 around the header and box 2 around the sites table" caption="Annotated attendance administration: 1 header actions, 2 sites table"}
 :::
 
 #### Shifts {#hr-admin-attendance-shifts}
@@ -222,7 +222,7 @@ The header has _Attendance administration_ and three shortcut buttons: **Attenda
 - **Create shift** / **Edit shift** fields: Code (required, max 64), Name (required, max 200), Company (optional, tenant-wide when _No company (tenant-wide)_), Start time and End time (`HH:MM`), Crosses midnight toggle, Break minutes (>= 0 whole number), Late tolerance minutes (>= 0 whole number), Active toggle.
 - Validation: milliseconds are not accepted; end time must be after start time unless Crosses midnight is enabled, in which case end must be before start. Duplicate codes return `SHIFT_CODE_CONFLICT`; archived-but-used shifts return `SHIFT_IN_USE`.
 
-::: figure {#fig-hr-admin-attendance-shifts src="shot:hr-admin/en/desktop/attendance-shifts" alt="Shifts tab showing Day Shift and Night Shift with time windows, breaks and tolerances" caption="Shifts tab with Day Shift and midnight-crossing Night Shift"}
+::: figure {#fig-hr-admin-attendance-shifts src="assets/en/desktop/attendance-shifts.webp" alt="Shifts tab showing Day Shift and Night Shift with time windows, breaks and tolerances" caption="Shifts tab with Day Shift and midnight-crossing Night Shift"}
 :::
 
 #### Schedules {#hr-admin-attendance-schedules}
@@ -231,7 +231,7 @@ The header has _Attendance administration_ and three shortcut buttons: **Attenda
 - **Create work schedule** / **Edit work schedule** fields: Employee (required on create), Shift (optional; _No shift_), Effective from (required date), Effective to (optional date, on or after Effective from), Work days (at least one checkbox from Monday to Sunday), Active toggle.
 - Overlapping effective periods for the same employee return `SCHEDULE_OVERLAP`. Empty state: _No schedules yet_.
 
-::: figure {#fig-hr-admin-attendance-schedules src="shot:hr-admin/en/desktop/attendance-schedules" alt="Schedules tab showing the seeded employee schedule with Day Shift and Monday to Friday work days" caption="Schedules tab with effective period and work-day selection"}
+::: figure {#fig-hr-admin-attendance-schedules src="assets/en/desktop/attendance-schedules.webp" alt="Schedules tab showing the seeded employee schedule with Day Shift and Monday to Friday work days" caption="Schedules tab with effective period and work-day selection"}
 :::
 
 ### Attendance days (`/attendance/days`) {#hr-admin-attendance-days}
@@ -242,7 +242,7 @@ The header has _Attendance administration_ and three shortcut buttons: **Attenda
 - **Empty state** — _No attendance days found._
 - Action button **Correction requests** links to `/attendance/corrections`.
 
-::: figure {#fig-hr-admin-attendance-days src="shot:hr-admin/en/desktop/attendance-days" alt="Attendance days page with employee, date and status filters above an empty results table" caption="Attendance days filters and empty seeded state"}
+::: figure {#fig-hr-admin-attendance-days src="assets/en/desktop/attendance-days.webp" alt="Attendance days page with employee, date and status filters above an empty results table" caption="Attendance days filters and empty seeded state"}
 :::
 
 ### Attendance exceptions (`/attendance/exceptions`) {#hr-admin-attendance-exceptions}
@@ -252,7 +252,7 @@ The header has _Attendance administration_ and three shortcut buttons: **Attenda
 - **Table columns** — Employee, Work date, Type (Missing check-in / Missing check-out), Status and Detected at (formatted in company timezone).
 - **States** — invalid date or status shows the validation alert; empty state _No attendance exceptions found_ with helper that missing-punch exceptions appear when the job detects them; scope or tenant errors redirect to `/403`.
 
-::: figure {#fig-hr-admin-attendance-exceptions src="shot:hr-admin/en/desktop/attendance-exceptions" alt="Attendance exceptions page with three filters and an empty state panel" caption="Attendance exceptions filters and empty state"}
+::: figure {#fig-hr-admin-attendance-exceptions src="assets/en/desktop/attendance-exceptions.webp" alt="Attendance exceptions page with three filters and an empty state panel" caption="Attendance exceptions filters and empty state"}
 :::
 
 ### Attendance corrections (`/attendance/corrections`) {#hr-admin-attendance-corrections}
@@ -264,7 +264,7 @@ This page combines an inline correction-request form (available to any authentic
 - **Bulk corrections** button (`hris.attendance.correction.admin`) links to `/corrections/bulk`.
 - **Empty state** — _No correction requests found._
 
-::: figure {#fig-hr-admin-attendance-corrections src="shot:hr-admin/en/desktop/attendance-corrections" alt="Attendance corrections page with the inline request form and an empty request list" caption="Attendance corrections page with inline request form and Bulk corrections action"}
+::: figure {#fig-hr-admin-attendance-corrections src="assets/en/desktop/attendance-corrections.webp" alt="Attendance corrections page with the inline request form and an empty request list" caption="Attendance corrections page with inline request form and Bulk corrections action"}
 :::
 
 ### Correction decision (`/corrections/[correctionId]/decision`) {#hr-admin-correction-decision}
@@ -284,7 +284,7 @@ Requires `hris.attendance.correction.admin`.
 - **Limits** — up to 200 rows (`BATCH_LIMIT_EXCEEDED`); invalid JSON redirects with `VALIDATION_FAILED`.
 - **Back to corrections** returns to `/attendance/corrections`.
 
-::: figure {#fig-hr-admin-corrections-bulk src="shot:hr-admin/en/desktop/corrections-bulk" alt="Bulk attendance corrections page with reason, JSON rows textarea and dry-run checkbox" caption="Bulk corrections form with JSON rows and dry-run option"}
+::: figure {#fig-hr-admin-corrections-bulk src="assets/en/desktop/corrections-bulk.webp" alt="Bulk attendance corrections page with reason, JSON rows textarea and dry-run checkbox" caption="Bulk corrections form with JSON rows and dry-run option"}
 :::
 
 ## Me and self-service module {#hr-admin-me-screens}
@@ -300,7 +300,7 @@ Requires `hris.attendance.correction.admin`.
 - **Attendance history** — latest computed days with work date, status badge, clock-in, clock-out and worked minutes; empty state _No attendance records yet_.
 - **Leave quota** — one card per leave balance with Available, Entitlement, Used and Pending; actions **Correction requests** (`/me/attendance/corrections`) and **My leave** (`/me/leave`). Empty state _No leave balances available._
 
-::: figure {#fig-hr-admin-my-attendance src="shot:hr-admin/en/desktop/my-attendance" alt="My attendance page with today punch card, attendance history and leave quota sections" caption="My attendance with punch card, history and leave quota cards"}
+::: figure {#fig-hr-admin-my-attendance src="assets/en/desktop/my-attendance.webp" alt="My attendance page with today punch card, attendance history and leave quota sections" caption="My attendance with punch card, history and leave quota cards"}
 :::
 
 ### My correction requests (`/me/attendance/corrections`) {#hr-admin-my-corrections}
@@ -310,7 +310,7 @@ Requires `hris.attendance.correction.admin`.
 - **My correction requests table** — Work date, Type, Status and Reason; empty state _No correction requests yet._
 - **No employee state** — hides the form and explains that the account is not linked.
 
-::: figure {#fig-hr-admin-my-attendance-corrections src="shot:hr-admin/en/desktop/my-attendance-corrections" alt="My attendance corrections page with request form and empty list" caption="My correction requests with the submission form"}
+::: figure {#fig-hr-admin-my-attendance-corrections src="assets/en/desktop/my-attendance-corrections.webp" alt="My attendance corrections page with request form and empty list" caption="My correction requests with the submission form"}
 :::
 
 ### My leave (`/me/leave`) {#hr-admin-my-leave}
@@ -322,21 +322,21 @@ Requires `hris.leave.read`. HR Admin lacks `hris.leave.request`, so the **Reques
 - **Cancel request** — shown because `hris.leave.override` is granted (and because the request is not Cancelled/Rejected). The confirmation dialog requires a reason when the request is Approved or Completed, with buttons **Cancel leave** and **Keep request**. Success shows _Leave request cancelled._ Empty state _No leave requests yet_.
 - **No employee state** — when the account has no linked employee record.
 
-::: figure {#fig-hr-admin-my-leave src="shot:hr-admin/en/desktop/my-leave" alt="My leave page showing leave balance cards for seeded leave types and an empty request list" caption="My leave balances for Annual, Sick and Unpaid leave"}
+::: figure {#fig-hr-admin-my-leave src="assets/en/desktop/my-leave.webp" alt="My leave page showing leave balance cards for seeded leave types and an empty request list" caption="My leave balances for Annual, Sick and Unpaid leave"}
 :::
 
 ### My profile (`/me/profile`) {#hr-admin-my-profile}
 
 Requires `hris.self.read`. The read-only summary shows Legal name, Employee code, Status, Organization unit, Position, Employment type, Gender, Start date and End date. When `hris.self.update` is granted, the editable card exposes only fields enabled in the tenant's `EMPLOYMENT.self_service_fields` configuration; supported fields are phone, personal email, preferred name, marital status, address (line, city, province, postal code), emergency contact (name, phone) and education (school, level, year). The photo document is displayed read-only. If no field is editable, the card shows _No self-service fields are editable for your account right now._ A read-only notice appears when `hris.self.update` is missing. Validation errors are translated per field and the save button shows _Saving..._.
 
-::: figure {#fig-hr-admin-my-profile src="shot:hr-admin/en/desktop/my-profile" alt="My profile page with identity summary and self-service editable fields card" caption="My profile summary and self-service edit card"}
+::: figure {#fig-hr-admin-my-profile src="assets/en/desktop/my-profile.webp" alt="My profile page with identity summary and self-service editable fields card" caption="My profile summary and self-service edit card"}
 :::
 
 ### My payslips (`/me/payslips`) {#hr-admin-my-payslips}
 
 Requires both `hris.payroll.payslip.read` and `hris.self.read`. The page resolves the linked employee and lists their payslips with columns Payslip, Period, Status, Gross, Net and Actions (View/Print). Company column is hidden for the self-service list. Empty helper: _Your payslips will appear here after payroll is finalized._ Amounts are masked when salary viewing is restricted (HR Admin holds `hris.salary.view`, but the component still respects `maskedFields`). Seeded data has no payslips yet, so the initial state is empty.
 
-::: figure {#fig-hr-admin-my-payslips src="shot:hr-admin/en/desktop/my-payslips" alt="My payslips page with an empty state explaining payslips appear after payroll is finalized" caption="My payslips empty state in seeded demo data"}
+::: figure {#fig-hr-admin-my-payslips src="assets/en/desktop/my-payslips.webp" alt="My payslips page with an empty state explaining payslips appear after payroll is finalized" caption="My payslips empty state in seeded demo data"}
 :::
 
 ## Work module: approvals and notifications {#hr-admin-work-screens}
@@ -350,7 +350,7 @@ The page requires one of `hris.leave.approve`, `hris.attendance.correction.appro
 - **Empty state** — _No approvals to review_ with helper explaining tasks appear when a request needs a decision. Seeded demo data has no workflow instances, so this is the initial state.
 - The page filters the task feed to leave and attendance-correction workflow types even though development-plan and payroll approval permissions contribute to navigation visibility.
 
-::: figure {#fig-hr-admin-approvals src="shot:hr-admin/en/desktop/approvals" alt="Approvals page with Pending and Completed filter buttons and an empty approvals panel" caption="Approvals centre pending filter in the seeded demo state"}
+::: figure {#fig-hr-admin-approvals src="assets/en/desktop/approvals.webp" alt="Approvals page with Pending and Completed filter buttons and an empty approvals panel" caption="Approvals centre pending filter in the seeded demo state"}
 :::
 
 ### Approval detail (`/approvals/[id]`) {#hr-admin-approval-detail}
@@ -368,7 +368,7 @@ The page requires one of `hris.leave.approve`, `hris.attendance.correction.appro
 - **Empty states** — _No notifications_ with **Back to dashboard**, or _No unread notifications_ with **Show all notifications**.
 - **Actions** — `markNotificationReadAction` and `markAllNotificationsReadAction` (authenticated, own notifications only). Conflict state returns `conflictState` (_This notification is no longer unread._).
 
-::: figure {#fig-hr-admin-notifications src="shot:hr-admin/en/desktop/notifications" alt="Notifications page with All and Unread only filters, Mark all read disabled and an empty state" caption="Notifications page in the seeded demo state"}
+::: figure {#fig-hr-admin-notifications src="assets/en/desktop/notifications.webp" alt="Notifications page with All and Unread only filters, Mark all read disabled and an empty state" caption="Notifications page in the seeded demo state"}
 :::
 
 ## Payroll module {#hr-admin-payroll-screens}
@@ -377,7 +377,7 @@ The page requires one of `hris.leave.approve`, `hris.attendance.correction.appro
 
 Requires `hris.payroll.payslip.read`. HR Admin can list payslips in scope with columns Payslip, Employee, Period, Company, Status, Gross, Net and Actions (View/Print). Amounts are masked when `maskedFields` includes them. Empty state: _No payslips yet_ with helper _Payslips are generated when a payroll run is finalized._ Seeded demo data contains no finalized run or payslip, so the list is empty until payroll runs are finalized by a payroll role.
 
-::: figure {#fig-hr-admin-payroll-payslips src="shot:hr-admin/en/desktop/payroll-payslips" alt="Payroll payslips page with an empty state explaining payslips are generated when a run is finalized" caption="Payroll payslips list in the seeded demo state"}
+::: figure {#fig-hr-admin-payroll-payslips src="assets/en/desktop/payroll-payslips.webp" alt="Payroll payslips page with an empty state explaining payslips are generated when a run is finalized" caption="Payroll payslips list in the seeded demo state"}
 :::
 
 ### Payslip detail (`/payroll/payslips/[id]`) {#hr-admin-payslip-detail}
@@ -403,7 +403,7 @@ All performance pages are reachable for HR Admin because the role holds `hris.pe
 - **Close dialog** — lists outstanding reviews with **Waive {name} ({type})** checkboxes and optional waiver reason; _All reviews are resolved._ when none remain.
 - **Empty state** — _No performance cycles yet_ with **New cycle**.
 
-::: figure {#fig-hr-admin-performance-cycles src="shot:hr-admin/en/desktop/performance-cycles" alt="Performance cycles page with status filters and an empty cycles panel with New cycle action" caption="Performance cycles page in the seeded demo state"}
+::: figure {#fig-hr-admin-performance-cycles src="assets/en/desktop/performance-cycles.webp" alt="Performance cycles page with status filters and an empty cycles panel with New cycle action" caption="Performance cycles page in the seeded demo state"}
 :::
 
 ### Cycle detail (`/performance/cycles/[id]`) {#hr-admin-performance-cycle-detail}
@@ -426,7 +426,7 @@ All performance pages are reachable for HR Admin because the role holds `hris.pe
 - **Result** — final/calibrated/aggregated rating, band, self/manager status and peer count; _Result not available yet_ until aggregation; manager scores are masked with an aggregate-only note.
 - **No cycles / no employee states** — explicit empty panels with dashboard/HR guidance.
 
-::: figure {#fig-hr-admin-performance-my src="shot:hr-admin/en/desktop/performance-my" alt="My performance page showing the no published cycles empty state" caption="My performance in the seeded demo state with no published cycles"}
+::: figure {#fig-hr-admin-performance-my src="assets/en/desktop/performance-my.webp" alt="My performance page showing the no published cycles empty state" caption="My performance in the seeded demo state with no published cycles"}
 :::
 
 ### Team reviews (`/performance/team`) {#hr-admin-performance-team}
@@ -438,7 +438,7 @@ All performance pages are reachable for HR Admin because the role holds `hris.pe
 - **Assign peer reviewers dialog** — choose reviewers for an employee; anonymous by default; requires cycle-manager or manager-assessment permission.
 - **Empty state** — _No team members in scope_ or _No published cycles_.
 
-::: figure {#fig-hr-admin-performance-team src="shot:hr-admin/en/desktop/performance-team" alt="Team reviews page with cycle selector and no published cycles empty state" caption="Team reviews in the seeded demo state"}
+::: figure {#fig-hr-admin-performance-team src="assets/en/desktop/performance-team.webp" alt="Team reviews page with cycle selector and no published cycles empty state" caption="Team reviews in the seeded demo state"}
 :::
 
 ### Competency (`/performance/competency`) {#hr-admin-performance-competency}
@@ -449,13 +449,13 @@ The page defaults to the first tab the role can see; HR Admin can see all three 
 - **Frameworks** — cards per framework with name, status badge (Active/Inactive/Archived), **Edit framework**, **Add competency**, and a table of Code, Name, Category, Levels (count), Description and Edit action. **New competency framework** dialog has Name, Status and **Clone SHINE template** toggle. **Add competency** dialog has Framework, Code, Name, Category, Description and Levels JSON placeholder.
 - **Mappings** — table Position, Framework, Competency, Expected level, Required (Required/Optional); **New competency mapping** dialog selects Position, Framework, Competency, Expected level and Required toggle; optional mappings are informational.
 
-::: figure {#fig-hr-admin-performance-competency src="shot:hr-admin/en/desktop/performance-competency-gaps" alt="Competency page gap results tab with Compute gaps action and empty state" caption="Competency gap results tab in the seeded demo state"}
+::: figure {#fig-hr-admin-performance-competency src="assets/en/desktop/performance-competency-gaps.webp" alt="Competency page gap results tab with Compute gaps action and empty state" caption="Competency gap results tab in the seeded demo state"}
 :::
 
-::: figure {#fig-hr-admin-performance-frameworks src="shot:hr-admin/en/desktop/performance-competency-frameworks" alt="Competency frameworks tab with New framework action and empty frameworks panel" caption="Competency frameworks tab"}
+::: figure {#fig-hr-admin-performance-frameworks src="assets/en/desktop/performance-competency-frameworks.webp" alt="Competency frameworks tab with New framework action and empty frameworks panel" caption="Competency frameworks tab"}
 :::
 
-::: figure {#fig-hr-admin-performance-mappings src="shot:hr-admin/en/desktop/performance-competency-mappings" alt="Competency mappings tab with New mapping action and empty mappings table" caption="Competency mappings tab"}
+::: figure {#fig-hr-admin-performance-mappings src="assets/en/desktop/performance-competency-mappings.webp" alt="Competency mappings tab with New mapping action and empty mappings table" caption="Competency mappings tab"}
 :::
 
 ### Development plans (`/performance/development`) {#hr-admin-performance-development}
@@ -465,7 +465,7 @@ The page defaults to the first tab the role can see; HR Admin can see all three 
 - **Plan dialog** — Employee, Cycle (optional; _No cycle_), item list: Action, Type, Target date (at least one item must have a target date), Success measure, Competency (optional; _No competency_); add/remove item. Create, edit draft, submit for approval (`submitDevelopmentPlanAction`, workflow starts), and close (`closeDevelopmentPlanAction`) with evaluation note.
 - **States** — submit only on Draft; close only on Active or Completed; empty state _No development plans yet_.
 
-::: figure {#fig-hr-admin-performance-development src="shot:hr-admin/en/desktop/performance-development" alt="Development plans page with New plan action and an empty plans table" caption="Development plans page in the seeded demo state"}
+::: figure {#fig-hr-admin-performance-development src="assets/en/desktop/performance-development.webp" alt="Development plans page with New plan action and an empty plans table" caption="Development plans page in the seeded demo state"}
 :::
 
 ### Career (`/performance/career`) {#hr-admin-performance-career}
@@ -475,7 +475,7 @@ The page defaults to the first tab the role can see; HR Admin can see all three 
 - **Promotion readiness card** — badge Ready/Not ready/Insufficient data, descriptive-only note (_never triggers promotion_), Position, Performance rating (with source), Tenure (years) or _Insufficient data_, Open development plans, readiness criteria chips, failed criteria list, missing data list and competency gaps table (Competency, Expected, Current, Gap/Incomplete, Status).
 - **Career paths table** — From position, Job family, Next roles (position + notes), Criteria, Active (Active/Inactive) and Edit action. **Career path** dialog fields: From position, Job family, next-role rows (Role, Notes; add/remove), readiness criteria (minPerformanceRating, maxCompetencyGap, minTenureYears, maxOpenDevelopmentPlans), Active toggle.
 
-::: figure {#fig-hr-admin-performance-career src="shot:hr-admin/en/desktop/performance-career" alt="Career page showing the employee selector, promotion readiness card and empty career paths table" caption="Career page with promotion readiness and career paths"}
+::: figure {#fig-hr-admin-performance-career src="assets/en/desktop/performance-career.webp" alt="Career page showing the employee selector, promotion readiness card and empty career paths table" caption="Career page with promotion readiness and career paths"}
 :::
 
 ## Reports and exports {#hr-admin-reports-screens}
@@ -486,7 +486,7 @@ Requires `hris.report.view`. The catalog groups accessible reports by module (Pe
 
 HR Admin can see these reports: `employee.directory`, `employee.headcount`, `attendance.recap`, `leave.balances`, `leave.recap`, `performance.rating_distribution`, `performance.competency_gap`, `identity.access_review` (via `hris.audit.read`) and `audit.events`. `payroll.summary`, `payroll.variance`, `hiring.pipeline` and `hiring.candidates` are not in the catalog because their view permissions are not held; opening those URLs directly redirects to `/403`.
 
-::: figure {#fig-hr-admin-reports src="shot:hr-admin/en/desktop/reports" alt="Reports catalog grouped by module with report cards and Open report buttons" caption="Reports catalog with the reports visible to HR Admin"}
+::: figure {#fig-hr-admin-reports src="assets/en/desktop/reports.webp" alt="Reports catalog grouped by module with report cards and Open report buttons" caption="Reports catalog with the reports visible to HR Admin"}
 :::
 
 ### Report detail (`/reports/[key]`) {#hr-admin-report-detail}
@@ -498,10 +498,10 @@ HR Admin can see these reports: `employee.directory`, `employee.headcount`, `att
 - **Results table** — report-specific columns, masked cells and empty state _No rows match these filters_ with clear-filters action.
 - **Export dialog** — Report (fixed when opened from a report), Format (CSV/HTML) and **Request export**; success toast _Export requested. Track progress in Exports._; errors such as `RANGE_TOO_LARGE`, `FILTER_NOT_ALLOWED`, `EXPORT_FORMAT_UNSUPPORTED`, `IDEMPOTENCY_CONFLICT` are shown in the dialog.
 
-::: figure {#fig-hr-admin-report-employee-directory src="shot:hr-admin/en/desktop/report-employee-directory" alt="Employee directory report page with filters, saved views section and seeded employee rows" caption="Employee directory report run with filters, saved views and result table"}
+::: figure {#fig-hr-admin-report-employee-directory src="assets/en/desktop/report-employee-directory.webp" alt="Employee directory report page with filters, saved views section and seeded employee rows" caption="Employee directory report run with filters, saved views and result table"}
 :::
 
-::: figure {#fig-hr-admin-report-leave-balances src="shot:hr-admin/en/desktop/report-leave-balances" alt="Leave balances report page with filters and seeded leave balance rows" caption="Leave balances report with seeded balance rows"}
+::: figure {#fig-hr-admin-report-leave-balances src="assets/en/desktop/report-leave-balances.webp" alt="Leave balances report page with filters and seeded leave balance rows" caption="Leave balances report with seeded balance rows"}
 :::
 
 ### Exports (`/exports`) {#hr-admin-exports}
@@ -513,7 +513,7 @@ Requires `hris.report.view` and either `hris.report.export` or `hris.audit.read`
 - **Jobs table** — Report (title + key), Format, Status (Queued/Running/Ready/Failed/Expired), Rows, Requested, Expires and Actions (Download). Download is disabled with _The export artifact is not ready yet._ or _This export artifact has expired._; download token action `createExportDownloadTokenAction` issues a signed URL.
 - **Pagination** — newer/older jobs with cursor history (50 per page); empty state _No export jobs yet_ with **Browse reports**.
 
-::: figure {#fig-hr-admin-exports src="shot:hr-admin/en/desktop/exports" alt="Exports page with Request export action and empty export jobs state" caption="Exports page in the seeded demo state"}
+::: figure {#fig-hr-admin-exports src="assets/en/desktop/exports.webp" alt="Exports page with Request export action and empty export jobs state" caption="Exports page in the seeded demo state"}
 :::
 
 ## Administration and audit {#hr-admin-audit-screens}
@@ -527,7 +527,7 @@ Requires `hris.audit.read`. The page is read-only with an explicit note: _Audit 
 - **Pagination** — 50 per page with cursor history; an invalid cursor shows the alert _The pagination cursor expired; showing the first page._
 - **Empty state** — _No audit events match these filters._ with helper to adjust or clear filters.
 
-::: figure {#fig-hr-admin-audit src="shot:hr-admin/en/desktop/audit" alt="Audit log page with read-only notice, filters and an empty audit table" caption="Audit log with read-only notice and filters"}
+::: figure {#fig-hr-admin-audit src="assets/en/desktop/audit.webp" alt="Audit log page with read-only notice, filters and an empty audit table" caption="Audit log with read-only notice and filters"}
 :::
 
 ## Settings {#hr-admin-settings-screens}
@@ -538,14 +538,14 @@ Settings pages share a two-column layout with a vertical Settings nav (Profile, 
 
 Form fields: Name (required, 2–120), Email (required, valid email; hint that changing email may require verification), Phone and Job title. **Save profile** shows the busy state and toast _Profile updated._ Form-level errors map the server error key (for example `EMAIL_IN_USE`). This is the account profile, separate from the employee profile (`/me/profile`).
 
-::: figure {#fig-hr-admin-settings-profile src="shot:hr-admin/en/desktop/settings-profile" alt="Settings profile page with name, email, phone and job title fields and Save profile button" caption="Account profile settings"}
+::: figure {#fig-hr-admin-settings-profile src="assets/en/desktop/settings-profile.webp" alt="Settings profile page with name, email, phone and job title fields and Save profile button" caption="Account profile settings"}
 :::
 
 ### Password settings (`/settings/password`) {#hr-admin-settings-password}
 
 Fields: Current password (required), New password (8–128 characters), Confirm new password (must match). **Update password** calls Better Auth change-password with other sessions revoked; success toast _Password updated._ Wrong current password shows _Your password is incorrect._
 
-::: figure {#fig-hr-admin-settings-password src="shot:hr-admin/en/desktop/settings-password" alt="Settings password page with current, new and confirm password fields" caption="Password settings"}
+::: figure {#fig-hr-admin-settings-password src="assets/en/desktop/settings-password.webp" alt="Settings password page with current, new and confirm password fields" caption="Password settings"}
 :::
 
 ### Appearance settings (`/settings/appearance`) {#hr-admin-settings-appearance}
@@ -554,7 +554,7 @@ Fields: Current password (required), New password (8–128 characters), Confirm 
 - **Language** select — English / Bahasa Indonesia; changing language calls `setLocale` and refreshes the server components.
 - **Color theme** grid — the generated palettes exported by `src/lib/theme/theme-options.ts` (generated from `src/lib/theme/opencode-themes.json` by `npm run themes:generate`); the default is the Stripe-inspired palette. Selection is stored in the `color-theme` cookie.
 
-::: figure {#fig-hr-admin-settings-appearance src="shot:hr-admin/en/desktop/settings-appearance" alt="Settings appearance page with theme toggles, language select and color theme cards" caption="Appearance settings with theme, language and color palettes"}
+::: figure {#fig-hr-admin-settings-appearance src="assets/en/desktop/settings-appearance.webp" alt="Settings appearance page with theme toggles, language select and color theme cards" caption="Appearance settings with theme, language and color palettes"}
 :::
 
 ### Security settings (`/settings/security`) {#hr-admin-settings-security}
@@ -564,7 +564,7 @@ Fields: Current password (required), New password (8–128 characters), Confirm 
 - **Disable dialog** — asks for the password before disabling; success toast _Two-factor authentication disabled._
 - Session change refreshes the page and the dashboard Security stat card.
 
-::: figure {#fig-hr-admin-settings-security src="shot:hr-admin/en/desktop/settings-security" alt="Security settings page with two-factor authentication status and Enable 2FA button" caption="Two-factor authentication card in security settings"}
+::: figure {#fig-hr-admin-settings-security src="assets/en/desktop/settings-security.webp" alt="Security settings page with two-factor authentication status and Enable 2FA button" caption="Two-factor authentication card in security settings"}
 :::
 
 ## Public career-portal routes {#hr-admin-careers-portal}
@@ -580,7 +580,7 @@ The career portal is a separate tenant-facing surface outside the `(app)` shell.
 - **Seeded state** — no published vacancy exists in the seed, so `/careers/STC` renders the empty card with HTTP 200.
 - **No app shell** — no sidebar, notification bell or account menu; it is the public portal layout.
 
-::: figure {#fig-hr-admin-careers-portal src="shot:hr-admin/en/desktop/careers-portal" alt="Public careers portal page for tenant STC showing the empty-state card and Candidate area button without the app sidebar" caption="Public career portal `/careers/STC` in the seeded demo state"}
+::: figure {#fig-hr-admin-careers-portal src="assets/en/desktop/careers-portal.webp" alt="Public careers portal page for tenant STC showing the empty-state card and Candidate area button without the app sidebar" caption="Public career portal `/careers/STC` in the seeded demo state"}
 :::
 
 ### Career job detail (`/careers/[tenant]/jobs/[id]`) {#hr-admin-careers-job-detail}
@@ -598,7 +598,7 @@ The career portal is a separate tenant-facing surface outside the `(app)` shell.
 - **Candidate state** — profile summary (full name, email, phone or _Not provided_), _Update profile_ form (`CandidateProfileForm`: Full name, Phone), and _My applications_ list (vacancy title, applied date, stage) or _You have not applied to any vacancies yet._; tenant mismatch shows _Wrong career portal_ with its description; a missing profile shows _Profile not found_.
 - **Header action** — **Browse open jobs** links back to `/careers/[tenant]`.
 
-::: figure {#fig-hr-admin-careers-profile src="shot:hr-admin/en/desktop/careers-profile" alt="Candidate profile route for tenant STC showing the Candidate account required card because the signed-in account is HRD lacking candidate account type" caption="`/careers/STC/me/profile` with the HR Admin session: candidate account required card"}
+::: figure {#fig-hr-admin-careers-profile src="assets/en/desktop/careers-profile.webp" alt="Candidate profile route for tenant STC showing the Candidate account required card because the signed-in account is HRD lacking candidate account type" caption="`/careers/STC/me/profile` with the HR Admin session: candidate account required card"}
 :::
 
 ## Out-of-scope screens and boundary pages {#hr-admin-boundary-screens}
