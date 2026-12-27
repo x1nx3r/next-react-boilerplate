@@ -516,24 +516,26 @@ tidak memiliki kontrol tulis; rekaman bersifat append-only.
 
 ## Halaman dinamis tanpa data hasil seed {#finance-analyst-screen-dynamic}
 
-Empat rute dinamis dapat dijangkau lewat penjaga tetapi tidak memiliki data
+Tiga rute dinamis dapat dijangkau lewat penjaga tetapi tidak memiliki data
 hasil seed yang cocok, sehingga didokumentasikan penuh di sini alih-alih
 diambil tangkapan layarnya. Basis hasil seed tidak memiliki periode, proses,
 slip gaji, atau artefak ekspor, dan tidak ada tangkapan layar yang menampilkan
-batas galat. Rute detail peran `/admin/roles/[id]` juga didokumentasikan secara
-tekstual: seed basis data baru memberikan ULID acak baru untuk setiap peran
-(`Role.id @default(ulid())`), sehingga ID peran Finance hasil seed tidak dapat
-dipatok dalam manifes yang portabel (seed berikutnya pada basis data yang sama
+batas galat. Rute dinamis keempat, `/admin/roles/[id]`, memiliki data peran
+hasil seed dan dapat dijangkau dari tautan `/admin/roles`, tetapi
+didokumentasikan secara tekstual alih-alih diambil tangkapan layarnya: seed
+basis data baru memberikan ULID acak baru untuk setiap peran
+(`Role.id @default(ulid())`), sehingga ID peran hasil seed tidak dapat dipatok
+dalam manifes yang portabel (seed berikutnya pada basis data yang sama
 mempertahankan id lewat `findFirst`/`update`).
 
 ::: table {#tbl-fin-screen-dynamic caption="Rute dinamis Analis Keuangan dan perilaku langsungnya pada basis hasil seed"}
 
-| Rute                     | Perilaku hasil seed                                                                                               | Didokumentasikan di                                            |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `/payroll/runs/[id]`     | ID tak dikenal merender halaman 404                                                                               | [Detail proses penggajian](#finance-analyst-screen-run-detail) |
-| `/payroll/payslips/[id]` | ID tak dikenal merender halaman 404                                                                               | [Detail slip gaji](#finance-analyst-screen-payslip-detail)     |
-| `/payslips/[id]`         | ID tak dikenal merender halaman 404                                                                               | [Slip gaji cetak](#finance-analyst-screen-payslip-print)       |
-| `/admin/roles/[id]`      | Terjangkau dengan ID peran valid; mematok id di manifes tidak portabel karena seed baru memberikan ULID acak baru | [Peran dan detail peran](#finance-analyst-screen-roles)        |
+| Rute                     | Perilaku hasil seed                                                                                                                                   | Didokumentasikan di                                            |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `/payroll/runs/[id]`     | ID tak dikenal merender halaman 404                                                                                                                   | [Detail proses penggajian](#finance-analyst-screen-run-detail) |
+| `/payroll/payslips/[id]` | ID tak dikenal merender halaman 404                                                                                                                   | [Detail slip gaji](#finance-analyst-screen-payslip-detail)     |
+| `/payslips/[id]`         | ID tak dikenal merender halaman 404                                                                                                                   | [Slip gaji cetak](#finance-analyst-screen-payslip-print)       |
+| `/admin/roles/[id]`      | Data peran hasil seed ada dan rute terjangkau dengan ID saat ini; mematok id itu di manifes tidak portabel karena seed baru memberikan ULID acak baru | [Peran dan detail peran](#finance-analyst-screen-roles)        |
 
 :::
 

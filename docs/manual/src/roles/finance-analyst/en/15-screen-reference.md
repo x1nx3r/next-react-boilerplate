@@ -513,23 +513,25 @@ Auth.
 
 ## Dynamic pages without seeded records {#finance-analyst-screen-dynamic}
 
-Four dynamic routes are reachable by guard but have no matching seeded record,
+Three dynamic routes are reachable by guard but have no matching seeded record,
 so they are documented here in full instead of being captured. The seeded
 baseline has no payroll periods, runs, payslips or export artifacts, and no
-screenshot shows an error boundary. The role detail route `/admin/roles/[id]`
-is also documented textually: a fresh database seed assigns every role a new
-random ULID (`Role.id @default(ulid())`), so the seeded Finance role id cannot
-be pinned in a portable manifest (subsequent seeds of the same database keep
-the id via `findFirst`/`update`).
+screenshot shows an error boundary. A fourth dynamic route,
+`/admin/roles/[id]`, does have a seeded role record and is reachable from the
+`/admin/roles` links, but it is documented textually rather than captured: a
+fresh database seed assigns every role a new random ULID
+(`Role.id @default(ulid())`), so the seeded role id cannot be pinned in a
+portable manifest (subsequent seeds of the same database keep the id via
+`findFirst`/`update`).
 
 ::: table {#tbl-fin-screen-dynamic caption="Dynamic Finance Analyst routes and their live behaviour at the seeded baseline"}
 
-| Route                    | Seeded behaviour                                                                                                              | Documented where                                           |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `/payroll/runs/[id]`     | Unknown ID renders the 404 page                                                                                               | [Payroll run detail](#finance-analyst-screen-run-detail)   |
-| `/payroll/payslips/[id]` | Unknown ID renders the 404 page                                                                                               | [Payslip detail](#finance-analyst-screen-payslip-detail)   |
-| `/payslips/[id]`         | Unknown ID renders the 404 page                                                                                               | [Printable payslip](#finance-analyst-screen-payslip-print) |
-| `/admin/roles/[id]`      | Reachable with a valid role ID; pinning the id in the manifest is not portable because a fresh seed assigns a new random ULID | [Roles and role detail](#finance-analyst-screen-roles)     |
+| Route                    | Seeded behaviour                                                                                                                                                  | Documented where                                           |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `/payroll/runs/[id]`     | Unknown ID renders the 404 page                                                                                                                                   | [Payroll run detail](#finance-analyst-screen-run-detail)   |
+| `/payroll/payslips/[id]` | Unknown ID renders the 404 page                                                                                                                                   | [Payslip detail](#finance-analyst-screen-payslip-detail)   |
+| `/payslips/[id]`         | Unknown ID renders the 404 page                                                                                                                                   | [Printable payslip](#finance-analyst-screen-payslip-print) |
+| `/admin/roles/[id]`      | Seeded role exists and the route is reachable with its current ID; pinning that id in the manifest is not portable because a fresh seed assigns a new random ULID | [Roles and role detail](#finance-analyst-screen-roles)     |
 
 :::
 

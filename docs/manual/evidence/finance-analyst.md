@@ -18,15 +18,18 @@
 | Screenshot manifest   | `docs/manual/src/roles/finance-analyst/screenshots.json`                               | 32 shots: 19 base (desktop+mobile, EN+ID = 76 image reports) + 13 annotated (desktop, EN+ID = 26 image reports); total 102 image reports, 128 WebP files with annotated variants; no path embeds a database-generated id                                |
 | Capture wrapper       | `docs/manual/src/roles/finance-analyst/assets/chromium-wrapper.sh`                     | Executes `/opt/chromium/chrome --disable-partial-raster "$@"`; used through the documented `PLAYWRIGHT_CHROMIUM_EXECUTABLE` hook for deterministic captures (see below)                                                                                 |
 | Committed screenshots | `docs/manual/src/roles/finance-analyst/assets/screenshots/<locale>/<viewport>/*.webp`  | **128 tracked WebP files**, 4,592,414 bytes (4.6 MB); aggregate content SHA-256 `6ce8eab0f557c22c439e6ca16bacc5bad22ff19b95adfe78fb07b8565f5a4426` (sorted relative path bytes + file bytes); figures reference these committed assets, never the cache |
-| EN PDF                | `docs/manual/dist/finance-analyst/manual-finance-analyst-en.pdf`                       | 99 pages, 12,923,536 bytes, 116 bookmarks, 33 figures, 54 tables; SHA-256 `13852379e2572c127ded5606f7d14096a4eee0854dacfdac2de08fb6e774b0bb`                                                                                                            |
-| ID PDF                | `docs/manual/dist/finance-analyst/manual-finance-analyst-id.pdf`                       | 101 pages, 12,830,692 bytes, 116 bookmarks, 33 figures, 54 tables; SHA-256 `da8a03150b229b4aae6b96d1d77c289136d2d8f37553e5346119b6956350638b`                                                                                                           |
+| EN PDF                | `docs/manual/dist/finance-analyst/manual-finance-analyst-en.pdf`                       | 100 pages, 12,929,274 bytes, 116 bookmarks, 33 figures, 54 tables; SHA-256 `0b8c0db1deb06c17be094af1287042d18a723dcafbca29531e121db75f5d8a78`                                                                                                           |
+| ID PDF                | `docs/manual/dist/finance-analyst/manual-finance-analyst-id.pdf`                       | 101 pages, 12,831,312 bytes, 116 bookmarks, 33 figures, 54 tables; SHA-256 `6fbe826cf34a939cce7ccf5de43d948f45fc0846f5b369ffb8445178cf3b3fa7`                                                                                                           |
 | Evidence              | `docs/manual/evidence/finance-analyst.md`                                              | this file                                                                                                                                                                                                                                               |
 
 Figure directives reference `src="assets/screenshots/<locale>/<viewport>/<name>[.annotated].webp"`
-under the role assets directory. The ignored cache directories
-`.manus/manual/screenshots`, `.manus/manual/build` and all temporary probe
-scripts were removed before the final verification; the build consumes only
-committed assets and two consecutive rebuilds are byte-identical.
+under the role assets directory. After the final capture and self-test, the
+ignored `.manus/manual/screenshots` cache and all temporary probe scripts were
+deleted before the final verification (the verification rebuild only recreates
+the two ignored HTML intermediates under `.manus/manual/build`); the build
+consumes only committed assets and two consecutive rebuilds are
+byte-identical. The `.manus/manual` tree was cleared once more after
+verification.
 
 ### Screenshot determinism for a fixed seeded DB baseline
 
@@ -149,13 +152,13 @@ events/notifications/exports/saved views.
 
 ### Verification results
 
-| Command                                                                                            | Result                                                                                                                                                                                                |
-| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `node scripts/manual/verify.mjs --role finance-analyst`                                            | **exit 0 — 1843 checks passed, 0 failed**; deterministic rebuild EN byte-identical (`13852379e257…`) and ID byte-identical (`da8a03150b22…`) against committed PDFs, run without the screenshot cache |
-| `node scripts/manual/verify.mjs` (all roles)                                                       | **exit 0 — 12144 checks passed, 0 failed**                                                                                                                                                            |
-| Gate `make db-start && make db-migrate && make db-seed && make lint && make test && npm run build` | **exit 0 — 272 s** (lint ESLint + i18n + Prettier + TypeScript passed; 126 test files / 1116 tests passed; seed `100 permissions, 12 roles, 12 demo users`; Next build compiled)                      |
-| Second `make test`                                                                                 | **exit 0 — 137 s**, 126 files / 1116 tests passed; dev DB snapshot identical before/after: `tables=87 rowsum=1010 digest=d6813943fe17c7c5`                                                            |
-| `make test-e2e`                                                                                    | **exit 0 — 47 s**, 10 Playwright tests passed (44.5 s)                                                                                                                                                |
+| Command                                                                                            | Result                                                                                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `node scripts/manual/verify.mjs --role finance-analyst`                                            | **exit 0 — 1844 checks passed, 0 failed**; deterministic rebuild EN byte-identical (`0b8c0db1deb0…`) and ID byte-identical (`6fbe826cf34a…`) against committed PDFs, run after `.manus/manual` cache removal |
+| `node scripts/manual/verify.mjs` (all roles)                                                       | **exit 0 — 12145 checks passed, 0 failed**                                                                                                                                                                   |
+| Gate `make db-start && make db-migrate && make db-seed && make lint && make test && npm run build` | **exit 0 — 272 s** (lint ESLint + i18n + Prettier + TypeScript passed; 126 test files / 1116 tests passed; seed `100 permissions, 12 roles, 12 demo users`; Next build compiled)                             |
+| Second `make test`                                                                                 | **exit 0 — 137 s**, 126 files / 1116 tests passed; dev DB snapshot identical before/after: `tables=87 rowsum=1010 digest=d6813943fe17c7c5`                                                                   |
+| `make test-e2e`                                                                                    | **exit 0 — 47 s**, 10 Playwright tests passed (44.5 s)                                                                                                                                                       |
 
 After the QA-driven corrections (audit-event sensitivity, fresh-seed/role-id
 wording, pagination strings, and removing the id-pinned role-detail capture)
