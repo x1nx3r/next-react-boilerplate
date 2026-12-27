@@ -1,18 +1,18 @@
 {
   "id": "manager",
-  "status": "skeleton",
+  "status": "published",
   "baseVersion": "W9.0",
   "title": {
     "en": "Manager",
     "id": "Manajer"
   },
   "summary": {
-    "en": "Draft role manual for the Manager role. Slice W9.7 fills this skeleton.",
-    "id": "Draf panduan peran untuk peran Manajer. Slice W9.7 mengisi kerangka ini."
+    "en": "Working manual for the Manager role (HRIS-ROLE-007, default scope DIRECT_REPORTS): the direct-report directory and masked profile, team attendance and correction approvals, leave approvals, performance goals, manager assessments, competency gaps, development plans, descriptive career readiness, scoped reports and self-service for STC HRIS.",
+    "id": "Panduan kerja peran Manajer (HRIS-ROLE-007, cakupan bawaan DIRECT_REPORTS): direktori bawahan langsung dan profil tersamarkan, kehadiran tim dan persetujuan koreksi, persetujuan cuti, sasaran kinerja, penilaian manajer, kesenjangan kompetensi, rencana pengembangan, kesiapan karier deskriptif, laporan sesuai cakupan, dan layanan mandiri untuk STC HRIS."
   },
   "audience": {
-    "en": "Written for Manager users in the seeded demo environment; replace with the real audience before publishing.",
-    "id": "Ditulis untuk pengguna Manajer di lingkungan demo hasil seed; ganti dengan pembaca nyata sebelum menerbitkan."
+    "en": "Line managers and team leads who supervise direct reports in the seeded STC HRIS environment. Written for the Manager demo account manager@example.com (linked employee STC-00007, Engineering Manager, one direct report STC-00008) with the DIRECT_REPORTS data scope.",
+    "id": "Manajer lini dan pemimpin tim yang membawahi bawahan langsung di lingkungan STC HRIS hasil seed. Ditulis untuk akun demo Manajer manager@example.com (karyawan tertaut STC-00007, Engineering Manager, satu bawahan langsung STC-00008) dengan cakupan data DIRECT_REPORTS."
   },
   "roleCodes": ["HRIS-ROLE-007"],
   "demoAccount": "manager@example.com"
