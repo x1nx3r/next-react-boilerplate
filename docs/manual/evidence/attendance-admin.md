@@ -153,7 +153,9 @@ the PII checks in `verify.mjs`.
 | Leaked `{#anchor}` text                        | none                               | none                               |
 
 Heading anchors match across locales (76 headings in each) and every internal
-link resolves. The only literal `:::` text in either PDF is the shared
+link resolves. Twelve additional fresh EN builds (including `TZ=Asia/Jakarta`
+and `TZ=America/New_York`) all produced the same committed sha256
+`83b4d4ce6af1…`, confirming the rebuild is deterministic. The only literal `:::` text in either PDF is the shared
 screenshot-conventions chapter's Markdown code example on page 13; no directive
 text, `| ::: |` row, or malformed table row renders in any role chapter.
 
@@ -180,11 +182,17 @@ make db-start && make db-migrate && make db-seed && make lint && make test && np
   tests, `next build`).
 - Rerun on the unchanged tree (warmed `.tsbuildinfo`/ESLint/Prettier caches,
   no code change): **exit 0 in 287 s (< 300 s)**.
+- Full contract gate (`make db-start && make db-migrate && make db-seed &&
+make lint && make test && npm run build && node scripts/manual/verify.mjs
+--role attendance-admin && node scripts/manual/verify.mjs && make test-e2e`):
+  **exit 0 in 249 s** — role verify 1630/0 (deterministic rebuild byte-identical
+  both locales), all-role verify 11931/0, E2E 10/10 passed (39.9 s).
 - Second `make test` after the gate: exit 0 in 174 s (126 test files, 1116
   tests passed); dev database counts identical before and after
   (**87 tables, rowsum 1010**, digest `445f4b8758c398a9` unchanged).
-- `make test-e2e`: **exit 0 in 142 s** — 10 Playwright tests passed on
-  `next_boilerplate_test` (global setup re-migrated and re-seeded the test DB).
+- `make test-e2e`: **exit 0** — 10 Playwright tests passed on
+  `next_boilerplate_test` (142 s on the first run after global setup; 39.9 s on
+  the final full-gate rerun).
 
 ## Handoff notes
 
