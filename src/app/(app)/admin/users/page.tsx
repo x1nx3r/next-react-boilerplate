@@ -42,6 +42,7 @@ import {
   listIdentityRoles,
   listIdentityUsers,
   listProvisionableEmployees,
+  listRelinkableEmployees,
 } from "@/lib/identity/queries";
 import { normalizeUserListFilters } from "@/lib/identity/schemas";
 import { requireSession } from "@/lib/identity/session";
@@ -80,6 +81,8 @@ export default async function UsersPage({
   const canImpersonate =
     actorIsAdminAccount && can(actor, "hris.identity.impersonate");
   const canReadRoles = can(actor, "hris.identity.role.read");
+  const canManageMfa = can(actor, "hris.identity.mfa.admin");
+  const canManageLink = can(actor, "hris.identity.link.manage");
 
   const [
     users,
@@ -101,7 +104,11 @@ export default async function UsersPage({
     canManageUser || canManageRole
       ? listIdentityCompanies(actor)
       : Promise.resolve([]),
-    canManageUser ? listProvisionableEmployees(actor) : Promise.resolve([]),
+    canManageLink
+      ? listRelinkableEmployees(actor)
+      : canManageUser
+        ? listProvisionableEmployees(actor)
+        : Promise.resolve([]),
     canImpersonate ? listActiveImpersonations(actor) : Promise.resolve([]),
     getTranslations("users"),
     getTranslations("common"),
@@ -367,9 +374,12 @@ export default async function UsersPage({
                         user={user}
                         roles={roleOptions}
                         companies={companyOptions}
+                        employees={employeeOptions}
                         canManageUser={canManageUser}
                         canManageRole={canManageRole}
                         canImpersonate={canImpersonate}
+                        canManageMfa={canManageMfa}
+                        canManageLink={canManageLink}
                         isSelf={user.id === actor.userId}
                       />
                     </TableCell>

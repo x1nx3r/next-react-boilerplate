@@ -215,6 +215,7 @@
     "roleCode": "Use a code starting with CUSTOM_ (uppercase letters, numbers and underscores).",
     "permissionsRequired": "Select at least one permission.",
     "reasonLength": "Reason must be 5 to 500 characters.",
+    "confirmRequired": "Confirm this action to continue.",
     "durationRange": "Duration must be between 1 and 60 minutes.",
     "invalidImpersonationMode": "Choose a valid impersonation mode.",
     "maxLength": "This value is too long.",
@@ -279,6 +280,8 @@
     "EMPLOYEE_CODE_CONFLICT": "Could not allocate a unique employee code. Try again.",
     "FIELD_RESTRICTED": "One or more fields are outside your allowed scope.",
     "CONFLICT_STATE": "This change conflicts with the current state. Refresh and try again.",
+    "PURGE_BLOCKED": "Purge is blocked by a legal hold or an active dependency.",
+    "STEP_UP_REQUIRED": "Confirm your password again before continuing.",
     "VALIDATION_FAILED": "Some fields are invalid. Check the highlighted inputs.",
     "NOT_FOUND": "The requested record was not found.",
     "IDEMPOTENCY_CONFLICT": "This request was retried with different data. Reload and try again.",
@@ -443,7 +446,9 @@
       "roleRevoked": "Role revoked.",
       "statusUpdated": "Account status updated.",
       "impersonationStarted": "Impersonation session started.",
-      "impersonationStopped": "Impersonation session stopped."
+      "impersonationStopped": "Impersonation session stopped.",
+      "mfaReset": "MFA factors reset. The user must enroll again.",
+      "relinked": "Identity link updated."
     },
     "filters": {
       "searchLabel": "Search users",
@@ -536,6 +541,23 @@
       "startedAt": "Started",
       "expiresAt": "Expires",
       "modeLabel": "Mode"
+    },
+    "mfaReset": {
+      "action": "Reset MFA",
+      "title": "Reset MFA factors for {name}?",
+      "description": "All authenticator factors and backup codes are removed, active sessions are revoked, and the user must enroll MFA again. Confirm your password first if prompted.",
+      "confirm": "Reset MFA"
+    },
+    "relink": {
+      "action": "Relink identity",
+      "title": "Relink identity",
+      "description": "Point {name}'s login link at the correct employee record. The account email does not change.",
+      "employee": "Employee",
+      "reason": "Reason",
+      "reasonPlaceholder": "Why is this relink needed?",
+      "reasonHint": "Recorded in the sensitive audit log.",
+      "noEmployees": "No employees are available in your scope for this tenant.",
+      "submit": "Update link"
     }
   },
   "roles": {

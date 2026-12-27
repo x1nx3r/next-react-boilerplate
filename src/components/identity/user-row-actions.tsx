@@ -8,6 +8,8 @@ import {
   DotsHorizontalIcon,
   Edit01Icon,
   EyeIcon,
+  Link01Icon,
+  LockKeyholeSquareIcon,
   UserMinus01Icon,
   UserPlus01Icon,
   UserX01Icon,
@@ -32,28 +34,43 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { setIdentityUserStatusAction } from "@/lib/identity/actions";
+import {
+  resetUserMfaAction,
+  setIdentityUserStatusAction,
+} from "@/lib/identity/actions";
 import { AssignRoleDialog } from "./assign-role-dialog";
 import { EditUserDialog } from "./edit-user-dialog";
 import { ImpersonateDialog } from "./impersonate-dialog";
+import { RelinkUserDialog } from "./relink-user-dialog";
 import { RevokeRoleDialog } from "./revoke-role-dialog";
-import type { CompanyOption, RoleOption, UserRowView } from "./types";
+import type {
+  CompanyOption,
+  EmployeeOption,
+  RoleOption,
+  UserRowView,
+} from "./types";
 
 export function UserRowActions({
   user,
   roles,
   companies,
+  employees,
   canManageUser,
   canManageRole,
   canImpersonate,
+  canManageMfa,
+  canManageLink,
   isSelf,
 }: {
   user: UserRowView;
   roles: RoleOption[];
   companies: CompanyOption[];
+  employees: EmployeeOption[];
   canManageUser: boolean;
   canManageRole: boolean;
   canImpersonate: boolean;
+  canManageMfa: boolean;
+  canManageLink: boolean;
   isSelf: boolean;
 }) {
   const router = useRouter();
@@ -62,12 +79,33 @@ export function UserRowActions({
   const tStatus = useTranslations("users.statusActions");
   const tRoles = useTranslations("users.roles");
   const tImpersonation = useTranslations("users.impersonation");
+  const tMfaReset = useTranslations("users.mfaReset");
+  const tRelink = useTranslations("users.relink");
   const [editOpen, setEditOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
   const [revokeRoleOpen, setRevokeRoleOpen] = useState(false);
   const [impersonateOpen, setImpersonateOpen] = useState(false);
   const [suspendOpen, setSuspendOpen] = useState(false);
   const [revokeOpen, setRevokeOpen] = useState(false);
+  const [mfaResetOpen, setMfaResetOpen] = useState(false);
+  const [relinkOpen, setRelinkOpen] = useState(false);
+  const { execute: executeMfaReset, isPending: mfaResetPending } = useAction(
+    resetUserMfaAction,
+    {
+      onSuccess: () => {
+        toast.success(tAll("users.messages.mfaReset"));
+        setMfaResetOpen(false);
+        router.refresh();
+      },
+      onError: ({ error }) => {
+        toast.error(
+          (tAll as unknown as (key: string) => string)(
+            error.serverError ?? "errors.unexpected",
+          ),
+        );
+      },
+    },
+  );
   const { execute: executeStatus, isPending: statusPending } = useAction(
     setIdentityUserStatusAction,
     {
@@ -93,7 +131,14 @@ export function UserRowActions({
   const hasOpenRoles = user.roles.some((role) => !role.effectiveTo);
   const canImpersonateTarget =
     canImpersonate && !isSelf && user.status === "ACTIVE";
-  const hasMenuItems = canManageUser || canManageRole || canImpersonateTarget;
+  const canResetMfaTarget = canManageMfa && !isSelf;
+  const canRelinkTarget = canManageLink && !isSelf;
+  const hasMenuItems =
+    canManageUser ||
+    canManageRole ||
+    canImpersonateTarget ||
+    canResetMfaTarget ||
+    canRelinkTarget;
   if (!hasMenuItems) return null;
   return (
     <>
@@ -158,6 +203,18 @@ export function UserRowActions({
               {tImpersonation("action")}
             </DropdownMenuItem>
           ) : null}
+          {canResetMfaTarget ? (
+            <DropdownMenuItem onSelect={() => setMfaResetOpen(true)}>
+              <LockKeyholeSquareIcon />
+              {tMfaReset("action")}
+            </DropdownMenuItem>
+          ) : null}
+          {canRelinkTarget ? (
+            <DropdownMenuItem onSelect={() => setRelinkOpen(true)}>
+              <Link01Icon />
+              {tRelink("action")}
+            </DropdownMenuItem>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
       {canManageUser ? (
@@ -188,6 +245,14 @@ export function UserRowActions({
           user={user}
           open={impersonateOpen}
           onOpenChange={setImpersonateOpen}
+        />
+      ) : null}
+      {canRelinkTarget ? (
+        <RelinkUserDialog
+          user={user}
+          employees={employees}
+          open={relinkOpen}
+          onOpenChange={setRelinkOpen}
         />
       ) : null}
       <AlertDialog open={suspendOpen} onOpenChange={setSuspendOpen}>
@@ -236,6 +301,29 @@ export function UserRowActions({
               }
             >
               {tStatus("confirmRevoke")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={mfaResetOpen} onOpenChange={setMfaResetOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {tMfaReset("title", { name: user.name })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {tMfaReset("description")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={mfaResetPending}>
+              {tCommon("cancel")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={mfaResetPending}
+              onClick={() => executeMfaReset({ userId: user.id })}
+            >
+              {tMfaReset("confirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

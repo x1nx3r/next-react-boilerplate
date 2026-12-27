@@ -249,6 +249,42 @@ export const endMyImpersonationSchema = z.object({
   sessionId: requiredId,
 });
 
+export const purgeEmployeeSchema = z.object({
+  confirm: z.literal(true, { error: "validation.confirmRequired" }),
+  reason: optionalText(500),
+});
+export type PurgeEmployeeInput = z.infer<typeof purgeEmployeeSchema>;
+
+export const purgeEmployeeActionSchema = purgeEmployeeSchema.extend({
+  employeeId: requiredId,
+});
+export type PurgeEmployeeActionInput = z.infer<
+  typeof purgeEmployeeActionSchema
+>;
+
+export const resetUserMfaSchema = z.object({
+  userId: requiredId,
+  reason: optionalText(500),
+});
+export type ResetUserMfaInput = z.infer<typeof resetUserMfaSchema>;
+
+export const IDENTITY_PROVIDERS = ["PASSWORD", "GOOGLE", "SAML"] as const;
+export type IdentityProviderValue = (typeof IDENTITY_PROVIDERS)[number];
+
+export const relinkIdentityLinkSchema = z.object({
+  userId: requiredId,
+  employeeId: requiredId,
+  reason: z
+    .string()
+    .trim()
+    .min(1, "validation.required")
+    .max(500, "validation.maxLength"),
+  provider: z
+    .enum(IDENTITY_PROVIDERS, { error: "validation.invalid" })
+    .optional(),
+});
+export type RelinkIdentityLinkInput = z.infer<typeof relinkIdentityLinkSchema>;
+
 export type NormalizedWindow =
   | { ok: true; effectiveFrom: Date; effectiveTo: Date | null }
   | { ok: false; error: "validation.effectiveWindow" };

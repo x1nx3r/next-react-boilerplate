@@ -268,6 +268,69 @@ export async function listProvisionableEmployees(actor: ActorContext) {
   });
 }
 
+/** Employees in the actor's tenant boundary and data scope for relinking. */
+export async function listRelinkableEmployees(actor: ActorContext) {
+  requirePermission(actor, "hris.identity.link.manage");
+  const tenantIds = await getAllowedTenantIds(actor);
+  if (tenantIds.length === 0) return [];
+  const [scopeWhere, actorEmployeeId, directReportIds] = await Promise.all([
+    employeeScopeWhere(actor),
+    resolveActorEmployeeId(actor),
+    getDirectReportEmployeeIds(actor),
+  ]);
+  const employees = await prisma.employee.findMany({
+    where: { AND: [{ tenantId: { in: tenantIds } }, scopeWhere] },
+    select: {
+      id: true,
+      employeeCode: true,
+      companyId: true,
+      tenantId: true,
+      person: {
+        select: {
+          legalName: true,
+          preferredName: true,
+          personalEmail: true,
+        },
+      },
+    },
+    orderBy: { employeeCode: "asc" },
+    take: 250,
+  });
+  const isHr = can(actor, "hris.employee.update");
+  return employees.map((employee) => {
+    const masked = maskPersonFields(
+      {
+        legalName: employee.person.legalName,
+        preferredName: employee.person.preferredName,
+        personalEmail: employee.person.personalEmail,
+        employeeCode: employee.employeeCode,
+      },
+      actor,
+      {
+        isHr,
+        isSelf: employee.id === actorEmployeeId,
+        isManager: directReportIds.includes(employee.id),
+      },
+    );
+    const nameMasked = masked.maskedFields.includes("legalName");
+    const codeMasked = masked.maskedFields.includes("employeeCode");
+    const emailMasked = masked.maskedFields.includes("personalEmail");
+    return {
+      id: employee.id,
+      name: nameMasked
+        ? "\u2022\u2022\u2022\u2022"
+        : (masked.data.legalName ?? masked.data.preferredName ?? "\u2014"),
+      employeeCode: codeMasked
+        ? "\u2022\u2022\u2022\u2022"
+        : (masked.data.employeeCode ?? "\u2014"),
+      email: emailMasked ? null : (masked.data.personalEmail ?? null),
+      companyId: employee.companyId,
+      tenantId: employee.tenantId,
+      maskedFields: masked.maskedFields,
+    };
+  });
+}
+
 /** Companies inside both the actor's tenant boundary and company scope. */
 export async function listIdentityCompanies(actor: ActorContext) {
   if (

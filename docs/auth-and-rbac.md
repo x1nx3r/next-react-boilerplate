@@ -85,6 +85,30 @@ authorised for platform administration can manage platform-admin accounts;
 users cannot escalate their own roles; sessions are revoked when an account is
 suspended/revoked or its access ends.
 
+Additional identity administration controls:
+
+- **Controlled purge/anonymization** — `POST /api/v1/employees/{employeeId}/purge`
+  (`hris.employee.purge`, HRD only) requires `confirm: true` (missing/false
+  returns `422 VALIDATION_FAILED` with `confirm`). It returns
+  `409 PURGE_BLOCKED` for `Person.legalHold`, an employee status other than
+  `TERMINATED`/`ARCHIVED`, a linked document with `legalHold = true`, or an
+  open employee workflow. Success anonymizes Person PII and linked login
+  accounts in one transaction, preserves IDs/employee code/payroll/audit
+  history, and appends sensitive `PURGE_EXECUTED` audit. Replays on an already
+  anonymized Person do not write a second audit.
+- **MFA admin reset** — `POST /api/v1/users/{userId}/mfa-reset`
+  (`hris.identity.mfa.admin`) requires a recent password confirmation; without
+  it the request fails with `403 STEP_UP_REQUIRED`. Success deletes `TwoFactor`
+  and `Session` rows, clears `User.twoFactorEnabled`, and audits sensitive
+  `IDENTITY_MFA_RESET`. `/admin/users` exposes the reset confirmation dialog.
+- **Manual IdentityLink relink** — `POST /api/v1/users/{userId}/relink`
+  (`hris.identity.link.manage`) takes `employeeId`, `reason` and optional
+  `provider` (default `PASSWORD`). It validates tenant and employee scope,
+  updates or creates the link with `personId`/`employeeId`, clears `revokedAt`,
+  refreshes `emailSnapshot` from the account email without changing the email
+  identity, and audits sensitive `IDENTITY_LINK_RELINKED`. `/admin/users`
+  exposes the relink dialog.
+
 ## Adding a role or permission
 
 1. Add the token to `PERMISSION_REGISTRY` in

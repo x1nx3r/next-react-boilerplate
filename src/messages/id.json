@@ -215,6 +215,7 @@
     "roleCode": "Gunakan kode yang diawali CUSTOM_ (huruf besar, angka, dan garis bawah).",
     "permissionsRequired": "Pilih minimal satu izin.",
     "reasonLength": "Alasan harus 5 sampai 500 karakter.",
+    "confirmRequired": "Konfirmasi tindakan ini untuk melanjutkan.",
     "durationRange": "Durasi harus antara 1 dan 60 menit.",
     "invalidImpersonationMode": "Pilih mode penyamaran yang valid.",
     "maxLength": "Nilai ini terlalu panjang.",
@@ -279,6 +280,8 @@
     "EMPLOYEE_CODE_CONFLICT": "Tidak dapat menentukan kode karyawan unik. Coba lagi.",
     "FIELD_RESTRICTED": "Satu atau lebih kolom di luar cakupan yang diizinkan.",
     "CONFLICT_STATE": "Perubahan ini bertentangan dengan status saat ini. Muat ulang lalu coba lagi.",
+    "PURGE_BLOCKED": "Pembersihan diblokir oleh legal hold atau dependensi aktif.",
+    "STEP_UP_REQUIRED": "Konfirmasi kata sandi lagi sebelum melanjutkan.",
     "VALIDATION_FAILED": "Beberapa isian tidak valid. Periksa kolom yang ditandai.",
     "NOT_FOUND": "Data yang diminta tidak ditemukan.",
     "IDEMPOTENCY_CONFLICT": "Permintaan ini diulang dengan data berbeda. Muat ulang lalu coba lagi.",
@@ -443,7 +446,9 @@
       "roleRevoked": "Peran dicabut.",
       "statusUpdated": "Status akun diperbarui.",
       "impersonationStarted": "Sesi penyamaran dimulai.",
-      "impersonationStopped": "Sesi penyamaran dihentikan."
+      "impersonationStopped": "Sesi penyamaran dihentikan.",
+      "mfaReset": "Faktor MFA direset. Pengguna harus mendaftar ulang.",
+      "relinked": "Tautan identitas diperbarui."
     },
     "filters": {
       "searchLabel": "Cari pengguna",
@@ -536,6 +541,23 @@
       "startedAt": "Dimulai",
       "expiresAt": "Berakhir",
       "modeLabel": "Mode"
+    },
+    "mfaReset": {
+      "action": "Reset MFA",
+      "title": "Reset faktor MFA untuk {name}?",
+      "description": "Semua faktor autentikator dan kode cadangan dihapus, sesi aktif dicabut, dan pengguna harus mendaftar MFA lagi. Konfirmasi kata sandi Anda terlebih dahulu jika diminta.",
+      "confirm": "Reset MFA"
+    },
+    "relink": {
+      "action": "Tautkan ulang identitas",
+      "title": "Tautkan ulang identitas",
+      "description": "Arahkan tautan masuk {name} ke data karyawan yang benar. Email akun tidak berubah.",
+      "employee": "Karyawan",
+      "reason": "Alasan",
+      "reasonPlaceholder": "Mengapa tautan ulang diperlukan?",
+      "reasonHint": "Dicatat di log audit sensitif.",
+      "noEmployees": "Tidak ada karyawan dalam cakupan Anda untuk tenant ini.",
+      "submit": "Perbarui tautan"
     }
   },
   "roles": {

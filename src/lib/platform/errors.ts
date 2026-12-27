@@ -32,6 +32,14 @@ export const ERROR_REGISTRY: Readonly<Record<string, ErrorDefinition>> = {
   VALIDATION_FAILED: { status: 422, message: "Input validation failed." },
   NOT_FOUND: { status: 404, message: "Resource was not found." },
   CONFLICT_STATE: { status: 409, message: "State transition is not allowed." },
+  PURGE_BLOCKED: {
+    status: 409,
+    message: "Purge is blocked by a legal hold or active dependency.",
+  },
+  STEP_UP_REQUIRED: {
+    status: 403,
+    message: "Recent password confirmation is required.",
+  },
   IDEMPOTENCY_CONFLICT: {
     status: 409,
     message: "The idempotency key was reused with a different request payload.",
