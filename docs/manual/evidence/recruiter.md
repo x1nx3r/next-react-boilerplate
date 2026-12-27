@@ -30,9 +30,17 @@ The figure set is 6 annotated workflow figures (Figures 1–6) and 12 plain
 screen figures (Figures 7–18). The candidate filter, settings profile and
 settings appearance screens are documented field-by-field in
 `15-screen-reference.md` without figures. Mobile companions exist for all 12
-plain shots. Aggregate asset hash: MD5 of the sorted asset SHA-256 list
-`68eed1f3f0ab9bb4055391162c28e7d0`; SHA-256 of that sorted list
+plain shots. Aggregate asset list hash (72 WebP files, `<sha256>  <path>` lines
+sorted by path): MD5 `6c74909c7b2a4da5eab15cd8b79cf3fd`; SHA-256
 `e708e782a049d5e59da83e919a11aa222e7bd9e01c72e94093575f63784dbe06`.
+Reproduce both from the same byte string:
+
+```sh
+find docs/manual/src/roles/recruiter/assets -type f -name '*.webp' -print0 \
+  | sort -z | xargs -0 sha256sum > /tmp/recruiter-assets.sha256
+md5sum /tmp/recruiter-assets.sha256
+sha256sum /tmp/recruiter-assets.sha256
+```
 
 ## Coverage matrix — zero unexplained gaps
 
