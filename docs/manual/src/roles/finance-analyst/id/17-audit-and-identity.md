@@ -43,26 +43,34 @@ seed: 0 baris.
 ## Katalog peristiwa audit relevan untuk keuangan {#finance-analyst-audit-events}
 
 Basis hasil seed memiliki nol peristiwa audit; aksi di bawah ditulis oleh layar
-Analis Keuangan sendiri dan alur penggajian terkait. Aksi tersebut muncul di
-`/admin/audit` dan laporan Peristiwa audit setelah dijalankan.
+Analis Keuangan sendiri dan alur penggajian terkait. Semua baris pada tabel
+kecuali `EXPORT_REQUESTED` membawa id perusahaan proses atau slip gaji sehingga
+muncul di `/admin/audit` dan laporan Peristiwa audit dalam cakupan perusahaan;
+`EXPORT_REQUESTED` ditulis dengan `company_id = NULL` dan tersaring dari layar
+tersebut (lihat di bawah).
 
 ::: table {#tbl-fin-audit-events caption="Peristiwa audit relevan untuk Analis Keuangan"}
 
-| Aksi                     | Tipe entitas             | Ditulis oleh                                     | Sensitif | Ringkasan snapshot                                                                                                                                                                                   |
-| ------------------------ | ------------------------ | ------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FINANCE_SIGN_OFF`       | `PayrollRun`             | `financeSignOff` / `financeSignOffAction`        | ya       | Sebelum status `APPROVED`; sesudah penanda tangan, stempel waktu, dan `totalNet`                                                                                                                     |
-| `PAYROLL_RUN_PAID`       | `PayrollRun`             | `recordPayout` dengan `SUCCEEDED`                | ya       | ID percobaan pembayaran, referensi, nominal, total bersih, slip diperbarui                                                                                                                           |
-| `PAYROLL_PAYMENT_FAILED` | `PayrollRun`             | `recordPayout` dengan `FAILED` atau `RETURNED`   | ya       | ID percobaan pembayaran, status, referensi, nominal, alasan opsional                                                                                                                                 |
-| `PAYSLIP_ACCESSED`       | `Payslip`                | `getPayslip` pada detail atau tampilan cetak     | ya       | ID proses, ID karyawan, penanda milik sendiri, penanda disamarkan                                                                                                                                    |
-| `EXPORT_REQUESTED`       | pekerjaan ekspor laporan | `requestExport` / `requestExportAction`          | tidak    | Kunci laporan, format, ringkasan filter disunting (nilai `q` menjadi `[REDACTED]`); ditulis dengan `sensitive: definition.sensitive ?? false`, false untuk dua laporan yang dapat diekspor peran ini |
-| `PAYROLL_RUN_FINALIZED`  | `PayrollRun`             | Petugas Penggajian memfinalkan (bukan peran ini) | ya       | Pemfinal, jumlah slip, total bruto/bersih — terlihat oleh keuangan di log audit                                                                                                                      |
+| Aksi                     | Tipe entitas             | Ditulis oleh                                     | Sensitif | Ringkasan snapshot                                                                                                                                                                                                                                                                                                |
+| ------------------------ | ------------------------ | ------------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FINANCE_SIGN_OFF`       | `PayrollRun`             | `financeSignOff` / `financeSignOffAction`        | ya       | Sebelum status `APPROVED`; sesudah penanda tangan, stempel waktu, dan `totalNet`                                                                                                                                                                                                                                  |
+| `PAYROLL_RUN_PAID`       | `PayrollRun`             | `recordPayout` dengan `SUCCEEDED`                | ya       | ID percobaan pembayaran, referensi, nominal, total bersih, slip diperbarui                                                                                                                                                                                                                                        |
+| `PAYROLL_PAYMENT_FAILED` | `PayrollRun`             | `recordPayout` dengan `FAILED` atau `RETURNED`   | ya       | ID percobaan pembayaran, status, referensi, nominal, alasan opsional                                                                                                                                                                                                                                              |
+| `PAYSLIP_ACCESSED`       | `Payslip`                | `getPayslip` pada detail atau tampilan cetak     | ya       | ID proses, ID karyawan, penanda milik sendiri, penanda disamarkan                                                                                                                                                                                                                                                 |
+| `EXPORT_REQUESTED`       | pekerjaan ekspor laporan | `requestExport` / `requestExportAction`          | tidak    | Kunci laporan, format, ringkasan filter disunting (nilai `q` menjadi `[REDACTED]`); ditulis dengan `sensitive: definition.sensitive ?? false`, false untuk dua laporan yang dapat diekspor peran ini; `company_id` NULL untuk panggilan ini, sehingga kueri audit dalam cakupan perusahaan tidak mengembalikannya |
+| `PAYROLL_RUN_FINALIZED`  | `PayrollRun`             | Petugas Penggajian memfinalkan (bukan peran ini) | ya       | Pemfinal, jumlah slip, total bruto/bersih — terlihat oleh keuangan di log audit                                                                                                                                                                                                                                   |
 
 :::
 
 Log audit juga menampilkan peristiwa tenant lain dalam cakupan perusahaan
-(aksi identitas, peran, karyawan, dan siklus hidup ekspor) saat terjadi; peran
-membaca semuanya, tetapi tabel di atas mencantumkan yang terkait langsung
-dengan pekerjaan keuangan.
+(aksi identitas, peran, karyawan, dan siklus hidup ekspor yang membawa id
+perusahaan non-null) saat terjadi. Baris audit permintaan ekspor yang ditulis
+sebagai `finance@example.com` memiliki `company_id = NULL`, sehingga tidak
+muncul di `/admin/audit` maupun `/reports/audit.events` untuk peran bercakupan
+perusahaan ini meski ekspor sudah diantrekan; probe langsung ke `POST
+/api/v1/exports` mengembalikan 201 dan menulis baris `EXPORT_REQUESTED` dengan
+`sensitive=false` dan `company_id = NULL`, sementara kedua layar audit
+merender 0 peristiwa / 0 baris.
 
 ## Direktori pengguna {#finance-analyst-users}
 

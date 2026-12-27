@@ -16,11 +16,13 @@ report page or from `/exports` in `CSV` or `HTML`; the dialog defaults to
 `CSV`.
 
 **Why is the `Rating` column missing from the Performance rating distribution report?**
-The `Rating` column requires `hris.performance.cycle.read`. The server removes
-the column from `result.columns` (so the table renders six columns and no
-`••••` cell) and records it under the masking alert `Some fields are masked for
-your role` / `Values your role cannot read are omitted: Rating`. Other columns
-in that report remain visible.
+The `Rating` column requires `hris.performance.cycle.read`. The server
+`runReport` result has six columns and `maskedFields: ["rating"]` (the column is
+removed from `result.columns`, so no `••••` cell exists), and the page records
+it under the masking alert `Some fields are masked for your role` / `Values
+your role cannot read are omitted: Rating`. With the seeded 0 rows the page
+renders the empty state and the alert with no table headers; other columns in
+that report remain in the server result and would render if rows existed.
 
 **Why are employee codes hidden on `/admin/users` except for my own row?**
 Field masking (`maskPersonFields`) shows `employeeCode` only to HR, the row
@@ -63,10 +65,12 @@ No. Sharing requires `hris.report.catalog.manage`; the Visibility select offers
 only **Private** and the dialog explains the permission requirement.
 
 **Why is the audit log empty and where do events come from?**
-The seeded baseline has zero audit events. Events appear as users perform
-actions (for example your finance sign-off, payout, export request, payslip
+The seeded baseline has zero audit events. Company-scoped events appear as
+users perform actions (for example your finance sign-off, payout, payslip
 detail views, and other roles' identity and payroll actions), filtered to your
-company scope.
+company scope. Your export requests do not appear here: `EXPORT_REQUESTED` is
+written with `company_id = NULL`, which the company-scoped audit queries
+exclude.
 
 **Why does `/exports` show jobs requested by other users?**
 Because you hold `hris.audit.read`, the exports list expands from your own jobs

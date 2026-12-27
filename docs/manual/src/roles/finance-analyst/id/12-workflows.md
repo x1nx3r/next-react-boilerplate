@@ -253,10 +253,12 @@ ekspor ini sudah kedaluwarsa.`
    membuka baris untuk menunjukkan **Alasan**, **ID permintaan**, **Alamat IP**,
    **Sensitif** (`Ya`/`Tidak`), serta snapshot JSON **Sebelum** dan **Sesudah**
    (atau `Tidak ada snapshot`).
-4. Log audit kosong pada basis hasil seed; setelah peran lain atau aksi
-   persetujuan, pembayaran, dan ekspor Anda berjalan, peristiwanya muncul di
-   sini. Kursor paginasi kedaluwarsa menampilkan alert `Kursor halaman
-kedaluwarsa; menampilkan halaman pertama.`
+4. Log audit kosong pada basis hasil seed. Peristiwa dalam cakupan perusahaan
+   dari peran lain dan dari persetujuan keuangan, pembayaran, serta tampilan
+   detail slip gaji Anda muncul di sini; permintaan ekspor Anda menulis
+   `EXPORT_REQUESTED` dengan `company_id = NULL`, sehingga tidak muncul di log
+   audit bercakupan perusahaan ini. Kursor paginasi kedaluwarsa menampilkan
+   alert `Kursor halaman kedaluwarsa; menampilkan halaman pertama.`
 5. Data audit yang sama tersedia sebagai laporan **Peristiwa audit** dengan
    filter ID pengguna aktor, nama aktor, aksi, tipe entitas, nama entitas, ID
    entitas, rentang tanggal, dan batas (hasil tetap dalam cakupan perusahaan).
@@ -265,16 +267,16 @@ kedaluwarsa; menampilkan halaman pertama.`
 
 ::: table {#tbl-fin-side-effects caption="Efek samping mutasi Analis Keuangan"}
 
-| Aksi pengguna                   | Izin                                   | Baris dan keadaan                                                                                               | Peristiwa audit (sensitivitas)                           | Event atau notifikasi                                                         |
-| ------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Persetujuan keuangan            | `hris.payroll.finance.signoff`         | `PayrollRun.financeSignOffAt/By` diisi, `version` dinaikkan                                                     | `FINANCE_SIGN_OFF` pada `PayrollRun` (sensitif)          | Tidak ada                                                                     |
-| Pembayaran — Berhasil           | `hris.payroll.paid`                    | Proses `PAID` dengan `paidAt`, slip gaji `PAID`, `PaymentAttempt` `SUCCEEDED`, versi dinaikkan                  | `PAYROLL_RUN_PAID` pada `PayrollRun` (sensitif)          | Event `payroll.payment.recorded`                                              |
-| Pembayaran — Gagal/Dikembalikan | `hris.payroll.paid`                    | Proses tetap `FINALIZED`, `PaymentAttempt` dibuat dengan status tersebut                                        | `PAYROLL_PAYMENT_FAILED` pada `PayrollRun` (sensitif)    | Tidak ada                                                                     |
-| Minta ekspor                    | `hris.report.export`                   | `ReportExportJob` `QUEUED` (idempoten per `client_request_id`), merevalidasi `/exports` dan halaman laporan     | `EXPORT_REQUESTED` dengan ringkasan filter `q` disunting | Pemrosesan latar menetapkan `RUNNING`/`DONE`/`FAILED` dan kedaluwarsa artefak |
-| Unduh ekspor                    | `hris.report.export` (diperiksa ulang) | URL token bertanda tangan berlaku 300 detik; pekerjaan dan cakupan perusahaan diperiksa ulang                   | Entri audit ditulis oleh pipeline ekspor                 | Tidak ada                                                                     |
-| Buat/ubah/hapus tampilan        | `hris.report.view`                     | Baris tampilan tersimpan pribadi untuk aktor dan laporan; nama duplikat ditolak                                 | Jejak audit mutasi pelaporan                             | Tidak ada                                                                     |
-| Muat ulang pengguna             | `hris.identity.user.read`              | Hanya merevalidasi `/admin/users`                                                                               | Tidak ada                                                | Tidak ada                                                                     |
-| Ubah profil                     | sesi                                   | Memperbarui nama, email, telepon, jabatan pengguna; ubah email menghapus verifikasi dan memicu email verifikasi | —                                                        | Email verifikasi saat email berubah                                           |
+| Aksi pengguna                   | Izin                                   | Baris dan keadaan                                                                                               | Peristiwa audit (sensitivitas)                                                                                                  | Event atau notifikasi                                                         |
+| ------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Persetujuan keuangan            | `hris.payroll.finance.signoff`         | `PayrollRun.financeSignOffAt/By` diisi, `version` dinaikkan                                                     | `FINANCE_SIGN_OFF` pada `PayrollRun` (sensitif)                                                                                 | Tidak ada                                                                     |
+| Pembayaran — Berhasil           | `hris.payroll.paid`                    | Proses `PAID` dengan `paidAt`, slip gaji `PAID`, `PaymentAttempt` `SUCCEEDED`, versi dinaikkan                  | `PAYROLL_RUN_PAID` pada `PayrollRun` (sensitif)                                                                                 | Event `payroll.payment.recorded`                                              |
+| Pembayaran — Gagal/Dikembalikan | `hris.payroll.paid`                    | Proses tetap `FINALIZED`, `PaymentAttempt` dibuat dengan status tersebut                                        | `PAYROLL_PAYMENT_FAILED` pada `PayrollRun` (sensitif)                                                                           | Tidak ada                                                                     |
+| Minta ekspor                    | `hris.report.export`                   | `ReportExportJob` `QUEUED` (idempoten per `client_request_id`), merevalidasi `/exports` dan halaman laporan     | `EXPORT_REQUESTED` dengan ringkasan filter `q` disunting (`company_id` NULL; tidak tampil di layar audit bercakupan perusahaan) | Pemrosesan latar menetapkan `RUNNING`/`DONE`/`FAILED` dan kedaluwarsa artefak |
+| Unduh ekspor                    | `hris.report.export` (diperiksa ulang) | URL token bertanda tangan berlaku 300 detik; pekerjaan dan cakupan perusahaan diperiksa ulang                   | Entri audit ditulis oleh pipeline ekspor                                                                                        | Tidak ada                                                                     |
+| Buat/ubah/hapus tampilan        | `hris.report.view`                     | Baris tampilan tersimpan pribadi untuk aktor dan laporan; nama duplikat ditolak                                 | Jejak audit mutasi pelaporan                                                                                                    | Tidak ada                                                                     |
+| Muat ulang pengguna             | `hris.identity.user.read`              | Hanya merevalidasi `/admin/users`                                                                               | Tidak ada                                                                                                                       | Tidak ada                                                                     |
+| Ubah profil                     | sesi                                   | Memperbarui nama, email, telepon, jabatan pengguna; ubah email menghapus verifikasi dan memicu email verifikasi | —                                                                                                                               | Email verifikasi saat email berubah                                           |
 
 :::
 

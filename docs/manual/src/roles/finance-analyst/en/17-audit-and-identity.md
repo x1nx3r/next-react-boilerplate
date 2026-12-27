@@ -42,25 +42,33 @@ filter and accepts `limit` (numeric) to cap rows. Seeded result: 0 rows.
 ## Audit event catalogue relevant to finance {#finance-analyst-audit-events}
 
 The seeded baseline has zero audit events; the actions below are written by
-the Finance Analyst's own screens and by related payroll flows. They appear in
-`/admin/audit` and the Audit events report once executed.
+the Finance Analyst's own screens and by related payroll flows. Every row in
+the table except `EXPORT_REQUESTED` carries the run or payslip company id and
+therefore appears in the company-scoped `/admin/audit` and Audit events report;
+`EXPORT_REQUESTED` is written with `company_id = NULL` and is filtered out of
+those screens (see below).
 
 ::: table {#tbl-fin-audit-events caption="Audit events relevant to the Finance Analyst"}
 
-| Action                   | Entity type       | Written by                                 | Sensitive | Snapshot summary                                                                                                                                                                          |
-| ------------------------ | ----------------- | ------------------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FINANCE_SIGN_OFF`       | `PayrollRun`      | `financeSignOff` / `financeSignOffAction`  | yes       | Before status `APPROVED`; after signer, timestamp and `totalNet`                                                                                                                          |
-| `PAYROLL_RUN_PAID`       | `PayrollRun`      | `recordPayout` with `SUCCEEDED`            | yes       | Payment attempt ID, reference, amount, total net, payslips updated                                                                                                                        |
-| `PAYROLL_PAYMENT_FAILED` | `PayrollRun`      | `recordPayout` with `FAILED` or `RETURNED` | yes       | Payment attempt ID, status, reference, amount, optional reason                                                                                                                            |
-| `PAYSLIP_ACCESSED`       | `Payslip`         | `getPayslip` on detail or printable view   | yes       | Run ID, employee ID, own flag, masked flag                                                                                                                                                |
-| `EXPORT_REQUESTED`       | report export job | `requestExport` / `requestExportAction`    | no        | Report key, format, redacted filter summary (the `q` value becomes `[REDACTED]`); written with `sensitive: definition.sensitive ?? false`, false for the two reports this role can export |
-| `PAYROLL_RUN_FINALIZED`  | `PayrollRun`      | Payroll Officer finalize (not this role)   | yes       | Finalizer, payslip count, gross/net totals — visible to finance in the audit log                                                                                                          |
+| Action                   | Entity type       | Written by                                 | Sensitive | Snapshot summary                                                                                                                                                                                                                                                                |
+| ------------------------ | ----------------- | ------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FINANCE_SIGN_OFF`       | `PayrollRun`      | `financeSignOff` / `financeSignOffAction`  | yes       | Before status `APPROVED`; after signer, timestamp and `totalNet`                                                                                                                                                                                                                |
+| `PAYROLL_RUN_PAID`       | `PayrollRun`      | `recordPayout` with `SUCCEEDED`            | yes       | Payment attempt ID, reference, amount, total net, payslips updated                                                                                                                                                                                                              |
+| `PAYROLL_PAYMENT_FAILED` | `PayrollRun`      | `recordPayout` with `FAILED` or `RETURNED` | yes       | Payment attempt ID, status, reference, amount, optional reason                                                                                                                                                                                                                  |
+| `PAYSLIP_ACCESSED`       | `Payslip`         | `getPayslip` on detail or printable view   | yes       | Run ID, employee ID, own flag, masked flag                                                                                                                                                                                                                                      |
+| `EXPORT_REQUESTED`       | report export job | `requestExport` / `requestExportAction`    | no        | Report key, format, redacted filter summary (the `q` value becomes `[REDACTED]`); written with `sensitive: definition.sensitive ?? false`, false for the two reports this role can export; `company_id` is NULL for this call, so company-scoped audit queries do not return it |
+| `PAYROLL_RUN_FINALIZED`  | `PayrollRun`      | Payroll Officer finalize (not this role)   | yes       | Finalizer, payslip count, gross/net totals — visible to finance in the audit log                                                                                                                                                                                                |
 
 :::
 
 The audit log also shows other tenant events in company scope (identity,
-role, employee and export lifecycle actions) as they occur; the role reads
-them all, but the table above lists the ones directly tied to finance work.
+role, employee and export lifecycle actions that carry a non-null company id)
+as they occur. Export request audit rows written as `finance@example.com` have
+`company_id = NULL`, so they do not appear in `/admin/audit` or
+`/reports/audit.events` for this company-scoped role even after the export is
+queued; live probes of `POST /api/v1/exports` returned 201 and wrote
+`EXPORT_REQUESTED` rows with `sensitive=false` and `company_id = NULL`, while
+both audit screens rendered 0 events / 0 rows.
 
 ## Users directory {#finance-analyst-users}
 

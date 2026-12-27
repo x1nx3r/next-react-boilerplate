@@ -98,8 +98,10 @@ diterjemahkan. Setiap definisi mendeklarasikan setiap kolom;
 dipegang aktor dan menambahkan kuncinya ke `maskedFields`. Kolom yang
 disamarkan oleh izin dikeluarkan dari `result.columns` dan tidak pernah
 dirender (tanpa sel `••••`); sel tersamarkan kueri pada kolom yang tetap
-terlihat dirender sebagai `••••`. Halaman menampilkan alert **Beberapa field
-disamarkan untuk peran Anda** setiap kali `maskedFields` tidak kosong.
+terlihat dirender sebagai `••••`. `ReportTable` hanya dirender bila hasil memiliki minimal satu baris, sehingga
+hasil nol baris menampilkan keadaan kosong dan alert penyamaran tanpa header
+tabel di DOM. Halaman menampilkan alert **Beberapa field disamarkan untuk peran
+Anda** setiap kali `maskedFields` tidak kosong.
 
 ::: table {#tbl-fin-report-columns caption="Kolom terlihat dan penyamaran per laporan"}
 
@@ -171,7 +173,10 @@ berurutan: `hris.report.export`, `canViewReport` untuk definisi, dan
    idempotensi (`client_request_id`), cakupan perusahaan lewat
    `assertExportJobCompanyScope`, menyisipkan `ReportExportJob` berstatus
    `QUEUED` (origin default), dan menulis audit `EXPORT_REQUESTED` dengan filter
-   `q` disunting menjadi `[REDACTED]`.
+   `q` disunting menjadi `[REDACTED]`. Karena `requestExport` tidak mengirim id
+   perusahaan, baris itu disimpan dengan `company_id = NULL` dan tidak terlihat
+   di `/admin/audit` maupun laporan Peristiwa audit bercakupan perusahaan milik
+   Analis Keuangan (layar tetap 0 peristiwa / 0 baris setelah ekspor diantrekan).
 5. Toast berhasil: `Ekspor diminta. Pantau kemajuan di Ekspor.`
 
 ## Melacak dan mengunduh ekspor {#finance-analyst-export-track}

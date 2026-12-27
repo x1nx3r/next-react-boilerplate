@@ -4,7 +4,7 @@
 - Base: `main` @ `8a9cb5d9934b9438cea8f080a11290a980d7c897` (includes W9.0c fixed frozen-clock preload). The final delivery tip is reported in the handoff.
 - Role slice: W9.9 — `finance-analyst` (`HRIS-ROLE-009`, `finance@example.com`, scope `COMPANY`); `role.json` status **published**
 - Ownership path: `docs/manual/src/roles/finance-analyst/**`, `docs/manual/dist/finance-analyst/**`, `docs/manual/evidence/finance-analyst.md`.
-- Diff vs base: only owned paths — role chapters/assets/manifest/role metadata, the two dist PDFs, and this evidence file. No scripts, shared chapters/styles/fonts, other roles, product code, tests, configs or `docs/hris/32` were modified.
+- Slice diff: W9.9's own commits touch only `docs/manual/src/roles/finance-analyst/**`, `docs/manual/dist/finance-analyst/**` and `docs/manual/evidence/finance-analyst.md` (role chapters/assets/manifest/role metadata, the two dist PDFs, this evidence file). No scripts, shared chapters/styles/fonts, other roles, product code, tests, configs or `docs/hris/32` were modified by this slice. Note the integrated review chain vs base `8a9cb5d9` also contains prior stacked sibling role manuals — W9.12 `hr-head`, W9.6 `hiring-manager`, W9.2 `tenant-admin` and W9.10 `attendance-admin` — so the full integrated diff vs base is not finance-only.
 - Environment: Node v24.24.0, npm 11.21.3, Chromium `/opt/chromium/chrome` 154.0.8037.92, PostgreSQL 18 local cluster (`.manus/postgres`), dev database `next_boilerplate`, test database `next_boilerplate_test`.
 - Product setup before the gate: `make env` (generated `BETTER_AUTH_SECRET`) and `npm run db:generate` (generated Prisma client into ignored `src/generated/prisma`) were run once after checkout, then `make db-migrate` + `make db-seed`.
 
@@ -18,8 +18,8 @@
 | Screenshot manifest   | `docs/manual/src/roles/finance-analyst/screenshots.json`                               | 32 shots: 19 base (desktop+mobile, EN+ID = 76 image reports) + 13 annotated (desktop, EN+ID = 26 image reports); total 102 image reports, 128 WebP files with annotated variants; no path embeds a database-generated id                                |
 | Capture wrapper       | `docs/manual/src/roles/finance-analyst/assets/chromium-wrapper.sh`                     | Executes `/opt/chromium/chrome --disable-partial-raster "$@"`; used through the documented `PLAYWRIGHT_CHROMIUM_EXECUTABLE` hook for deterministic captures (see below)                                                                                 |
 | Committed screenshots | `docs/manual/src/roles/finance-analyst/assets/screenshots/<locale>/<viewport>/*.webp`  | **128 tracked WebP files**, 4,592,414 bytes (4.6 MB); aggregate content SHA-256 `6ce8eab0f557c22c439e6ca16bacc5bad22ff19b95adfe78fb07b8565f5a4426` (sorted relative path bytes + file bytes); figures reference these committed assets, never the cache |
-| EN PDF                | `docs/manual/dist/finance-analyst/manual-finance-analyst-en.pdf`                       | 100 pages, 12,943,683 bytes, 116 bookmarks, 33 figures, 54 tables; SHA-256 `3f1e4a824dc02d5cfd993c03e71ab75b1c792ce2e633ce5f44d63d3fad8f6475`                                                                                                           |
-| ID PDF                | `docs/manual/dist/finance-analyst/manual-finance-analyst-id.pdf`                       | 101 pages, 12,848,392 bytes, 116 bookmarks, 33 figures, 54 tables; SHA-256 `60c2f9db28f785d175deb86b410291808d10c0ce2f5cb0ed12d959299f171393`                                                                                                           |
+| EN PDF                | `docs/manual/dist/finance-analyst/manual-finance-analyst-en.pdf`                       | 100 pages, 12,978,893 bytes, 116 bookmarks, 33 figures, 54 tables; SHA-256 `c1999dd77d8be6c9a770f0f9148a3f3827b0611841649f10c7081562603554f9`                                                                                                           |
+| ID PDF                | `docs/manual/dist/finance-analyst/manual-finance-analyst-id.pdf`                       | 102 pages, 12,895,449 bytes, 116 bookmarks, 33 figures, 54 tables; SHA-256 `7df02384cad99c1910bcb128ea2528c3f3bdd5fe58ccbf08020df9175abb493c`                                                                                                           |
 | Evidence              | `docs/manual/evidence/finance-analyst.md`                                              | this file                                                                                                                                                                                                                                               |
 
 Figure directives reference `src="assets/screenshots/<locale>/<viewport>/<name>[.annotated].webp"`
@@ -133,37 +133,43 @@ screen reference with states for all 19 routes plus the four dynamic-route
 screens; the finance sign-off and payout workflows with separation-of-duties,
 amount equality, audit events (`FINANCE_SIGN_OFF`, `PAYROLL_RUN_PAID`,
 `PAYROLL_PAYMENT_FAILED`) and `payroll.payment.recorded`; the report catalog
-(6 visible reports), allowed filters, columns, masking (`Rating` column removed from `result.columns` and listed in `maskedFields`/alert; the Performance rating distribution table renders six columns and 0 seeded rows),
+(6 visible reports), allowed filters, columns, masking (for Performance rating distribution the server `runReport` result has six columns with `maskedFields: ["rating"]` and never produces a `••••` cell; because the page renders `ReportTable` only when rows exist, the seeded 0-row live DOM shows the empty state plus the masking alert with 0 table headers),
 saved-view rules (private only), export eligibility/request/download
 (`employee.headcount` and `identity.access_review` only; sensitive reports
 disabled) and 300-second signed download tokens; company data scope and
 masking; validation/error codes (403, 404, payroll, reporting, export,
 self-service); notifications, audit/identity reads, workflow and notification
 boundaries; forbidden/out-of-scope quick reference; FAQ, role glossary,
-permission index and master screen index. Audit-event sensitivity is documented
+permission index and master screen index. Audit-event sensitivity and visibility are documented
 as implemented: `EXPORT_REQUESTED` is written with
 `sensitive: definition.sensitive ?? false` (false for the two non-sensitive
-reports this role can export), while `FINANCE_SIGN_OFF`, `PAYROLL_RUN_PAID`,
-`PAYROLL_PAYMENT_FAILED`, `PAYSLIP_ACCESSED` and `PAYROLL_RUN_FINALIZED` are
-sensitive. Seeded figures: 12 users, 12 roles, 12 employees, 3 tenants/companies,
+reports this role can export) and with `company_id = NULL`, so live probes of
+`POST /api/v1/exports` as `finance@example.com` returned 201 and wrote
+`EXPORT_REQUESTED` rows that are filtered out of the company-scoped
+`/admin/audit` and `/reports/audit.events` screens (both rendered 0 events / 0
+rows); `FINANCE_SIGN_OFF`, `PAYROLL_RUN_PAID`, `PAYROLL_PAYMENT_FAILED`,
+`PAYSLIP_ACCESSED` and `PAYROLL_RUN_FINALIZED` are sensitive and carry the
+run/payslip company id. Seeded figures: 12 users, 12 roles, 12 employees, 3 tenants/companies,
 5 organization units, 1 `employee.headcount` row, 9 `identity.access_review`
 rows, 0 rows for the other four reports, 0 periods/runs/payslips/audit
 events/notifications/exports/saved views.
 
 ### Verification results
 
-| Command                                                                                            | Result                                                                                                                                                                                                       |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `node scripts/manual/verify.mjs --role finance-analyst`                                            | **exit 0 — 1844 checks passed, 0 failed**; deterministic rebuild EN byte-identical (`3f1e4a824dc0…`) and ID byte-identical (`60c2f9db28f7…`) against committed PDFs, run after `.manus/manual` cache removal |
-| `node scripts/manual/verify.mjs` (all roles)                                                       | **exit 0 — 12145 checks passed, 0 failed**                                                                                                                                                                   |
-| Gate `make db-start && make db-migrate && make db-seed && make lint && make test && npm run build` | **exit 0 — 272 s** (lint ESLint + i18n + Prettier + TypeScript passed; 126 test files / 1116 tests passed; seed `100 permissions, 12 roles, 12 demo users`; Next build compiled)                             |
-| Second `make test`                                                                                 | **exit 0 — 137 s**, 126 files / 1116 tests passed; dev DB snapshot identical before/after: `tables=87 rowsum=1010 digest=d6813943fe17c7c5`                                                                   |
-| `make test-e2e`                                                                                    | **exit 0 — 47 s**, 10 Playwright tests passed (44.5 s)                                                                                                                                                       |
+| Command                                                                                            | Result                                                                                                                                                                                                                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `node scripts/manual/verify.mjs --role finance-analyst`                                            | **exit 0 — 1845 checks passed, 0 failed**; deterministic rebuild EN byte-identical (`c1999dd77d8b…`) and ID byte-identical (`7df02384cad9…`) against committed PDFs, run after `.manus/manual` cache removal                                                                                                                                     |
+| `node scripts/manual/verify.mjs` (all roles; measured on base `8a9cb5d9` + W9.9 only)              | **exit 0 — 12146 checks passed, 0 failed** (10383 base checks + 1763 W9.9 checks). The integrated review chain additionally stacks W9.12 `hr-head`, W9.6 `hiring-manager`, W9.2 `tenant-admin` and W9.10 `attendance-admin` manuals, so its all-roles check count is higher (18746 at audit time); 12146 is not claimed for the integrated tree. |
+| Gate `make db-start && make db-migrate && make db-seed && make lint && make test && npm run build` | **exit 0 — 272 s** (lint ESLint + i18n + Prettier + TypeScript passed; 126 test files / 1116 tests passed; seed `100 permissions, 12 roles, 12 demo users`; Next build compiled)                                                                                                                                                                 |
+| Second `make test`                                                                                 | **exit 0 — 137 s**, 126 files / 1116 tests passed; dev DB snapshot identical before/after: `tables=87 rowsum=1010 digest=d6813943fe17c7c5`                                                                                                                                                                                                       |
+| `make test-e2e`                                                                                    | **exit 0 — 47 s**, 10 Playwright tests passed (44.5 s)                                                                                                                                                                                                                                                                                           |
 
-After the QA-driven corrections (audit-event sensitivity, fresh-seed/role-id
-wording, pagination strings, and removing the id-pinned role-detail capture)
-`make lint` and `node scripts/manual/verify.mjs` were re-run on the final tree
-with the results above; the gate result is from the same product tree.
+After the QA-driven corrections (evidence boundary and all-role verify
+wording, audit visibility for export events, server-vs-DOM performance rating
+wording, plus the earlier audit-event sensitivity, fresh-seed/role-id,
+pagination and id-pinned-capture fixes) `make lint` and
+`node scripts/manual/verify.mjs` were re-run on the final tree with the results
+above; the gate result is from the same product tree.
 
 ### Determinism scope, PII and hygiene
 

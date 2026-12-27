@@ -15,11 +15,13 @@ laporan atau dari `/exports` dalam format `CSV` atau `HTML`; dialog default ke
 `CSV`.
 
 **Mengapa kolom `Rating` tidak ada di laporan Distribusi rating kinerja?**
-Kolom `Rating` memerlukan `hris.performance.cycle.read`. Server menghapus kolom
-dari `result.columns` (sehingga tabel merender enam kolom dan tanpa sel
-`••••`) dan mencatatnya di alert penyamaran `Beberapa field disamarkan untuk
-peran Anda` / `Nilai yang tidak dapat dibaca peran Anda dihilangkan: Rating`.
-Kolom lain pada laporan itu tetap terlihat.
+Kolom `Rating` memerlukan `hris.performance.cycle.read`. Hasil `runReport`
+server memiliki enam kolom dan `maskedFields: ["rating"]` (kolom dihapus dari
+`result.columns`, sehingga tidak ada sel `••••`), dan halaman mencatatnya di
+alert penyamaran `Beberapa field disamarkan untuk peran Anda` / `Nilai yang
+tidak dapat dibaca peran Anda dihilangkan: Rating`. Dengan 0 baris hasil seed,
+halaman merender keadaan kosong dan alert tanpa header tabel; kolom lain pada
+laporan itu tetap ada di hasil server dan akan dirender bila baris ada.
 
 **Mengapa kode karyawan disembunyikan di `/admin/users` kecuali baris saya?**
 Penyamaran field (`maskPersonFields`) menampilkan `employeeCode` hanya kepada HR,
@@ -63,10 +65,12 @@ Tidak. Membagikan memerlukan `hris.report.catalog.manage`; select Visibilitas
 hanya menawarkan **Pribadi** dan dialog menjelaskan syarat izinnya.
 
 **Mengapa log audit kosong dan dari mana peristiwanya datang?**
-Basis hasil seed memiliki nol peristiwa audit. Peristiwa muncul saat pengguna
-melakukan aksi (misalnya persetujuan keuangan, pembayaran, permintaan ekspor,
-tampilan detail slip gaji, dan aksi identitas serta penggajian peran lain),
-difilter ke cakupan perusahaan Anda.
+Basis hasil seed memiliki nol peristiwa audit. Peristiwa dalam cakupan
+perusahaan muncul saat pengguna melakukan aksi (misalnya persetujuan keuangan,
+pembayaran, tampilan detail slip gaji, dan aksi identitas serta penggajian
+peran lain), difilter ke cakupan perusahaan Anda. Permintaan ekspor Anda tidak
+muncul di sini: `EXPORT_REQUESTED` ditulis dengan `company_id = NULL`, yang
+tersaring oleh kueri audit bercakupan perusahaan.
 
 **Mengapa `/exports` menampilkan pekerjaan yang diminta pengguna lain?**
 Karena Anda memegang `hris.audit.read`, daftar ekspor meluas dari pekerjaan

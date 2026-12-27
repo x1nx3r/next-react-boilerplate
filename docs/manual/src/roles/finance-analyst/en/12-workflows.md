@@ -250,9 +250,11 @@ has expired.`
    **Show details** button expands a row to show **Reason**, **Request ID**,
    **IP address**, **Sensitive** (`Yes`/`No`) and the **Before** and **After**
    JSON snapshots (or `No snapshot`).
-4. The audit log is empty at the seeded baseline; once other roles or your own
-   finance sign-off, payout and export actions run, their events appear here.
-   An expired pagination cursor shows the alert
+4. The audit log is empty at the seeded baseline. Company-scoped events from
+   other roles and from your own finance sign-off, payout and payslip detail
+   views appear here; your export requests write `EXPORT_REQUESTED` with
+   `company_id = NULL`, so they do not appear in this company-scoped audit
+   log. An expired pagination cursor shows the alert
    `The pagination cursor expired; showing the first page.`
 5. The same audit data is available as the **Audit events** report with
    filters for actor user ID, actor name, action, entity type, entity name,
@@ -262,16 +264,16 @@ has expired.`
 
 ::: table {#tbl-fin-side-effects caption="Side effects of the Finance Analyst's mutations"}
 
-| User action               | Permission                        | Rows and state                                                                                                 | Audit event (sensitivity)                            | Event or notification                                                    |
-| ------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------ |
-| Finance sign-off          | `hris.payroll.finance.signoff`    | `PayrollRun.financeSignOffAt/By` set, `version` incremented                                                    | `FINANCE_SIGN_OFF` on `PayrollRun` (sensitive)       | None                                                                     |
-| Payout — Succeeded        | `hris.payroll.paid`               | Run `PAID` with `paidAt`, payslips `PAID`, `PaymentAttempt` `SUCCEEDED`, version incremented                   | `PAYROLL_RUN_PAID` on `PayrollRun` (sensitive)       | Event `payroll.payment.recorded`                                         |
-| Payout — Failed/Returned  | `hris.payroll.paid`               | Run stays `FINALIZED`, `PaymentAttempt` created with that status                                               | `PAYROLL_PAYMENT_FAILED` on `PayrollRun` (sensitive) | None                                                                     |
-| Request export            | `hris.report.export`              | `ReportExportJob` `QUEUED` (idempotent per `client_request_id`), revalidates `/exports` and report page        | `EXPORT_REQUESTED` with redacted `q` filter summary  | Background processing sets `RUNNING`/`DONE`/`FAILED` and artifact expiry |
-| Download export           | `hris.report.export` (re-checked) | Signed token URL valid 300 seconds; job and company scope re-checked                                           | Audit entries written by the export pipeline         | None                                                                     |
-| Create/update/delete view | `hris.report.view`                | Private saved view row for the actor and report; duplicate names rejected                                      | Reporting mutation audit trail                       | None                                                                     |
-| Refresh users             | `hris.identity.user.read`         | Revalidates `/admin/users` only                                                                                | None                                                 | None                                                                     |
-| Profile update            | session                           | Updates user name, email, phone, job title; email change clears verification and triggers a verification email | —                                                    | Verification email when the email changes                                |
+| User action               | Permission                        | Rows and state                                                                                                 | Audit event (sensitivity)                                                                                          | Event or notification                                                    |
+| ------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Finance sign-off          | `hris.payroll.finance.signoff`    | `PayrollRun.financeSignOffAt/By` set, `version` incremented                                                    | `FINANCE_SIGN_OFF` on `PayrollRun` (sensitive)                                                                     | None                                                                     |
+| Payout — Succeeded        | `hris.payroll.paid`               | Run `PAID` with `paidAt`, payslips `PAID`, `PaymentAttempt` `SUCCEEDED`, version incremented                   | `PAYROLL_RUN_PAID` on `PayrollRun` (sensitive)                                                                     | Event `payroll.payment.recorded`                                         |
+| Payout — Failed/Returned  | `hris.payroll.paid`               | Run stays `FINALIZED`, `PaymentAttempt` created with that status                                               | `PAYROLL_PAYMENT_FAILED` on `PayrollRun` (sensitive)                                                               | None                                                                     |
+| Request export            | `hris.report.export`              | `ReportExportJob` `QUEUED` (idempotent per `client_request_id`), revalidates `/exports` and report page        | `EXPORT_REQUESTED` with redacted `q` filter summary (`company_id` NULL; not shown in company-scoped audit screens) | Background processing sets `RUNNING`/`DONE`/`FAILED` and artifact expiry |
+| Download export           | `hris.report.export` (re-checked) | Signed token URL valid 300 seconds; job and company scope re-checked                                           | Audit entries written by the export pipeline                                                                       | None                                                                     |
+| Create/update/delete view | `hris.report.view`                | Private saved view row for the actor and report; duplicate names rejected                                      | Reporting mutation audit trail                                                                                     | None                                                                     |
+| Refresh users             | `hris.identity.user.read`         | Revalidates `/admin/users` only                                                                                | None                                                                                                               | None                                                                     |
+| Profile update            | session                           | Updates user name, email, phone, job title; email change clears verification and triggers a verification email | —                                                                                                                  | Verification email when the email changes                                |
 
 :::
 

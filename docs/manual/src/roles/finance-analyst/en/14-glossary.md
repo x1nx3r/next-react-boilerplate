@@ -6,7 +6,7 @@ them in this build.
 
 ::: glossary
 Approved run :: A payroll run whose status is `APPROVED`. It is the only status on which the Finance Analyst can record finance sign-off.
-Audit event :: An append-only record with actor, action, entity, before/after snapshots, request ID, IP address and sensitivity flag. Finance sign-off, payout and export actions write audit events that the role can read in `/admin/audit` and the Audit events report.
+Audit event :: An append-only record with actor, action, entity, before/after snapshots, request ID, IP address and sensitivity flag. Finance sign-off, payout and payslip-access actions write company-scoped audit events that the role can read in `/admin/audit` and the Audit events report; `EXPORT_REQUESTED` is written with `company_id = NULL` and is not visible to this role's company-scoped audit queries.
 Company scope :: The `COMPANY` access scope bound to company `STC` for `finance@example.com`; it limits payroll, payslips, reports, exports and audit reads to that company.
 Export artifact :: The CSV or HTML file produced by a `ReportExportJob`. It becomes downloadable only when the job is `DONE` and not past its expiry (default 24 hours).
 Export job :: A `ReportExportJob` row created by `requestExportAction` with status `QUEUED`, then processed to `RUNNING`, `DONE` or `FAILED`.

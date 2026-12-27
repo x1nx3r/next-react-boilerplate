@@ -96,8 +96,10 @@ translated. Each definition declares every column; `visibleReportColumns`
 removes a column when the column carries a permission the actor lacks and adds
 its key to `maskedFields`. Permission-masked columns are excluded from
 `result.columns` and never rendered (no `••••` cell); a query-masked cell in a
-still-visible column renders as `••••`. The page shows the alert **Some fields
-are masked for your role** whenever `maskedFields` is non-empty.
+still-visible column renders as `••••`. `ReportTable` is rendered only when the result has at least one row, so a
+zero-row result shows the empty state and the masking alert with no table
+headers in the DOM. The page shows the alert **Some fields are masked for your
+role** whenever `maskedFields` is non-empty.
 
 ::: table {#tbl-fin-report-columns caption="Visible columns and masking per report"}
 
@@ -169,7 +171,10 @@ is:
    idempotency key (`client_request_id`), company scope via
    `assertExportJobCompanyScope`, inserts a `ReportExportJob` with status
    `QUEUED` (origin default), and writes `EXPORT_REQUESTED` audit with the `q`
-   filter redacted to `[REDACTED]`.
+   filter redacted to `[REDACTED]`. Because `requestExport` does not pass a
+   company id, that row is stored with `company_id = NULL` and is not visible
+   in the Finance Analyst's company-scoped `/admin/audit` or Audit events
+   report (the screens stay at 0 events / 0 rows after the export is queued).
 5. Success toast: `Export requested. Track progress in Exports.`
 
 ## Track and download exports {#finance-analyst-export-track}

@@ -6,7 +6,7 @@ Keuangan bertemu istilah tersebut pada build ini.
 
 ::: glossary
 Proses disetujui :: Proses penggajian berstatus `APPROVED`. Ini satu-satunya status tempat Analis Keuangan dapat mencatat persetujuan keuangan.
-Peristiwa audit :: Rekaman append-only dengan aktor, aksi, entitas, snapshot sebelum/sesudah, ID permintaan, alamat IP, dan penanda sensitivitas. Aksi persetujuan keuangan, pembayaran, dan ekspor menulis peristiwa audit yang dapat dibaca peran ini di `/admin/audit` dan laporan Peristiwa audit.
+Peristiwa audit :: Rekaman append-only dengan aktor, aksi, entitas, snapshot sebelum/sesudah, ID permintaan, alamat IP, dan penanda sensitivitas. Aksi persetujuan keuangan, pembayaran, dan akses slip gaji menulis peristiwa audit dalam cakupan perusahaan yang dapat dibaca peran ini di `/admin/audit` dan laporan Peristiwa audit; `EXPORT_REQUESTED` ditulis dengan `company_id = NULL` dan tidak terlihat oleh kueri audit dalam cakupan perusahaan peran ini.
 Cakupan perusahaan :: Cakupan akses `COMPANY` yang terikat ke perusahaan `STC` untuk `finance@example.com`; membatasi penggajian, slip gaji, laporan, ekspor, dan pembacaan audit ke perusahaan tersebut.
 Artefak ekspor :: Berkas CSV atau HTML yang dihasilkan `ReportExportJob`. Artefak dapat diunduh hanya saat pekerjaan `DONE` dan belum melewati kedaluwarsa (default 24 jam).
 Pekerjaan ekspor :: Baris `ReportExportJob` yang dibuat `requestExportAction` dengan status `QUEUED`, lalu diproses ke `RUNNING`, `DONE`, atau `FAILED`.
