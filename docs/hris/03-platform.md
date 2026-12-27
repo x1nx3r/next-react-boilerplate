@@ -183,6 +183,10 @@ createdBy, reason?)`. `getConfig(tenantId, companyId, area, key)` returns the
 
 - Workflow definitions are stored in `WorkflowDefinition`, not `ConfigEntry`.
 
+ATTENDANCE policy keys may alternatively be written/read by actors holding
+`hris.attendance.policy.manage` (Attendance Admin); all other areas still
+require `hris.config.manage`.
+
 ## 7. Workflow engine
 
 States: `DRAFT -> SUBMITTED -> IN_REVIEW -> APPROVED -> COMPLETED` with

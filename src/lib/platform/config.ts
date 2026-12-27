@@ -2,7 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { ConfigArea } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
 import type { ActorContext } from "@/lib/identity/actor-core";
-import { requirePermission } from "@/lib/identity/authorize";
+import { can, requirePermission } from "@/lib/identity/authorize";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
 import { toJsonValue } from "@/lib/platform/json";
@@ -382,6 +382,31 @@ function parseEffectiveFrom(value: Date | string | undefined): Date {
   return parsed;
 }
 
+/**
+ * Configuration writes normally require `hris.config.manage`. Attendance
+ * Admin may manage ATTENDANCE policy keys through `hris.attendance.policy.manage`.
+ */
+export function requireConfigPermission(
+  actor: ActorContext,
+  input: {
+    area?: string;
+    companyId?: string | null;
+    operation: "read" | "write";
+  },
+): void {
+  const companyId = input.companyId ?? null;
+  const resource = { tenantId: actor.tenantId, companyId };
+  if (can(actor, "hris.config.manage", resource)) return;
+  if (
+    input.area === "ATTENDANCE" &&
+    can(actor, "hris.attendance.policy.manage", resource)
+  ) {
+    return;
+  }
+  // Preserve the canonical error code/message from the primary permission.
+  requirePermission(actor, "hris.config.manage", resource);
+}
+
 export async function setConfig(
   actor: ActorContext,
   input: SetConfigInput,
@@ -408,9 +433,10 @@ export async function setConfig(
     throw domainError("VALIDATION_FAILED", { key: "must_not_be_empty" });
   }
   const companyId = input.companyId ?? null;
-  requirePermission(actor, "hris.config.manage", {
-    tenantId: actor.tenantId,
+  requireConfigPermission(actor, {
+    area,
     companyId,
+    operation: "write",
   });
   const reason =
     typeof input.reason === "string" && input.reason.trim().length > 0
@@ -500,19 +526,14 @@ export async function listConfig(
   filter: ListConfigFilter = {},
   tx?: Prisma.TransactionClient,
 ) {
-  if (filter.companyId) {
-    requirePermission(actor, "hris.config.manage", {
-      tenantId: actor.tenantId,
-      companyId: filter.companyId,
-    });
-  } else {
-    requirePermission(actor, "hris.config.manage", {
-      tenantId: actor.tenantId,
-    });
-  }
   if (filter.area !== undefined && !isConfigArea(filter.area)) {
     throw domainError("VALIDATION_FAILED", { area: "invalid_config_area" });
   }
+  requireConfigPermission(actor, {
+    area: filter.area,
+    companyId: filter.companyId ?? null,
+    operation: "read",
+  });
   const db = tx ?? getPlatformPrisma();
   const where: Prisma.ConfigEntryWhereInput = { tenantId: actor.tenantId };
   if (filter.area !== undefined) where.area = filter.area;

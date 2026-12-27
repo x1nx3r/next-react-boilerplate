@@ -22,3 +22,8 @@ export function getPayrollProvider(
 ): PayrollProvider {
   return provider;
 }
+
+/** Name reported by the payroll integration status endpoint. */
+export function getPayrollProviderName(): "LOCAL" {
+  return "LOCAL";
+}

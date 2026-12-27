@@ -129,3 +129,13 @@ manager access to another employee's payslip or salary returns
    scope; cross-tenant -> `TENANT_SCOPE_VIOLATION`.
 8. History: run items are FROZEN after finalize and cannot be edited; all
    financial actions produce append-only audit events.
+
+## Payroll integration status & retry
+
+- `GET /api/v1/payroll/integration` (permission `hris.payroll.integration.manage`)
+  reports the active provider (`LOCAL`), `PAYROLL.payment_enabled`, payment-attempt
+  counts and recent failures inside the caller's company-wide scope.
+- `POST /api/v1/payroll/integration/retry` (same permission, `Idempotency-Key`)
+  requeues a `FAILED`/`RETURNED` `PaymentAttempt` to `PENDING` with a sensitive
+  `PAYROLL_INTEGRATION_RETRY` audit row; recording payout remains
+  `POST /api/v1/payroll/runs/{runId}/paid`.

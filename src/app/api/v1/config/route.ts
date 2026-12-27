@@ -1,9 +1,9 @@
 import { getActor } from "@/lib/identity/actor";
-import { requirePermission } from "@/lib/identity/authorize";
 import {
   getConfig,
   isConfigArea,
   listConfig,
+  requireConfigPermission,
   setConfig,
 } from "@/lib/platform/config";
 import { getPlatformPrisma } from "@/lib/platform/db";
@@ -42,9 +42,10 @@ export async function GET(request: Request) {
     const companyId =
       companyIdParam && companyIdParam.length > 0 ? companyIdParam : null;
     if (area && key) {
-      requirePermission(actor, "hris.config.manage", {
-        tenantId: actor.tenantId,
+      requireConfigPermission(actor, {
+        area,
         companyId,
+        operation: "read",
       });
       if (!isConfigArea(area)) {
         throw domainError("VALIDATION_FAILED", { area: "invalid_config_area" });

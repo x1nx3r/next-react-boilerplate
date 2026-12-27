@@ -546,3 +546,42 @@ describe("listConfig", () => {
     DB_TEST_TIMEOUT,
   );
 });
+
+describe("attendance policy config permission", () => {
+  it(
+    "lets hris.attendance.policy.manage read/write ATTENDANCE config only",
+    async () => {
+      await withRollback(async (tx) => {
+        const actor = makeActor({
+          permissions: new Set(["hris.attendance.policy.manage"]),
+        });
+        const saved = await setConfig(
+          actor,
+          {
+            area: "ATTENDANCE",
+            key: "late_tolerance_minutes",
+            value: 12,
+          },
+          tx,
+        );
+        expect(saved.area).toBe("ATTENDANCE");
+        const listed = await listConfig(actor, { area: "ATTENDANCE" }, tx);
+        expect(listed.data.map((row) => row.key)).toContain(
+          "late_tolerance_minutes",
+        );
+        const otherArea = await captureError(
+          setConfig(
+            actor,
+            { area: "LEAVE", key: "allow_backdated", value: false },
+            tx,
+          ),
+        );
+        expect(otherArea).toBeInstanceOf(PermissionError);
+        expect((otherArea as PermissionError).code).toBe("FORBIDDEN_SCOPE");
+        const anyArea = await captureError(listConfig(actor, {}, tx));
+        expect(anyArea).toBeInstanceOf(PermissionError);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+});
