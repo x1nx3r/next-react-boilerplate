@@ -264,11 +264,15 @@ Dialog menjelaskan izin yang hilang.
 memegang `hris.salary.view`. Daftar penawaran menyamarkan `offeredSalary` dan
 bidang `salary` penawaran serta menampilkan `Gaji yang ditawarkan disamarkan
 karena peran Anda tidak dapat melihat bidang gaji.`
-**Apakah ada langkah persetujuan penawaran yang harus saya lakukan?** Tidak.
-Build ini tidak memiliki alur persetujuan penawaran atau kontrol di
-`/hiring/offers`. Penawaran dibuat dan dikirim pengguna Recruiter/Admin HR;
-kandidat menerima atau menolak di portal. Keterlibatan Anda adalah pelacakan
-hanya-baca dan pemeriksaan penawaran diterima saat memindahkan ke `HIRED`.
+**Dapatkah saya menyetujui atau mengelola penawaran?** Tidak. Build ini tidak
+memiliki alur kerja persetujuan penawaran, tugas persetujuan, atau kontrol
+pengelolaan di `/hiring/offers`, dan Manajer Perekrutan tidak memegang
+`hris.hiring.offer.manage`. Penawaran dibuat dan dikirim pengguna yang
+memegang token itu — peran Recruiter (`HRIS-ROLE-005`) dan Platform Admin
+(`HRIS-ROLE-001`) pada registry hasil seed; kandidat menerima atau menolak di
+portal. Keterlibatan Anda adalah tinjauan hanya-baca atas penawaran/templat
+yang ditugaskan dan pemeriksaan penawaran diterima saat memindahkan ke
+`HIRED`.
 **Mengapa tidak ada tangkapan layar untuk `Employee headcount`?**
 Preload jam beku bersama saat ini membuat rute itu melempar `Date.UTC is not a
 function` dan merender batas kesalahan server, sehingga panduan sengaja tidak

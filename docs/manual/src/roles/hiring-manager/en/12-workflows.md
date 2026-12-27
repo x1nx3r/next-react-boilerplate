@@ -231,7 +231,7 @@ configured.` and submission is disabled.
 
 :::
 
-## Offers and offer approval participation {#hiring-manager-wf-offers}
+## Offers and offer review (read-only) {#hiring-manager-wf-offers}
 
 1. Open **Hiring → Offers** (`/hiring/offers`). The page is reachable because
    the role holds `hris.hiring.candidate.read`, which satisfies the page guard
@@ -251,24 +251,30 @@ view this field`. The `Send offer` action is hidden; `Actions` stays empty.
    `hris.hiring.vacancy.read`: it lists `Name`, `Active` (`Enabled`/`Disabled`)
    and `Updated`, or `No offer templates yet.` on the seeded baseline. The
    `New template` and `Edit` controls are not rendered.
-5. Offer approval participation in this build is read-only oversight: there is
-   no multi-step offer approval workflow, no approval task and no
-   approve/reject control on the offers page. The offer lifecycle is handled
-   by Recruiter/HR Admin users (`DRAFT → READY_TO_SEND → SENT`) and by the
-   candidate accepting or declining through the public career portal
-   (`ACCEPTED`/`DECLINED`), with a scheduled expiry job moving stale sent
+5. For this role `/hiring/offers` is read-only review: the Hiring Manager can
+   read offers for assigned vacancies and the offer templates card (salary
+   fields masked) but cannot approve, create, send, edit or expire offers.
+   Product source contains no offer approval workflow, approval task or
+   approve/reject action on the offers page, and the role does not hold
+   `hris.hiring.offer.manage`. Per `src/lib/identity/permission-registry.ts`,
+   `hris.hiring.offer.manage` is granted to Recruiter (`HRIS-ROLE-005`) and
+   Platform Admin (`HRIS-ROLE-001`); those users handle `DRAFT → READY_TO_SEND
+→ SENT`, the candidate accepts or declines through the public career portal
+   (`ACCEPTED`/`DECLINED`), and the scheduled expiry job moves stale sent
    offers to `EXPIRED`. The Hiring Manager tracks the resulting status and
    dates on this page and relies on the accepted-offer check before moving an
    application to `HIRED` (see [Move an application through the
    pipeline](#hiring-manager-wf-pipeline)).
 
-::: callout {type="warning" title="No offer approval control for Hiring Managers"}
-Do not expect an Approve or Reject button on `/hiring/offers`. Neither the
-page nor the API exposes an offer approval action, and the Hiring Manager does
-not hold `hris.hiring.offer.manage`; attempting `POST /api/v1/hiring/offers`
-or `/send` returns `FORBIDDEN_SCOPE`. If your process needs Hiring Manager
-sign-off before an offer is sent, record that decision outside the system or
-arrange for a Recruiter/HR Admin to act on it; the application cannot reach
+::: callout {type="warning" title="No offer approval or management control for Hiring Managers"}
+Do not expect an Approve, Reject, `New offer` or `Send offer` control on
+`/hiring/offers`. No offer approval workflow or action exists in the product,
+the Hiring Manager does not hold `hris.hiring.offer.manage`, and attempting
+`POST /api/v1/hiring/offers` or `/send` returns `FORBIDDEN_SCOPE`. Offers are
+managed by users holding `hris.hiring.offer.manage` — the Recruiter
+(`HRIS-ROLE-005`) and Platform Admin (`HRIS-ROLE-001`) roles in the seeded
+registry. If a business process needs Hiring Manager input before an offer is
+sent, that decision is not modeled in this build; the application cannot reach
 `HIRED` until the candidate accepts the issued offer.
 
 :::
@@ -431,19 +437,19 @@ who creates the records the Hiring Manager reads and who consumes the results
 of the Hiring Manager's write participations (stage moves, scorecards and own attendance self-service).
 ::: table {#tbl-hm-wf-handoffs caption="Hiring workflow handoffs around the Hiring Manager"}
 
-| Step                                    | Owner role or actor                           | Surface or command                                   | Hiring Manager involvement                                   |
-| --------------------------------------- | --------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------ |
-| Create, configure and publish a vacancy | Recruiter or HR Admin (`vacancy.edit`)        | `/hiring/vacancies`, `POST /api/v1/hiring/vacancies` | Reads the assigned vacancy and its pipeline/scorecard        |
-| Assign the hiring manager               | Recruiter or HR Admin                         | Vacancy form field `Hiring manager`                  | Assignment to `STC-00006` makes the vacancy visible          |
-| Candidate applies                       | Candidate (public portal)                     | `/careers/[tenant]`, public apply endpoint           | Sees the application in Candidates and Pipeline              |
-| Screen and move stages                  | Recruiter/HR Admin or assigned Hiring Manager | `/hiring/pipeline` or candidate detail               | Moves stages on assigned vacancies; cannot edit vacancy      |
-| Schedule, update, cancel interview      | Recruiter or HR Admin (`application.manage`)  | `/hiring/interviews`                                 | Sees the row and submits a scorecard when assigned           |
-| Submit feedback                         | Interviewers and assigned Hiring Manager      | Scorecard dialog / `submitScorecardAction`           | Submits scorecard; raw scores are never shown to candidates  |
-| Create, send and expire offers          | Recruiter or HR Admin (`offer.manage`)        | `/hiring/offers`, offer actions                      | Reads masked offers and offer templates; no approval control |
-| Candidate responds to offer             | Candidate (public portal)                     | Public offer respond endpoint                        | Tracks status; `HIRED` move requires accepted offer          |
-| Convert hired candidate                 | HRD or Recruiter (`hiring.convert`)           | Convert dialog / convert API                         | Convert control hidden; conversion creates employee record   |
-| Reports and saved views                 | Any role with `report.view`                   | `/reports`, `/reports/[key]`                         | Runs four reports; saves private views                       |
-| Audit and notifications                 | System and owning roles                       | Audit trail and `/notifications`                     | Own actions write audit rows; receives interviewer alerts    |
+| Step                                    | Owner role or actor                                      | Surface or command                                   | Hiring Manager involvement                                               |
+| --------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------ |
+| Create, configure and publish a vacancy | Recruiter or HR Admin (`vacancy.edit`)                   | `/hiring/vacancies`, `POST /api/v1/hiring/vacancies` | Reads the assigned vacancy and its pipeline/scorecard                    |
+| Assign the hiring manager               | Recruiter or HR Admin                                    | Vacancy form field `Hiring manager`                  | Assignment to `STC-00006` makes the vacancy visible                      |
+| Candidate applies                       | Candidate (public portal)                                | `/careers/[tenant]`, public apply endpoint           | Sees the application in Candidates and Pipeline                          |
+| Screen and move stages                  | Recruiter/HR Admin or assigned Hiring Manager            | `/hiring/pipeline` or candidate detail               | Moves stages on assigned vacancies; cannot edit vacancy                  |
+| Schedule, update, cancel interview      | Recruiter or HR Admin (`application.manage`)             | `/hiring/interviews`                                 | Sees the row and submits a scorecard when assigned                       |
+| Submit feedback                         | Interviewers and assigned Hiring Manager                 | Scorecard dialog / `submitScorecardAction`           | Submits scorecard; raw scores are never shown to candidates              |
+| Create, send and expire offers          | Recruiter or Platform Admin (`hris.hiring.offer.manage`) | `/hiring/offers`, offer actions                      | Reads masked offers and offer templates; cannot approve or manage offers |
+| Candidate responds to offer             | Candidate (public portal)                                | Public offer respond endpoint                        | Tracks status; `HIRED` move requires accepted offer                      |
+| Convert hired candidate                 | HRD or Recruiter (`hiring.convert`)                      | Convert dialog / convert API                         | Convert control hidden; conversion creates employee record               |
+| Reports and saved views                 | Any role with `report.view`                              | `/reports`, `/reports/[key]`                         | Runs four reports; saves private views                                   |
+| Audit and notifications                 | System and owning roles                                  | Audit trail and `/notifications`                     | Own actions write audit rows; receives interviewer alerts                |
 
 :::
 

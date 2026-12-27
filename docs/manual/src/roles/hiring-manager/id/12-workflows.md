@@ -234,7 +234,7 @@ penilaian.` dan pengiriman dinonaktifkan.
 
 :::
 
-## Penawaran dan partisipasi persetujuan penawaran {#hiring-manager-wf-offers}
+## Penawaran dan tinjauan penawaran (hanya-baca) {#hiring-manager-wf-offers}
 
 1. Buka **Rekrutmen → Penawaran** (`/hiring/offers`). Halaman dapat
    dijangkau karena peran memegang `hris.hiring.candidate.read`, yang
@@ -255,26 +255,33 @@ peran Anda tidak dapat melihat bidang ini`. Aksi `Kirim penawaran`
    `hris.hiring.vacancy.read`: kartu mencantumkan `Nama`, `Aktif`
    (`Aktif`/`Nonaktif`), dan `Diperbarui`, atau `Belum ada templat penawaran.`
    pada baseline hasil seed. Kontrol `Templat baru` dan `Ubah` tidak dirender.
-5. Partisipasi persetujuan penawaran pada build ini bersifat pengawasan
-   hanya-baca: tidak ada alur persetujuan penawaran bertahap, tidak ada tugas
-   persetujuan, dan tidak ada kontrol setujui/tolak pada halaman penawaran.
-   Siklus penawaran ditangani pengguna Recruiter/Admin HR (`DRAFT →
-READY_TO_SEND → SENT`) dan kandidat yang menerima atau menolak melalui
-   portal karier publik (`ACCEPTED`/`DECLINED`), dengan pekerjaan kedaluwarsa
-   terjadwal memindahkan penawaran terkirim yang basi ke `EXPIRED`. Manajer
-   Perekrutan melacak status dan tanggal hasilnya di halaman ini serta
-   mengandalkan pemeriksaan penawaran diterima sebelum memindahkan lamaran ke
-   `HIRED` (lihat [Memindahkan lamaran melalui pipeline](#hiring-manager-wf-pipeline)).
+5. Untuk peran ini `/hiring/offers` adalah tinjauan hanya-baca: Manajer
+   Perekrutan dapat membaca penawaran lowongan yang ditugaskan dan kartu
+   templat penawaran (bidang gaji disamarkan), tetapi tidak dapat menyetujui,
+   membuat, mengirim, mengubah, atau mengedaluwarsakan penawaran. Sumber produk
+   tidak memiliki alur kerja persetujuan penawaran, tugas persetujuan, atau
+   aksi setujui/tolak pada halaman penawaran, dan peran tidak memegang
+   `hris.hiring.offer.manage`. Menurut `src/lib/identity/permission-registry.ts`,
+   `hris.hiring.offer.manage` diberikan kepada Recruiter (`HRIS-ROLE-005`) dan
+   Platform Admin (`HRIS-ROLE-001`); pengguna tersebut menangani `DRAFT →
+READY_TO_SEND → SENT`, kandidat menerima atau menolak melalui portal karier
+   publik (`ACCEPTED`/`DECLINED`), dan pekerjaan kedaluwarsa terjadwal
+   memindahkan penawaran terkirim yang basi ke `EXPIRED`. Manajer Perekrutan
+   melacak status dan tanggal hasilnya di halaman ini serta mengandalkan
+   pemeriksaan penawaran diterima sebelum memindahkan lamaran ke `HIRED`
+   (lihat [Memindahkan lamaran melalui pipeline](#hiring-manager-wf-pipeline)).
 
-::: callout {type="warning" title="Tidak ada kontrol persetujuan penawaran untuk Manajer Perekrutan"}
-Jangan mengharapkan tombol Setujui atau Tolak di `/hiring/offers`. Baik
-halaman maupun API tidak menyediakan aksi persetujuan penawaran, dan Manajer
-Perekrutan tidak memegang `hris.hiring.offer.manage`; mencoba `POST
-/api/v1/hiring/offers` atau `/send` mengembalikan `FORBIDDEN_SCOPE`. Bila
-proses Anda memerlukan persetujuan Manajer Perekrutan sebelum penawaran
-dikirim, catat keputusan itu di luar sistem atau minta Recruiter/Admin HR
-menindaklanjutinya; lamaran tidak dapat mencapai `HIRED` sampai kandidat
-menerima penawaran yang diterbitkan.
+::: callout {type="warning" title="Tidak ada kontrol persetujuan atau pengelolaan penawaran untuk Manajer Perekrutan"}
+Jangan mengharapkan tombol Setujui, Tolak, `Penawaran baru`, atau `Kirim
+penawaran` di `/hiring/offers`. Tidak ada alur kerja atau aksi persetujuan
+penawaran di produk, Manajer Perekrutan tidak memegang
+`hris.hiring.offer.manage`, dan mencoba `POST /api/v1/hiring/offers` atau
+`/send` mengembalikan `FORBIDDEN_SCOPE`. Penawaran dikelola pengguna yang
+memegang `hris.hiring.offer.manage` — peran Recruiter (`HRIS-ROLE-005`) dan
+Platform Admin (`HRIS-ROLE-001`) pada registry hasil seed. Bila proses bisnis
+memerlukan masukan Manajer Perekrutan sebelum penawaran dikirim, keputusan itu
+tidak dimodelkan di build ini; lamaran tidak dapat mencapai `HIRED` sampai
+kandidat menerima penawaran yang diterbitkan.
 
 :::
 
@@ -444,19 +451,19 @@ mengonsumsi hasil partisipasi tulisnya (perubahan tahap, kartu penilaian, dan la
 mandiri kehadiran sendiri).
 ::: table {#tbl-hm-wf-handoffs caption="Serah terima alur perekrutan di sekitar Manajer Perekrutan"}
 
-| Langkah                                            | Peran atau aktor pemilik                                   | Permukaan atau perintah                              | Keterlibatan Manajer Perekrutan                                                |
-| -------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Membuat, mengatur, dan menerbitkan lowongan        | Recruiter atau Admin HR (`vacancy.edit`)                   | `/hiring/vacancies`, `POST /api/v1/hiring/vacancies` | Membaca lowongan yang ditugaskan beserta pipeline/kartu penilaian              |
-| Menugaskan manajer perekrutan                      | Recruiter atau Admin HR                                    | Bidang formulir lowongan `Manajer perekrutan`        | Penugasan ke `STC-00006` membuat lowongan terlihat                             |
-| Kandidat melamar                                   | Kandidat (portal publik)                                   | `/careers/[tenant]`, endpoint lamaran publik         | Melihat lamaran di Kandidat dan Pipeline                                       |
-| Menyaring dan memindahkan tahap                    | Recruiter/Admin HR atau Manajer Perekrutan yang ditugaskan | `/hiring/pipeline` atau detail kandidat              | Memindahkan tahap pada lowongan yang ditugaskan; tidak dapat mengubah lowongan |
-| Menjadwalkan, memperbarui, membatalkan wawancara   | Recruiter atau Admin HR (`application.manage`)             | `/hiring/interviews`                                 | Melihat baris dan mengirim kartu penilaian bila ditugaskan                     |
-| Mengirim umpan balik                               | Pewawancara dan Manajer Perekrutan yang ditugaskan         | Dialog Kartu penilaian / `submitScorecardAction`     | Mengirim kartu penilaian; skor mentah tidak pernah ditampilkan ke kandidat     |
-| Membuat, mengirim, dan mengedaluwarsakan penawaran | Recruiter atau Admin HR (`offer.manage`)                   | `/hiring/offers`, aksi penawaran                     | Membaca penawaran tersamar dan templat penawaran; tanpa kontrol persetujuan    |
-| Kandidat merespons penawaran                       | Kandidat (portal publik)                                   | Endpoint respons penawaran publik                    | Melacak status; perpindahan `HIRED` memerlukan penawaran diterima              |
-| Mengonversi kandidat diterima                      | HRD atau Recruiter (`hiring.convert`)                      | Dialog konversi / API konversi                       | Kontrol Konversi disembunyikan; konversi membuat data karyawan                 |
-| Laporan dan tampilan tersimpan                     | Peran mana pun dengan `report.view`                        | `/reports`, `/reports/[key]`                         | Menjalankan empat laporan; menyimpan tampilan pribadi                          |
-| Audit dan notifikasi                               | Sistem dan peran pemilik                                   | Jejak audit dan `/notifications`                     | Aksi sendiri menulis baris audit; menerima peringatan pewawancara              |
+| Langkah                                            | Peran atau aktor pemilik                                   | Permukaan atau perintah                              | Keterlibatan Manajer Perekrutan                                                                   |
+| -------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Membuat, mengatur, dan menerbitkan lowongan        | Recruiter atau Admin HR (`vacancy.edit`)                   | `/hiring/vacancies`, `POST /api/v1/hiring/vacancies` | Membaca lowongan yang ditugaskan beserta pipeline/kartu penilaian                                 |
+| Menugaskan manajer perekrutan                      | Recruiter atau Admin HR                                    | Bidang formulir lowongan `Manajer perekrutan`        | Penugasan ke `STC-00006` membuat lowongan terlihat                                                |
+| Kandidat melamar                                   | Kandidat (portal publik)                                   | `/careers/[tenant]`, endpoint lamaran publik         | Melihat lamaran di Kandidat dan Pipeline                                                          |
+| Menyaring dan memindahkan tahap                    | Recruiter/Admin HR atau Manajer Perekrutan yang ditugaskan | `/hiring/pipeline` atau detail kandidat              | Memindahkan tahap pada lowongan yang ditugaskan; tidak dapat mengubah lowongan                    |
+| Menjadwalkan, memperbarui, membatalkan wawancara   | Recruiter atau Admin HR (`application.manage`)             | `/hiring/interviews`                                 | Melihat baris dan mengirim kartu penilaian bila ditugaskan                                        |
+| Mengirim umpan balik                               | Pewawancara dan Manajer Perekrutan yang ditugaskan         | Dialog Kartu penilaian / `submitScorecardAction`     | Mengirim kartu penilaian; skor mentah tidak pernah ditampilkan ke kandidat                        |
+| Membuat, mengirim, dan mengedaluwarsakan penawaran | Recruiter atau Platform Admin (`hris.hiring.offer.manage`) | `/hiring/offers`, aksi penawaran                     | Membaca penawaran tersamar dan templat penawaran; tidak dapat menyetujui atau mengelola penawaran |
+| Kandidat merespons penawaran                       | Kandidat (portal publik)                                   | Endpoint respons penawaran publik                    | Melacak status; perpindahan `HIRED` memerlukan penawaran diterima                                 |
+| Mengonversi kandidat diterima                      | HRD atau Recruiter (`hiring.convert`)                      | Dialog konversi / API konversi                       | Kontrol Konversi disembunyikan; konversi membuat data karyawan                                    |
+| Laporan dan tampilan tersimpan                     | Peran mana pun dengan `report.view`                        | `/reports`, `/reports/[key]`                         | Menjalankan empat laporan; menyimpan tampilan pribadi                                             |
+| Audit dan notifikasi                               | Sistem dan peran pemilik                                   | Jejak audit dan `/notifications`                     | Aksi sendiri menulis baris audit; menerima peringatan pewawancara                                 |
 
 :::
 

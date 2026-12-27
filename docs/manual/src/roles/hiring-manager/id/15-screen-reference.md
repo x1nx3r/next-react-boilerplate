@@ -174,6 +174,11 @@ daftar dan aksi kartu penilaian, tanpa kontrol penjadwalan atau pengelolaan.
 
 `/hiring/offers` dijaga `offer.manage` ATAU `candidate.read`; Manajer
 Perekrutan menjangkaunya hanya-baca dan melihat bidang gaji disamarkan.
+Pengelolaan penawaran (buat/kirim/ubah templat) memerlukan
+`hris.hiring.offer.manage`, yang dipegang peran Recruiter (`HRIS-ROLE-005`) dan
+Platform Admin (`HRIS-ROLE-001`) pada registry hasil seed; peran ini tidak
+memiliki kontrol persetujuan, pembuatan, pengiriman, atau pengelolaan (lihat
+[Penawaran dan tinjauan penawaran](#hiring-manager-wf-offers)).
 ::: table {#tbl-hm-screen-offers caption="Daftar Penawaran, gaji tersamar, dan kartu templat"}
 
 | Elemen            | Label atau konten                                                                                                                | Catatan                                                                                                                                                 |
@@ -183,7 +188,7 @@ Perekrutan menjangkaunya hanya-baca dan melihat bidang gaji disamarkan.
 | Petunjuk tersamar | `Gaji yang ditawarkan disamarkan karena peran Anda tidak dapat melihat bidang gaji.`                                             | Hanya tampil bila ada penawaran terlihat dengan gaji tersamar                                                                                           |
 | Kolom tabel       | `Kandidat`, `Lowongan`, `Status`, `Gaji ditawarkan`, `Tanggal mulai`, `Tanggal kedaluwarsa`, `Kanal`, `Terkirim`, `Aksi`         | Kandidat menaut ke profil; gaji tersamar `••••` tooltip `Disembunyikan karena peran Anda tidak dapat melihat bidang ini`; `Kirim penawaran` tersembunyi |
 | Status kosong     | `Tidak ada penawaran` / `Pindahkan lamaran ke tahap OFFER, lalu buat penawaran.`                                                 | Baseline hasil seed menampilkan panel ini                                                                                                               |
-| Templat penawaran | Judul `Templat penawaran`, deskripsi `Templat yang tersedia untuk surat penawaran.`; kolom `Nama`, `Aktif`, `Diperbarui`, `Aksi` | Buat/Ubah tersembunyi; kosong `Belum ada templat penawaran.`; tidak ada `Kirim penawaran` atau kontrol persetujuan                                      |
+| Templat penawaran | Judul `Templat penawaran`, deskripsi `Templat yang tersedia untuk surat penawaran.`; kolom `Nama`, `Aktif`, `Diperbarui`, `Aksi` | Buat/Ubah tersembunyi; kosong `Belum ada templat penawaran.`; tidak ada `Kirim penawaran`, kontrol persetujuan, atau pengelolaan                        |
 
 :::
 

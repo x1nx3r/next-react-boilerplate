@@ -256,11 +256,13 @@ the missing permission.
 **Why is the offer salary shown as dots?** The role lacks `hris.salary.view`.
 The offers list masks `offeredSalary` and the `salary` offer field and shows
 `Offered salary is masked because your role cannot view salary fields.`
-**Is there an offer approval step I must perform?** No. This build has no
-offer approval workflow or control on `/hiring/offers`. Offers are created and
-sent by Recruiter/HR Admin users; the candidate accepts or declines in the
-portal. Your involvement is read-only tracking and the accepted-offer check on
-the move to `HIRED`.
+**Can I approve or manage offers?** No. This build has no offer approval
+workflow, approval task or manage control on `/hiring/offers`, and the Hiring
+Manager lacks `hris.hiring.offer.manage`. Offers are created and sent by users
+holding that token — the Recruiter (`HRIS-ROLE-005`) and Platform Admin
+(`HRIS-ROLE-001`) roles in the seeded registry; the candidate accepts or
+declines in the portal. Your involvement is read-only review of assigned
+offers/templates and the accepted-offer check on the move to `HIRED`.
 **Why is there no screenshot for `Employee headcount`?**
 The shared frozen-clock capture preload currently makes that route throw
 `Date.UTC is not a function` and render the server error boundary, so the

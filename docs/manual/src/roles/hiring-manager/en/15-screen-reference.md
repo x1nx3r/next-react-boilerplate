@@ -173,7 +173,11 @@ list and scorecard action, not scheduling or management controls.
 ## Offers {#hiring-manager-screen-offers}
 
 `/hiring/offers` is guarded by `offer.manage` OR `candidate.read`; the Hiring
-Manager reaches it read-only and sees salary fields masked.
+Manager reaches it read-only and sees salary fields masked. Offer management
+(create/send/template edit) requires `hris.hiring.offer.manage`, held by the
+Recruiter (`HRIS-ROLE-005`) and Platform Admin (`HRIS-ROLE-001`) roles in the
+seeded registry; this role has no approval, create, send or manage control
+(see [Offers and offer review](#hiring-manager-wf-offers)).
 ::: table {#tbl-hm-screen-offers caption="Offers list, masked salary and templates card"}
 
 | Element         | Label or content                                                                                                              | Notes                                                                                                                           |
@@ -183,7 +187,7 @@ Manager reaches it read-only and sees salary fields masked.
 | Masked hint     | `Offered salary is masked because your role cannot view salary fields.`                                                       | Shown only when a visible offer has a masked salary                                                                             |
 | Table columns   | `Candidate`, `Vacancy`, `Status`, `Offered salary`, `Start date`, `Expiry date`, `Channel`, `Sent`, `Actions`                 | Candidate links to profile; masked salary `••••` tooltip `Hidden because your role cannot view this field`; `Send offer` hidden |
 | Empty state     | `No offers found` / `Move an application to the OFFER stage, then create an offer.`                                           | Seeded baseline shows this panel                                                                                                |
-| Offer templates | Title `Offer templates`, description `Templates available for offer letters.`; columns `Name`, `Active`, `Updated`, `Actions` | New/Edit hidden; empty `No offer templates yet.`; no `Send offer` or approval controls                                          |
+| Offer templates | Title `Offer templates`, description `Templates available for offer letters.`; columns `Name`, `Active`, `Updated`, `Actions` | New/Edit hidden; empty `No offer templates yet.`; no `Send offer`, approval or management controls                              |
 
 :::
 
