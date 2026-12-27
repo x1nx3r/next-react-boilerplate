@@ -401,9 +401,6 @@ karena `hris.identity.role.manage` tidak dipegang. Peran memegang
 ::: figure {#fig-fin-roles-annotated src="assets/screenshots/id/desktop/admin-roles-annotated.annotated.webp" alt="Halaman Peran beranotasi dengan kotak bernomor di sekitar baris peran Finance dan kolom Aksi di sisi kanan yang hanya berisi Lihat peran" caption="Baris peran Finance dan kolom Aksi hanya baca" width="100%"}
 :::
 
-::: figure {#fig-fin-role-detail src="assets/screenshots/id/desktop/admin-role-detail.webp" alt="Halaman detail peran Finance menampilkan kode HRIS-ROLE-009, jenis Sistem, dua belas izin, satu penetapan pengguna, footer hanya baca peran sistem dan izin per modul" caption="Detail peran Finance dengan izin per modul" width="100%"}
-:::
-
 ## Log audit {#finance-analyst-screen-audit}
 
 `/admin/audit` adalah jejak audit hanya baca dalam cakupan perusahaan. Halaman
@@ -519,22 +516,24 @@ tidak memiliki kontrol tulis; rekaman bersifat append-only.
 
 ## Halaman dinamis tanpa data hasil seed {#finance-analyst-screen-dynamic}
 
-Tiga rute dinamis dapat dijangkau lewat penjaga tetapi tidak memiliki data
+Empat rute dinamis dapat dijangkau lewat penjaga tetapi tidak memiliki data
 hasil seed yang cocok, sehingga didokumentasikan penuh di sini alih-alih
 diambil tangkapan layarnya. Basis hasil seed tidak memiliki periode, proses,
 slip gaji, atau artefak ekspor, dan tidak ada tangkapan layar yang menampilkan
-batas galat. Rute detail peran `/admin/roles/[id]` diambil tangkapan layarnya
-dengan ID peran Finance hasil seed karena ID peran adalah ULID yang dibuat
-sekali dan dipertahankan oleh seed berikutnya (`ensureRole` memperbarui baris
-yang sudah ada).
+batas galat. Rute detail peran `/admin/roles/[id]` juga didokumentasikan secara
+tekstual: seed basis data baru memberikan ULID acak baru untuk setiap peran
+(`Role.id @default(ulid())`), sehingga ID peran Finance hasil seed tidak dapat
+dipatok dalam manifes yang portabel (seed berikutnya pada basis data yang sama
+mempertahankan id lewat `findFirst`/`update`).
 
 ::: table {#tbl-fin-screen-dynamic caption="Rute dinamis Analis Keuangan dan perilaku langsungnya pada basis hasil seed"}
 
-| Rute                     | Perilaku hasil seed                 | Didokumentasikan di                                            |
-| ------------------------ | ----------------------------------- | -------------------------------------------------------------- |
-| `/payroll/runs/[id]`     | ID tak dikenal merender halaman 404 | [Detail proses penggajian](#finance-analyst-screen-run-detail) |
-| `/payroll/payslips/[id]` | ID tak dikenal merender halaman 404 | [Detail slip gaji](#finance-analyst-screen-payslip-detail)     |
-| `/payslips/[id]`         | ID tak dikenal merender halaman 404 | [Slip gaji cetak](#finance-analyst-screen-payslip-print)       |
+| Rute                     | Perilaku hasil seed                                                                                               | Didokumentasikan di                                            |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `/payroll/runs/[id]`     | ID tak dikenal merender halaman 404                                                                               | [Detail proses penggajian](#finance-analyst-screen-run-detail) |
+| `/payroll/payslips/[id]` | ID tak dikenal merender halaman 404                                                                               | [Detail slip gaji](#finance-analyst-screen-payslip-detail)     |
+| `/payslips/[id]`         | ID tak dikenal merender halaman 404                                                                               | [Slip gaji cetak](#finance-analyst-screen-payslip-print)       |
+| `/admin/roles/[id]`      | Terjangkau dengan ID peran valid; mematok id di manifes tidak portabel karena seed baru memberikan ULID acak baru | [Peran dan detail peran](#finance-analyst-screen-roles)        |
 
 :::
 
