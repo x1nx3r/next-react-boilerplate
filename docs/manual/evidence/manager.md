@@ -49,10 +49,11 @@ node scripts/manual/capture.mjs --self-test --keep-temp --role manager
 
 ## Product gate
 
-- Exact gate command: `make db-start && make db-migrate && make db-seed && make lint && make test && npm run build` — **exit 0 in 299 s (<300 s)**; no rerun was needed.
+- Combined verification gate: `node scripts/manual/verify.mjs --role manager && node scripts/manual/verify.mjs && make db-start && make db-migrate && make db-seed && make lint && make test && npm run build && make test-e2e` — **exit 0 in 229 s** on the final tree (verify manager 1670 passed / 0 failed, all-role verify 11971 passed / 0 failed, e2e 10 tests passed).
+- Exact make-chain gate: `make db-start && make db-migrate && make db-seed && make lint && make test && npm run build` — **exit 0 in 299 s (<300 s)**; no rerun was needed.
   - Lint: ESLint, i18n parity (`3008 keys across en, id`), Prettier check and `tsc --noEmit` passed.
   - Unit tests: 126 files, 1116 tests passed.
-  - Production build completed successfully.
+  - Production build completed successfully (combined run: `✓ Compiled successfully in 34.1s`).
 - Second `make test`: **exit 0 in 80 s** (126 files, 1116 tests passed). Dev DB counts before and after were identical: **tables=87 rowsum=1010 digest=d5459ccadd509064**.
 - `make test-e2e`: **exit 0 in 39 s** — 10 Playwright tests passed.
 
