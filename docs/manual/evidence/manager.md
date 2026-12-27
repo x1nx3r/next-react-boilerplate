@@ -60,4 +60,4 @@ node scripts/manual/capture.mjs --self-test --keep-temp --role manager
 
 ## Final state
 
-All owned files are committed; the working tree is clean and no application or Playwright server processes are left running. Final head SHA is reported in the handoff.
+All owned files are committed; the working tree is clean, no application or Playwright server processes are left running, and port 3000 is free. After clearing a stale frozen-clock server, a targeted self-test (`node scripts/manual/capture.mjs --self-test --role manager --only dashboard,directory`) passed 8/8 identical SHA-256 hashes with the harness auto-starting and then stopping its own server on the free port. Final head SHA is reported in the handoff.
