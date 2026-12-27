@@ -346,6 +346,41 @@ async function ensureCredentialAccount(userId: string, passwordHash: string) {
   });
 }
 
+async function ensureIdentityLink(params: {
+  userId: string;
+  tenantId: string;
+  email: string;
+  personId: string | null;
+  employeeId: string | null;
+}) {
+  const key = {
+    tenantId: params.tenantId,
+    provider: "PASSWORD" as const,
+    externalSubject: params.userId,
+  };
+  const data = {
+    userId: params.userId,
+    tenantId: params.tenantId,
+    provider: "PASSWORD" as const,
+    externalSubject: params.userId,
+    emailSnapshot: params.email,
+    personId: params.personId,
+    employeeId: params.employeeId,
+    revokedAt: null,
+  };
+  await prisma.identityLink.upsert({
+    where: { tenantId_provider_externalSubject: key },
+    create: data,
+    update: {
+      userId: data.userId,
+      emailSnapshot: data.emailSnapshot,
+      personId: data.personId,
+      employeeId: data.employeeId,
+      revokedAt: null,
+    },
+  });
+}
+
 async function ensureUserRole(params: {
   userId: string;
   roleId: string;
@@ -515,6 +550,13 @@ async function seedUsers(params: {
         status: "ACTIVE",
         statusEffectiveAt: EPOCH,
       },
+    });
+    await ensureIdentityLink({
+      userId: user.id,
+      tenantId: params.stcTenantId,
+      email: demo.email,
+      personId: person.id,
+      employeeId: employee.id,
     });
     users.set(demo.email, { id: user.id, employeeId: employee.id });
   }

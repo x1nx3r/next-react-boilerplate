@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { linkUserToEmployeeByEmail } from "./identity-fixture";
 import { ulid } from "ulid";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Prisma } from "@/generated/prisma/client";
@@ -256,6 +257,11 @@ async function createUser(input: {
     },
   });
   createdUserIds.push(user.id);
+  await linkUserToEmployeeByEmail(prisma, {
+    userId: user.id,
+    tenantId: input.tenantId,
+    email: input.email,
+  });
   return user.id;
 }
 
@@ -729,6 +735,9 @@ afterAll(async () => {
     await prisma.role.deleteMany({ where: { id: { in: createdRoleIds } } });
   }
   await prisma.masterValue.deleteMany({
+    where: { tenantId: { in: [tenantId, otherTenantId] } },
+  });
+  await prisma.identityLink.deleteMany({
     where: { tenantId: { in: [tenantId, otherTenantId] } },
   });
   await prisma.user.deleteMany({

@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { linkUserToEmployeeByEmail } from "./identity-fixture";
 import { ulid } from "ulid";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Prisma } from "@/generated/prisma/client";
@@ -334,6 +335,7 @@ afterAll(async () => {
   await prisma.person.deleteMany({ where: { tenantId } });
   await prisma.userRole.deleteMany({ where: { userId: ownerUserId } });
   await prisma.role.deleteMany({ where: { tenantId } });
+  await prisma.identityLink.deleteMany({ where: { tenantId } });
   await prisma.user.deleteMany({ where: { tenantId } });
   await prisma.numberSequence.deleteMany({ where: { tenantId } });
   await prisma.employeeCodeTemplate.deleteMany({ where: { tenantId } });
@@ -588,6 +590,12 @@ describe("onboarding task generation", () => {
             status: "ACTIVE",
           },
         });
+        await linkUserToEmployeeByEmail(tx, {
+          userId: selfUser.id,
+          tenantId,
+          email: selfUser.email,
+          employeeId: created.employeeId,
+        });
         const selfActor = makeActor({
           userId: selfUser.id,
           permissions: new Set(),
@@ -693,6 +701,12 @@ describe("onboarding task completion and waiver", () => {
             email: input.personalEmail ?? `self-${ulid()}@example.com`,
             status: "ACTIVE",
           },
+        });
+        await linkUserToEmployeeByEmail(tx, {
+          userId: selfUser.id,
+          tenantId,
+          email: selfUser.email,
+          employeeId: created.employeeId,
         });
         const replay = await generateOnboardingTasks(
           actor,
@@ -1358,6 +1372,12 @@ describe("employee-owned task ownership resolution", () => {
             email: input.personalEmail ?? `late-${ulid()}@example.com`,
             status: "ACTIVE",
           },
+        });
+        await linkUserToEmployeeByEmail(tx, {
+          userId: selfUser.id,
+          tenantId,
+          email: selfUser.email,
+          employeeId: created.employeeId,
         });
         const selfActor = makeActor({
           userId: selfUser.id,

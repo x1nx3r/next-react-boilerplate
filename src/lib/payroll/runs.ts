@@ -11,6 +11,7 @@ import {
   assertCompanyAccess,
   assertPayrollWritable,
   canViewSalary,
+  companyWideIds,
 } from "@/lib/payroll/access";
 import type { BpjsRates } from "@/lib/payroll/calc/bpjs";
 import type {
@@ -81,7 +82,7 @@ export async function loadRunForActor(
   if (run.tenantId !== actor.tenantId) {
     throw domainError("TENANT_SCOPE_VIOLATION");
   }
-  if (!actor.companyIds.includes(run.companyId)) {
+  if (!companyWideIds(actor).includes(run.companyId)) {
     throw domainError("FORBIDDEN_SCOPE");
   }
   return run;
@@ -311,7 +312,7 @@ export async function listRuns(
     tenantId: actor.tenantId,
   });
   const db = tx ?? getPlatformPrisma();
-  let companyIds = actor.companyIds;
+  let companyIds = companyWideIds(actor);
   if (filter.companyId) {
     const company = await assertCompanyAccess(
       db as Prisma.TransactionClient,

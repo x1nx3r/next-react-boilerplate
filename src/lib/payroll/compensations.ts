@@ -10,6 +10,7 @@ import {
   assertEmployeeAccess,
   assertPayrollWritable,
   canViewSalary,
+  companyWideIds,
 } from "@/lib/payroll/access";
 import { decodeIdCursor, encodeIdCursor } from "@/lib/payroll/cursor";
 import { isUniqueViolation, payrollModuleError } from "@/lib/payroll/errors";
@@ -89,7 +90,7 @@ export async function listCompensations(
     ? [scopedCompanyId]
     : filter.employeeId
       ? undefined
-      : actor.companyIds;
+      : companyWideIds(actor);
   const where: Prisma.CompensationWhereInput = {
     tenantId: actor.tenantId,
     ...(filter.employeeId ? { employeeId: filter.employeeId } : {}),

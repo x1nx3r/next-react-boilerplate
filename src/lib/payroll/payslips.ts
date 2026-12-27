@@ -13,7 +13,11 @@ import { requirePermission } from "@/lib/identity/authorize";
 import { resolveActorEmployeeId, type ScopeDb } from "@/lib/identity/scope";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
-import { assertCompanyAccess, canViewSalary } from "@/lib/payroll/access";
+import {
+  assertCompanyAccess,
+  canViewSalary,
+  companyWideIds,
+} from "@/lib/payroll/access";
 import { formatPayslipNumber } from "@/lib/payroll/lifecycle-policy";
 import { roundHalfUp } from "@/lib/payroll/calc/money";
 import { decodeIdCursor, encodeIdCursor } from "@/lib/payroll/cursor";
@@ -343,24 +347,6 @@ export async function generateAdjustmentDocument(
   );
   return document.id;
 }
-function scopeCoversCompany(actor: ActorContext, companyId: string): boolean {
-  return actor.scopes.some(
-    (scope) =>
-      scope.scopeType === "TENANT" ||
-      scope.scopeType === "GROUP" ||
-      (scope.scopeType === "COMPANY" &&
-        (scope.companyId === null || scope.companyId === companyId)),
-  );
-}
-function belongsToCompanyScope(
-  actor: ActorContext,
-  companyId: string,
-): boolean {
-  if (actor.companyIds.includes(companyId)) return true;
-  return actor.scopes.some(
-    (scope) => scope.scopeType === "TENANT" || scope.scopeType === "GROUP",
-  );
-}
 /**
  * Own-payslip visibility applies to personal scopes (employee/manager), not
  * company-wide read-only roles such as an auditor linked to an employee.
@@ -425,11 +411,8 @@ export async function getPayslip(
     );
     const own = ownEmployeeId === payslip.employeeId;
     const companyId = payslip.run.companyId;
-    const wide = scopeCoversCompany(actor, companyId);
+    const wide = companyWideIds(actor).includes(companyId);
     if (!own && !wide) {
-      throw domainError("FORBIDDEN_SCOPE");
-    }
-    if (!own && !belongsToCompanyScope(actor, companyId)) {
       throw domainError("FORBIDDEN_SCOPE");
     }
     const unmasked =
@@ -469,7 +452,7 @@ export async function listPayslips(
     tenantId: actor.tenantId,
   });
   const db = tx ?? getPlatformPrisma();
-  let companyIds = actor.companyIds;
+  let companyIds = companyWideIds(actor);
   if (filter.companyId) {
     const company = await assertCompanyAccess(db, actor, filter.companyId);
     companyIds = [company.id];
@@ -478,20 +461,10 @@ export async function listPayslips(
     actor,
     db as unknown as ScopeDb,
   );
-  const wide =
-    (actor.scopes.some(
-      (scope) =>
-        scope.scopeType === "TENANT" ||
-        scope.scopeType === "GROUP" ||
-        scope.scopeType === "COMPANY",
-    ) &&
-      companyIds.length > 0) ||
-    actor.scopes.some(
-      (scope) => scope.scopeType === "TENANT" || scope.scopeType === "GROUP",
-    );
+  const wide = companyIds.length > 0;
   const where: PrismaTypes.PayslipWhereInput = {
     tenantId: actor.tenantId,
-    run: { companyId: { in: companyIds } },
+    ...(wide ? { run: { companyId: { in: companyIds } } } : {}),
   };
   if (filter.runId) where.runId = filter.runId;
   if (filter.employeeId) where.employeeId = filter.employeeId;

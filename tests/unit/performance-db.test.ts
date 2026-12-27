@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { linkUserToEmployeeByEmail } from "./identity-fixture";
 import { ulid } from "ulid";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Prisma } from "@/generated/prisma/client";
@@ -331,6 +332,12 @@ async function createFixtureEmployee(input: {
       status: "ACTIVE",
     },
   });
+  await linkUserToEmployeeByEmail(prisma, {
+    userId: user.id,
+    tenantId,
+    email: input.email,
+    employeeId: employee.id,
+  });
   return { employeeId: employee.id, userId: user.id };
 }
 
@@ -504,6 +511,7 @@ afterAll(async () => {
   await prisma.idempotencyKey.deleteMany({ where: { tenantId } });
   await prisma.reportingAssignment.deleteMany({ where: { tenantId } });
   await prisma.employment.deleteMany({ where: { tenantId } });
+  await prisma.identityLink.deleteMany({ where: { tenantId } });
   await prisma.employee.deleteMany({ where: { tenantId } });
   await prisma.person.deleteMany({ where: { tenantId } });
   await prisma.user.deleteMany({ where: { tenantId } });

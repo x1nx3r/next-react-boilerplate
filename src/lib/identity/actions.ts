@@ -303,6 +303,8 @@ export const createIdentityUserAction = permissionActionClient(
           provider: "PASSWORD",
           externalSubject: user.id,
           emailSnapshot: email,
+          personId: employee?.personId ?? null,
+          employeeId: employee?.id ?? null,
         },
       });
       if (passwordHash) {

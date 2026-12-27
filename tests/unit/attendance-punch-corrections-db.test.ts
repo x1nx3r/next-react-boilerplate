@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { linkUserToEmployeeByEmail } from "./identity-fixture";
 import { ulid } from "ulid";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Prisma } from "@/generated/prisma/client";
@@ -408,6 +409,12 @@ beforeAll(async () => {
     },
   });
   employee1UserId = user1.id;
+  await linkUserToEmployeeByEmail(prisma, {
+    userId: user1.id,
+    tenantId,
+    email: emp1Email,
+    employeeId: emp1.employeeId,
+  });
 
   const emp2Email = `mgr-${runMarker}@example.com`;
   const emp2 = await createPersonEmployee({
@@ -426,6 +433,12 @@ beforeAll(async () => {
     },
   });
   managerUserId = user2.id;
+  await linkUserToEmployeeByEmail(prisma, {
+    userId: user2.id,
+    tenantId,
+    email: emp2Email,
+    employeeId: emp2.employeeId,
+  });
 
   const emp3 = await createPersonEmployee({
     code: `E3-${runMarker}`,
@@ -504,6 +517,7 @@ afterAll(async () => {
       await tx.workSchedule.deleteMany({ where: { tenantId } });
       await tx.workSite.deleteMany({ where: { tenantId } });
       await tx.shift.deleteMany({ where: { tenantId } });
+      await tx.identityLink.deleteMany({ where: { tenantId } });
       await tx.employee.deleteMany({ where: { tenantId } });
       await tx.person.deleteMany({ where: { tenantId } });
       await tx.user.deleteMany({ where: { tenantId } });

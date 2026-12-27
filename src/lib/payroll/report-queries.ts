@@ -4,7 +4,11 @@ import type { ActorContext } from "@/lib/identity/actor-core";
 import { requirePermission } from "@/lib/identity/authorize";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
-import { assertCompanyAccess, canViewSalary } from "@/lib/payroll/access";
+import {
+  assertCompanyAccess,
+  canViewSalary,
+  companyWideIds,
+} from "@/lib/payroll/access";
 import { getRunVariance } from "@/lib/payroll/variance";
 type DbClient = PrismaTypes.TransactionClient;
 type FilterInput = Record<string, unknown>;
@@ -54,7 +58,7 @@ export async function payrollSummaryReport(
   if (!actor.tenantId) throw domainError("UNAUTHORIZED");
   const db = tx ?? getPlatformPrisma();
   const companyFilter = filterString(filters, "companyId");
-  let companyIds = actor.companyIds;
+  let companyIds = companyWideIds(actor);
   if (companyFilter) {
     const company = await assertCompanyAccess(
       db as PrismaTypes.TransactionClient,
@@ -260,7 +264,7 @@ export async function payrollVarianceReport(
   if (!actor.tenantId) throw domainError("UNAUTHORIZED");
   const db = tx ?? getPlatformPrisma();
   const companyFilter = filterString(filters, "companyId");
-  let companyIds = actor.companyIds;
+  let companyIds = companyWideIds(actor);
   if (companyFilter) {
     const company = await assertCompanyAccess(
       db as PrismaTypes.TransactionClient,

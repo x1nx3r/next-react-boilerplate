@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { linkUserToEmployeeByEmail } from "./identity-fixture";
 import { ulid } from "ulid";
 import {
   afterAll,
@@ -776,6 +777,75 @@ describe("payroll compensations", () => {
           tx,
         );
         expect(valid.status).toBe(201);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "keeps narrow OWN and DEPARTMENT scopes out of company-wide compensation queries",
+    async () => {
+      await withRollback(async (tx) => {
+        const operator = payrollActor();
+        const { employee, person } = await seedEmployee(tx, {});
+        await createCompensation(
+          operator,
+          {
+            employeeId: employee.id,
+            effectiveDate: "2026-01-01",
+            baseSalary: "6000000",
+          },
+          tx,
+        );
+        const ownEmail = person.personalEmail ?? `own-${ulid()}@example.com`;
+        const user = await tx.user.create({
+          data: {
+            tenantId,
+            name: "Narrow Scope Payroll Reader",
+            email: ownEmail,
+            status: "ACTIVE",
+          },
+        });
+        await linkUserToEmployeeByEmail(tx, {
+          userId: user.id,
+          tenantId,
+          email: ownEmail,
+          employeeId: employee.id,
+        });
+        const ownActor = makeActor({
+          userId: user.id,
+          permissions: new Set(["hris.payroll.compensation.read"]),
+          scopes: [makeScope("OWN")],
+        });
+        const ownRows = await listCompensations(
+          ownActor,
+          { employeeId: employee.id },
+          tx,
+        );
+        expect(ownRows.data).toHaveLength(1);
+        expect(ownRows.data[0]?.baseSalary).toBeNull();
+        expect(
+          (ownRows.data[0] as { maskedFields?: string[] }).maskedFields,
+        ).toEqual(["baseSalary", "allowances"]);
+        const companyWide = await listCompensations(ownActor, {}, tx);
+        expect(companyWide.data).toEqual([]);
+        const companyFiltered = await captureDomainError(
+          listCompensations(ownActor, { companyId: companyAId }, tx),
+        );
+        expect(companyFiltered.code).toBe("FORBIDDEN_SCOPE");
+
+        const deptActor = makeActor({
+          userId: `dept-${ulid()}`,
+          permissions: new Set(["hris.payroll.compensation.read"]),
+          scopes: [
+            makeScope("DEPARTMENT", {
+              companyId: companyAId,
+              orgUnitId: "unit-not-assigned",
+            }),
+          ],
+        });
+        const deptRows = await listCompensations(deptActor, {}, tx);
+        expect(deptRows.data).toEqual([]);
       });
     },
     DB_TEST_TIMEOUT,

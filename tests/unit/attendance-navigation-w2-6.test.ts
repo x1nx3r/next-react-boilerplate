@@ -26,6 +26,7 @@ vi.mock("server-only", () => ({}));
 const mocks = vi.hoisted(() => ({
   prisma: {
     user: { findUnique: vi.fn() },
+    identityLink: { findFirst: vi.fn() },
     employee: { findFirst: vi.fn() },
     workSite: { findFirst: vi.fn() },
     attendanceDay: { findMany: vi.fn(), findUnique: vi.fn() },
@@ -64,6 +65,9 @@ function makeActor(permissions: string[]) {
 }
 
 function primeOwnEmployee() {
+  mocks.prisma.identityLink.findFirst.mockResolvedValue({
+    employeeId: "emp-1",
+  });
   mocks.prisma.user.findUnique.mockResolvedValue({
     email: "self@example.com",
     tenantId: "tenant-1",

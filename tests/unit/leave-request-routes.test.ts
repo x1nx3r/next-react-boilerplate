@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { linkUserToEmployeeByEmail } from "./identity-fixture";
 import { ulid } from "ulid";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Prisma } from "@/generated/prisma/client";
@@ -275,10 +276,28 @@ beforeAll(async () => {
     fullTime.id,
   );
   managerEmployeeId = await createEmployee("MGR", managerEmail, fullTime.id);
-  await createEmployee("HRD", hrdEmail, fullTime.id);
+  const hrdEmployeeId = await createEmployee("HRD", hrdEmail, fullTime.id);
   requesterUserId = await createUser(requesterEmail, "Requester Route");
   managerUserId = await createUser(managerEmail, "Manager Route");
   hrdUserId = await createUser(hrdEmail, "HRD Route");
+  await linkUserToEmployeeByEmail(prisma, {
+    userId: requesterUserId,
+    tenantId,
+    email: requesterEmail,
+    employeeId: requesterEmployeeId,
+  });
+  await linkUserToEmployeeByEmail(prisma, {
+    userId: managerUserId,
+    tenantId,
+    email: managerEmail,
+    employeeId: managerEmployeeId,
+  });
+  await linkUserToEmployeeByEmail(prisma, {
+    userId: hrdUserId,
+    tenantId,
+    email: hrdEmail,
+    employeeId: hrdEmployeeId,
+  });
   const hrdRole = await prisma.role.create({
     data: {
       tenantId,
@@ -397,6 +416,7 @@ afterAll(async () => {
     await prisma.role.deleteMany({ where: { id: { in: createdRoleIds } } });
   }
   await prisma.masterValue.deleteMany({ where: { tenantId } });
+  await prisma.identityLink.deleteMany({ where: { tenantId } });
   await prisma.user.deleteMany({ where: { tenantId } });
   await prisma.company.deleteMany({ where: { tenantId } });
   await prisma.tenant.deleteMany({ where: { id: tenantId } });

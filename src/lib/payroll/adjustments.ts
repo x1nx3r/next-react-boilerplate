@@ -9,6 +9,7 @@ import {
   assertCompanyAccess,
   assertPayrollWritable,
   canViewSalary,
+  companyWideIds,
 } from "@/lib/payroll/access";
 import { decodeIdCursor, encodeIdCursor } from "@/lib/payroll/cursor";
 import { payrollModuleError } from "@/lib/payroll/errors";
@@ -220,7 +221,7 @@ export async function listAdjustments(
     tenantId: actor.tenantId,
   });
   const db = tx ?? getPlatformPrisma();
-  let companyIds = actor.companyIds;
+  let companyIds = companyWideIds(actor);
   if (filter.companyId) {
     const company = await assertCompanyAccess(db, actor, filter.companyId);
     companyIds = [company.id];

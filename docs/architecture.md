@@ -129,8 +129,11 @@ Better Auth authenticates; the app owns HRIS RBAC (`src/lib/identity/`).
   out-of-scope actors to `/403`.
 - Commands/queries call `requirePermission` / `can`; tenant is taken from the
   session, never request input. Scopes are `OWN`, `DIRECT_REPORTS`,
-  `DEPARTMENT`, `COMPANY`, `TENANT`, `GROUP`; field masking follows
-  `hris.statutory.view` / `hris.salary.view` / own-payslip rules.
+  `DEPARTMENT`, `COMPANY`, `TENANT`, `GROUP`; narrow scopes stay employee-scoped
+  and never widen to company-wide queries (which require COMPANY/TENANT/GROUP).
+  Employee identity resolves from `IdentityLink.personId`/`employeeId`, not
+  email. Field masking follows `hris.statutory.view` / `hris.salary.view` /
+  own-payslip rules.
 - Server Actions use the permission/auth action clients; sidebar filtering is
   UX only. See [`docs/auth-and-rbac.md`](auth-and-rbac.md) and
   [`docs/hris/02-identity-rbac.md`](hris/02-identity-rbac.md).

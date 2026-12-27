@@ -9,7 +9,11 @@ export type ScopeActor = Pick<
 
 export type ScopeDb = Pick<
   PrismaClient,
-  "user" | "employee" | "reportingAssignment" | "organizationUnit" | "company"
+  | "identityLink"
+  | "employee"
+  | "reportingAssignment"
+  | "organizationUnit"
+  | "company"
 >;
 
 export type OrgUnitEdge = { id: string; parentId: string | null };
@@ -55,10 +59,11 @@ export async function getAllowedTenantIds(
 }
 
 /**
- * Resolves the Employee record behind an authenticated actor. The foundation
- * schema has no direct User->Employee foreign key yet, so the link is made by
- * matching the login email to Person.personalEmail (case-insensitive) inside
- * the actor's tenant. Returns null when no employee matches.
+ * Resolves the Employee record behind an authenticated actor from the stable
+ * IdentityLink (HRIS-ENT-005). The link is persisted at provisioning time with
+ * personId/employeeId; email matching is never used, so an email change keeps
+ * the employee mapping. Returns null when the actor has no active employee
+ * link inside its tenant.
  */
 export async function resolveActorEmployeeId(
   actor: Pick<ScopeActor, "userId" | "tenantId"> | null | undefined,
@@ -66,26 +71,23 @@ export async function resolveActorEmployeeId(
 ): Promise<string | null> {
   if (!actor?.userId || !actor.tenantId) return null;
   const db = await getDb(tx);
-  const user = await db.user.findUnique({
-    where: { id: actor.userId },
-    select: { email: true, tenantId: true },
-  });
-  if (!user) return null;
-  if (user.tenantId && user.tenantId !== actor.tenantId) return null;
-  const email = user.email?.trim();
-  if (!email) return null;
-  const employee = await db.employee.findFirst({
+  const link = await db.identityLink.findFirst({
     where: {
+      userId: actor.userId,
       tenantId: actor.tenantId,
-      person: {
-        tenantId: actor.tenantId,
-        personalEmail: { equals: email, mode: "insensitive" },
+      revokedAt: null,
+      employeeId: { not: null },
+      employee: {
+        is: {
+          tenantId: actor.tenantId,
+          person: { tenantId: actor.tenantId },
+        },
       },
     },
-    select: { id: true },
-    orderBy: { createdAt: "asc" },
+    select: { employeeId: true },
+    orderBy: { createdAt: "desc" },
   });
-  return employee?.id ?? null;
+  return link?.employeeId ?? null;
 }
 
 async function directReportIdsFor(

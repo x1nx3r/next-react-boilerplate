@@ -80,6 +80,31 @@ export function resolvePermissionSet(input: {
   return permissions;
 }
 
+/**
+ * Companies the actor may operate on at company-wide scope (COMPANY, TENANT
+ * or GROUP). Narrow scopes (OWN, DIRECT_REPORTS, DEPARTMENT) contribute their
+ * member companyId to `actor.companyIds` for employee-scoped reads, but never
+ * grant company-wide access.
+ */
+export function resolveCompanyWideIds(input: {
+  scopes: readonly ActorScope[];
+  companyIds: readonly string[];
+  now?: Date;
+}): string[] {
+  const now = input.now ?? new Date();
+  const ids = new Set<string>();
+  for (const scope of input.scopes ?? []) {
+    if (!isEffective(scope, now)) continue;
+    if (scope.scopeType === "TENANT" || scope.scopeType === "GROUP") {
+      for (const id of input.companyIds ?? []) ids.add(id);
+    } else if (scope.scopeType === "COMPANY") {
+      if (scope.companyId) ids.add(scope.companyId);
+      else for (const id of input.companyIds ?? []) ids.add(id);
+    }
+  }
+  return [...ids].sort();
+}
+
 export function resolveCompanyIds(input: {
   scopes: ActorScope[];
   tenantCompanyIds: string[];

@@ -5,7 +5,11 @@ import { requirePermission } from "@/lib/identity/authorize";
 import { getConfig } from "@/lib/platform/config";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
-import { assertCompanyAccess, canViewSalary } from "@/lib/payroll/access";
+import {
+  assertCompanyAccess,
+  canViewSalary,
+  companyWideIds,
+} from "@/lib/payroll/access";
 import { roundHalfUp, toDecimal } from "@/lib/payroll/calc/money";
 import { loadPopulation } from "@/lib/payroll/population";
 import { periodBounds } from "@/lib/payroll/schemas";
@@ -163,7 +167,7 @@ export async function getMonthlyValue(
     });
   }
   const db = tx ?? getPlatformPrisma();
-  let companyIds = actor.companyIds;
+  let companyIds = companyWideIds(actor);
   if (filter.companyId) {
     const company = await assertCompanyAccess(db, actor, filter.companyId);
     companyIds = [company.id];

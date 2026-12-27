@@ -19,19 +19,32 @@ Group (STC Group)
 - Cross-entity moves (`COMPANY_CHANGE`) close the old employment and create a
   new one in the target tenant under the same `Person`, preserving history.
 
+### Scope resolution
+
+- `ActorContext.companyIds` lists every company the actor belongs to through an
+  effective `AccessScope` row (including narrow `OWN`, `DIRECT_REPORTS` and
+  `DEPARTMENT` scopes). It answers membership and drives employee-scoped reads
+  through `employeeScopeWhere()`.
+- Company-wide operations use `resolveCompanyWideIds()` / payroll
+  `companyWideIds()`: only `COMPANY`, `TENANT` and `GROUP` scopes produce
+  company-wide ids. Narrow scopes never widen to the whole company in payroll
+  guards or list queries.
+- Actor→Employee identity comes from `IdentityLink.employeeId` (with
+  `personId`), set at provisioning time and preserved across email changes.
+
 ## 2. Authentication
 
-| Topic           | Decision                                                                                                                                                                                                               |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Provider        | Better Auth, email + password kept for local, demo and E2E use; Google OIDC is a configuration of the same Better Auth provider when env credentials exist                                                             |
-| Provisioning    | Accounts are created by HR provisioning or the activation gate (`FR-131`); public self-registration is disabled for the HRIS app                                                                                       |
-| Account states  | `PENDING_ACTIVATION`, `ACTIVE`, `SUSPENDED`, `REVOKED`; only `ACTIVE` can hold a session                                                                                                                               |
-| Activation gate | email domain in tenant allowlist, email matches employee record, tenant/company active, employment eligible; failures return `ACTIVATION_GATE_FAILED` with reasons                                                     |
-| Identity link   | `IdentityLink(tenantId, provider, externalSubject)` is the stable key; email changes do not break the link                                                                                                             |
-| Sessions        | Better Auth session table; revocation by deleting sessions. Setting a user's status away from `ACTIVE` in identity admin deletes their sessions immediately; there is no scheduled effective-date revocation job in v1 |
-| Impersonation   | `ImpersonationSession` with reason, mode (`READ_ONLY` default), expiry (max 60 min), banner, audit of start/stop and every action                                                                                      |
-| MFA             | TOTP schema present (Better Auth twoFactor); enrollment UI stays; enforcement is deferred (`VO-IAM-002 = off`)                                                                                                         |
-| SAML            | Deferred; `IdentityLink.provider` supports `SAML` later                                                                                                                                                                |
+| Topic           | Decision                                                                                                                                                                                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Provider        | Better Auth, email + password kept for local, demo and E2E use; Google OIDC is a configuration of the same Better Auth provider when env credentials exist                                                                                                                |
+| Provisioning    | Accounts are created by HR provisioning or the activation gate (`FR-131`); public self-registration is disabled for the HRIS app                                                                                                                                          |
+| Account states  | `PENDING_ACTIVATION`, `ACTIVE`, `SUSPENDED`, `REVOKED`; only `ACTIVE` can hold a session                                                                                                                                                                                  |
+| Activation gate | email domain in tenant allowlist, email matches employee record, tenant/company active, employment eligible; failures return `ACTIVATION_GATE_FAILED` with reasons                                                                                                        |
+| Identity link   | `IdentityLink(tenantId, provider, externalSubject)` is the stable key; employee-backed links persist `personId`/`employeeId` (HRIS-ENT-005). Email changes update `emailSnapshot` only; actor→employee resolution reads the link and never matches by email (HRIS-AC-144) |
+| Sessions        | Better Auth session table; revocation by deleting sessions. Setting a user's status away from `ACTIVE` in identity admin deletes their sessions immediately; there is no scheduled effective-date revocation job in v1                                                    |
+| Impersonation   | `ImpersonationSession` with reason, mode (`READ_ONLY` default), expiry (max 60 min), banner, audit of start/stop and every action                                                                                                                                         |
+| MFA             | TOTP schema present (Better Auth twoFactor); enrollment UI stays; enforcement is deferred (`VO-IAM-002 = off`)                                                                                                                                                            |
+| SAML            | Deferred; `IdentityLink.provider` supports `SAML` later                                                                                                                                                                                                                   |
 
 The boilerplate's public sign-up, `registration_approval` setting and
 single-role `users.role_id` are removed by the identity rework. User

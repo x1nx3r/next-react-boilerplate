@@ -1,7 +1,21 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
-import { can } from "@/lib/identity/authorize";
+import { resolveCompanyWideIds } from "@/lib/identity/actor-core";
+import { can, PermissionError } from "@/lib/identity/authorize";
+import { assertEmployeeInScope, type ScopeDb } from "@/lib/identity/scope";
 import { domainError } from "@/lib/platform/errors";
+
+/**
+ * Company ids the actor may treat as company-wide scope. Payroll list and
+ * admin paths must use this helper instead of actor.companyIds so narrow
+ * scopes (OWN/DIRECT_REPORTS/DEPARTMENT) never widen to the whole company.
+ */
+export function companyWideIds(actor: ActorContext): string[] {
+  return resolveCompanyWideIds({
+    scopes: actor.scopes ?? [],
+    companyIds: actor.companyIds ?? [],
+  });
+}
 
 export function assertPayrollWritable(actor: ActorContext): void {
   if (actor.impersonation?.mode === "READ_ONLY") {
@@ -35,7 +49,7 @@ export async function assertCompanyAccess(
   if (company.tenantId !== actor.tenantId) {
     throw domainError("TENANT_SCOPE_VIOLATION");
   }
-  if (!actor.companyIds.includes(company.id)) {
+  if (!companyWideIds(actor).includes(company.id)) {
     throw domainError("FORBIDDEN_SCOPE");
   }
   return company;
@@ -59,12 +73,16 @@ export async function assertEmployeeAccess(
   if (employee.tenantId !== actor.tenantId) {
     throw domainError("TENANT_SCOPE_VIOLATION");
   }
+  try {
+    await assertEmployeeInScope(actor, employeeId, db as unknown as ScopeDb);
+  } catch (error) {
+    if (error instanceof PermissionError && error.code === "FORBIDDEN_SCOPE") {
+      throw domainError("FORBIDDEN_SCOPE");
+    }
+    throw error;
+  }
   const effectiveCompanyId =
     employee.employment?.companyId ?? employee.companyId;
-  const inScope =
-    actor.companyIds.includes(employee.companyId) ||
-    actor.companyIds.includes(effectiveCompanyId);
-  if (!inScope) throw domainError("FORBIDDEN_SCOPE");
   return {
     id: employee.id,
     tenantId: employee.tenantId,

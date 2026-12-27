@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { linkUserToEmployeeByEmail } from "./identity-fixture";
 import { ulid } from "ulid";
 import {
   afterAll,
@@ -552,6 +553,7 @@ afterAll(async () => {
   await prisma.employmentEvent.deleteMany({ where: { tenantId } });
   await prisma.reportingAssignment.deleteMany({ where: { tenantId } });
   await prisma.employment.deleteMany({ where: { tenantId } });
+  await prisma.identityLink.deleteMany({ where: { tenantId } });
   await prisma.employee.deleteMany({ where: { tenantId } });
   await prisma.person.deleteMany({ where: { tenantId } });
   await prisma.user.deleteMany({ where: { tenantId } });
@@ -1965,6 +1967,12 @@ describe("employment timeline", () => {
             tenantId,
             status: "ACTIVE",
           },
+        });
+        await linkUserToEmployeeByEmail(tx, {
+          userId: managerUser.id,
+          tenantId,
+          email: managerUser.email,
+          employeeId: manager.employee.id,
         });
         await tx.reportingAssignment.create({
           data: {

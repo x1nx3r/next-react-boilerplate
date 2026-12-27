@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { linkUserToEmployeeByEmail } from "./identity-fixture";
 import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -355,6 +356,12 @@ async function seedReportingFixture(tx: PrismaTypes.TransactionClient) {
     employmentTypeId: employmentType.id,
     baseSalary: 99000000,
   });
+  await linkUserToEmployeeByEmail(tx, {
+    userId: managerActor.userId,
+    tenantId,
+    email: managerPersonEmail,
+    employeeId: employee2.employee.id,
+  });
   await tx.reportingAssignment.create({
     data: {
       tenantId,
@@ -665,6 +672,7 @@ afterEach(() => {
 afterAll(async () => {
   invalidateConfigCache();
   rmSync(uploadDir, { recursive: true, force: true });
+  await prisma.identityLink.deleteMany({ where: { tenantId } });
   await prisma.company.deleteMany({ where: { tenantId } });
   await prisma.tenant.delete({ where: { id: tenantId } });
   await prisma.group.delete({ where: { id: groupId } });
@@ -2146,6 +2154,12 @@ describe("W8.B2 reporting privacy parity", () => {
           where: { id: manager.userId },
           data: { email: managerEmployee.email },
         });
+        await linkUserToEmployeeByEmail(tx, {
+          userId: manager.userId,
+          tenantId: world.tenantId,
+          email: managerEmployee.email,
+          employeeId: managerEmployee.employee.id,
+        });
         const reportEmployee = await w8b2SeedEmployee(tx, world, {
           code: "EMP-REPORT-1",
           name: "Direct Report",
@@ -2634,6 +2648,12 @@ describe("W8.B2 reporting privacy parity", () => {
           where: { id: manager.userId },
           data: { email: selfEmployee.email },
         });
+        await linkUserToEmployeeByEmail(tx, {
+          userId: manager.userId,
+          tenantId: world.tenantId,
+          email: selfEmployee.email,
+          employeeId: selfEmployee.employee.id,
+        });
         const directReport = await w8b2SeedEmployee(tx, world, {
           code: "EMP-MGR-DR",
           name: "Direct Report",
@@ -2844,6 +2864,12 @@ describe("W8.B2 reporting privacy parity", () => {
         await tx.user.update({
           where: { id: departmentActor.userId },
           data: { email: selfEmployee.email },
+        });
+        await linkUserToEmployeeByEmail(tx, {
+          userId: departmentActor.userId,
+          tenantId: world.tenantId,
+          email: selfEmployee.email,
+          employeeId: selfEmployee.employee.id,
         });
         const colleague = await w8b2SeedEmployee(tx, world, {
           code: "EMP-DEPT-COL",

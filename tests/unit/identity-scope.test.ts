@@ -44,7 +44,7 @@ function makeActor(overrides: Partial<ScopeActor> = {}): ScopeActor {
 
 function fakeDb(overrides: Record<string, unknown> = {}): ScopeDb {
   return {
-    user: { findUnique: vi.fn() },
+    identityLink: { findFirst: vi.fn() },
     employee: { findFirst: vi.fn() },
     reportingAssignment: { findMany: vi.fn() },
     organizationUnit: { findUnique: vi.fn(), findMany: vi.fn() },
@@ -200,15 +200,12 @@ describe("buildEmployeeScopeWhere", () => {
 });
 
 describe("resolveActorEmployeeId", () => {
-  it("matches Person.personalEmail case-insensitively within the tenant", async () => {
-    const userFindUnique = vi.fn().mockResolvedValue({
-      email: "Employee@Example.com",
-      tenantId: "tenant-1",
-    });
-    const employeeFindFirst = vi.fn().mockResolvedValue({ id: "emp-1" });
+  it("resolves the employee from the persisted IdentityLink", async () => {
+    const identityLinkFindFirst = vi
+      .fn()
+      .mockResolvedValue({ employeeId: "emp-1" });
     const db = fakeDb({
-      user: { findUnique: userFindUnique },
-      employee: { findFirst: employeeFindFirst },
+      identityLink: { findFirst: identityLinkFindFirst },
     });
 
     const id = await resolveActorEmployeeId(
@@ -217,31 +214,28 @@ describe("resolveActorEmployeeId", () => {
     );
 
     expect(id).toBe("emp-1");
-    expect(userFindUnique).toHaveBeenCalledWith({
-      where: { id: "user-1" },
-      select: { email: true, tenantId: true },
-    });
-    expect(employeeFindFirst).toHaveBeenCalledWith({
+    expect(identityLinkFindFirst).toHaveBeenCalledWith({
       where: {
+        userId: "user-1",
         tenantId: "tenant-1",
-        person: {
-          tenantId: "tenant-1",
-          personalEmail: {
-            equals: "Employee@Example.com",
-            mode: "insensitive",
+        revokedAt: null,
+        employeeId: { not: null },
+        employee: {
+          is: {
+            tenantId: "tenant-1",
+            person: { tenantId: "tenant-1" },
           },
         },
       },
-      select: { id: true },
-      orderBy: { createdAt: "asc" },
+      select: { employeeId: true },
+      orderBy: { createdAt: "desc" },
     });
   });
 
-  it("returns null for missing user, cross-tenant user or missing actor", async () => {
-    const employeeFindFirst = vi.fn();
+  it("returns null when the link is missing, revoked, or has no employee", async () => {
+    const identityLinkFindFirst = vi.fn().mockResolvedValue(null);
     const db = fakeDb({
-      user: { findUnique: vi.fn().mockResolvedValue(null) },
-      employee: { findFirst: employeeFindFirst },
+      identityLink: { findFirst: identityLinkFindFirst },
     });
     expect(
       await resolveActorEmployeeId(
@@ -249,34 +243,25 @@ describe("resolveActorEmployeeId", () => {
         db,
       ),
     ).toBeNull();
-    expect(employeeFindFirst).not.toHaveBeenCalled();
-
-    const otherTenantDb = fakeDb({
-      user: {
-        findUnique: vi
-          .fn()
-          .mockResolvedValue({ email: "a@example.com", tenantId: "tenant-2" }),
-      },
-      employee: { findFirst: employeeFindFirst },
-    });
     expect(
       await resolveActorEmployeeId(
-        { userId: "user-1", tenantId: "tenant-1" },
-        otherTenantDb,
+        { userId: "user-1", tenantId: "tenant-2" },
+        db,
       ),
     ).toBeNull();
-    expect(employeeFindFirst).not.toHaveBeenCalled();
+    expect(identityLinkFindFirst).toHaveBeenCalledTimes(2);
     expect(await resolveActorEmployeeId(null, db)).toBeNull();
+    expect(
+      await resolveActorEmployeeId({ userId: "user-1", tenantId: "" }, db),
+    ).toBeNull();
   });
 });
 
 describe("getDirectReportEmployeeIds", () => {
   it("returns deduplicated active PRIMARY direct reports", async () => {
-    const userFindUnique = vi.fn().mockResolvedValue({
-      email: "manager@example.com",
-      tenantId: "tenant-1",
-    });
-    const employeeFindFirst = vi.fn().mockResolvedValue({ id: "emp-mgr" });
+    const identityLinkFindFirst = vi
+      .fn()
+      .mockResolvedValue({ employeeId: "emp-mgr" });
     const reportingFindMany = vi
       .fn()
       .mockResolvedValue([
@@ -285,8 +270,7 @@ describe("getDirectReportEmployeeIds", () => {
         { employeeId: "emp-a" },
       ]);
     const db = fakeDb({
-      user: { findUnique: userFindUnique },
-      employee: { findFirst: employeeFindFirst },
+      identityLink: { findFirst: identityLinkFindFirst },
       reportingAssignment: { findMany: reportingFindMany },
     });
 
@@ -316,7 +300,7 @@ describe("getDirectReportEmployeeIds", () => {
   it("returns an empty list when the actor has no employee record", async () => {
     const reportingFindMany = vi.fn();
     const db = fakeDb({
-      user: { findUnique: vi.fn().mockResolvedValue(null) },
+      identityLink: { findFirst: vi.fn().mockResolvedValue(null) },
       reportingAssignment: { findMany: reportingFindMany },
     });
     expect(
@@ -386,14 +370,11 @@ describe("employeeScopeWhere", () => {
   });
 
   it("resolves OWN to the actor's own employee id", async () => {
-    const userFindUnique = vi.fn().mockResolvedValue({
-      email: "employee@example.com",
-      tenantId: "tenant-1",
-    });
-    const employeeFindFirst = vi.fn().mockResolvedValue({ id: "emp-self" });
+    const identityLinkFindFirst = vi
+      .fn()
+      .mockResolvedValue({ employeeId: "emp-self" });
     const db = fakeDb({
-      user: { findUnique: userFindUnique },
-      employee: { findFirst: employeeFindFirst },
+      identityLink: { findFirst: identityLinkFindFirst },
     });
 
     const where = await employeeScopeWhere(
@@ -407,7 +388,7 @@ describe("employeeScopeWhere", () => {
 
   it("fails closed when OWN cannot resolve the actor employee", async () => {
     const db = fakeDb({
-      user: { findUnique: vi.fn().mockResolvedValue(null) },
+      identityLink: { findFirst: vi.fn().mockResolvedValue(null) },
     });
     expect(
       await employeeScopeWhere(makeActor({ scopes: [makeScope("OWN")] }), db),
@@ -416,13 +397,9 @@ describe("employeeScopeWhere", () => {
 
   it("resolves DIRECT_REPORTS from active PRIMARY assignments", async () => {
     const db = fakeDb({
-      user: {
-        findUnique: vi.fn().mockResolvedValue({
-          email: "manager@example.com",
-          tenantId: "tenant-1",
-        }),
+      identityLink: {
+        findFirst: vi.fn().mockResolvedValue({ employeeId: "emp-mgr" }),
       },
-      employee: { findFirst: vi.fn().mockResolvedValue({ id: "emp-mgr" }) },
       reportingAssignment: {
         findMany: vi
           .fn()
@@ -553,13 +530,9 @@ describe("employeeScopeWhere", () => {
 
   it("OR-combines multiple effective scopes", async () => {
     const db = fakeDb({
-      user: {
-        findUnique: vi.fn().mockResolvedValue({
-          email: "employee@example.com",
-          tenantId: "tenant-1",
-        }),
+      identityLink: {
+        findFirst: vi.fn().mockResolvedValue({ employeeId: "emp-self" }),
       },
-      employee: { findFirst: vi.fn().mockResolvedValue({ id: "emp-self" }) },
     });
 
     const where = await employeeScopeWhere(
@@ -587,16 +560,11 @@ describe("employeeScopeWhere", () => {
 
 describe("assertEmployeeInScope", () => {
   it("resolves when the employee is inside the scoped query", async () => {
-    const userFindUnique = vi.fn().mockResolvedValue({
-      email: "employee@example.com",
-      tenantId: "tenant-1",
-    });
-    const employeeFindFirst = vi
-      .fn()
-      .mockResolvedValueOnce({ id: "emp-self" })
-      .mockResolvedValueOnce({ id: "emp-self" });
+    const employeeFindFirst = vi.fn().mockResolvedValue({ id: "emp-self" });
     const db = fakeDb({
-      user: { findUnique: userFindUnique },
+      identityLink: {
+        findFirst: vi.fn().mockResolvedValue({ employeeId: "emp-self" }),
+      },
       employee: { findFirst: employeeFindFirst },
     });
 
@@ -607,17 +575,11 @@ describe("assertEmployeeInScope", () => {
 
   it("throws FORBIDDEN_SCOPE when the employee is outside scope", async () => {
     const db = fakeDb({
-      user: {
-        findUnique: vi.fn().mockResolvedValue({
-          email: "employee@example.com",
-          tenantId: "tenant-1",
-        }),
+      identityLink: {
+        findFirst: vi.fn().mockResolvedValue({ employeeId: "emp-self" }),
       },
       employee: {
-        findFirst: vi
-          .fn()
-          .mockResolvedValueOnce({ id: "emp-self" })
-          .mockResolvedValueOnce(null),
+        findFirst: vi.fn().mockResolvedValue(null),
       },
     });
 

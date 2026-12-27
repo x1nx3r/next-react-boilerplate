@@ -7,6 +7,7 @@ import { domainError } from "@/lib/platform/errors";
 import {
   assertCompanyAccess,
   assertPayrollWritable,
+  companyWideIds,
 } from "@/lib/payroll/access";
 import { decodeIdCursor, encodeIdCursor } from "@/lib/payroll/cursor";
 import { isUniqueViolation } from "@/lib/payroll/errors";
@@ -53,7 +54,7 @@ export async function loadPeriodForActor(
   if (period.tenantId !== actor.tenantId) {
     throw domainError("TENANT_SCOPE_VIOLATION");
   }
-  if (!actor.companyIds.includes(period.companyId)) {
+  if (!companyWideIds(actor).includes(period.companyId)) {
     throw domainError("FORBIDDEN_SCOPE");
   }
   return period;
@@ -74,7 +75,7 @@ export async function listPeriods(
     tenantId: actor.tenantId,
   });
   const db = tx ?? getPlatformPrisma();
-  let companyIds = actor.companyIds;
+  let companyIds = companyWideIds(actor);
   if (filter.companyId) {
     const company = await assertCompanyAccess(db, actor, filter.companyId);
     companyIds = [company.id];

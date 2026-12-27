@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { linkUserToEmployeeByEmail } from "./identity-fixture";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -262,7 +263,7 @@ async function seedEmployee(
   return { person, employee, employment, email };
 }
 async function createUser(tx: Prisma.TransactionClient, email: string) {
-  return tx.user.create({
+  const user = await tx.user.create({
     data: {
       tenantId,
       name: `User ${ulid()}`,
@@ -270,6 +271,12 @@ async function createUser(tx: Prisma.TransactionClient, email: string) {
       status: "ACTIVE",
     },
   });
+  await linkUserToEmployeeByEmail(tx, {
+    userId: user.id,
+    tenantId,
+    email,
+  });
+  return user;
 }
 type EmployeeSeed = {
   salary: string;

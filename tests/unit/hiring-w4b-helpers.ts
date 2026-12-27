@@ -238,6 +238,17 @@ export async function createFixture(
         statusEffectiveAt: PAST,
       },
     });
+    await tx.identityLink.create({
+      data: {
+        userId,
+        tenantId: tenant.id,
+        provider: "PASSWORD",
+        externalSubject: userId,
+        emailSnapshot: email,
+        personId: person.id,
+        employeeId: employee.id,
+      },
+    });
     return {
       employeeId: employee.id,
       personId: person.id,

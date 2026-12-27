@@ -1063,15 +1063,21 @@ model IdentityLink {
   provider        IdentityProvider
   externalSubject String           @map("external_subject")
   emailSnapshot   String?          @map("email_snapshot")
+  personId        String?          @map("person_id")
+  employeeId      String?          @map("employee_id")
   revokedAt       DateTime?        @map("revoked_at")
   createdAt       DateTime         @default(now()) @map("created_at")
   updatedAt       DateTime         @updatedAt @map("updated_at")
 
-  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  person   Person?  @relation(fields: [personId], references: [id], onDelete: SetNull)
+  employee Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
 
   @@unique([tenantId, provider, externalSubject])
   @@index([userId])
+  @@index([personId])
+  @@index([employeeId])
   @@map("identity_links")
 }
 
@@ -1283,6 +1289,7 @@ model Person {
   tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   employees Employee[]
   candidates Candidate[]
+  identityLinks IdentityLink[]
 
   @@index([tenantId])
   @@index([tenantId, nik])
@@ -1308,6 +1315,7 @@ model Employee {
 
   reportingAssignments ReportingAssignment[] @relation("ReportingEmployee")
   managedAssignments   ReportingAssignment[] @relation("ReportingManager")
+  identityLinks        IdentityLink[]
   events               EmploymentEvent[]
   onboardingTasks      OnboardingTask[]
   workSchedules        WorkSchedule[]

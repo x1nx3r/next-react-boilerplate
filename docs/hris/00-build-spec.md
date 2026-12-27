@@ -161,7 +161,7 @@ code here is `TENANT_SCOPE_VIOLATION` everywhere.
 type ActorContext = {
   userId: string;
   tenantId: string;
-  companyIds: string[]; // companies in scope
+  companyIds: string[]; // companies the actor belongs to (narrow scopes included)
   permissions: Set<string>; // effective permission tokens
   scopes: AccessScope[]; // OWN / DIRECT_REPORTS / DEPARTMENT / COMPANY / TENANT / GROUP
   impersonating?: { actorUserId: string; mode: "READ_ONLY" | "READ_WRITE" };
@@ -178,7 +178,11 @@ type ActorContext = {
 - Tenant is taken from the session, never from request input. Any lookup by
   id filters `tenantId` in the same query.
 - Data scope: `OWN`, `DIRECT_REPORTS` (via `ReportingAssignment` PRIMARY),
-  `DEPARTMENT` (org unit subtree), `COMPANY`, `TENANT`, `GROUP`.
+  `DEPARTMENT` (org unit subtree), `COMPANY`, `TENANT`, `GROUP`. Company-wide
+  queries and guards use `resolveCompanyWideIds()` (COMPANY/TENANT/GROUP only);
+  narrow scopes remain employee-scoped through `employeeScopeWhere()`.
+- User→Employee identity is `IdentityLink.personId`/`employeeId`
+  (HRIS-ENT-005); email is never used to resolve an employee (HRIS-AC-144).
 - Field scope: token `hris.statutory.view` unmask statutory fields,
   `hris.salary.view` unmask salary fields, `hris.payroll.payslip.read` with
   scope gives payslips. Unmasked field reads are audited for statutory/bank.

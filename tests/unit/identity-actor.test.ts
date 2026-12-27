@@ -4,6 +4,7 @@ import {
   hasPermission,
   isEffective,
   resolveCompanyIds,
+  resolveCompanyWideIds,
   resolvePermissionSet,
   sessionDenialReason,
   type ActorScope,
@@ -170,6 +171,58 @@ describe("resolveCompanyIds", () => {
       scopes: [scope("COMPANY", { companyId: "stc", effectiveTo: past })],
     });
     expect(ids).toEqual([]);
+  });
+});
+
+describe("resolveCompanyWideIds", () => {
+  it("excludes narrow scopes from company-wide coverage", () => {
+    const ids = resolveCompanyWideIds({
+      now,
+      companyIds: ["stc"],
+      scopes: [
+        scope("OWN", { companyId: "stc" }),
+        scope("DIRECT_REPORTS", { companyId: "stc" }),
+        scope("DEPARTMENT", { companyId: "stc", orgUnitId: "dept-1" }),
+      ],
+    });
+    expect(ids).toEqual([]);
+  });
+
+  it("includes effective COMPANY, TENANT and GROUP scopes", () => {
+    expect(
+      resolveCompanyWideIds({
+        now,
+        companyIds: ["stc", "tcn"],
+        scopes: [scope("COMPANY", { companyId: "stc" })],
+      }),
+    ).toEqual(["stc"]);
+    expect(
+      resolveCompanyWideIds({
+        now,
+        companyIds: ["stc", "tcn"],
+        scopes: [scope("TENANT")],
+      }),
+    ).toEqual(["stc", "tcn"]);
+    expect(
+      resolveCompanyWideIds({
+        now,
+        companyIds: ["stc", "tcn", "tcl"],
+        scopes: [scope("GROUP")],
+      }),
+    ).toEqual(["stc", "tcl", "tcn"]);
+  });
+
+  it("ignores expired and future scopes", () => {
+    expect(
+      resolveCompanyWideIds({
+        now,
+        companyIds: ["stc"],
+        scopes: [
+          scope("COMPANY", { companyId: "stc", effectiveTo: past }),
+          scope("TENANT", { effectiveFrom: future }),
+        ],
+      }),
+    ).toEqual([]);
   });
 });
 

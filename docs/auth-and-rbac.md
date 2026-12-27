@@ -53,7 +53,10 @@ masking rules are specified in
   mirror the personas; `CANDIDATE` is portal-only.
 - Data scopes: `OWN`, `DIRECT_REPORTS` (PRIMARY `ReportingAssignment`),
   `DEPARTMENT` (org subtree), `COMPANY`, `TENANT`, `GROUP`; `AccessScope` rows
-  can be effective-dated and company/org constrained.
+  can be effective-dated and company/org constrained. Narrow scopes stay
+  employee-scoped; company-wide guards use COMPANY/TENANT/GROUP only.
+- Employee-backed accounts persist `IdentityLink.personId`/`employeeId`; email
+  changes update `emailSnapshot` and never change the employee mapping.
 - Field masking: `hris.statutory.view` unmasks statutory/bank fields,
   `hris.salary.view` unmasks salary/payroll amounts, and own-payslip reads use
   `hris.payroll.payslip.read` within scope. Masked values are returned as

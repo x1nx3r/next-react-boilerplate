@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { linkUserToEmployeeByEmail } from "./identity-fixture";
 import { verifyPassword } from "better-auth/crypto";
 import { ulid } from "ulid";
 import {
@@ -388,6 +389,12 @@ beforeAll(async () => {
     },
   });
   hmEmployeeId = hmEmployee.id;
+  await linkUserToEmployeeByEmail(prisma, {
+    userId: hmUser.id,
+    tenantId,
+    email: hmEmail,
+    employeeId: hmEmployee.id,
+  });
 });
 afterEach(() => {
   routeState.actor = null;
