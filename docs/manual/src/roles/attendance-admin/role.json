@@ -1,18 +1,18 @@
 {
   "id": "attendance-admin",
-  "status": "skeleton",
+  "status": "published",
   "baseVersion": "W9.0",
   "title": {
     "en": "Attendance Admin",
     "id": "Admin Kehadiran"
   },
   "summary": {
-    "en": "Draft role manual for the Attendance Admin role. Slice W9.10 fills this skeleton.",
-    "id": "Draf panduan peran untuk peran Admin Kehadiran. Slice W9.10 mengisi kerangka ini."
+    "en": "Complete role manual for Attendance Admin (HRIS-ROLE-010): work sites and geofences, shifts, schedules, attendance days, exceptions, corrections and bulk corrections, geofence/WFH rules, recompute priority, reports, exports and self-service, with EN and ID screenshots.",
+    "id": "Panduan peran lengkap untuk Admin Kehadiran (HRIS-ROLE-010): lokasi kerja dan geofence, shift, jadwal, hari kehadiran, pengecualian, koreksi dan koreksi massal, aturan geofence/WFH, prioritas hitung ulang, laporan, ekspor, dan layanan mandiri, dengan tangkapan layar EN dan ID."
   },
   "audience": {
-    "en": "Written for Attendance Admin users in the seeded demo environment; replace with the real audience before publishing.",
-    "id": "Ditulis untuk pengguna Admin Kehadiran di lingkungan demo hasil seed; ganti dengan pembaca nyata sebelum menerbitkan."
+    "en": "Attendance administrators who maintain sites, geofences, shifts, schedules, attendance days, exceptions and corrections in the seeded STC HRIS demo environment.",
+    "id": "Administrator kehadiran yang mengelola lokasi, geofence, shift, jadwal, hari kehadiran, pengecualian, dan koreksi di lingkungan demo STC HRIS hasil seed."
   },
   "roleCodes": ["HRIS-ROLE-010"],
   "demoAccount": "attendance@example.com"

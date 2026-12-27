@@ -1,0 +1,375 @@
+{
+  "role": "attendance-admin",
+  "shots": [
+    {
+      "name": "dashboard",
+      "path": "/dashboard",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "people-directory",
+      "path": "/people",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "people-profile-self",
+      "path": "/people/01MAVFCS8Q8AE9P72PW6D4KY7D",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "people-profile-masked",
+      "path": "/people/01MAVFCS7945XZC6JV303FKENF",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-sites",
+      "path": "/attendance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-shifts",
+      "path": "/attendance?tab=shifts",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-schedules",
+      "path": "/attendance?tab=schedules",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-days",
+      "path": "/attendance/days",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-corrections",
+      "path": "/attendance/corrections",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-exceptions",
+      "path": "/attendance/exceptions",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "corrections-bulk",
+      "path": "/corrections/bulk",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "me-attendance",
+      "path": "/me/attendance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "me-leave",
+      "path": "/me/leave",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "notifications",
+      "path": "/notifications",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "reports-catalog",
+      "path": "/reports",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "report-attendance-recap",
+      "path": "/reports/attendance.recap",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "report-employee-directory",
+      "path": "/reports/employee.directory",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "exports",
+      "path": "/exports",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-profile",
+      "path": "/settings/profile",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-password",
+      "path": "/settings/password",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-appearance",
+      "path": "/settings/appearance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-security",
+      "path": "/settings/security",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-sites-annotated",
+      "path": "/attendance",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 288,
+          "y": 82,
+          "w": 1122,
+          "h": 80,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 288,
+          "y": 176,
+          "w": 230,
+          "h": 38,
+          "label": "2"
+        },
+        {
+          "type": "box",
+          "x": 295,
+          "y": 280,
+          "w": 1112,
+          "h": 88,
+          "label": "3"
+        },
+        {
+          "type": "arrow",
+          "from": [1350, 280],
+          "to": [1350, 255],
+          "label": "Create site"
+        }
+      ]
+    },
+    {
+      "name": "attendance-shifts-annotated",
+      "path": "/attendance?tab=shifts",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 288,
+          "y": 176,
+          "w": 300,
+          "h": 38,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 295,
+          "y": 280,
+          "w": 1112,
+          "h": 132,
+          "label": "2"
+        },
+        {
+          "type": "arrow",
+          "from": [1350, 280],
+          "to": [1350, 255],
+          "label": "Create shift"
+        }
+      ]
+    },
+    {
+      "name": "attendance-schedules-annotated",
+      "path": "/attendance?tab=schedules",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 295,
+          "y": 280,
+          "w": 1112,
+          "h": 92,
+          "label": "1"
+        },
+        {
+          "type": "arrow",
+          "from": [1340, 280],
+          "to": [1340, 255],
+          "label": "Create schedule"
+        },
+        {
+          "type": "label",
+          "x": 780,
+          "y": 820,
+          "text": "Work days: Monday-Friday"
+        }
+      ]
+    },
+    {
+      "name": "attendance-days-annotated",
+      "path": "/attendance/days",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 288,
+          "y": 177,
+          "w": 1119,
+          "h": 188,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 288,
+          "y": 377,
+          "w": 500,
+          "h": 30,
+          "label": "2"
+        },
+        {
+          "type": "arrow",
+          "from": [1380, 120],
+          "to": [1330, 105],
+          "label": "Correction requests"
+        }
+      ]
+    },
+    {
+      "name": "attendance-corrections-annotated",
+      "path": "/attendance/corrections",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 288,
+          "y": 177,
+          "w": 1119,
+          "h": 297,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 288,
+          "y": 492,
+          "w": 1119,
+          "h": 95,
+          "label": "2"
+        },
+        {
+          "type": "arrow",
+          "from": [1390, 120],
+          "to": [1340, 105],
+          "label": "Bulk corrections"
+        }
+      ]
+    },
+    {
+      "name": "corrections-bulk-annotated",
+      "path": "/corrections/bulk",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 288,
+          "y": 177,
+          "w": 1119,
+          "h": 338,
+          "label": "1"
+        },
+        {
+          "type": "label",
+          "x": 780,
+          "y": 820,
+          "text": "Dry run validates without writing"
+        }
+      ]
+    },
+    {
+      "name": "me-attendance-annotated",
+      "path": "/me/attendance",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 288,
+          "y": 178,
+          "w": 1119,
+          "h": 495,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 288,
+          "y": 698,
+          "w": 1119,
+          "h": 120,
+          "label": "2"
+        },
+        {
+          "type": "label",
+          "x": 760,
+          "y": 790,
+          "text": "Work mode, photo and coordinates"
+        }
+      ]
+    },
+    {
+      "name": "report-detail-annotated",
+      "path": "/reports/attendance.recap",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 288,
+          "y": 149,
+          "w": 1119,
+          "h": 367,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 288,
+          "y": 584,
+          "w": 1119,
+          "h": 194,
+          "label": "2"
+        },
+        {
+          "type": "arrow",
+          "from": [1360, 120],
+          "to": [1340, 105],
+          "label": "Export"
+        }
+      ]
+    }
+  ]
+}
