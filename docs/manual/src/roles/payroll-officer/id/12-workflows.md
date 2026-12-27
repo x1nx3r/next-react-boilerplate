@@ -125,11 +125,9 @@ karyawan snapshot kekurangan data kepegawaian atau kompensasi efektif, dan
 2. Pada proses TERVERIFIKASI pilih **Setujui** dan konfirmasi. Proses berpindah
    ke **Disetujui** dan toast berbunyi **Proses penggajian disetujui.**
 3. Aktor yang membuat proses tidak dapat menyetujui atau memfinalkannya
-   (`SELF_APPROVAL_FORBIDDEN`); tombol nonaktif dan menampilkan **Pemohon tidak
-   dapat menyetujui atau memfinalkan prosesnya sendiri.** Pemverifikasi tidak
+   (`SELF_APPROVAL_FORBIDDEN`); tombol nonaktif dan menampilkan **Aktor yang membuat proses ini tidak dapat menyetujui atau memfinalkannya.** Pemverifikasi tidak
    dapat menjadi penyetuju, penanda tangan keuangan, atau pemfinal
-   (`SEPARATION_OF_DUTIES_VIOLATION`); tombol menampilkan **Pengguna yang sama
-   tidak dapat melakukan langkah yang dipisahkan ini.**
+   (`SEPARATION_OF_DUTIES_VIOLATION`); tombol menampilkan **Anda sudah melakukan langkah lain pada proses ini; pemisahan tugas memblokir aksi ini.**
 4. Kontrol **Persetujuan keuangan** tidak terlihat untuk peran ini karena tidak
    memegang `hris.payroll.finance.signoff`. Serahkan id proses yang disetujui
    kepada aktor keuangan (seed: `finance@example.com`, `HRIS-ROLE-009`, atau

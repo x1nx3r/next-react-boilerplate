@@ -88,17 +88,17 @@ registry dan tempat token itu membatasi.
 
 ::: table {#tbl-po-perms-2 caption="Token izin Petugas Payroll (2 dari 2)"}
 
-| Token                             | Label registry                            | Yang dibatasi untuk peran ini                                                                           |
-| --------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `hris.payroll.adjust`             | create post-final adjustments             | Dialog Buat penyesuaian dan `createAdjustmentAction`, nav Penyesuaian, tulis API penyesuaian            |
-| `hris.payroll.adjustment.read`    | read adjustments                          | Tabel `/payroll/adjustments`, kartu Penyesuaian di detail proses, baca API penyesuaian                  |
-| `hris.payroll.payslip.read`       | read payslips in scope (own/team/company) | `/payroll/payslips`, `/payroll/payslips/[id]`, `/payslips/[id]`, nav Slip gaji, API slip gaji           |
-| `hris.payroll.monthlyvalue.read`  | read monthly value / total reward         | Kartu Nilai bulanan di `/payroll/runs/[id]`, API nilai bulanan                                          |
-| `hris.payroll.integration.manage` | payroll integration status and retry      | Hanya kemampuan layanan; tidak ada layar atau rute yang memanggilnya di build ini                       |
-| `hris.salary.view`                | unmask salary fields                      | Menjaga bruto, bersih, potongan, nominal item, varians, dan nilai bulanan tetap tanpa samaran           |
-| `hris.statutory.view`             | unmask NIK/NPWP/BPJS/bank fields          | Akan membuka kolom statutori di `employee.directory`, yang tidak dapat dibuka peran ini                 |
-| `hris.report.view`                | view reports in scope                     | `/reports`, `/reports/[key]`, `createSavedViewAction`, `updateSavedViewAction`, `deleteSavedViewAction` |
-| `hris.report.export`              | request report exports                    | `requestExportAction`, item nav Ekspor, token unduh ekspor untuk pekerjaan sendiri                      |
+| Token                             | Label registry                                          | Yang dibatasi untuk peran ini                                                                           |
+| --------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `hris.payroll.adjust`             | create post-final adjustments                           | Dialog Buat penyesuaian dan `createAdjustmentAction`, nav Penyesuaian, tulis API penyesuaian            |
+| `hris.payroll.adjustment.read`    | read adjustments                                        | Tabel `/payroll/adjustments`, kartu Penyesuaian di detail proses, baca API penyesuaian                  |
+| `hris.payroll.payslip.read`       | read payslips in scope (own/team/company by data scope) | `/payroll/payslips`, `/payroll/payslips/[id]`, `/payslips/[id]`, nav Slip gaji, API slip gaji           |
+| `hris.payroll.monthlyvalue.read`  | read monthly value / total reward                       | Kartu Nilai bulanan di `/payroll/runs/[id]`, API nilai bulanan                                          |
+| `hris.payroll.integration.manage` | payroll integration status and retry                    | Hanya kemampuan layanan; tidak ada layar atau rute yang memanggilnya di build ini                       |
+| `hris.salary.view`                | unmask salary fields                                    | Menjaga bruto, bersih, potongan, nominal item, varians, dan nilai bulanan tetap tanpa samaran           |
+| `hris.statutory.view`             | unmask NIK/NPWP/BPJS/bank fields                        | Akan membuka kolom statutori di `employee.directory`, yang tidak dapat dibuka peran ini                 |
+| `hris.report.view`                | view reports in scope                                   | `/reports`, `/reports/[key]`, `createSavedViewAction`, `updateSavedViewAction`, `deleteSavedViewAction` |
+| `hris.report.export`              | request report exports                                  | `requestExportAction`, item nav Ekspor, token unduh ekspor untuk pekerjaan sendiri                      |
 
 :::
 
@@ -142,20 +142,20 @@ halaman konten).
 
 ::: table {#tbl-po-pages-nav caption="Target halaman navigasi"}
 
-| Rute                   | Izin penjaga                   | Dijangkau via | Hasil hidup untuk payroll@example.com                                   |
-| ---------------------- | ------------------------------ | ------------- | ----------------------------------------------------------------------- |
-| `/approvals`           | khusus sesi                    | nav           | 200; kosong karena hanya tugas cuti/koreksi yang didaftar               |
-| `/dashboard`           | fallback pribadi               | nav           | 200; tampilan profil pribadi karena `hris.identity.user.read` tidak ada |
-| `/exports`             | `hris.report.view`             | nav           | 200; Minta ekspor aktif hanya untuk Jumlah karyawan                     |
-| `/notifications`       | khusus sesi                    | nav           | 200; status kosong pada seed bersih                                     |
-| `/payroll`             | `hris.payroll.period.read`     | nav           | 200; periode dan proses kosong pada seed bersih                         |
-| `/payroll/adjustments` | `hris.payroll.adjustment.read` | nav           | 200; riwayat kosong; Buat penyesuaian nonaktif (belum ada proses final) |
-| `/payroll/payslips`    | `hris.payroll.payslip.read`    | nav           | 200; daftar slip gaji kosong pada seed bersih                           |
-| `/reports`             | `hris.report.view`             | nav           | 200; mencantumkan 4 kartu laporan sesuai cakupan di 3 grup modul        |
-| `/settings/appearance` | khusus sesi                    | nav           | 200; pemilih tema, bahasa, dan tema warna                               |
-| `/settings/password`   | khusus sesi                    | nav           | 200; formulir ubah kata sandi                                           |
-| `/settings/profile`    | khusus sesi                    | nav           | 200; formulir profil sendiri                                            |
-| `/settings/security`   | khusus sesi                    | nav           | 200; kartu autentikasi dua faktor (Nonaktif pada seed bersih)           |
+| Rute                   | Izin penjaga                                                             | Dijangkau via | Hasil hidup untuk payroll@example.com                                   |
+| ---------------------- | ------------------------------------------------------------------------ | ------------- | ----------------------------------------------------------------------- |
+| `/approvals`           | sesi + salah satu izin persetujuan (`hris.payroll.run.approve` dipegang) | nav           | 200; kosong karena hanya tugas cuti/koreksi yang didaftar               |
+| `/dashboard`           | fallback pribadi                                                         | nav           | 200; tampilan profil pribadi karena `hris.identity.user.read` tidak ada |
+| `/exports`             | `hris.report.view`                                                       | nav           | 200; Minta ekspor aktif hanya untuk Jumlah karyawan                     |
+| `/notifications`       | khusus sesi                                                              | nav           | 200; status kosong pada seed bersih                                     |
+| `/payroll`             | `hris.payroll.period.read`                                               | nav           | 200; periode dan proses kosong pada seed bersih                         |
+| `/payroll/adjustments` | `hris.payroll.adjustment.read`                                           | nav           | 200; riwayat kosong; Buat penyesuaian nonaktif (belum ada proses final) |
+| `/payroll/payslips`    | `hris.payroll.payslip.read`                                              | nav           | 200; daftar slip gaji kosong pada seed bersih                           |
+| `/reports`             | `hris.report.view`                                                       | nav           | 200; mencantumkan 4 kartu laporan sesuai cakupan di 3 grup modul        |
+| `/settings/appearance` | khusus sesi                                                              | nav           | 200; pemilih tema, bahasa, dan tema warna                               |
+| `/settings/password`   | khusus sesi                                                              | nav           | 200; formulir ubah kata sandi                                           |
+| `/settings/profile`    | khusus sesi                                                              | nav           | 200; formulir profil sendiri                                            |
+| `/settings/security`   | khusus sesi                                                              | nav           | 200; kartu autentikasi dua faktor (Nonaktif pada seed bersih)           |
 
 :::
 
@@ -331,8 +331,10 @@ dari origin yang sama dan membawa header `Idempotency-Key` atau bidang badan
 
 CLI cakupan melaporkan nol token tidak dikenal, nol rute nav hilang, nol kode
 peran hilang, dan akun demo ada di seed. Satu-satunya temuan adalah halaman
-yang sengaja dijaga sesi dan aksi yang diperiksa domain di bawah; masing-masing
-dijelaskan dan tidak ada yang merupakan celah tak terjelaskan untuk peran ini.
+yang dilaporkan CLI tanpa token penjaga literal (termasuk `/approvals`, yang
+memakai `hasAny(APPROVAL_PERMISSIONS)`) dan aksi yang diperiksa domain di bawah;
+masing-masing dijelaskan dan tidak ada yang merupakan celah tak terjelaskan
+untuk peran ini.
 
 ::: table {#tbl-po-coverage-summary caption="Ringkasan CLI cakupan untuk payroll-officer"}
 
@@ -349,7 +351,7 @@ dijelaskan dan tidak ada yang merupakan celah tak terjelaskan untuk peran ini.
 | Akun demo hilang dari seed                           | false                                                                                                  |
 | Item nav tanpa rute halaman                          | 0                                                                                                      |
 | Token tidak dikenal (nav / halaman / aksi)           | 0 / 0 / 0                                                                                              |
-| Halaman app tanpa token izin                         | 8 (semua dijaga sesi)                                                                                  |
+| Halaman app tanpa token izin                         | 8 (CLI melaporkan tanpa token penjaga literal; dijelaskan di `tbl-po-gaps-pages`)                      |
 | Aksi tanpa pemeriksaan token literal                 | 16 (diperiksa perintah domain atau kepemilikan)                                                        |
 | Halaman terjangkau yang tidak ada di navigasi        | 5 (`/me/payslips`, `/payroll/payslips/[id]`, `/payroll/runs/[id]`, `/payslips/[id]`, `/reports/[key]`) |
 
@@ -357,16 +359,16 @@ dijelaskan dan tidak ada yang merupakan celah tak terjelaskan untuk peran ini.
 
 ::: table {#tbl-po-gaps-pages caption="Halaman app tanpa penjaga dijelaskan"}
 
-| Rute                         | Penjaga dan penjelasan                                                                                             | Relevansi untuk peran ini              |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
-| `/approvals`                 | Di navigasi; mencantumkan tugas aktor yang ditugaskan. Aksi keputusan per jenis memeriksa ulang token persetujuan. | terbuka; daftar kosong untuk peran ini |
-| `/me/attendance/corrections` | Halaman layanan mandiri tertaut dari Kehadiran saya; hanya koreksi sendiri; tanpa token izin.                      | tidak tertaut; grup Saya disembunyikan |
-| `/notifications`             | Daftar khusus sesi untuk notifikasi milik aktor; aksi tandai baca memeriksa kepemilikan.                           | terjangkau                             |
-| `/settings`                  | Mengalihkan ke `/settings/profile`; tanpa konten atau token.                                                       | pengalihan terjangkau                  |
-| `/settings/appearance`       | Tampilan dan locale layanan mandiri; menulis preferensi cookie.                                                    | terjangkau                             |
-| `/settings/password`         | Ubah kata sandi layanan mandiri yang dijaga kata sandi saat ini dan Better Auth.                                   | terjangkau                             |
-| `/settings/profile`          | Formulir profil layanan mandiri divalidasi Zod; pembaruan sesuai aktor.                                            | terjangkau                             |
-| `/settings/security`         | Pendaftaran/penonaktifan dua faktor melalui Better Auth dengan konfirmasi kata sandi.                              | terjangkau                             |
+| Rute                         | Penjaga dan penjelasan                                                                                                                                                                                                                         | Relevansi untuk peran ini                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `/approvals`                 | Di navigasi; halaman mengalihkan `/403` kecuali aktor memegang salah satu `APPROVAL_PERMISSIONS` (`hasAny`), yang tidak dideteksi CLI sebagai token literal. Mencantumkan tugas cuti/koreksi aktor; keputusan per jenis memeriksa ulang token. | terbuka via `hris.payroll.run.approve`; daftar kosong untuk peran ini |
+| `/me/attendance/corrections` | Halaman layanan mandiri tertaut dari Kehadiran saya; hanya koreksi sendiri; tanpa token izin.                                                                                                                                                  | tidak tertaut; grup Saya disembunyikan                                |
+| `/notifications`             | Daftar khusus sesi untuk notifikasi milik aktor; aksi tandai baca memeriksa kepemilikan.                                                                                                                                                       | terjangkau                                                            |
+| `/settings`                  | Mengalihkan ke `/settings/profile`; tanpa konten atau token.                                                                                                                                                                                   | pengalihan terjangkau                                                 |
+| `/settings/appearance`       | Tampilan dan locale layanan mandiri; menulis preferensi cookie.                                                                                                                                                                                | terjangkau                                                            |
+| `/settings/password`         | Ubah kata sandi layanan mandiri yang dijaga kata sandi saat ini dan Better Auth.                                                                                                                                                               | terjangkau                                                            |
+| `/settings/profile`          | Formulir profil layanan mandiri divalidasi Zod; pembaruan sesuai aktor.                                                                                                                                                                        | terjangkau                                                            |
+| `/settings/security`         | Pendaftaran/penonaktifan dua faktor melalui Better Auth dengan konfirmasi kata sandi.                                                                                                                                                          | terjangkau                                                            |
 
 :::
 

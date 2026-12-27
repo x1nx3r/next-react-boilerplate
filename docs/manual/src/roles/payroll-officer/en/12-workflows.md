@@ -54,7 +54,7 @@ from **Settings → Appearance**.
    **Payroll period closed.**
 5. Closing is refused with `CONFLICT_STATE` when an active (non-FINALIZED,
    non-PAID) run exists; the error toast shows **This change conflicts with the
-   current status. Refresh and try again.**
+   current state. Refresh and try again.**
 
 ::: figure {#fig-po-payroll src="assets/screenshots/en/desktop/payroll-annotated.annotated.webp" alt="Payroll screen with the Payroll periods card boxed as 1 and the Payroll runs card boxed as 2, each showing its empty state and action button" caption="Periods and runs screen with the periods card (1) and runs card (2) on the clean seed"}
 

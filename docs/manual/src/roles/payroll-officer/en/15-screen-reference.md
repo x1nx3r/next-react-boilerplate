@@ -75,7 +75,7 @@ loading, empty, error, disabled and 403 states. Shared navigation rules are in
 
 ## Approvals {#payroll-officer-screen-approvals}
 
-**Route** `/approvals` · **Guard** active session; navigation link requires any of `hris.leave.approve`, `hris.attendance.correction.approve`, `hris.developmentplan.approve`, `hris.payroll.run.approve` (held) · **Navigation** Work → Approvals.
+**Route** `/approvals` · **Guard** active session and any of `hris.leave.approve`, `hris.attendance.correction.approve`, `hris.developmentplan.approve`, `hris.payroll.run.approve` (held: `hris.payroll.run.approve`); otherwise redirects `/403` · **Navigation** Work → Approvals.
 **Fields.** Header **Approvals** with description **Review leave and attendance tasks assigned to you.** Filter toggle **Pending** / **Completed** (`?status=PENDING|COMPLETED`). Cards show request type (**Leave request** or **Attendance correction**), due date, workflow status badge, request fields (**Leave type**, **Dates**, **Days**, **Status**, **Reason** or **Work date**, **Correction type**, **Proposed time**, **Status**, **Reason**), **Created** and **Review** link to `/approvals/[id]`. Only leave and attendance correction tasks are listed.
 **States.** Loading: `approvals/loading.tsx`. Empty: **No approvals to review** / **Tasks assigned to you appear here when a request needs your decision.** Error: `approvals/error.tsx`; invalid status query shows a `VALIDATION_FAILED` form alert. Disabled: no payroll run tasks are listed on this screen. 403: no session redirects `/login`; `/approvals/[id]` redirects `/403` for this role because the detail guard/decision tokens require `hris.leave.approve` or attendance correction approval.
 

@@ -74,18 +74,18 @@ gambar, dan manifes tangkapan layar.
 
 ::: table {#tbl-po-perm-index-2 caption="Token izin yang dipegang (2 dari 2)"}
 
-| Token                             | Keluarga  | Label registry                            |
-| --------------------------------- | --------- | ----------------------------------------- |
-| `hris.payroll.paid`               | Payroll   | record payout                             |
-| `hris.payroll.adjust`             | Payroll   | create post-final adjustments             |
-| `hris.payroll.adjustment.read`    | Payroll   | read adjustments                          |
-| `hris.payroll.payslip.read`       | Payroll   | read payslips in scope (own/team/company) |
-| `hris.payroll.monthlyvalue.read`  | Payroll   | read monthly value / total reward         |
-| `hris.payroll.integration.manage` | Payroll   | payroll integration status and retry      |
-| `hris.salary.view`                | Salary    | unmask salary fields                      |
-| `hris.statutory.view`             | Statutory | unmask NIK/NPWP/BPJS/bank fields          |
-| `hris.report.view`                | Report    | view reports in scope                     |
-| `hris.report.export`              | Report    | request report exports                    |
+| Token                             | Keluarga  | Label registry                                          |
+| --------------------------------- | --------- | ------------------------------------------------------- |
+| `hris.payroll.paid`               | Payroll   | record payout                                           |
+| `hris.payroll.adjust`             | Payroll   | create post-final adjustments                           |
+| `hris.payroll.adjustment.read`    | Payroll   | read adjustments                                        |
+| `hris.payroll.payslip.read`       | Payroll   | read payslips in scope (own/team/company by data scope) |
+| `hris.payroll.monthlyvalue.read`  | Payroll   | read monthly value / total reward                       |
+| `hris.payroll.integration.manage` | Payroll   | payroll integration status and retry                    |
+| `hris.salary.view`                | Salary    | unmask salary fields                                    |
+| `hris.statutory.view`             | Statutory | unmask NIK/NPWP/BPJS/bank fields                        |
+| `hris.report.view`                | Report    | view reports in scope                                   |
+| `hris.report.export`              | Report    | request report exports                                  |
 
 :::
 

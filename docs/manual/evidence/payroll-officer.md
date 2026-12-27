@@ -9,22 +9,23 @@
 
 ## Delivered artifacts
 
-| Area                                                                                               | Path                                                                                  | Notes                                                                                                                                                                                                         |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| EN chapters                                                                                        | `docs/manual/src/roles/payroll-officer/en/10-role-overview.md` … `17-index.md`        | 8 chapters, replaces the `01` skeleton                                                                                                                                                                        |
-| ID chapters                                                                                        | `docs/manual/src/roles/payroll-officer/id/10-role-overview.md` … `17-index.md`        | Matching heading anchors, table/figure order and counts                                                                                                                                                       |
-| Role metadata                                                                                      | `docs/manual/src/roles/payroll-officer/role.json`                                     | Status `published`; cover summary/audience finalised                                                                                                                                                          |
-| Screenshot manifest                                                                                | `docs/manual/src/roles/payroll-officer/screenshots.json`                              | 25 shots: 15 base (desktop+mobile, EN+ID) + 10 annotated (desktop, EN+ID)                                                                                                                                     |
-| Committed screenshots                                                                              | `docs/manual/src/roles/payroll-officer/assets/screenshots/<locale>/<viewport>/*.webp` | **100 tracked WebP files**, 2,752,520 bytes (2.9 MB); aggregate content SHA-256 `75da5eec7cac0bc81c1dea2f6214d1c161dec860f5f327f618bb35547f49f7f1`; figures reference these committed assets, never the cache |
-| EN PDF                                                                                             | `docs/manual/dist/payroll-officer/manual-payroll-officer-en.pdf`                      | 87 pages, 7,839,020 bytes, 106 bookmarks, 16 figures, 57 tables                                                                                                                                               |
-| ID PDF                                                                                             | `docs/manual/dist/payroll-officer/manual-payroll-officer-id.pdf`                      | 92 pages, 7,867,552 bytes, 106 bookmarks, 16 figures, 57 tables                                                                                                                                               |
-| Evidence                                                                                           | `docs/manual/evidence/payroll-officer.md`                                             | this file                                                                                                                                                                                                     |
-| Figure directives reference `src="assets/screenshots/<locale>/<viewport>/<name>[.annotated].webp"` |
-| under the role assets directory. The ignored cache directories                                     |
-| `.manus/manual/screenshots/payroll-officer` and                                                    |
-| `.manus/manual/build/payroll-officer` were removed before the final                                |
-| verification; the build consumes only committed assets and two consecutive                         |
-| rebuilds are byte-identical.                                                                       |
+| Area                  | Path                                                                                  | Notes                                                                                                                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EN chapters           | `docs/manual/src/roles/payroll-officer/en/10-role-overview.md` … `17-index.md`        | 8 chapters, replaces the `01` skeleton                                                                                                                                                                        |
+| ID chapters           | `docs/manual/src/roles/payroll-officer/id/10-role-overview.md` … `17-index.md`        | Matching heading anchors, table/figure order and counts                                                                                                                                                       |
+| Role metadata         | `docs/manual/src/roles/payroll-officer/role.json`                                     | Status `published`; cover summary/audience finalised                                                                                                                                                          |
+| Screenshot manifest   | `docs/manual/src/roles/payroll-officer/screenshots.json`                              | 25 shots: 15 base (desktop+mobile, EN+ID) + 10 annotated (desktop, EN+ID)                                                                                                                                     |
+| Committed screenshots | `docs/manual/src/roles/payroll-officer/assets/screenshots/<locale>/<viewport>/*.webp` | **100 tracked WebP files**, 2,752,520 bytes (2.9 MB); aggregate content SHA-256 `75da5eec7cac0bc81c1dea2f6214d1c161dec860f5f327f618bb35547f49f7f1`; figures reference these committed assets, never the cache |
+| EN PDF                | `docs/manual/dist/payroll-officer/manual-payroll-officer-en.pdf`                      | 88 pages, 7,864,351 bytes, 106 bookmarks, 16 figures, 57 tables                                                                                                                                               |
+| ID PDF                | `docs/manual/dist/payroll-officer/manual-payroll-officer-id.pdf`                      | 93 pages, 7,893,473 bytes, 106 bookmarks, 16 figures, 57 tables                                                                                                                                               |
+| Evidence              | `docs/manual/evidence/payroll-officer.md`                                             | this file                                                                                                                                                                                                     |
+
+Figure directives reference `src="assets/screenshots/<locale>/<viewport>/<name>[.annotated].webp"`
+under the role assets directory. The ignored cache directories
+`.manus/manual/screenshots/payroll-officer` and
+`.manus/manual/build/payroll-officer` were removed before the final
+verification; the build consumes only committed assets and two consecutive
+rebuilds are byte-identical.
 
 ### Screenshot determinism for a fixed seeded DB baseline
 
@@ -67,53 +68,54 @@ node -e "const fs=require('fs');let bad=0,tables=0;for(const loc of ['en','id'])
 
 Command: `node scripts/manual/coverage.mjs --role payroll-officer` (JSON also audited).
 
-| Metric                                                                           | Value                                                                                                  |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Permission tokens granted                                                        | 21 of 100                                                                                              |
-| Navigation groups / visible items                                                | 4 / 12 (8 sidebar + 4 account settings)                                                                |
-| Reachable pages (CLI)                                                            | 17 (12 navigation targets + 5 direct routes)                                                           |
-| Live reachable pages                                                             | 16; `/me/payslips` redirects to `/403` because it also requires `hris.self.read`                       |
-| `/settings` redirect (separate, not a content page)                              | `/settings` → `/settings/profile`                                                                      |
-| Reachable server actions                                                         | 13 of 102                                                                                              |
-| Session/domain-checked actions usable                                            | 5 (`setLocale`, `updateProfileAction`, notification mark read/all, export download token)              |
-| Missing role codes in registry                                                   | 0                                                                                                      |
-| Demo account missing from seed                                                   | false                                                                                                  |
-| Nav items without a page route                                                   | 0                                                                                                      |
-| Unknown permission tokens (nav / page / action)                                  | 0 / 0 / 0                                                                                              |
-| App pages without a permission token                                             | 8 (all session-guarded, explained in chapter 11)                                                       |
-| Server actions without a literal token check                                     | 16 (domain-command or ownership checked, explained in chapter 11)                                      |
-| Reachable pages not in navigation                                                | 5 (`/me/payslips`, `/payroll/payslips/[id]`, `/payroll/runs/[id]`, `/payslips/[id]`, `/reports/[key]`) |
-| Requested capability areas covered: payroll periods and runs, review and         |
-| approval, finance handoff boundary, payout, payslips and printable view,         |
-| post-final adjustments, report catalog (4 scoped reports), saved views, exports  |
-| (Employee headcount only), notifications, approvals boundary, self-service       |
-| profile/password/appearance/security/2FA, API surface, cannot-do list,           |
-| FAQ/glossary/index. **Result: zero unexplained gaps.** The one live nuance       |
-| (`/me/payslips` redirecting to `/403` without `hris.self.read`) is documented in |
-| chapters 10, 11, 13 and 15.                                                      |
+| Metric                                              | Value                                                                                                               |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Permission tokens granted                           | 21 of 100                                                                                                           |
+| Navigation groups / visible items                   | 4 / 12 (8 sidebar + 4 account settings)                                                                             |
+| Reachable pages (CLI)                               | 17 (12 navigation targets + 5 direct routes)                                                                        |
+| Live reachable pages                                | 16; `/me/payslips` redirects to `/403` because it also requires `hris.self.read`                                    |
+| `/settings` redirect (separate, not a content page) | `/settings` → `/settings/profile`                                                                                   |
+| Reachable server actions                            | 13 of 102                                                                                                           |
+| Session/domain-checked actions usable               | 5 (`setLocale`, `updateProfileAction`, notification mark read/all, export download token)                           |
+| Missing role codes in registry                      | 0                                                                                                                   |
+| Demo account missing from seed                      | false                                                                                                               |
+| Nav items without a page route                      | 0                                                                                                                   |
+| Unknown permission tokens (nav / page / action)     | 0 / 0 / 0                                                                                                           |
+| App pages without a permission token                | 8 (CLI reports no literal guard token, explained in chapter 11; `/approvals` checks `hasAny(APPROVAL_PERMISSIONS)`) |
+| Server actions without a literal token check        | 16 (domain-command or ownership checked, explained in chapter 11)                                                   |
+| Reachable pages not in navigation                   | 5 (`/me/payslips`, `/payroll/payslips/[id]`, `/payroll/runs/[id]`, `/payslips/[id]`, `/reports/[key]`)              |
+
+Requested capability areas covered: payroll periods and runs, review and
+approval, finance handoff boundary, payout, payslips and printable view,
+post-final adjustments, report catalog (4 scoped reports), saved views, exports
+(Employee headcount only), notifications, approvals boundary, self-service
+profile/password/appearance/security/2FA, API surface, cannot-do list,
+FAQ/glossary/index. **Result: zero unexplained gaps.** The one live nuance
+(`/me/payslips` redirecting to `/403` without `hris.self.read`) is documented in
+chapters 10, 11, 13 and 15.
 
 ## Manual build and verification
 
 | Step                       | Command                                                   | Result                                                                                                                                                                                     |
 | -------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Coverage                   | `node scripts/manual/coverage.mjs --role payroll-officer` | 21 tokens, 4 groups/12 items, 17 pages, 13/102 actions, 0 unknown tokens, 0 missing codes                                                                                                  |
-| Manual build               | `node scripts/manual/build.mjs --role payroll-officer`    | exit 0; EN 87 pages / ID 92 pages; 106 bookmarks each; 25,081 ms                                                                                                                           |
-| Role verify (with rebuild) | `node scripts/manual/verify.mjs --role payroll-officer`   | exit 0; **1595 checks passed, 0 failed**; deterministic rebuild EN/ID byte-identical; 37 s                                                                                                 |
-| All-role verify            | `node scripts/manual/verify.mjs`                          | exit 0; **7490 checks passed, 0 failed**; 34 s                                                                                                                                             |
+| Manual build               | `node scripts/manual/build.mjs --role payroll-officer`    | exit 0; EN 88 pages / ID 93 pages; 106 bookmarks each; 21,026 ms                                                                                                                           |
+| Role verify (with rebuild) | `node scripts/manual/verify.mjs --role payroll-officer`   | exit 0; **1597 checks passed, 0 failed**; deterministic rebuild EN/ID byte-identical; 25 s                                                                                                 |
+| All-role verify            | `node scripts/manual/verify.mjs`                          | exit 0; **7492 checks passed, 0 failed**; 23 s                                                                                                                                             |
 | PDF internals              | `scripts/manual/lib/pdf.mjs` inspection                   | EN/ID A4, 106 bookmarks each, 16 embedded figures, 57 table captions, tagged structure, `lang`, Inter + Instrument Serif embedded, internal links only, normalized cover/header/footer/TOC |
 
 ### PDF internals check (payroll-officer)
 
 | Check                                | EN                               | ID                               |
 | ------------------------------------ | -------------------------------- | -------------------------------- |
-| Pages                                | 87                               | 92                               |
-| Bytes                                | 7,839,020                        | 7,867,552                        |
+| Pages                                | 88                               | 93                               |
+| Bytes                                | 7,864,351                        | 7,893,473                        |
 | Bookmarks                            | 106                              | 106                              |
 | Figure captions / embedded images    | 16 / 16                          | 16 / 16                          |
 | Table captions                       | 57                               | 57                               |
 | Literal `:::` outside shared example | 0                                | 0                                |
 | Metadata dates                       | `D:20260101000000+00'00'`        | `D:20260101000000+00'00'`        |
-| Deterministic rebuild                | byte-identical (`216891bb982b…`) | byte-identical (`feafa7050ccb…`) |
+| Deterministic rebuild                | byte-identical (`9c2a9d24c8fc…`) | byte-identical (`590875120cc5…`) |
 
 ## Repository gate, DB baseline, second test and E2E
 
@@ -174,24 +176,24 @@ node scripts/manual/verify.mjs
 | Path                                                               | Bytes                     |
 | ------------------------------------------------------------------ | ------------------------- |
 | `docs/manual/src/roles/payroll-officer/en/10-role-overview.md`     | 16,012                    |
-| `docs/manual/src/roles/payroll-officer/en/11-pages-and-actions.md` | 45,984                    |
-| `docs/manual/src/roles/payroll-officer/en/12-workflows.md`         | 24,501                    |
-| `docs/manual/src/roles/payroll-officer/en/13-troubleshooting.md`   | 24,798                    |
+| `docs/manual/src/roles/payroll-officer/en/11-pages-and-actions.md` | 48,444                    |
+| `docs/manual/src/roles/payroll-officer/en/12-workflows.md`         | 24,500                    |
+| `docs/manual/src/roles/payroll-officer/en/13-troubleshooting.md`   | 24,781                    |
 | `docs/manual/src/roles/payroll-officer/en/14-glossary.md`          | 3,906                     |
-| `docs/manual/src/roles/payroll-officer/en/15-screen-reference.md`  | 30,236                    |
+| `docs/manual/src/roles/payroll-officer/en/15-screen-reference.md`  | 30,270                    |
 | `docs/manual/src/roles/payroll-officer/en/16-payroll-lifecycle.md` | 29,172                    |
-| `docs/manual/src/roles/payroll-officer/en/17-index.md`             | 18,248                    |
+| `docs/manual/src/roles/payroll-officer/en/17-index.md`             | 18,416                    |
 | `docs/manual/src/roles/payroll-officer/id/10-role-overview.md`     | 16,763                    |
-| `docs/manual/src/roles/payroll-officer/id/11-pages-and-actions.md` | 47,865                    |
-| `docs/manual/src/roles/payroll-officer/id/12-workflows.md`         | 25,898                    |
+| `docs/manual/src/roles/payroll-officer/id/11-pages-and-actions.md` | 50,249                    |
+| `docs/manual/src/roles/payroll-officer/id/12-workflows.md`         | 25,916                    |
 | `docs/manual/src/roles/payroll-officer/id/13-troubleshooting.md`   | 27,042                    |
 | `docs/manual/src/roles/payroll-officer/id/14-glossary.md`          | 4,111                     |
-| `docs/manual/src/roles/payroll-officer/id/15-screen-reference.md`  | 31,929                    |
+| `docs/manual/src/roles/payroll-officer/id/15-screen-reference.md`  | 31,973                    |
 | `docs/manual/src/roles/payroll-officer/id/16-payroll-lifecycle.md` | 30,348                    |
-| `docs/manual/src/roles/payroll-officer/id/17-index.md`             | 18,244                    |
+| `docs/manual/src/roles/payroll-officer/id/17-index.md`             | 18,412                    |
 | `docs/manual/src/roles/payroll-officer/screenshots.json`           | 6,955                     |
 | `docs/manual/src/roles/payroll-officer/role.json`                  | 1,167                     |
 | `docs/manual/src/roles/payroll-officer/assets/screenshots/**`      | 100 WebP, 2,752,520 bytes |
-| `docs/manual/dist/payroll-officer/manual-payroll-officer-en.pdf`   | 7,839,020                 |
-| `docs/manual/dist/payroll-officer/manual-payroll-officer-id.pdf`   | 7,867,552                 |
+| `docs/manual/dist/payroll-officer/manual-payroll-officer-en.pdf`   | 7,864,351                 |
+| `docs/manual/dist/payroll-officer/manual-payroll-officer-id.pdf`   | 7,893,473                 |
 | `docs/manual/evidence/payroll-officer.md`                          | this file                 |

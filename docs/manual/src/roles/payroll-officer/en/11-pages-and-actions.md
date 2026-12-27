@@ -88,17 +88,17 @@ gates.
 
 ::: table {#tbl-po-perms-2 caption="Payroll Officer permission tokens (2 of 2)"}
 
-| Token                             | Registry label                            | What it gates for this role                                                                             |
-| --------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `hris.payroll.adjust`             | create post-final adjustments             | Create adjustment dialog and `createAdjustmentAction`, Adjustments nav, adjustment API write            |
-| `hris.payroll.adjustment.read`    | read adjustments                          | `/payroll/adjustments` table, run detail Adjustments card, adjustment API read                          |
-| `hris.payroll.payslip.read`       | read payslips in scope (own/team/company) | `/payroll/payslips`, `/payroll/payslips/[id]`, `/payslips/[id]`, Payslips nav, payslip API              |
-| `hris.payroll.monthlyvalue.read`  | read monthly value / total reward         | Monthly value card on `/payroll/runs/[id]`, monthly-value API                                           |
-| `hris.payroll.integration.manage` | payroll integration status and retry      | Service capability only; no screen or route calls it in this build                                      |
-| `hris.salary.view`                | unmask salary fields                      | Keeps gross, net, deductions, item amounts, variance and monthly values unmasked                        |
-| `hris.statutory.view`             | unmask NIK/NPWP/BPJS/bank fields          | Would unmask statutory columns in `employee.directory`, which this role cannot open                     |
-| `hris.report.view`                | view reports in scope                     | `/reports`, `/reports/[key]`, `createSavedViewAction`, `updateSavedViewAction`, `deleteSavedViewAction` |
-| `hris.report.export`              | request report exports                    | `requestExportAction`, Exports nav item, export download token for own jobs                             |
+| Token                             | Registry label                                          | What it gates for this role                                                                             |
+| --------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `hris.payroll.adjust`             | create post-final adjustments                           | Create adjustment dialog and `createAdjustmentAction`, Adjustments nav, adjustment API write            |
+| `hris.payroll.adjustment.read`    | read adjustments                                        | `/payroll/adjustments` table, run detail Adjustments card, adjustment API read                          |
+| `hris.payroll.payslip.read`       | read payslips in scope (own/team/company by data scope) | `/payroll/payslips`, `/payroll/payslips/[id]`, `/payslips/[id]`, Payslips nav, payslip API              |
+| `hris.payroll.monthlyvalue.read`  | read monthly value / total reward                       | Monthly value card on `/payroll/runs/[id]`, monthly-value API                                           |
+| `hris.payroll.integration.manage` | payroll integration status and retry                    | Service capability only; no screen or route calls it in this build                                      |
+| `hris.salary.view`                | unmask salary fields                                    | Keeps gross, net, deductions, item amounts, variance and monthly values unmasked                        |
+| `hris.statutory.view`             | unmask NIK/NPWP/BPJS/bank fields                        | Would unmask statutory columns in `employee.directory`, which this role cannot open                     |
+| `hris.report.view`                | view reports in scope                                   | `/reports`, `/reports/[key]`, `createSavedViewAction`, `updateSavedViewAction`, `deleteSavedViewAction` |
+| `hris.report.export`              | request report exports                                  | `requestExportAction`, Exports nav item, export download token for own jobs                             |
 
 :::
 
@@ -141,20 +141,20 @@ targets and 5 direct detail routes. The live checks add two nuances:
 
 ::: table {#tbl-po-pages-nav caption="Navigation page targets"}
 
-| Route                  | Guard permission               | Reached via | Live result for payroll@example.com                                    |
-| ---------------------- | ------------------------------ | ----------- | ---------------------------------------------------------------------- |
-| `/approvals`           | session only                   | nav         | 200; empty because only leave/correction tasks are listed              |
-| `/dashboard`           | personal fallback              | nav         | 200; personal profile view because `hris.identity.user.read` is absent |
-| `/exports`             | `hris.report.view`             | nav         | 200; Request export enabled for Employee headcount only                |
-| `/notifications`       | session only                   | nav         | 200; empty state on the clean seed                                     |
-| `/payroll`             | `hris.payroll.period.read`     | nav         | 200; empty periods and runs on the clean seed                          |
-| `/payroll/adjustments` | `hris.payroll.adjustment.read` | nav         | 200; empty history; Create adjustment disabled (no finalized runs)     |
-| `/payroll/payslips`    | `hris.payroll.payslip.read`    | nav         | 200; empty payslip list on the clean seed                              |
-| `/reports`             | `hris.report.view`             | nav         | 200; lists 4 scoped report cards in 3 module groups                    |
-| `/settings/appearance` | session only                   | nav         | 200; theme, language and colour-theme pickers                          |
-| `/settings/password`   | session only                   | nav         | 200; password change form                                              |
-| `/settings/profile`    | session only                   | nav         | 200; own profile form                                                  |
-| `/settings/security`   | session only                   | nav         | 200; two-factor authentication card (Disabled on clean seed)           |
+| Route                  | Guard permission                                                    | Reached via | Live result for payroll@example.com                                    |
+| ---------------------- | ------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------- |
+| `/approvals`           | session + any approval permission (`hris.payroll.run.approve` held) | nav         | 200; empty because only leave/correction tasks are listed              |
+| `/dashboard`           | personal fallback                                                   | nav         | 200; personal profile view because `hris.identity.user.read` is absent |
+| `/exports`             | `hris.report.view`                                                  | nav         | 200; Request export enabled for Employee headcount only                |
+| `/notifications`       | session only                                                        | nav         | 200; empty state on the clean seed                                     |
+| `/payroll`             | `hris.payroll.period.read`                                          | nav         | 200; empty periods and runs on the clean seed                          |
+| `/payroll/adjustments` | `hris.payroll.adjustment.read`                                      | nav         | 200; empty history; Create adjustment disabled (no finalized runs)     |
+| `/payroll/payslips`    | `hris.payroll.payslip.read`                                         | nav         | 200; empty payslip list on the clean seed                              |
+| `/reports`             | `hris.report.view`                                                  | nav         | 200; lists 4 scoped report cards in 3 module groups                    |
+| `/settings/appearance` | session only                                                        | nav         | 200; theme, language and colour-theme pickers                          |
+| `/settings/password`   | session only                                                        | nav         | 200; password change form                                              |
+| `/settings/profile`    | session only                                                        | nav         | 200; own profile form                                                  |
+| `/settings/security`   | session only                                                        | nav         | 200; two-factor authentication card (Disabled on clean seed)           |
 
 :::
 
@@ -327,7 +327,7 @@ field. Responses carry `X-Request-Id` and errors use
 
 The coverage CLI reports zero unknown tokens, zero missing nav routes, zero
 missing role codes and the demo account present in the seed. The only findings
-are the intentionally session-guarded pages and domain-checked actions below;
+are the pages the CLI reports without a literal guard token (including `/approvals`, which uses `hasAny(APPROVAL_PERMISSIONS)`) and the domain-checked actions below;
 each is explained and none is an unexplained gap for this role.
 
 ::: table {#tbl-po-coverage-summary caption="Coverage CLI summary for payroll-officer"}
@@ -345,7 +345,7 @@ each is explained and none is an unexplained gap for this role.
 | Demo account missing from seed               | false                                                                                                  |
 | Nav items without a page route               | 0                                                                                                      |
 | Unknown tokens (nav / page / action)         | 0 / 0 / 0                                                                                              |
-| App pages without a permission token         | 8 (all session-guarded)                                                                                |
+| App pages without a permission token         | 8 (coverage reports no literal guard token; explained in `tbl-po-gaps-pages`)                          |
 | Actions without a literal token check        | 16 (domain-command or ownership checked)                                                               |
 | Reachable pages not in navigation            | 5 (`/me/payslips`, `/payroll/payslips/[id]`, `/payroll/runs/[id]`, `/payslips/[id]`, `/reports/[key]`) |
 
@@ -353,16 +353,16 @@ each is explained and none is an unexplained gap for this role.
 
 ::: table {#tbl-po-gaps-pages caption="Unguarded app pages explained"}
 
-| Route                        | Guard and explanation                                                                                | Relevance for this role         |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `/approvals`                 | In navigation; lists the actor's assigned tasks. Per-type decision actions re-check approval tokens. | opens; empty list for this role |
-| `/me/attendance/corrections` | Self-service page linked from My attendance; own corrections only; no permission token.              | not linked; Me group hidden     |
-| `/notifications`             | Session-only list of the actor's own notifications; mark-read actions check ownership.               | reachable                       |
-| `/settings`                  | Redirects to `/settings/profile`; no content or token.                                               | reachable redirect              |
-| `/settings/appearance`       | Self-service appearance and locale; cookie-preference write.                                         | reachable                       |
-| `/settings/password`         | Self-service password change guarded by the current password and Better Auth.                        | reachable                       |
-| `/settings/profile`          | Self-service profile form validated by Zod; actor-scoped update.                                     | reachable                       |
-| `/settings/security`         | Two-factor enrollment/disable through Better Auth with password confirmation.                        | reachable                       |
+| Route                        | Guard and explanation                                                                                                                                                                                                                           | Relevance for this role                                        |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `/approvals`                 | In navigation; page redirects `/403` unless the actor holds one of `APPROVAL_PERMISSIONS` (`hasAny`), which coverage does not detect as a literal token. Lists the actor's assigned leave/correction tasks; per-type decisions re-check tokens. | opens via `hris.payroll.run.approve`; empty list for this role |
+| `/me/attendance/corrections` | Self-service page linked from My attendance; own corrections only; no permission token.                                                                                                                                                         | not linked; Me group hidden                                    |
+| `/notifications`             | Session-only list of the actor's own notifications; mark-read actions check ownership.                                                                                                                                                          | reachable                                                      |
+| `/settings`                  | Redirects to `/settings/profile`; no content or token.                                                                                                                                                                                          | reachable redirect                                             |
+| `/settings/appearance`       | Self-service appearance and locale; cookie-preference write.                                                                                                                                                                                    | reachable                                                      |
+| `/settings/password`         | Self-service password change guarded by the current password and Better Auth.                                                                                                                                                                   | reachable                                                      |
+| `/settings/profile`          | Self-service profile form validated by Zod; actor-scoped update.                                                                                                                                                                                | reachable                                                      |
+| `/settings/security`         | Two-factor enrollment/disable through Better Auth with password confirmation.                                                                                                                                                                   | reachable                                                      |
 
 :::
 
