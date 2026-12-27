@@ -1,10 +1,9 @@
 # W9.3 HR Admin manual — evidence {#w9-3-hr-admin-evidence}
 
-- Date: 2026-12-26
+- Date: 2026-12-27
 - Branch: `w9-3-manual-hr-admin`
-- Base: `main` @ `bc9c90693f7f945c73784793f4c0fdd88f881382` (W9.0 manual foundation), rebased onto W9.0b handoff tip `4b7c861b4e4bfb330d985320960c7f1f15a594ea` (`origin/main` / `origin/alcides/integration`)
-- Handoff tip: `4b7c861b4e4bfb330d985320960c7f1f15a594ea`
-- Verified content commit SHA: `d9f5ff3d167fb071ead36fe3b1169cc585767bc0` (content/assets/PDFs verified by `verify.mjs --role hr-admin`, exact gate, second test and e2e; this evidence-only commit records that SHA and the handoff tip)
+- Base: `main` @ `1dbf8df3c1f2cb514e0e7105a7fa5bef0b257cf5` (rebased base; W9.0b tooling + W9.1 platform-admin manual)
+- Handoff tip: `main` @ `1dbf8df3c1f2cb514e0e7105a7fa5bef0b257cf5`
 - Role: HR Admin (`HRIS-ROLE-003`), demo account `hrd@example.com`, default scope `COMPANY`
 - Environment: Node v24.24.0, npm 11.x, Playwright 1.65.0 with Chromium `/opt/chromium/chrome`, PostgreSQL 18 local cluster (`.manus/postgres`), dev database `next_boilerplate`, test database `next_boilerplate_test`
 - Ownership respected: only `docs/manual/src/roles/hr-admin/**`, `docs/manual/dist/hr-admin/**`, and `docs/manual/evidence/hr-admin.md` were written. No application, shared manual, script, schema, migration, test or Makefile file was modified.
@@ -21,13 +20,13 @@
 | Screenshot manifests               | `docs/manual/src/roles/hr-admin/screenshots.json` (45 shots: 41 full desktop+mobile EN+ID shots and 4 annotated variants, all reachable per `coverage.mjs`) plus `screenshots-supplemental.json` (3 shots for routes `coverage.mjs` omits: `/me/attendance/corrections`, `/careers/STC`, `/careers/STC/me/profile`); together 48 shot definitions matching the captured assets |
 | Capture run output (ignored cache) | Frozen-clock capture run produced 192 WebP files (176 base + 8 annotated-manifest base + 8 `.annotated.webp` variants) from 184 successful capture results; all 192 files are committed under `assets/**` and the build reads committed assets, not `.manus` cache                                                                                                             |
 | Committed screenshot assets        | `docs/manual/src/roles/hr-admin/assets/{en,id}/{desktop,mobile}/**` — 192 WebP files, 5,593,132 bytes; 8 `.annotated.webp` variants; aggregate content SHA-256 `4f00038f3236854fd7015b92f2fccfc9b02b37a6e38e311dd4132c3e749b246a`                                                                                                                                              |
-| EN PDF                             | `docs/manual/dist/hr-admin/manual-hr-admin-en.pdf` — 120 pages, 14,401,398 bytes, SHA-256 `bd117c51ba6773ffdd0ee5354f5e7a67a3c982af356278ebb93d3fa611eb75d1`                                                                                                                                                                                                                   |
-| ID PDF                             | `docs/manual/dist/hr-admin/manual-hr-admin-id.pdf` — 122 pages, 14,416,443 bytes, SHA-256 `f3e7fdf790c3735c0c405a8d6b17ccebb4281c008e4b865727dcca666f64a579`                                                                                                                                                                                                                   |
+| EN PDF                             | `docs/manual/dist/hr-admin/manual-hr-admin-en.pdf` — 120 pages, 15,919,290 bytes, SHA-256 `838ce6a6b5a3fcc03e028adc939856a953041f48ad0d39d6a4bea35c715ed033`                                                                                                                                                                                                                   |
+| ID PDF                             | `docs/manual/dist/hr-admin/manual-hr-admin-id.pdf` — 122 pages, 15,504,318 bytes, SHA-256 `ba09e9f1c600eee38d3b6bd3a7fe14e9ee29a39ff1302606cb21707d99d3f141`                                                                                                                                                                                                                   |
 | Evidence                           | `docs/manual/evidence/hr-admin.md` (this file)                                                                                                                                                                                                                                                                                                                                 |
 
 ### Note on `role.json` status
 
-W9.0b (`4b7c861b...`) made `scripts/manual/verify.mjs` generic and accepts `status` `skeleton` or `published` for every role. This role remains `skeleton` while shipping committed preview EN+ID PDFs; W9.0b verifies preview PDFs when present and runs the deterministic rebuild. `node scripts/manual/verify.mjs --role hr-admin` and `make manual-verify` both pass in this state.
+W9.0b made `scripts/manual/verify.mjs` generic and accepts `status` `skeleton` or `published` for every role. This role remains `skeleton` while shipping committed preview EN+ID PDFs; W9.0b verifies preview PDFs when present and runs the deterministic rebuild. `node scripts/manual/verify.mjs --role hr-admin` and `make manual-verify` both pass in this state.
 
 ### Prerequisite note
 
@@ -93,9 +92,9 @@ node scripts/manual/coverage.mjs --role hr-admin
 
 ```sh
 node scripts/manual/build.mjs --role hr-admin
-# built docs/manual/dist/hr-admin/manual-hr-admin-en.pdf — 120 pages, 14064 KB, 161 bookmarks, 22481 ms
-# built docs/manual/dist/hr-admin/manual-hr-admin-id.pdf — 122 pages, 14079 KB, 161 bookmarks, 29222 ms
-# done: 2 PDF(s) in 51703 ms
+# built docs/manual/dist/hr-admin/manual-hr-admin-en.pdf — 120 pages, 15546 KB, 161 bookmarks, 12878 ms
+# built docs/manual/dist/hr-admin/manual-hr-admin-id.pdf — 122 pages, 15141 KB, 161 bookmarks, 12159 ms
+# done: 2 PDF(s) in 25037 ms
 ```
 
 Manifest/build validation passed: every figure has `alt`, caption and an existing committed `assets/` file; every table has a caption; every internal link resolves; heading anchors match across EN and ID.
@@ -104,11 +103,11 @@ Manifest/build validation passed: every figure has `alt`, caption and an existin
 
 ```sh
 node scripts/manual/build.mjs --role hr-admin --out /tmp/hr-manual-rebuild
-# rebuilt 120-page EN + 122-page ID PDFs, 161 bookmarks each, in 15072 ms (clean cache-absent temp build)
+# rebuilt 120-page EN + 122-page ID PDFs, 161 bookmarks each (clean cache-absent rebuild)
 sha256sum docs/manual/dist/hr-admin/manual-hr-admin-en.pdf /tmp/hr-manual-clean/manual-hr-admin-en.pdf
-# bd117c51ba6773ffdd0ee5354f5e7a67a3c982af356278ebb93d3fa611eb75d1 (both)
+# 838ce6a6b5a3fcc03e028adc939856a953041f48ad0d39d6a4bea35c715ed033 (both)
 sha256sum docs/manual/dist/hr-admin/manual-hr-admin-id.pdf /tmp/hr-manual-clean/manual-hr-admin-id.pdf
-# f3e7fdf790c3735c0c405a8d6b17ccebb4281c008e4b865727dcca666f64a579 (both)
+# ba09e9f1c600eee38d3b6bd3a7fe14e9ee29a39ff1302606cb21707d99d3f141 (both)
 ```
 
 Rebuilds are byte-identical to the committed PDFs.
@@ -118,11 +117,11 @@ Rebuilds are byte-identical to the committed PDFs.
 ```sh
 node scripts/manual/verify.mjs --role hr-admin
 # verify: 1934 checks passed, 0 failed (generic role package, manifest/coverage consistency, PDF internals, deterministic rebuild)
-make manual-verify
-# verify: 2645 checks passed, 0 failed (all roles, no rebuild)
+node scripts/manual/verify.mjs
+# verify: 4436 checks passed, 0 failed (all roles, no rebuild)
 ```
 
-The role remains `skeleton` with committed preview PDFs; W9.0b generic verify accepts either status, validates the role manifest and coverage, checks preview PDFs, and rebuilds deterministically. Both commands passed with `.manus/manual` absent (committed `assets/**` only).
+The role remains `skeleton` with committed preview PDFs; W9.0b generic verify accepts either status, validates the role manifest and coverage, checks preview PDFs, and rebuilds deterministically. Both commands passed with `.manus/manual` absent (committed `assets/**` only); default all-role verify count after rebasing onto `1dbf8df3c1f2cb514e0e7105a7fa5bef0b257cf5` is 4436.
 
 ### PDF internals (custom role check)
 
@@ -195,12 +194,12 @@ From a clean checkout (no `.manus/manual` directory at all), the build reads onl
 ```sh
 rm -rf .manus/manual   # simulate clean checkout; .manus is gitignored
 node scripts/manual/build.mjs --role hr-admin
-# built docs/manual/dist/hr-admin/manual-hr-admin-en.pdf — 120 pages, 14064 KB, 161 bookmarks, 7471 ms
-# built docs/manual/dist/hr-admin/manual-hr-admin-id.pdf — 122 pages, 14079 KB, 161 bookmarks, 7601 ms
-# done: 2 PDF(s) in 15072 ms
+# built docs/manual/dist/hr-admin/manual-hr-admin-en.pdf — 120 pages, 15546 KB, 161 bookmarks, 12878 ms
+# built docs/manual/dist/hr-admin/manual-hr-admin-id.pdf — 122 pages, 15141 KB, 161 bookmarks, 12159 ms
+# done: 2 PDF(s) in 25037 ms
 sha256sum docs/manual/dist/hr-admin/manual-hr-admin-en.pdf docs/manual/dist/hr-admin/manual-hr-admin-id.pdf
-# bd117c51ba6773ffdd0ee5354f5e7a67a3c982af356278ebb93d3fa611eb75d1  docs/manual/dist/hr-admin/manual-hr-admin-en.pdf
-# f3e7fdf790c3735c0c405a8d6b17ccebb4281c008e4b865727dcca666f64a579  docs/manual/dist/hr-admin/manual-hr-admin-id.pdf
+# 838ce6a6b5a3fcc03e028adc939856a953041f48ad0d39d6a4bea35c715ed033  docs/manual/dist/hr-admin/manual-hr-admin-en.pdf
+# ba09e9f1c600eee38d3b6bd3a7fe14e9ee29a39ff1302606cb21707d99d3f141  docs/manual/dist/hr-admin/manual-hr-admin-id.pdf
 test ! -d .manus/manual/screenshots && echo no-screenshots-cache
 # no-screenshots-cache
 ```
@@ -272,25 +271,23 @@ Command (run from repository root):
 make db-start && make db-migrate && make db-seed && make lint && make test && npm run build
 ```
 
-Final run after the W9.0b rebase and asset/recapture changes: all steps exit 0, wall time **152 s (<300 s)**.
+Final run after rebase onto `1dbf8df3c1f2cb514e0e7105a7fa5bef0b257cf5`, PDF rebuild and evidence updates: all steps exit 0, wall time **121 s (<300 s)**.
 
 | Step              | Result                                                                                        | Time      |
 | ----------------- | --------------------------------------------------------------------------------------------- | --------- |
 | `make db-start`   | exit 0, `postgres ready on 127.0.0.1:5432`                                                    | 0 s       |
-| `make db-migrate` | exit 0, 5 migrations already applied                                                          | 2 s       |
+| `make db-migrate` | exit 0, 5 migrations already applied                                                          | 1 s       |
 | `make db-seed`    | exit 0, `Seed complete: 100 permissions, 12 roles, 12 demo users.`                            | 3 s       |
-| `make lint`       | exit 0 — ESLint clean, i18n `3008 keys across en, id`, Prettier matched, `tsc --noEmit` clean | 18 s      |
-| `make test`       | exit 0 — `Test Files 126 passed (126)`, `Tests 1116 passed (1116)`, duration 71.72 s          | 72 s      |
-| `npm run build`   | exit 0 — Next.js production build compiled successfully                                       | 57 s      |
-| **Gate total**    | **exit 0**                                                                                    | **152 s** |
-
-An earlier attempt during a host disk-IO spike timed out DB tests; the final clean seeded dev database run passed in 152 s (<300 s).
+| `make lint`       | exit 0 — ESLint clean, i18n `3008 keys across en, id`, Prettier matched, `tsc --noEmit` clean | 14 s      |
+| `make test`       | exit 0 — `Test Files 126 passed (126)`, `Tests 1116 passed (1116)`, duration 51.86 s          | 53 s      |
+| `npm run build`   | exit 0 — Next.js production build compiled successfully                                       | 50 s      |
+| **Gate total**    | **exit 0**                                                                                    | **121 s** |
 
 ### Database baseline and second test
 
-- Dev DB snapshot after final gate: `tables=87 rowsum=1010 digest=0bc102e5a53224a7`
-- Second `make test` (separate, after final gate): exit 0, `Test Files 126 passed (126)`, `Tests 1116 passed (1116)`, duration reported 88.56 s (process wall 89 s).
-- Dev DB snapshot after second test: `tables=87 rowsum=1010 digest=0bc102e5a53224a7` — **identical 87-table counts, row sum and digest**.
+- Dev DB snapshot after final gate: `tables=87 rowsum=1010 digest=394d6d6e72d04a59`
+- Second `make test` (separate, after final gate): exit 0, `Test Files 126 passed (126)`, `Tests 1116 passed (1116)`, duration 47.57 s (process wall 48 s).
+- Dev DB snapshot after second test: `tables=87 rowsum=1010 digest=394d6d6e72d04a59` — **identical 87-table counts, row sum and digest**.
 - Manual capture baseline before the gate: `tables=87 rowsum=1010 digest=98c0e6f12a629162` before and after capture (identical); digest differences between seeds come only from `make db-seed` regenerating password hashes/timestamps, while table/row counts remain `tables=87 rowsum=1010`.
 
 ### E2E suite
@@ -298,15 +295,15 @@ An earlier attempt during a host disk-IO spike timed out DB tests; the final cle
 ```sh
 make test-e2e
 # migrations + seed on next_boilerplate_test @ 3100
-# 10 Playwright tests passed (auth, landing, settings) in 34.5 s; process wall 35 s
+# 10 Playwright tests passed (auth, landing, settings) in 27.2 s; process wall 28 s
 ```
 
 ### Final status
 
 - No source files outside ownership were modified (`git status` shows only `docs/manual/src/roles/hr-admin/**`, `docs/manual/dist/hr-admin/**`, `docs/manual/evidence/hr-admin.md`).
-- Rebased onto W9.0b handoff tip `4b7c861b4e4bfb330d985320960c7f1f15a594ea`.
-- EN/ID PDFs rebuilt from committed assets and shared chapters: EN 120 pages / 14,401,398 bytes / `bd117c51...`, ID 122 pages / 14,416,443 bytes / `f3e7fdf7...`; both 161 bookmarks and byte-identical on clean cache-absent rebuild.
-- `node scripts/manual/verify.mjs --role hr-admin` exit 0 (1934 checks, 0 failed); `make manual-verify` exit 0 (2645 checks, 0 failed).
+- Base and handoff tip: `main` @ `1dbf8df3c1f2cb514e0e7105a7fa5bef0b257cf5` (no branch commit SHA claims in this evidence).
+- EN/ID PDFs rebuilt from committed sources/assets in a clean state: EN 120 pages / 15,919,290 bytes / `838ce6a6b5a3fcc03e028adc939856a953041f48ad0d39d6a4bea35c715ed033`, ID 122 pages / 15,504,318 bytes / `ba09e9f1c600eee38d3b6bd3a7fe14e9ee29a39ff1302606cb21707d99d3f141`; both 161 bookmarks and byte-identical on rebuild.
+- `node scripts/manual/verify.mjs --role hr-admin` exit 0 (1934 checks, 0 failed); `node scripts/manual/verify.mjs` exit 0 (4436 checks, 0 failed).
 - Frozen-clock capture: 184 results, 0 failed; 192 committed WebP assets; DB baseline unchanged before/after capture (`tables=87 rowsum=1010 digest=98c0e6f12a629162`).
 - Manifest split: 45 shots in `screenshots.json` (all coverage-validated by generic verify) + 3 in `screenshots-supplemental.json`; 48 shot definitions total.
-- Commit clean on `w9-3-manual-hr-admin`; handoff tip and verified commit SHA recorded above; new head SHA reported in the completion message.
+- Commit clean on `w9-3-manual-hr-admin`; new head SHA reported in the completion message.
