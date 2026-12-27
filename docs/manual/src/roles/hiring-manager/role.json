@@ -1,18 +1,18 @@
 {
   "id": "hiring-manager",
-  "status": "skeleton",
+  "status": "published",
   "baseVersion": "W9.0",
   "title": {
     "en": "Hiring Manager",
     "id": "Manajer Perekrutan"
   },
   "summary": {
-    "en": "Draft role manual for the Hiring Manager role. Slice W9.6 fills this skeleton.",
-    "id": "Draf panduan peran untuk peran Manajer Perekrutan. Slice W9.6 mengisi kerangka ini."
+    "en": "Operating manual for the Hiring Manager role (HRIS-ROLE-006): assigned requisitions, navigation and permission boundaries, pipeline stage moves, interview scorecards, offer visibility with masked salary, reports and saved views, notifications and self-service for STC HRIS.",
+    "id": "Panduan kerja peran Manajer Perekrutan (HRIS-ROLE-006): requisition yang ditugaskan, batas navigasi dan izin, perpindahan tahap pipeline, kartu penilaian wawancara, visibilitas penawaran dengan gaji disamarkan, laporan dan tampilan tersimpan, notifikasi, serta layanan mandiri untuk STC HRIS."
   },
   "audience": {
-    "en": "Written for Hiring Manager users in the seeded demo environment; replace with the real audience before publishing.",
-    "id": "Ditulis untuk pengguna Manajer Perekrutan di lingkungan demo hasil seed; ganti dengan pembaca nyata sebelum menerbitkan."
+    "en": "Hiring managers who own assigned requisitions in the seeded STC HRIS environment (tenant STC, company STC). Written for users of the Hiring Manager demo account hiring.manager@example.com linked to employee STC-00006.",
+    "id": "Manajer Perekrutan yang memiliki requisition yang ditugaskan di lingkungan STC HRIS hasil seed (tenant STC, perusahaan STC). Ditulis untuk pengguna akun demo Manajer Perekrutan hiring.manager@example.com yang tertaut ke karyawan STC-00006."
   },
   "roleCodes": ["HRIS-ROLE-006"],
   "demoAccount": "hiring.manager@example.com"
