@@ -37,23 +37,23 @@ Bilah atas juga menampilkan tombol buka/tutup sidebar, lonceng notifikasi, dan p
 
 ::: table {#tbl-manager-permissions caption="Token izin yang diberikan, label registri, dan titik penegakan"}
 
-| Token                                 | Label registri                                          | Ditegakkan pada                                                                                                                    |
-| ------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `hris.employee.read`                  | directory, profile, timeline reads in scope             | `/people`, `/people/[id]`, laporan employee directory                                                                              |
-| `hris.self.read`                      | read own profile                                        | `/me/profile`, `/me/payslips`, tautan Kehadiran saya                                                                               |
-| `hris.self.update`                    | update whitelisted self-service fields                  | kolom ubah `/me/profile` dan `updateSelfProfileAction`                                                                             |
-| `hris.timeline.read`                  | read employee timeline in scope                         | tab Linimasa di detail karyawan                                                                                                    |
-| `hris.attendance.read`                | read attendance events/days/history in scope            | `/attendance`, `/attendance/days`, `/attendance/exceptions`, `/attendance/corrections`, `/me/attendance`; laporan kehadiran        |
-| `hris.attendance.correction.approve`  | approve/reject attendance corrections                   | `/corrections/[correctionId]/decision`, Persetujuan, `decideCorrectionAction`                                                      |
-| `hris.leave.read`                     | read leave requests and balances in scope               | `/me/leave`, laporan saldo cuti dan rekap cuti                                                                                     |
-| `hris.leave.approve`                  | approve/reject leave (tier steps)                       | guard `/approvals/[id]`, Persetujuan, `decideLeaveAction`                                                                          |
-| `hris.performance.cycle.read`         | read cycles                                             | `/performance/my`, `/performance/team`, `/performance/career`, laporan kinerja                                                     |
-| `hris.performance.goal.manage`        | set goals and weights for employees                     | kontrol sasaran Tinjauan tim, `setGoalsAction`, `changeGoalTargetAction`                                                           |
-| `hris.performance.assessment.manager` | submit manager assessments for direct reports           | kontrol Nilai dan penetapan sejawat Tinjauan tim, `submitManagerAssessmentAction`, `assignPeerReviewersAction`, Hitung kesenjangan |
-| `hris.competency.gap.read`            | read competency gaps                                    | tab Hasil kesenjangan `/performance/competency`, laporan kesenjangan kompetensi, pemeriksaan `computeGapsAction`                   |
-| `hris.developmentplan.manage`         | create and update development plans                     | `/performance/development`, aksi buat/ubah/ajukan/tutup rencana                                                                    |
-| `hris.report.view`                    | view reports in scope                                   | `/reports`, `/reports/[key]`, pemeriksaan pertama `/exports`, aksi tampilan tersimpan                                              |
-| `hris.payroll.payslip.read`           | read payslips in scope (own/team/company by data scope) | `/me/payslips`, `/payroll/payslips`, `/payroll/payslips/[id]`, `/payslips/[id]`                                                    |
+| Token                                 | Label registri                                          | Ditegakkan pada                                                                                                                           |
+| ------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `hris.employee.read`                  | directory, profile, timeline reads in scope             | `/people`, `/people/[id]`, laporan employee directory                                                                                     |
+| `hris.self.read`                      | read own profile                                        | `/me/profile`, `/me/payslips`, tautan Kehadiran saya                                                                                      |
+| `hris.self.update`                    | update whitelisted self-service fields                  | kolom ubah `/me/profile` dan `updateSelfProfileAction`                                                                                    |
+| `hris.timeline.read`                  | read employee timeline in scope                         | tab Linimasa di detail karyawan                                                                                                           |
+| `hris.attendance.read`                | read attendance events/days/history in scope            | `/attendance`, `/attendance/days`, `/attendance/exceptions`, `/attendance/corrections`, `/me/attendance`; laporan kehadiran               |
+| `hris.attendance.correction.approve`  | approve/reject attendance corrections                   | formulir keputusan koreksi di detail persetujuan, `/corrections/[correctionId]/decision`, Persetujuan, `decideCorrectionAction`           |
+| `hris.leave.read`                     | read leave requests and balances in scope               | `/me/leave`, laporan saldo cuti dan rekap cuti                                                                                            |
+| `hris.leave.approve`                  | approve/reject leave (tier steps)                       | formulir keputusan cuti di detail persetujuan, tautan Persetujuan, `decideLeaveAction`                                                    |
+| `hris.performance.cycle.read`         | read cycles                                             | `/performance/my`, `/performance/team`, `/performance/career`, laporan kinerja                                                            |
+| `hris.performance.goal.manage`        | set goals and weights for employees                     | kontrol sasaran Tinjauan tim, `setGoalsAction`, `changeGoalTargetAction`                                                                  |
+| `hris.performance.assessment.manager` | submit manager assessments for direct reports           | kontrol Nilai dan penetapan tinjauan sejawat Tinjauan tim, `submitManagerAssessmentAction`, `assignPeerReviewersAction`                   |
+| `hris.competency.gap.read`            | read competency gaps                                    | tab Hasil kesenjangan `/performance/competency`, laporan kesenjangan kompetensi, guard `computeGapsAction` (mapping manage ATAU gap read) |
+| `hris.developmentplan.manage`         | create and update development plans                     | `/performance/development`, aksi buat/ubah/ajukan/tutup rencana                                                                           |
+| `hris.report.view`                    | view reports in scope                                   | `/reports`, `/reports/[key]`, pemeriksaan pertama `/exports`, aksi tampilan tersimpan                                                     |
+| `hris.payroll.payslip.read`           | read payslips in scope (own/team/company by data scope) | `/me/payslips`, `/payroll/payslips`, `/payroll/payslips/[id]`, `/payslips/[id]`                                                           |
 
 :::
 
@@ -65,39 +65,43 @@ Coverage melaporkan 30 rute yang dapat dijangkau. Kolom **Hasil langsung** menca
 
 ::: table {#tbl-manager-reachable-pages caption="Halaman yang dapat dijangkau Manajer dengan guard dan perilaku langsung"}
 
-| Rute                                   | Grup   | Guard                                | Lewat       | Hasil langsung                                                                        |
-| -------------------------------------- | ------ | ------------------------------------ | ----------- | ------------------------------------------------------------------------------------- |
-| `/approvals`                           | app    | —                                    | nav         | 200; daftar tugas kosong                                                              |
-| `/approvals/[id]`                      | app    | `hris.leave.approve`                 | guard       | id tidak dikenal 404; tugas yang ditugaskan menampilkan detail dan formulir keputusan |
-| `/attendance`                          | app    | `hris.attendance.read`               | nav + guard | 200; Lokasi, Shift, dan Jadwal baca-saja                                              |
-| `/attendance/corrections`              | app    | `hris.attendance.read`               | guard       | 200; formulir pengajuan dan daftar permintaan kosong                                  |
-| `/attendance/days`                     | app    | `hris.attendance.read`               | guard       | 200; filter dan daftar hari kosong                                                    |
-| `/attendance/exceptions`               | app    | `hris.attendance.read`               | guard       | 200; filter dan daftar pengecualian kosong                                            |
-| `/corrections/[correctionId]/decision` | app    | `hris.attendance.correction.approve` | guard       | id tidak dikenal 404; koreksi tertunda dalam cakupan menampilkan formulir keputusan   |
-| `/dashboard`                           | app    | `hris.identity.user.read`            | nav         | 200; fallback pribadi karena token tidak diberikan                                    |
-| `/exports`                             | app    | `hris.report.view`                   | guard       | dialihkan `/403`; halaman juga memerlukan report.export ATAU audit.read               |
-| `/me/attendance`                       | app    | `hris.attendance.read`               | nav + guard | 200; absensi sendiri, riwayat kosong, kuota cuti sendiri                              |
-| `/me/leave`                            | app    | `hris.leave.read`                    | nav + guard | 200; saldo sendiri dan permintaan kosong                                              |
-| `/me/payslips`                         | app    | `hris.payroll.payslip.read`          | nav + guard | 200; slip gaji sendiri kosong                                                         |
-| `/me/profile`                          | app    | `hris.self.read`                     | nav + guard | 200; ringkasan sendiri dan kolom layanan mandiri yang dapat diubah                    |
-| `/notifications`                       | app    | —                                    | nav         | 200; kotak masuk kosong                                                               |
-| `/payroll/payslips`                    | app    | `hris.payroll.payslip.read`          | nav + guard | 200; slip gaji cakupan sendiri kosong                                                 |
-| `/payroll/payslips/[id]`               | app    | `hris.payroll.payslip.read`          | guard       | id tidak dikenal 404; id bukan milik sendiri 403                                      |
-| `/payslips/[id]`                       | public | `hris.payroll.payslip.read`          | guard       | id tidak dikenal 404; slip gaji cetak hanya untuk id sendiri                          |
-| `/people`                              | app    | `hris.employee.read`                 | nav + guard | 200; satu bawahan langsung (`STC-00008`)                                              |
-| `/people/[id]`                         | app    | `hris.employee.read`                 | guard       | bawahan langsung 200; karyawan lain atau id sendiri 403                               |
-| `/performance/career`                  | app    | `hris.careerpath.manage`             | nav         | 200 melalui `hris.performance.cycle.read`; kesiapan dan jalur kosong                  |
-| `/performance/competency`              | app    | `hris.competency.gap.read`           | nav + guard | 200; hanya Hasil kesenjangan                                                          |
-| `/performance/development`             | app    | `hris.developmentplan.manage`        | nav + guard | 200; rencana kosong dan dialog Rencana baru                                           |
-| `/performance/my`                      | app    | `hris.performance.cycle.read`        | nav + guard | 200; belum ada siklus yang diterbitkan                                                |
-| `/performance/team`                    | app    | `hris.performance.cycle.read`        | nav + guard | 200; belum ada siklus; juga perlu goal.manage ATAU assessment.manager                 |
-| `/reports`                             | app    | `hris.report.view`                   | nav + guard | 200; tujuh kartu laporan                                                              |
-| `/reports/[key]`                       | app    | `hris.report.view`                   | guard       | tujuh kunci dalam cakupan 200; definisi lain 403; kunci tidak dikenal 404             |
-| `/settings/appearance`                 | app    | —                                    | nav         | 200; kontrol tema, bahasa, dan tema warna                                             |
-| `/settings/password`                   | app    | —                                    | nav         | 200; formulir kata sandi                                                              |
-| `/settings/profile`                    | app    | —                                    | nav         | 200; formulir profil akun                                                             |
-| `/settings/security`                   | app    | —                                    | nav         | 200; kartu autentikasi dua faktor                                                     |
+| Rute                                   | Grup   | Guard                                          | Lewat       | Hasil langsung                                                                                            |
+| -------------------------------------- | ------ | ---------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------- |
+| `/approvals`                           | app    | —                                              | nav         | 200; daftar tugas kosong                                                                                  |
+| `/approvals/[id]`                      | app    | `hris.leave.approve` (coverage; lihat catatan) | guard       | id tidak dikenal 404; pemeriksaan visibilitas alur kerja; formulir keputusan cuti/koreksi saat ditugaskan |
+| `/attendance`                          | app    | `hris.attendance.read`                         | nav + guard | 200; Lokasi, Shift, dan Jadwal baca-saja                                                                  |
+| `/attendance/corrections`              | app    | `hris.attendance.read`                         | guard       | 200; formulir pengajuan dan daftar permintaan kosong                                                      |
+| `/attendance/days`                     | app    | `hris.attendance.read`                         | guard       | 200; filter dan daftar hari kosong                                                                        |
+| `/attendance/exceptions`               | app    | `hris.attendance.read`                         | guard       | 200; filter dan daftar pengecualian kosong                                                                |
+| `/corrections/[correctionId]/decision` | app    | `hris.attendance.correction.approve`           | guard       | id tidak dikenal 404; koreksi tertunda dalam cakupan menampilkan formulir keputusan                       |
+| `/dashboard`                           | app    | `hris.identity.user.read`                      | nav         | 200; fallback pribadi karena token tidak diberikan                                                        |
+| `/exports`                             | app    | `hris.report.view`                             | guard       | dialihkan `/403`; halaman juga memerlukan report.export ATAU audit.read                                   |
+| `/me/attendance`                       | app    | `hris.attendance.read`                         | nav + guard | 200; absensi sendiri, riwayat kosong, kuota cuti sendiri                                                  |
+| `/me/leave`                            | app    | `hris.leave.read`                              | nav + guard | 200; saldo sendiri dan permintaan kosong                                                                  |
+| `/me/payslips`                         | app    | `hris.payroll.payslip.read`                    | nav + guard | 200; slip gaji sendiri kosong                                                                             |
+| `/me/profile`                          | app    | `hris.self.read`                               | nav + guard | 200; ringkasan sendiri dan kolom layanan mandiri yang dapat diubah                                        |
+| `/notifications`                       | app    | —                                              | nav         | 200; kotak masuk kosong                                                                                   |
+| `/payroll/payslips`                    | app    | `hris.payroll.payslip.read`                    | nav + guard | 200; slip gaji cakupan sendiri kosong                                                                     |
+| `/payroll/payslips/[id]`               | app    | `hris.payroll.payslip.read`                    | guard       | id tidak dikenal 404; id bukan milik sendiri 403                                                          |
+| `/payslips/[id]`                       | public | `hris.payroll.payslip.read`                    | guard       | id tidak dikenal 404; slip gaji cetak hanya untuk id sendiri                                              |
+| `/people`                              | app    | `hris.employee.read`                           | nav + guard | 200; satu bawahan langsung (`STC-00008`)                                                                  |
+| `/people/[id]`                         | app    | `hris.employee.read`                           | guard       | bawahan langsung 200; karyawan lain atau id sendiri 403                                                   |
+| `/performance/career`                  | app    | `hris.careerpath.manage`                       | nav         | 200 melalui `hris.performance.cycle.read`; kesiapan dan jalur kosong                                      |
+| `/performance/competency`              | app    | `hris.competency.gap.read`                     | nav + guard | 200; hanya Hasil kesenjangan                                                                              |
+| `/performance/development`             | app    | `hris.developmentplan.manage`                  | nav + guard | 200; rencana kosong dan dialog Rencana baru                                                               |
+| `/performance/my`                      | app    | `hris.performance.cycle.read`                  | nav + guard | 200; belum ada siklus yang diterbitkan                                                                    |
+| `/performance/team`                    | app    | `hris.performance.cycle.read`                  | nav + guard | 200; belum ada siklus; juga perlu goal.manage ATAU assessment.manager                                     |
+| `/reports`                             | app    | `hris.report.view`                             | nav + guard | 200; tujuh kartu laporan                                                                                  |
+| `/reports/[key]`                       | app    | `hris.report.view`                             | guard       | tujuh kunci dalam cakupan 200; definisi lain 403; kunci tidak dikenal 404                                 |
+| `/settings/appearance`                 | app    | —                                              | nav         | 200; kontrol tema, bahasa, dan tema warna                                                                 |
+| `/settings/password`                   | app    | —                                              | nav         | 200; formulir kata sandi                                                                                  |
+| `/settings/profile`                    | app    | —                                              | nav         | 200; formulir profil akun                                                                                 |
+| `/settings/security`                   | app    | —                                              | nav         | 200; kartu autentikasi dua faktor                                                                         |
 
+:::
+
+::: callout {type="note" title="Cara guard /approvals/[id] dilaporkan"}
+`coverage.mjs` melaporkan token izin pertama yang ditemukan di sumber halaman sebagai guard, yaitu `hris.leave.approve` untuk `/approvals/[id]`. Halaman langsung memakai `requireActor()` ditambah visibilitas `getWorkflowInstance` (pemohon, penerima tugas atau delegator aktif, `hris.workflow.config`, atau `hris.audit.read`); `hris.leave.approve` hanya membatasi kontrol keputusan cuti dan `hris.attendance.correction.approve` membatasi kontrol keputusan koreksi.
 :::
 
 ## Halaman yang dapat dijangkau tetapi tidak tertaut di navigasi {#manager-direct-pages}

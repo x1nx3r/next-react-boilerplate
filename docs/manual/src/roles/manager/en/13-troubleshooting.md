@@ -13,7 +13,7 @@ Manager surfaces map permission denials and scope violations to `/403` or a form
 | `TENANT_SCOPE_VIOLATION`     | This record belongs to another tenant.                               | Record id from another tenant; use records from the STC tenant only                                  |
 | `NOT_FOUND`                  | The requested record was not found.                                  | Unknown workflow, correction, payslip or report key renders the 404 page                             |
 | `COMMENT_REQUIRED`           | A comment is required for this action.                               | Reject or return without a comment; add a comment before submitting                                  |
-| `SELF_APPROVAL_FORBIDDEN`    | You cannot approve or finalize your own run.                         | Deciding own leave, correction or plan; ask another authorised approver                              |
+| `SELF_APPROVAL_FORBIDDEN`    | You cannot approve your own request.                                 | Deciding own leave, correction or plan; ask another authorised approver                              |
 | `CONFLICT_STATE`             | This change conflicts with the current state. Refresh and try again. | Request already decided, workflow task no longer pending, or state changed                           |
 | `VALIDATION_FAILED`          | Some fields are invalid. Check the highlighted inputs.               | Invalid form values, future correction date, unknown report filter value                             |
 | `CORRECTION_WINDOW_EXPIRED`  | This date is outside the correction window.                          | Correction date older than the configured 7 days; choose a date within 7 days                        |

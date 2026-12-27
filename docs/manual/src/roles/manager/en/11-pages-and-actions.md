@@ -44,13 +44,13 @@ The top bar also exposes the sidebar toggle, the notification bell and the langu
 | `hris.self.update`                    | update whitelisted self-service fields                  | `/me/profile` editable fields and `updateSelfProfileAction`                                                                  |
 | `hris.timeline.read`                  | read employee timeline in scope                         | Person detail Timeline tab                                                                                                   |
 | `hris.attendance.read`                | read attendance events/days/history in scope            | `/attendance`, `/attendance/days`, `/attendance/exceptions`, `/attendance/corrections`, `/me/attendance`; attendance reports |
-| `hris.attendance.correction.approve`  | approve/reject attendance corrections                   | `/corrections/[correctionId]/decision`, Approvals, `decideCorrectionAction`                                                  |
+| `hris.attendance.correction.approve`  | approve/reject attendance corrections                   | Approval detail correction decision form, `/corrections/[correctionId]/decision`, Approvals, `decideCorrectionAction`        |
 | `hris.leave.read`                     | read leave requests and balances in scope               | `/me/leave`, leave balances and leave recap reports                                                                          |
-| `hris.leave.approve`                  | approve/reject leave (tier steps)                       | `/approvals/[id]` gate, Approvals, `decideLeaveAction`                                                                       |
+| `hris.leave.approve`                  | approve/reject leave (tier steps)                       | Approval detail leave decision form, Approvals link, `decideLeaveAction`                                                     |
 | `hris.performance.cycle.read`         | read cycles                                             | `/performance/my`, `/performance/team`, `/performance/career`, performance reports                                           |
 | `hris.performance.goal.manage`        | set goals and weights for employees                     | Team reviews goal controls, `setGoalsAction`, `changeGoalTargetAction`                                                       |
-| `hris.performance.assessment.manager` | submit manager assessments for direct reports           | Team reviews Assess and peer assignment controls, `submitManagerAssessmentAction`, `assignPeerReviewersAction`, Compute gaps |
-| `hris.competency.gap.read`            | read competency gaps                                    | `/performance/competency` Gap results tab, competency gap report, `computeGapsAction` check                                  |
+| `hris.performance.assessment.manager` | submit manager assessments for direct reports           | Team reviews Assess and peer review controls, `submitManagerAssessmentAction`, `assignPeerReviewersAction`                   |
+| `hris.competency.gap.read`            | read competency gaps                                    | `/performance/competency` Gap results tab, competency gap report, `computeGapsAction` guard (mapping manage OR gap read)     |
 | `hris.developmentplan.manage`         | create and update development plans                     | `/performance/development`, plan create/update/submit/close actions                                                          |
 | `hris.report.view`                    | view reports in scope                                   | `/reports`, `/reports/[key]`, `/exports` first check, saved-view actions                                                     |
 | `hris.payroll.payslip.read`           | read payslips in scope (own/team/company by data scope) | `/me/payslips`, `/payroll/payslips`, `/payroll/payslips/[id]`, `/payslips/[id]`                                              |
@@ -65,39 +65,43 @@ Coverage reports 30 reachable routes. The **Live result** column records the beh
 
 ::: table {#tbl-manager-reachable-pages caption="Reachable pages for Manager with guard and live behaviour"}
 
-| Route                                  | Group  | Guard                                | Via         | Live result                                                            |
-| -------------------------------------- | ------ | ------------------------------------ | ----------- | ---------------------------------------------------------------------- |
-| `/approvals`                           | app    | —                                    | nav         | 200; empty assigned-task list                                          |
-| `/approvals/[id]`                      | app    | `hris.leave.approve`                 | guard       | unknown id 404; assigned task renders detail and decision form         |
-| `/attendance`                          | app    | `hris.attendance.read`               | nav + guard | 200; Sites, Shifts and Schedules read-only                             |
-| `/attendance/corrections`              | app    | `hris.attendance.read`               | guard       | 200; submission form and empty request list                            |
-| `/attendance/days`                     | app    | `hris.attendance.read`               | guard       | 200; filters and empty day list                                        |
-| `/attendance/exceptions`               | app    | `hris.attendance.read`               | guard       | 200; filters and empty exception list                                  |
-| `/corrections/[correctionId]/decision` | app    | `hris.attendance.correction.approve` | guard       | unknown id 404; pending in-scope correction renders decision form      |
-| `/dashboard`                           | app    | `hris.identity.user.read`            | nav         | 200; personal fallback because the token is not granted                |
-| `/exports`                             | app    | `hris.report.view`                   | guard       | redirects `/403`; page also requires report.export OR audit.read       |
-| `/me/attendance`                       | app    | `hris.attendance.read`               | nav + guard | 200; own punch, empty history, own leave quota                         |
-| `/me/leave`                            | app    | `hris.leave.read`                    | nav + guard | 200; own balances and empty requests                                   |
-| `/me/payslips`                         | app    | `hris.payroll.payslip.read`          | nav + guard | 200; empty own payslips                                                |
-| `/me/profile`                          | app    | `hris.self.read`                     | nav + guard | 200; own summary and editable self-service fields                      |
-| `/notifications`                       | app    | —                                    | nav         | 200; empty inbox                                                       |
-| `/payroll/payslips`                    | app    | `hris.payroll.payslip.read`          | nav + guard | 200; own-scope payslips empty                                          |
-| `/payroll/payslips/[id]`               | app    | `hris.payroll.payslip.read`          | guard       | unknown id 404; non-own id 403                                         |
-| `/payslips/[id]`                       | public | `hris.payroll.payslip.read`          | guard       | unknown id 404; printable payslip for own id only                      |
-| `/people`                              | app    | `hris.employee.read`                 | nav + guard | 200; one direct report (`STC-00008`)                                   |
-| `/people/[id]`                         | app    | `hris.employee.read`                 | guard       | direct report 200; any other employee or own id 403                    |
-| `/performance/career`                  | app    | `hris.careerpath.manage`             | nav         | 200 via `hris.performance.cycle.read`; readiness and empty paths       |
-| `/performance/competency`              | app    | `hris.competency.gap.read`           | nav + guard | 200; Gap results only                                                  |
-| `/performance/development`             | app    | `hris.developmentplan.manage`        | nav + guard | 200; empty plans and New plan dialog                                   |
-| `/performance/my`                      | app    | `hris.performance.cycle.read`        | nav + guard | 200; no published cycles                                               |
-| `/performance/team`                    | app    | `hris.performance.cycle.read`        | nav + guard | 200; no published cycles; also needs goal.manage OR assessment.manager |
-| `/reports`                             | app    | `hris.report.view`                   | nav + guard | 200; seven report cards                                                |
-| `/reports/[key]`                       | app    | `hris.report.view`                   | guard       | seven in-scope keys 200; other definitions 403; unknown key 404        |
-| `/settings/appearance`                 | app    | —                                    | nav         | 200; theme, language and colour-theme controls                         |
-| `/settings/password`                   | app    | —                                    | nav         | 200; password form                                                     |
-| `/settings/profile`                    | app    | —                                    | nav         | 200; account profile form                                              |
-| `/settings/security`                   | app    | —                                    | nav         | 200; two-factor authentication card                                    |
+| Route                                  | Group  | Guard                                     | Via         | Live result                                                                             |
+| -------------------------------------- | ------ | ----------------------------------------- | ----------- | --------------------------------------------------------------------------------------- |
+| `/approvals`                           | app    | —                                         | nav         | 200; empty assigned-task list                                                           |
+| `/approvals/[id]`                      | app    | `hris.leave.approve` (coverage; see note) | guard       | unknown id 404; workflow visibility check; leave/correction decision form when assigned |
+| `/attendance`                          | app    | `hris.attendance.read`                    | nav + guard | 200; Sites, Shifts and Schedules read-only                                              |
+| `/attendance/corrections`              | app    | `hris.attendance.read`                    | guard       | 200; submission form and empty request list                                             |
+| `/attendance/days`                     | app    | `hris.attendance.read`                    | guard       | 200; filters and empty day list                                                         |
+| `/attendance/exceptions`               | app    | `hris.attendance.read`                    | guard       | 200; filters and empty exception list                                                   |
+| `/corrections/[correctionId]/decision` | app    | `hris.attendance.correction.approve`      | guard       | unknown id 404; pending in-scope correction renders decision form                       |
+| `/dashboard`                           | app    | `hris.identity.user.read`                 | nav         | 200; personal fallback because the token is not granted                                 |
+| `/exports`                             | app    | `hris.report.view`                        | guard       | redirects `/403`; page also requires report.export OR audit.read                        |
+| `/me/attendance`                       | app    | `hris.attendance.read`                    | nav + guard | 200; own punch, empty history, own leave quota                                          |
+| `/me/leave`                            | app    | `hris.leave.read`                         | nav + guard | 200; own balances and empty requests                                                    |
+| `/me/payslips`                         | app    | `hris.payroll.payslip.read`               | nav + guard | 200; empty own payslips                                                                 |
+| `/me/profile`                          | app    | `hris.self.read`                          | nav + guard | 200; own summary and editable self-service fields                                       |
+| `/notifications`                       | app    | —                                         | nav         | 200; empty inbox                                                                        |
+| `/payroll/payslips`                    | app    | `hris.payroll.payslip.read`               | nav + guard | 200; own-scope payslips empty                                                           |
+| `/payroll/payslips/[id]`               | app    | `hris.payroll.payslip.read`               | guard       | unknown id 404; non-own id 403                                                          |
+| `/payslips/[id]`                       | public | `hris.payroll.payslip.read`               | guard       | unknown id 404; printable payslip for own id only                                       |
+| `/people`                              | app    | `hris.employee.read`                      | nav + guard | 200; one direct report (`STC-00008`)                                                    |
+| `/people/[id]`                         | app    | `hris.employee.read`                      | guard       | direct report 200; any other employee or own id 403                                     |
+| `/performance/career`                  | app    | `hris.careerpath.manage`                  | nav         | 200 via `hris.performance.cycle.read`; readiness and empty paths                        |
+| `/performance/competency`              | app    | `hris.competency.gap.read`                | nav + guard | 200; Gap results only                                                                   |
+| `/performance/development`             | app    | `hris.developmentplan.manage`             | nav + guard | 200; empty plans and New plan dialog                                                    |
+| `/performance/my`                      | app    | `hris.performance.cycle.read`             | nav + guard | 200; no published cycles                                                                |
+| `/performance/team`                    | app    | `hris.performance.cycle.read`             | nav + guard | 200; no published cycles; also needs goal.manage OR assessment.manager                  |
+| `/reports`                             | app    | `hris.report.view`                        | nav + guard | 200; seven report cards                                                                 |
+| `/reports/[key]`                       | app    | `hris.report.view`                        | guard       | seven in-scope keys 200; other definitions 403; unknown key 404                         |
+| `/settings/appearance`                 | app    | —                                         | nav         | 200; theme, language and colour-theme controls                                          |
+| `/settings/password`                   | app    | —                                         | nav         | 200; password form                                                                      |
+| `/settings/profile`                    | app    | —                                         | nav         | 200; account profile form                                                               |
+| `/settings/security`                   | app    | —                                         | nav         | 200; two-factor authentication card                                                     |
 
+:::
+
+::: callout {type="note" title="How the /approvals/[id] guard is reported"}
+`coverage.mjs` reports the first permission token found in a page source as its guard, which is `hris.leave.approve` for `/approvals/[id]`. The live page uses `requireActor()` plus `getWorkflowInstance` visibility (requester, task assignee or active delegate, `hris.workflow.config`, or `hris.audit.read`); `hris.leave.approve` gates only the leave decision control and `hris.attendance.correction.approve` gates the correction decision control.
 :::
 
 ## Reachable pages not linked from navigation {#manager-direct-pages}
