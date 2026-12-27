@@ -100,26 +100,26 @@ yang diangkat layanan domain dan pesan terlokalisasi yang ditampilkan.
 
 ::: table {#tbl-adm-error-codes-1 caption="Kode kesalahan kehadiran (1 dari 2)"}
 
-| Kode                        | HTTP | Pemicu                                                                                    | Pesan (ID)                                                             |
-| --------------------------- | ---- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `VALIDATION_FAILED`         | 422  | Kegagalan Zod/skema, rentang tanggal tidak valid, geofence atau jendela shift tidak valid | Periksa nilai yang dimasukkan lalu coba lagi.                          |
-| `NOT_FOUND`                 | 404  | Lokasi, shift, jadwal, koreksi, atau karyawan tidak ada                                   | Data tidak ditemukan.                                                  |
-| `UNAUTHORIZED`              | 401  | Sesi/identitas pelaku hilang                                                              | Silakan masuk untuk melanjutkan.                                       |
-| `FORBIDDEN_SCOPE`           | 403  | Izin atau cakupan tidak mencakup data, atau penyamaran hanya baca                         | Peran atau cakupan Anda tidak mencakup data ini.                       |
-| `TENANT_SCOPE_VIOLATION`    | 403  | Perusahaan atau data milik tenant lain                                                    | Data milik tenant lain.                                                |
-| `CONFLICT_STATE`            | 409  | Status data tidak mengizinkan tindakan (sudah diputuskan, task hilang, absensi ganda)     | Status data tidak mengizinkan tindakan ini.                            |
-| `IDEMPOTENCY_CONFLICT`      | 409  | Kunci idempotensi sama diulang dengan payload berbeda                                     | Permintaan ini diulang dengan data berbeda. Muat ulang lalu coba lagi. |
-| `SITE_IN_USE`               | 409  | Mengarsipkan/mengubah lokasi yang dirujuk event kehadiran                                 | Lokasi ini dipakai oleh data kehadiran dan tidak dapat diarsipkan.     |
-| `SHIFT_IN_USE`              | 409  | Mengarsipkan/menonaktifkan shift yang dipakai jadwal aktif                                | Shift ini dipakai oleh jadwal aktif dan tidak dapat dinonaktifkan.     |
-| `SHIFT_CODE_CONFLICT`       | 409  | Membuat/mengubah shift dengan kode tenant yang sudah ada                                  | Shift dengan kode ini sudah ada.                                       |
-| `SCHEDULE_OVERLAP`          | 409  | Periode jadwal aktif tumpang tindih dengan periode karyawan                               | Karyawan ini sudah memiliki periode jadwal yang tumpang tindih.        |
-| `CORRECTION_WINDOW_EXPIRED` | 422  | Tanggal kerja lebih tua dari `correction_window_days` (bawaan 7)                          | Tanggal ini berada di luar jendela koreksi.                            |
-| `CORRECTION_ALREADY_EXISTS` | 409  | Koreksi menunggu ada untuk karyawan, tanggal kerja, dan jenis sama                        | Koreksi yang menunggu sudah ada untuk tanggal dan jenis ini.           |
-| `BATCH_LIMIT_EXCEEDED`      | 422  | Batch koreksi massal lebih dari 200 baris                                                 | Batch melebihi batas maksimum 200 baris.                               |
-| `SELF_APPROVAL_FORBIDDEN`   | 403  | Pengaju mencoba memutuskan koreksinya sendiri                                             | Anda tidak dapat menyetujui permintaan sendiri.                        |
-| `COMMENT_REQUIRED`          | 422  | Keputusan tolak/kembalikan tanpa komentar                                                 | Komentar diperlukan untuk keputusan ini.                               |
-| `REASON_REQUIRED`           | 422  | Batch massal tanpa alasan                                                                 | Alasan diperlukan.                                                     |
-| `RANGE_TOO_LARGE`           | 422  | Rentang tanggal kehadiran lebih dari 366 hari                                             | Rentang tanggal yang diminta terlalu besar.                            |
+| Kode                        | HTTP | Pemicu                                                                                              | Pesan (ID)                                                             |
+| --------------------------- | ---- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `VALIDATION_FAILED`         | 422  | Kegagalan Zod/skema, rentang tanggal tidak valid, geofence atau jendela shift tidak valid           | Periksa nilai yang dimasukkan lalu coba lagi.                          |
+| `NOT_FOUND`                 | 404  | Lokasi, shift, jadwal, koreksi, atau karyawan tidak ada                                             | Data tidak ditemukan.                                                  |
+| `UNAUTHORIZED`              | 401  | Sesi/identitas pelaku hilang                                                                        | Silakan masuk untuk melanjutkan.                                       |
+| `FORBIDDEN_SCOPE`           | 403  | Izin atau cakupan tidak mencakup data, atau penyamaran hanya baca                                   | Peran atau cakupan Anda tidak mencakup data ini.                       |
+| `TENANT_SCOPE_VIOLATION`    | 403  | Perusahaan atau data milik tenant lain                                                              | Data milik tenant lain.                                                |
+| `CONFLICT_STATE`            | 409  | Status data tidak mengizinkan tindakan (sudah diputuskan, task hilang, absensi ganda)               | Status data tidak mengizinkan tindakan ini.                            |
+| `IDEMPOTENCY_CONFLICT`      | 409  | Kunci idempotensi sama diulang dengan payload berbeda                                               | Permintaan ini diulang dengan data berbeda. Muat ulang lalu coba lagi. |
+| `SITE_IN_USE`               | 409  | Mengarsipkan/mengubah lokasi yang dirujuk event kehadiran                                           | Lokasi ini dipakai oleh data kehadiran dan tidak dapat diarsipkan.     |
+| `SHIFT_IN_USE`              | 409  | Mengarsipkan/menonaktifkan shift yang dipakai jadwal aktif                                          | Shift ini dipakai oleh jadwal aktif dan tidak dapat dinonaktifkan.     |
+| `SHIFT_CODE_CONFLICT`       | 409  | Membuat/mengubah shift dengan kode tenant yang sudah ada                                            | Shift dengan kode ini sudah ada.                                       |
+| `SCHEDULE_OVERLAP`          | 409  | Periode jadwal aktif tumpang tindih dengan periode karyawan                                         | Karyawan ini sudah memiliki periode jadwal yang tumpang tindih.        |
+| `CORRECTION_WINDOW_EXPIRED` | 422  | Tanggal kerja lebih tua dari `correction_window_days` (bawaan 7)                                    | Tanggal ini berada di luar jendela koreksi.                            |
+| `CORRECTION_ALREADY_EXISTS` | 409  | Koreksi menunggu ada untuk karyawan, tanggal kerja, dan jenis sama                                  | Koreksi yang menunggu sudah ada untuk tanggal dan jenis ini.           |
+| `BATCH_LIMIT_EXCEEDED`      | 422  | Batch koreksi massal lebih dari 200 baris                                                           | Batch melebihi batas maksimum 200 baris.                               |
+| `SELF_APPROVAL_FORBIDDEN`   | 403  | Pengaju mencoba memutuskan koreksinya sendiri                                                       | Anda tidak dapat menyetujui permintaan sendiri.                        |
+| `COMMENT_REQUIRED`          | 422  | Keputusan tolak/kembalikan tanpa komentar                                                           | Komentar diperlukan untuk keputusan ini.                               |
+| `REASON_REQUIRED`           | 422  | Batch massal tanpa alasan                                                                           | Alasan diperlukan.                                                     |
+| `RANGE_TOO_LARGE`           | 422  | Rentang tanggal hari/event/koreksi kehadiran lebih dari 366 hari (pengecualian tanpa batas rentang) | Rentang tanggal yang diminta terlalu besar.                            |
 
 :::
 
@@ -160,16 +160,24 @@ Penyamaran adalah penjaga tampilan, bukan kesalahan izin.
 `hris.attendance.correction.approve`. Kolom tindakan dan rute keputusan sama-sama
 dijaga token itu; hanya `hris.attendance.correction.admin` (jalur massal dan
 admin) yang diberikan.
-**Mengapa saya tidak dapat mengarsipkan `STC HQ` atau `Day Shift`?** `STC HQ`
-dirujuk event kehadiran (`SITE_IN_USE`) dan `DAY`/`NIGHT` dirujuk jadwal aktif
-(`SHIFT_IN_USE`). Hapus atau arsipkan data yang merujuk terlebih dahulu.
-**Mengapa `/attendance/days` berkata "Tidak ada hari kehadiran ditemukan"
-bahkan setelah absensi?** Hari adalah baris terhitung; basis hasil seed tidak
-memuat hari kehadiran dan jendela bawaan adalah 30 hari terakhir berakhir hari
-ini. Absensi membuat atau menghitung ulang hari, tetapi `employee@example.com`
-adalah satu-satunya jadwal hasil seed dan akun demo sendiri tidak memiliki
-jadwal, sehingga sebagian besar hari tetap Menunggu atau Pengecualian sampai
-ada event.
+**Mengapa saya tidak dapat mengarsipkan `Day Shift`, sedangkan `STC HQ` dan
+`Night Shift` dapat?** `SHIFT_IN_USE` hanya muncul untuk shift yang dirujuk
+jadwal aktif: pada basis hasil seed hanya `DAY` yang dirujuk jadwal `STC-00008`,
+sehingga mengarsipkan `DAY` gagal sedangkan `NIGHT` berhasil. `SITE_IN_USE`
+hanya muncul untuk lokasi yang dirujuk event kehadiran: basis hasil seed tidak
+memiliki event kehadiran, sehingga `STC HQ` berhasil diarsipkan sampai ada event
+yang merujuknya. Arsipkan atau hapus data yang merujuk terlebih dahulu.
+**Mengapa `/attendance/days` menampilkan "Tidak ada hari kehadiran
+ditemukan" pada basis hasil seed?** Hari adalah baris terhitung; basis hasil
+seed tidak memuat hari kehadiran dan jendela bawaan adalah 30 hari terakhir
+berakhir hari ini. Absensi membuat atau menghitung ulang hari, tetapi
+`employee@example.com` adalah satu-satunya jadwal hasil seed dan akun demo
+sendiri tidak memiliki jadwal: tanpa jadwal dan tanpa event, hari kerja yang
+sudah lewat dihitung **Tidak hadir** (ABSENT), hari bukan kerja **Libur**
+(HOLIDAY), dan hari ini sebelum hari ditutup **Menunggu** (PENDING);
+**Pengecualian** (EXCEPTION) baru muncul setelah ada event yang dapat dipakai
+pada hari tanpa jadwal (atau absensi satu sisi setelah hari ditutup pada hari
+berjadwal).
 **Apa yang diubah "melewati tengah malam"?** Itu mengatribusikan absensi dini
 hari ke tanggal kalender sebelumnya (tanggal mulai shift) dan menghitung akhir
 shift pada hari lokal berikutnya. Jam selesai harus sebelum jam mulai.

@@ -109,7 +109,7 @@ quick index and the screenshot manifest.
 | `SELF_APPROVAL_FORBIDDEN`    | `attendance.errors.SELF_APPROVAL_FORBIDDEN`    | Approving own correction                 |
 | `COMMENT_REQUIRED`           | `attendance.errors.COMMENT_REQUIRED`           | Reject/return without comment            |
 | `REASON_REQUIRED`            | `attendance.errors.REASON_REQUIRED`            | Bulk batch without reason                |
-| `RANGE_TOO_LARGE`            | `attendance.errors.RANGE_TOO_LARGE`            | Date range over 366 days                 |
+| `RANGE_TOO_LARGE`            | `attendance.errors.RANGE_TOO_LARGE`            | Day/event/correction range over 366 days |
 | `EMPLOYMENT_INACTIVE`        | `attendance.errors.EMPLOYMENT_INACTIVE`        | Punch by inactive employee               |
 | `GEOFENCE_NOT_CONFIGURED`    | `attendance.errors.GEOFENCE_NOT_CONFIGURED`    | WFO punch with no site geofence          |
 | `OUTSIDE_GEOFENCE`           | `attendance.errors.OUTSIDE_GEOFENCE`           | WFO punch outside radius + accuracy      |

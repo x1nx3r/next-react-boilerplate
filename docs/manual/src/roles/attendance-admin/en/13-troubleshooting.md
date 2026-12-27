@@ -100,26 +100,26 @@ raises and the localized message shown to the user.
 
 ::: table {#tbl-adm-error-codes-1 caption="Attendance error codes (1 of 2)"}
 
-| Code                        | HTTP | Trigger                                                                            | Message (EN)                                                        |
-| --------------------------- | ---- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `VALIDATION_FAILED`         | 422  | Zod/schema failure, invalid date range, invalid geofence or shift window           | Check the entered values and try again.                             |
-| `NOT_FOUND`                 | 404  | Missing site, shift, schedule, correction or employee                              | The record was not found.                                           |
-| `UNAUTHORIZED`              | 401  | Missing session/actor identity                                                     | Sign in to continue.                                                |
-| `FORBIDDEN_SCOPE`           | 403  | Permission or scope does not cover the record, or read-only impersonation          | Your role or scope does not cover this record.                      |
-| `TENANT_SCOPE_VIOLATION`    | 403  | Company or record belongs to another tenant                                        | The record belongs to another tenant.                               |
-| `CONFLICT_STATE`            | 409  | Record state disallows the action (already decided, missing task, duplicate punch) | The record is not in a state that allows this action.               |
-| `IDEMPOTENCY_CONFLICT`      | 409  | Same idempotency key retried with a different payload                              | This request was retried with different data. Reload and try again. |
-| `SITE_IN_USE`               | 409  | Archiving or updating a site referenced by attendance events                       | This site is in use by attendance records and cannot be archived.   |
-| `SHIFT_IN_USE`              | 409  | Archiving or deactivating a shift used by an active schedule                       | This shift is used by an active schedule and cannot be deactivated. |
-| `SHIFT_CODE_CONFLICT`       | 409  | Creating/updating a shift with an existing tenant code                             | A shift with this code already exists.                              |
-| `SCHEDULE_OVERLAP`          | 409  | Active schedule period overlaps an existing period for the employee                | This employee already has an overlapping schedule period.           |
-| `CORRECTION_WINDOW_EXPIRED` | 422  | Work date older than `correction_window_days` (default 7)                          | This date is outside the correction window.                         |
-| `CORRECTION_ALREADY_EXISTS` | 409  | Pending correction exists for same employee, work date and type                    | A pending correction already exists for this date and type.         |
-| `BATCH_LIMIT_EXCEEDED`      | 422  | Bulk correction batch larger than 200 rows                                         | The batch exceeds the maximum of 200 rows.                          |
-| `SELF_APPROVAL_FORBIDDEN`   | 403  | Requester tries to decide their own correction                                     | You cannot approve your own request.                                |
-| `COMMENT_REQUIRED`          | 422  | Reject/return decision without a comment                                           | A comment is required for this decision.                            |
-| `REASON_REQUIRED`           | 422  | Bulk batch without a reason                                                        | A reason is required.                                               |
-| `RANGE_TOO_LARGE`           | 422  | Attendance date range longer than 366 days                                         | The requested date range is too large.                              |
+| Code                        | HTTP | Trigger                                                                                        | Message (EN)                                                        |
+| --------------------------- | ---- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `VALIDATION_FAILED`         | 422  | Zod/schema failure, invalid date range, invalid geofence or shift window                       | Check the entered values and try again.                             |
+| `NOT_FOUND`                 | 404  | Missing site, shift, schedule, correction or employee                                          | The record was not found.                                           |
+| `UNAUTHORIZED`              | 401  | Missing session/actor identity                                                                 | Sign in to continue.                                                |
+| `FORBIDDEN_SCOPE`           | 403  | Permission or scope does not cover the record, or read-only impersonation                      | Your role or scope does not cover this record.                      |
+| `TENANT_SCOPE_VIOLATION`    | 403  | Company or record belongs to another tenant                                                    | The record belongs to another tenant.                               |
+| `CONFLICT_STATE`            | 409  | Record state disallows the action (already decided, missing task, duplicate punch)             | The record is not in a state that allows this action.               |
+| `IDEMPOTENCY_CONFLICT`      | 409  | Same idempotency key retried with a different payload                                          | This request was retried with different data. Reload and try again. |
+| `SITE_IN_USE`               | 409  | Archiving or updating a site referenced by attendance events                                   | This site is in use by attendance records and cannot be archived.   |
+| `SHIFT_IN_USE`              | 409  | Archiving or deactivating a shift used by an active schedule                                   | This shift is used by an active schedule and cannot be deactivated. |
+| `SHIFT_CODE_CONFLICT`       | 409  | Creating/updating a shift with an existing tenant code                                         | A shift with this code already exists.                              |
+| `SCHEDULE_OVERLAP`          | 409  | Active schedule period overlaps an existing period for the employee                            | This employee already has an overlapping schedule period.           |
+| `CORRECTION_WINDOW_EXPIRED` | 422  | Work date older than `correction_window_days` (default 7)                                      | This date is outside the correction window.                         |
+| `CORRECTION_ALREADY_EXISTS` | 409  | Pending correction exists for same employee, work date and type                                | A pending correction already exists for this date and type.         |
+| `BATCH_LIMIT_EXCEEDED`      | 422  | Bulk correction batch larger than 200 rows                                                     | The batch exceeds the maximum of 200 rows.                          |
+| `SELF_APPROVAL_FORBIDDEN`   | 403  | Requester tries to decide their own correction                                                 | You cannot approve your own request.                                |
+| `COMMENT_REQUIRED`          | 422  | Reject/return decision without a comment                                                       | A comment is required for this decision.                            |
+| `REASON_REQUIRED`           | 422  | Bulk batch without a reason                                                                    | A reason is required.                                               |
+| `RANGE_TOO_LARGE`           | 422  | Attendance day/event/correction date range longer than 366 days (exceptions have no range cap) | The requested date range is too large.                              |
 
 :::
 
@@ -160,15 +160,21 @@ error.
 `hris.attendance.correction.approve`. The actions column and the decision route
 are both gated by that token; only `hris.attendance.correction.admin` (bulk and
 admin path) is granted.
-**Why can I not archive `STC HQ` or `Day Shift`?** `STC HQ` is referenced by
-attendance events (`SITE_IN_USE`) and `DAY`/`NIGHT` are referenced by active
-schedules (`SHIFT_IN_USE`). Remove or archive the referencing records first.
-**Why does `/attendance/days` say "No attendance days found" even after a
-punch?** Days are computed rows; the seeded baseline contains no attendance
+**Why can I not archive `Day Shift`, while `STC HQ` and `Night Shift` can?**
+`SHIFT_IN_USE` is raised only for a shift referenced by an active schedule: in
+the seeded baseline only `DAY` is referenced by the `STC-00008` schedule, so
+archiving `DAY` fails while `NIGHT` archives. `SITE_IN_USE` is raised only for
+a site referenced by an attendance event: the seeded baseline has no attendance
+events, so `STC HQ` archives successfully until events reference it. Archive or
+remove the referencing records first.
+**Why does `/attendance/days` show "No attendance days found" in the seeded
+baseline?** Days are computed rows; the seeded baseline contains no attendance
 days and the default window is the last 30 days ending today. A punch creates
-or recomputes a day, but `employee@example.com` is the only seeded schedule
-and the demo account itself has no schedule, so most days stay PENDING or
-EXCEPTION until events exist.
+or recomputes a day, but `employee@example.com` is the only seeded schedule and
+the demo account itself has no schedule: with no schedule and no events, past
+working days compute **ABSENT**, non-working days **HOLIDAY**, and today before
+day close **PENDING**; **EXCEPTION** appears only once usable events exist on a
+day without a schedule (or a one-sided punch after day close with a schedule).
 **What does "crosses midnight" change?** It attributes early-morning punches
 to the previous calendar day (the shift start date) and computes the shift end
 on the next local day. The end time must be before the start time.

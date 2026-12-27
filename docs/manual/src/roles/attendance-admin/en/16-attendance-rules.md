@@ -28,12 +28,16 @@ local calendar, the resolution order is:
    boundary gives **PENDING**, at or after it gives **ABSENT** (on a working day).
    Under the frozen clock `2026-01-01T00:00:00.000Z` the local instant is
    `2026-01-01 07:00` in `Asia/Jakarta`, which is why report detail shows
-   **As of 1 Jan 2026, 07:00** (ID: **Per 1 Jan 2026, 07.00**) and the self-service
-   Today card shows `2026-01-01 · Asia/Jakarta`.
-   **Range defaults.** Attendance day, event, correction and exception lists use
-   the last 30 days ending today in the actor's company timezone when no range is
-   given (`DEFAULT_RANGE_DAYS = 30`); a range longer than 366 days raises
-   `RANGE_TOO_LARGE`, and `from > to` raises `VALIDATION_FAILED`.
+   **As of Jan 1, 2026, 7:00 AM** in EN (ID: **Per 1 Jan 2026, 07.00**) and the
+   self-service Today card shows `2026-01-01 · Asia/Jakarta`.
+   **Range defaults.** Attendance day, event and correction lists resolve a date
+   range: the last 30 days ending today in the actor's company timezone when no
+   range is given (`DEFAULT_RANGE_DAYS = 30`); a range longer than 366 days
+   raises `RANGE_TOO_LARGE`, and `from > to` raises `VALIDATION_FAILED`. The
+   exceptions list (`listAttendanceExceptions`, `/attendance/exceptions`,
+   `GET /api/v1/attendance/exceptions`) resolves **no date range**: it filters
+   by exact `workDate` when supplied, `employeeId` and `status`, returns up to
+   100 rows (max 200), and has no 30-day default window and no 366-day range cap.
 
 ## Overnight shifts and work-date attribution {#attendance-admin-overnight}
 

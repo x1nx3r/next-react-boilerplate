@@ -29,12 +29,17 @@ memerlukan kalender lokal, urutan penyelesaiannya adalah:
    memberi **ABSENT** (pada hari kerja). Pada jam beku
    `2026-01-01T00:00:00.000Z` instan lokalnya adalah `2026-01-01 07:00` di
    `Asia/Jakarta`, sehingga detail laporan menampilkan **Per 1 Jan 2026, 07.00**
-   (EN: **As of 1 Jan 2026, 07:00**) dan kartu Hari ini layanan mandiri
+   (EN: **As of Jan 1, 2026, 7:00 AM**) dan kartu Hari ini layanan mandiri
    menampilkan `2026-01-01 · Asia/Jakarta`.
-   **Bawaan rentang.** Daftar hari, event, koreksi, dan pengecualian kehadiran
-   memakai 30 hari terakhir berakhir hari ini di zona waktu perusahaan pelaku bila
-   tidak ada rentang (`DEFAULT_RANGE_DAYS = 30`); rentang lebih dari 366 hari
-   mengangkat `RANGE_TOO_LARGE`, dan `from > to` mengangkat `VALIDATION_FAILED`.
+   **Bawaan rentang.** Daftar hari, event, dan koreksi kehadiran menyelesaikan
+   rentang tanggal: 30 hari terakhir berakhir hari ini di zona waktu perusahaan
+   pelaku bila tidak ada rentang (`DEFAULT_RANGE_DAYS = 30`); rentang lebih dari
+   366 hari mengangkat `RANGE_TOO_LARGE`, dan `from > to` mengangkat
+   `VALIDATION_FAILED`. Daftar pengecualian (`listAttendanceExceptions`,
+   `/attendance/exceptions`, `GET /api/v1/attendance/exceptions`) **tidak
+   menyelesaikan rentang tanggal**: ia menyaring dengan `workDate` persis bila
+   diberikan, `employeeId`, dan `status`, mengembalikan hingga 100 baris (maks
+   200), tanpa jendela bawaan 30 hari dan tanpa batas rentang 366 hari.
 
 ## Shift lewat tengah malam dan atribusi tanggal kerja {#attendance-admin-overnight}
 

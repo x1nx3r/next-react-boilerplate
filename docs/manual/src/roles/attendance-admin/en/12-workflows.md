@@ -42,7 +42,9 @@ it, the exact controls and the expected result. Shared sign-in details are in
    dialog **Archive this record?** / **Archive STC HQ? Historical references
    stay intact.** with **Cancel** or **Archive**. A site referenced by any
    attendance event cannot be archived; the toast shows **This site is in use
-   by attendance records and cannot be archived.** (`SITE_IN_USE`).
+   by attendance records and cannot be archived.** (`SITE_IN_USE`). The seeded
+   baseline has no attendance events, so archiving `STC HQ` succeeds until an
+   event references it.
 
 ::: callout {type="warning" title="Geofence coordinates must be a complete pair"}
 
@@ -71,7 +73,9 @@ to that company/site; confirm it is `Asia/Jakarta` for `STC`.
    after it starts. On success the toast **Shift created.** appears.
 4. To archive, click **Archive**; a shift used by any active schedule cannot
    be archived and the toast shows **This shift is used by an active schedule
-   and cannot be deactivated.** (`SHIFT_IN_USE`).
+   and cannot be deactivated.** (`SHIFT_IN_USE`). In the seeded baseline only
+   `DAY` is referenced by the `STC-00008` schedule, so `DAY` returns
+   `SHIFT_IN_USE` while `NIGHT` archives.
 
 ::: figure {#fig-adm-shifts src="assets/screenshots/en/desktop/attendance-shifts.webp" alt="Attendance administration Shifts tab with Day Shift and Night Shift rows showing time ranges, breaks, late tolerance and Archive actions" caption="Shifts tab with seeded Day and Night shifts"}
 
@@ -137,7 +141,9 @@ shift on the schedule, an employee with punches still computes an
    **Status** (Open, Pending, Approved, Rejected, Cancelled) and **Filter**.
    The seeded baseline has no exceptions and shows **No attendance exceptions
    found** with the helper **Missing punch exceptions appear here when the job
-   detects them.**
+   detects them.** This list has no default date window or 366-day cap: **Work
+   date** filters one exact date, and an older exception is still returned when
+   no date is supplied.
 
 ::: figure {#fig-adm-days src="assets/screenshots/en/desktop/attendance-days.webp" alt="Attendance days page with Employee ID, From, To and Status filters and an empty attendance days message" caption="Attendance days filter card and empty list"}
 

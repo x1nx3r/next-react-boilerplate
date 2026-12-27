@@ -331,7 +331,8 @@ didukung laporan (misalnya Rekap kehadiran: **ID karyawan**, **Karyawan**,
 **Dari**, **Sampai**, **Tanggal mulai**, **Tanggal akhir**, **Tanggal dari**,
 **Tanggal sampai**, **Status**), **Terapkan filter** dan **Atur ulang**. Baris
 ringkasan `{count} baris` dan **Per {time}** (jam beku merender `Per 1 Jan
-2026, 07.00`). Peringatan **Beberapa field disamarkan untuk peran Anda**
+2026, 07.00` di ID dan `As of Jan 1, 2026, 7:00 AM` di EN). Peringatan
+**Beberapa field disamarkan untuk peran Anda**
 mencantumkan kolom yang dihilangkan. Kartu **Tampilan tersimpan**: kosong
 **Belum ada tampilan tersimpan** / **Simpan filter saat ini untuk digunakan
 kembali nanti.**; tiap tampilan menampilkan nama, lencana Pribadi/Dibagikan,

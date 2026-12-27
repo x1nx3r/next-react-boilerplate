@@ -109,7 +109,7 @@ kesalahan, dan manifes tangkapan layar.
 | `SELF_APPROVAL_FORBIDDEN`    | `attendance.errors.SELF_APPROVAL_FORBIDDEN`    | Menyetujui koreksi sendiri                      |
 | `COMMENT_REQUIRED`           | `attendance.errors.COMMENT_REQUIRED`           | Tolak/kembalikan tanpa komentar                 |
 | `REASON_REQUIRED`            | `attendance.errors.REASON_REQUIRED`            | Batch massal tanpa alasan                       |
-| `RANGE_TOO_LARGE`            | `attendance.errors.RANGE_TOO_LARGE`            | Rentang tanggal lebih dari 366 hari             |
+| `RANGE_TOO_LARGE`            | `attendance.errors.RANGE_TOO_LARGE`            | Rentang hari/event/koreksi lebih dari 366 hari  |
 | `EMPLOYMENT_INACTIVE`        | `attendance.errors.EMPLOYMENT_INACTIVE`        | Absensi karyawan tidak aktif                    |
 | `GEOFENCE_NOT_CONFIGURED`    | `attendance.errors.GEOFENCE_NOT_CONFIGURED`    | Absensi WFO tanpa geofence lokasi               |
 | `OUTSIDE_GEOFENCE`           | `attendance.errors.OUTSIDE_GEOFENCE`           | Absensi WFO di luar radius + akurasi            |

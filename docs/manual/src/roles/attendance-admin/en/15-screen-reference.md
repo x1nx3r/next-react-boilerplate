@@ -324,7 +324,8 @@ under the header). **Filters** card renders only the filters the report
 supports (for example Attendance recap: **Employee ID**, **Employee**, **From**,
 **To**, **Start date**, **End date**, **Date from**, **Date to**, **Status**),
 **Apply filters** and **Reset**. Summary line `{count} rows` and **As of
-{time}** (frozen clock renders `Per 1 Jan 2026, 07.00` in ID). Alert **Some
+{time}** (frozen clock renders `As of Jan 1, 2026, 7:00 AM` in EN and `Per 1 Jan
+2026, 07.00` in ID). Alert **Some
 fields are masked for your role** lists omitted columns. **Saved views** card:
 empty **No saved views yet** / **Save the current filters to reuse them
 later.**; each view shows name, Private/Shared badge, **Updated {time}**,

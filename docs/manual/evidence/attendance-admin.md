@@ -33,8 +33,8 @@ self-test below uses the launcher and is fully deterministic.
 | Role metadata       | `docs/manual/src/roles/attendance-admin/role.json`                                     | Status `published`; title/summary/audience finalised                                                                |
 | Screenshot manifest | `docs/manual/src/roles/attendance-admin/screenshots.json`                              | 30 shots: 22 plain (desktop+mobile, EN+ID) + 8 annotated (desktop, EN+ID)                                           |
 | Committed WebP      | `docs/manual/src/roles/attendance-admin/assets/screenshots/<locale>/<viewport>/*.webp` | 120 tracked WebP files, 3,341,688 bytes; per-file md5 sorted list md5 `5610da73bada100e72c9aa896914e427`            |
-| EN PDF              | `docs/manual/dist/attendance-admin/manual-attendance-admin-en.pdf`                     | 82 pages, 9,717,456 bytes, 108 bookmarks, sha256 `83b4d4ce6af18391377dbe1d803cdbf2d9c4047ce6c9e72dedd1a830524dda34` |
-| ID PDF              | `docs/manual/dist/attendance-admin/manual-attendance-admin-id.pdf`                     | 84 pages, 9,526,633 bytes, 108 bookmarks, sha256 `fb16860dc5c582cffc075f8f79edf34dd86917b02f8871aa3d6cbd2408cb9a52` |
+| EN PDF              | `docs/manual/dist/attendance-admin/manual-attendance-admin-en.pdf`                     | 82 pages, 9,740,157 bytes, 108 bookmarks, sha256 `b7c92ce986e77d7f38a6d7fdf772c9be0b5959ea7b8899f495812579ad8a93c6` |
+| ID PDF              | `docs/manual/dist/attendance-admin/manual-attendance-admin-id.pdf`                     | 85 pages, 9,562,660 bytes, 108 bookmarks, sha256 `ddd15086b52efe370e14c3425e36a96d30fc744d3279ba15d861a938f2a905f4` |
 | Evidence            | `docs/manual/evidence/attendance-admin.md`                                             | this file                                                                                                           |
 
 ## Ground truth and coverage
@@ -82,6 +82,13 @@ out-of-scope list in chapter 11; field-by-field screens and states in chapter
 (`LEAVE > HOLIDAY > EXCEPTION > LATE > ABSENT > PRESENT`), geofence/WFH/punch
 validation, corrections decisions, bulk corrections, exceptions,
 workflows/notifications/audit and the policy-token boundary in chapter 16;
+QA-corrected facts verified against the seeded baseline: no seeded attendance
+events (so `STC HQ` archives), only `DAY` referenced by an active schedule (so
+`SHIFT_IN_USE` applies to `DAY`, `NIGHT` archives), exceptions have no 30-day
+default or 366-day range cap, EN report detail renders
+`As of Jan 1, 2026, 7:00 AM` (ID `Per 1 Jan 2026, 07.00`), and a past working
+day without events or schedule computes `ABSENT` with `EXCEPTION` requiring
+usable events;
 step-by-step workflows and cross-module handoffs in chapter 12; validation
 messages, error codes, empty/disabled states, 403 boundaries, FAQ and glossary
 in chapters 13–14; route, permission, error-code and screenshot indexes in
@@ -132,14 +139,14 @@ digest=d38ae86703673ade`); one auth session row created by capture was
 ## PDFs, tables and figures
 
 `node scripts/manual/build.mjs --role attendance-admin` builds both PDFs:
-EN 82 pages / 108 bookmarks (15.6 s), ID 84 pages / 108 bookmarks (17.0 s),
-total 32.6 s. Both embed Inter and Instrument Serif, are tagged, carry the
+EN 82 pages / 108 bookmarks (14.3 s), ID 85 pages / 108 bookmarks (11.4 s),
+total 25.7 s. Both embed Inter and Instrument Serif, are tagged, carry the
 normalized fixed creation/modification dates, contain internal links and pass
 the PII checks in `verify.mjs`.
 
 | Check                                          | EN                                 | ID                                 |
 | ---------------------------------------------- | ---------------------------------- | ---------------------------------- |
-| Page count                                     | 82                                 | 84                                 |
+| Page count                                     | 82                                 | 85                                 |
 | Bookmarks                                      | 108                                | 108                                |
 | Numbered tables (`Table N —` / `Tabel N —`)    | 34 (1–34, no gaps)                 | 34 (1–34, no gaps)                 |
 | Numbered figures (`Figure N —` / `Gambar N —`) | 28 (1–28, no gaps)                 | 28 (1–28, no gaps)                 |
@@ -161,11 +168,11 @@ text, `| ::: |` row, or malformed table row renders in any role chapter.
 
 ## Verification results
 
-- `node scripts/manual/verify.mjs --role attendance-admin`: **exit 0 — 1630
+- `node scripts/manual/verify.mjs --role attendance-admin`: **exit 0 — 1631
   checks passed, 0 failed**, including deterministic rebuild byte-identical
-  for EN (`83b4d4ce6af1…`) and ID (`fb16860dc5c5…`).
+  for EN (`b7c92ce986e7…`) and ID (`ddd15086b52e…`).
 - `node scripts/manual/verify.mjs` (all roles, default): **exit 0** on this
-  tree (11931 checks passed, 0 failed).
+  tree (11932 checks passed, 0 failed).
 - Coverage command: `node scripts/manual/coverage.mjs --role attendance-admin`
   (no unexplained gaps beyond the documented product-wide lists).
 
@@ -185,8 +192,9 @@ make db-start && make db-migrate && make db-seed && make lint && make test && np
 - Full contract gate (`make db-start && make db-migrate && make db-seed &&
 make lint && make test && npm run build && node scripts/manual/verify.mjs
 --role attendance-admin && node scripts/manual/verify.mjs && make test-e2e`):
-  **exit 0 in 249 s** — role verify 1630/0 (deterministic rebuild byte-identical
-  both locales), all-role verify 11931/0, E2E 10/10 passed (39.9 s).
+  **exit 0 in 332 s** (includes verify + E2E; earlier identical run 249 s) —
+  role verify 1631/0 (deterministic rebuild byte-identical both locales),
+  all-role verify 11932/0, E2E 10/10 passed (33.0 s).
 - Second `make test` after the gate: exit 0 in 174 s (126 test files, 1116
   tests passed); dev database counts identical before and after
   (**87 tables, rowsum 1010**, digest `445f4b8758c398a9` unchanged).

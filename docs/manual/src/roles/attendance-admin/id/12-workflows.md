@@ -43,6 +43,8 @@ bersama ada di [Masuk ke aplikasi](#login).
    tetap terjaga.** dengan **Batal** atau **Arsipkan**. Lokasi yang dirujuk
    event kehadiran apa pun tidak dapat diarsipkan; toast menampilkan **Lokasi
    ini dipakai oleh data kehadiran dan tidak dapat diarsipkan.** (`SITE_IN_USE`).
+   Basis hasil seed tidak memiliki event kehadiran, sehingga mengarsipkan
+   `STC HQ` berhasil sampai ada event yang merujuknya.
 
 ::: callout {type="warning" title="Koordinat geofence harus berpasangan lengkap"}
 
@@ -72,7 +74,9 @@ untuk `STC`.
    berakhir setelah mulai. Bila berhasil, toast **Shift dibuat.** muncul.
 4. Untuk mengarsipkan, klik **Arsipkan**; shift yang dipakai jadwal aktif mana
    pun tidak dapat diarsipkan dan toast menampilkan **Shift ini dipakai oleh
-   jadwal aktif dan tidak dapat dinonaktifkan.** (`SHIFT_IN_USE`).
+   jadwal aktif dan tidak dapat dinonaktifkan.** (`SHIFT_IN_USE`). Pada basis
+   hasil seed hanya `DAY` yang dirujuk jadwal `STC-00008`, sehingga `DAY`
+   mengembalikan `SHIFT_IN_USE` sedangkan `NIGHT` berhasil diarsipkan.
 
 ::: figure {#fig-adm-shifts src="assets/screenshots/id/desktop/attendance-shifts.webp" alt="Tab Shift administrasi kehadiran dengan baris Day Shift dan Night Shift menampilkan rentang waktu, istirahat, toleransi terlambat dan aksi Arsipkan" caption="Tab Shift dengan shift Day dan Night hasil seed"}
 
@@ -137,7 +141,9 @@ karyawan yang tetap memiliki absensi dihitung sebagai hari **Pengecualian**.
    (Terbuka, Menunggu, Disetujui, Ditolak, Dibatalkan) dan **Saring**. Basis
    hasil seed tidak memiliki pengecualian dan menampilkan **Tidak ada
    pengecualian kehadiran** dengan pembantu **Pengecualian absensi hilang tampil
-   di sini setelah terdeteksi.**
+   di sini setelah terdeteksi.** Daftar ini tidak memiliki jendela tanggal
+   bawaan atau batas 366 hari: **Tanggal kerja** menyaring satu tanggal persis,
+   dan pengecualian lama tetap dikembalikan bila tanggal tidak diisi.
 
 ::: figure {#fig-adm-days src="assets/screenshots/id/desktop/attendance-days.webp" alt="Halaman hari kehadiran dengan filter ID karyawan, Dari, Sampai dan Status serta pesan hari kehadiran kosong" caption="Kartu filter hari kehadiran dan daftar kosong"}
 
