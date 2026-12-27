@@ -160,11 +160,14 @@ the PII checks in `verify.mjs`.
 | Leaked `{#anchor}` text                        | none                               | none                               |
 
 Heading anchors match across locales (76 headings in each) and every internal
-link resolves. Twelve additional fresh EN builds (including `TZ=Asia/Jakarta`
-and `TZ=America/New_York`) all produced the same committed sha256
-`83b4d4ce6af1…`, confirming the rebuild is deterministic. The only literal `:::` text in either PDF is the shared
-screenshot-conventions chapter's Markdown code example on page 13; no directive
-text, `| ::: |` row, or malformed table row renders in any role chapter.
+link resolves. Three additional fresh EN builds (`TZ=UTC`, `TZ=Asia/Jakarta`
+and `TZ=America/New_York`) produced the committed sha256
+`b7c92ce986e77d7f38a6d7fdf772c9be0b5959ea7b8899f495812579ad8a93c6`, matching
+the `verify.mjs` rebuild (`b7c92ce986e7…` EN; `ddd15086b52e…` ID), confirming
+the rebuild is deterministic. The only literal `:::` text in either PDF is the
+shared screenshot-conventions chapter's Markdown code example on page 13; no
+directive text, `| ::: |` row, or malformed table row renders in any role
+chapter.
 
 ## Verification results
 
