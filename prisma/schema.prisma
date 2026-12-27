@@ -1283,6 +1283,8 @@ model Person {
   bankAccountNumber  String?      @map("bank_account_number")
   bankAccountHolder  String?      @map("bank_account_holder")
   status             PersonStatus @default(ACTIVE)
+  legalHold          Boolean      @default(false) @map("legal_hold")
+  anonymizedAt       DateTime?    @map("anonymized_at")
   createdAt          DateTime     @default(now()) @map("created_at")
   updatedAt          DateTime     @updatedAt @map("updated_at")
 
@@ -1294,6 +1296,7 @@ model Person {
   @@index([tenantId])
   @@index([tenantId, nik])
   @@index([tenantId, npwp])
+  @@index([tenantId, anonymizedAt])
   @@map("persons")
 }
 

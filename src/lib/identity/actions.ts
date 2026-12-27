@@ -20,6 +20,9 @@ import {
   isSelfRoleAssignment,
   normalizeEffectiveDates,
   parseDateValue,
+  purgeEmployeeActionSchema,
+  relinkIdentityLinkSchema,
+  resetUserMfaSchema,
   revokeUserRoleSchema,
   selfRoleEscalation,
   setUserStatusSchema,
@@ -31,6 +34,9 @@ import {
   validateScopeTarget,
   type ScopeTypeValue,
 } from "@/lib/identity/schemas";
+import { resetUserMfa } from "@/lib/identity/mfa";
+import { purgeEmployee } from "@/lib/identity/purge";
+import { relinkIdentityLink } from "@/lib/identity/relink";
 import {
   ActionError,
   authActionClient,
@@ -1169,4 +1175,43 @@ export const endMyImpersonationAction = authActionClient
     });
     revalidatePath("/", "layout");
     return { ok: true };
+  });
+
+export const purgeEmployeeAction = permissionActionClient("hris.employee.purge")
+  .inputSchema(purgeEmployeeActionSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    const actor = ctx.actor;
+    assertPermission(actor, "hris.employee.purge");
+    const result = await purgeEmployee(actor, parsedInput.employeeId, {
+      confirm: parsedInput.confirm,
+      reason: parsedInput.reason,
+    });
+    revalidatePath("/people");
+    revalidatePath(`/people/${parsedInput.employeeId}`);
+    revalidatePath("/admin/users");
+    return result;
+  });
+
+export const resetUserMfaAction = permissionActionClient(
+  "hris.identity.mfa.admin",
+)
+  .inputSchema(resetUserMfaSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    const actor = ctx.actor;
+    assertPermission(actor, "hris.identity.mfa.admin");
+    const result = await resetUserMfa(actor, parsedInput);
+    revalidatePath("/admin/users");
+    return result;
+  });
+
+export const relinkIdentityLinkAction = permissionActionClient(
+  "hris.identity.link.manage",
+)
+  .inputSchema(relinkIdentityLinkSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    const actor = ctx.actor;
+    assertPermission(actor, "hris.identity.link.manage");
+    const result = await relinkIdentityLink(actor, parsedInput);
+    revalidatePath("/admin/users");
+    return result;
   });

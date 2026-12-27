@@ -34,18 +34,18 @@ Group (STC Group)
 
 ## 2. Authentication
 
-| Topic           | Decision                                                                                                                                                                                                                                                                                                                                           |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Provider        | Better Auth, email + password kept for local, demo and E2E use; Google OIDC is a configuration of the same Better Auth provider when env credentials exist                                                                                                                                                                                         |
-| Google OIDC     | Enabled when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set; `/login` shows "Sign in with Google" only when configured. Pre-provisioned accounts only: unknown Google users are rejected with `ACCOUNT_NOT_PROVISIONED` (no auto-creation); existing provisioned users link by verified Google email, and status checks still gate sessions |
-| Provisioning    | Accounts are created by HR provisioning or the activation gate (`FR-131`); public self-registration is disabled for the HRIS app                                                                                                                                                                                                                   |
-| Account states  | `PENDING_ACTIVATION`, `ACTIVE`, `SUSPENDED`, `REVOKED`; only `ACTIVE` can hold a session                                                                                                                                                                                                                                                           |
-| Activation gate | email domain in tenant allowlist, email matches employee record, tenant/company active, employment eligible; failures return `ACTIVATION_GATE_FAILED` with reasons                                                                                                                                                                                 |
-| Identity link   | `IdentityLink(tenantId, provider, externalSubject)` is the stable key; employee-backed links persist `personId`/`employeeId` (HRIS-ENT-005). Email changes update `emailSnapshot` only; actor→employee resolution reads the link and never matches by email (HRIS-AC-144)                                                                          |
-| Sessions        | Better Auth session table; revocation by deleting sessions. Setting a user's status away from `ACTIVE` in identity admin deletes their sessions immediately; there is no scheduled effective-date revocation job in v1                                                                                                                             |
-| Impersonation   | `ImpersonationSession` with reason, mode (`READ_ONLY` default), expiry (max 60 min), banner, audit of start/stop and every action                                                                                                                                                                                                                  |
-| MFA             | TOTP schema present (Better Auth twoFactor); enrollment UI stays; enforcement is deferred (`VO-IAM-002 = off`)                                                                                                                                                                                                                                     |
-| SAML            | Deferred; `IdentityLink.provider` supports `SAML` later                                                                                                                                                                                                                                                                                            |
+| Topic           | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Provider        | Better Auth, email + password kept for local, demo and E2E use; Google OIDC is a configuration of the same Better Auth provider when env credentials exist                                                                                                                                                                                                                                                                                                                        |
+| Google OIDC     | Enabled when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set; `/login` shows "Sign in with Google" only when configured. Pre-provisioned accounts only: unknown Google users are rejected with `ACCOUNT_NOT_PROVISIONED` (no auto-creation); existing provisioned users link by verified Google email, and status checks still gate sessions                                                                                                                                |
+| Provisioning    | Accounts are created by HR provisioning or the activation gate (`FR-131`); public self-registration is disabled for the HRIS app                                                                                                                                                                                                                                                                                                                                                  |
+| Account states  | `PENDING_ACTIVATION`, `ACTIVE`, `SUSPENDED`, `REVOKED`; only `ACTIVE` can hold a session                                                                                                                                                                                                                                                                                                                                                                                          |
+| Activation gate | email domain in tenant allowlist, email matches employee record, tenant/company active, employment eligible; failures return `ACTIVATION_GATE_FAILED` with reasons                                                                                                                                                                                                                                                                                                                |
+| Identity link   | `IdentityLink(tenantId, provider, externalSubject)` is the stable key; employee-backed links persist `personId`/`employeeId` (HRIS-ENT-005). Email changes update `emailSnapshot` only; actor→employee resolution reads the link and never matches by email (HRIS-AC-144). Manual relink (`hris.identity.link.manage`, `POST /api/v1/users/{userId}/relink`) updates `personId`/`employeeId`, clears `revokedAt` and refreshes `emailSnapshot` without changing the account email |
+| Sessions        | Better Auth session table; revocation by deleting sessions. Setting a user's status away from `ACTIVE` in identity admin deletes their sessions immediately                                                                                                                                                                                                                                                                                                                       |
+| Impersonation   | `ImpersonationSession` with reason, mode (`READ_ONLY` default), expiry (max 60 min), banner, audit of start/stop and every action                                                                                                                                                                                                                                                                                                                                                 |
+| MFA             | TOTP schema present (Better Auth twoFactor); enrollment UI stays; enforcement is deferred (`VO-IAM-002 = off`). Admin reset (`hris.identity.mfa.admin` + recent password confirmation via `STEP_UP_REQUIRED`) deletes factors and sessions, clears `twoFactorEnabled` and audits `IDENTITY_MFA_RESET`                                                                                                                                                                             |
+| SAML            | Deferred; `IdentityLink.provider` supports `SAML` later                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 The boilerplate's public sign-up, `registration_approval` setting and
 single-role `users.role_id` are removed by the identity rework. User
@@ -292,8 +292,35 @@ applies the same masking.
   changes away from `ACTIVE` delete the user's sessions immediately
   (`setIdentityUserStatusAction`), and actor permissions/scopes are
   re-evaluated on each request.
-- Purge token `hris.employee.purge` is registered in the permission registry,
-  but no purge endpoint/action is delivered in v1.
+- Controlled purge/anonymization (`hris.employee.purge`, HRD/authorized token
+  holders only) runs from `POST /api/v1/employees/{employeeId}/purge` and
+  `purgeEmployeeAction`. The request body must set `confirm: true` (missing or
+  false returns `422 VALIDATION_FAILED` with a `confirm` field). It returns
+  `409 PURGE_BLOCKED` when `Person.legalHold` is true, `Employee.status` is not
+  `TERMINATED`/`ARCHIVED`, a linked `Document` has `legalHold = true`, or an
+  open `WorkflowInstance` (`DRAFT`, `SUBMITTED`, `IN_REVIEW`, `RETURNED`)
+  exists for the employee. In one transaction it clears Person PII, sets
+  `Person.anonymizedAt`, revokes and anonymizes linked `User` accounts, deletes
+  their sessions and factors, ends active roles/scopes, clears
+  `IdentityLink.emailSnapshot`, preserves IDs/employee code/payroll/audit
+  facts, and appends a sensitive `PURGE_EXECUTED` audit event with reason.
+  Replays on an already anonymized Person return the prior result without a
+  second audit event. The route requires `Idempotency-Key` or
+  `client_request_id`.
+- MFA factor administration reset (`hris.identity.mfa.admin`, plus recent
+  password confirmation; absent confirmation returns `403 STEP_UP_REQUIRED`)
+  runs from `POST /api/v1/users/{userId}/mfa-reset` and `resetUserMfaAction`.
+  It deletes the target's `TwoFactor` rows and `Session` rows, sets
+  `User.twoFactorEnabled = false` so the next login re-enrolls, enforces tenant
+  and platform-admin targeting rules, and writes sensitive
+  `IDENTITY_MFA_RESET` audit.
+- Manual IdentityLink relink (`hris.identity.link.manage`) runs from
+  `POST /api/v1/users/{userId}/relink` and `relinkIdentityLinkAction` with a
+  required `employeeId` and `reason` and optional `provider` (default
+  `PASSWORD`). It validates the user and employee inside the actor's tenant
+  and employee scope, updates or creates the link, clears `revokedAt`, sets
+  `emailSnapshot` to the account email without changing the email identity,
+  and writes sensitive `IDENTITY_LINK_RELINKED` audit with the reason.
 - Role assignment refuses self-escalation (`SELF_ESCALATION_FORBIDDEN`).
 - Payroll SoD: verify, approve and finalize actors must differ
   (`SEPARATION_OF_DUTIES_VIOLATION`).
