@@ -17,6 +17,13 @@ export function authErrorMessage(
   const normalized = `${code} ${message}`.toLowerCase();
 
   if (
+    normalized.includes("account_not_provisioned") ||
+    normalized.includes("not provisioned")
+  ) {
+    return t("auth.messages.notProvisioned");
+  }
+
+  if (
     normalized.includes("pending") ||
     normalized.includes("account_pending")
   ) {

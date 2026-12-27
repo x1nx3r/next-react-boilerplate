@@ -5,7 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LogIn01Icon as LogIn } from "@x1nx3r/altics-react-icons";
+import {
+  GoogleChromeIcon as Google,
+  LogIn01Icon as LogIn,
+} from "@x1nx3r/altics-react-icons";
 import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
@@ -39,23 +42,33 @@ export function LoginForm({
   next,
   initialError,
   notice,
+  googleEnabled = false,
 }: {
   next?: string;
   initialError?: string;
   notice?: string;
+  googleEnabled?: boolean;
 }) {
   const t = useTranslations("auth.login");
   const tFields = useTranslations("auth.fields");
   const tAuth = useTranslations();
   const tValidation = useTranslations("validation");
   const router = useRouter();
-  const [formError, setFormError] = useState<string | null>(
-    initialError === "account_inactive"
-      ? tAuth("errors.accountInactive")
-      : initialError === "account_pending"
-        ? tAuth("auth.messages.pendingApproval")
-        : null,
-  );
+  const [formError, setFormError] = useState<string | null>(() => {
+    if (initialError === "account_inactive") {
+      return tAuth("errors.accountInactive");
+    }
+    if (initialError === "account_pending") {
+      return tAuth("auth.messages.pendingApproval");
+    }
+    if (!initialError) return null;
+    const mapped = authErrorMessage(
+      { code: initialError, message: initialError },
+      tAuth as unknown as (key: string) => string,
+    );
+    return mapped === initialError ? null : mapped;
+  });
+  const [socialLoading, setSocialLoading] = useState(false);
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(schema),
@@ -76,6 +89,32 @@ export function LoginForm({
     control: form.control,
     name: "rememberMe",
   });
+
+  async function onGoogleSignIn() {
+    setFormError(null);
+    setSocialLoading(true);
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: safeNextPath(next, "/dashboard"),
+      });
+      if (result.error) {
+        setFormError(
+          authErrorMessage(
+            result.error,
+            tAuth as unknown as (key: string) => string,
+          ),
+        );
+        setSocialLoading(false);
+        return;
+      }
+      const data = result.data as { redirect?: boolean } | null;
+      if (data?.redirect === false) setSocialLoading(false);
+    } catch {
+      setFormError(tAuth("errors.unexpected"));
+      setSocialLoading(false);
+    }
+  }
 
   async function onSubmit(values: LoginValues) {
     setFormError(null);
@@ -112,6 +151,29 @@ export function LoginForm({
       <FieldGroup className="gap-4">
         <FormAlert message={notice} variant="default" />
         <FormAlert message={formError} />
+        {googleEnabled ? (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={onGoogleSignIn}
+              disabled={socialLoading || form.formState.isSubmitting}
+            >
+              {socialLoading ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <Google data-icon="inline-start" />
+              )}
+              {t("google")}
+            </Button>
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <span aria-hidden className="h-px flex-1 bg-border" />
+              <span>{t("or")}</span>
+              <span aria-hidden className="h-px flex-1 bg-border" />
+            </div>
+          </>
+        ) : null}
         <Field data-invalid={!!form.formState.errors.email}>
           <FieldLabel htmlFor="email">{tFields("email")}</FieldLabel>
           <Input
@@ -161,7 +223,7 @@ export function LoginForm({
         <Button
           type="submit"
           className="w-full"
-          disabled={form.formState.isSubmitting}
+          disabled={form.formState.isSubmitting || socialLoading}
         >
           {form.formState.isSubmitting ? (
             <Spinner data-icon="inline-start" />

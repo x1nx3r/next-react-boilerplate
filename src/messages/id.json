@@ -125,7 +125,9 @@
       "noAccount": "Belum punya akun?",
       "register": "Buat akun",
       "forgot": "Lupa kata sandi?",
-      "remember": "Ingat saya"
+      "remember": "Ingat saya",
+      "google": "Masuk dengan Google",
+      "or": "atau"
     },
     "register": {
       "title": "Buat akun",
@@ -183,6 +185,7 @@
       "backupCode": "Kode cadangan"
     },
     "messages": {
+      "notProvisioned": "Akun Google ini belum diprovisioning. Hubungi administrator HR Anda.",
       "pendingApproval": "Akun Anda menunggu persetujuan. Administrator harus memverifikasinya sebelum Anda bisa masuk.",
       "suspended": "Akun Anda ditangguhkan. Hubungi administrator.",
       "invalidCredentials": "Email atau kata sandi salah.",

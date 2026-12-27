@@ -4,7 +4,9 @@ import { getTranslations } from "next-intl/server";
 
 import { AuthCard } from "@/components/auth/auth-card";
 import { LoginForm } from "@/components/auth/login-form";
+import { isGoogleOidcConfigured } from "@/lib/auth/google-oidc";
 import { getSession } from "@/lib/auth/session";
+import { env } from "@/lib/env";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("auth.login");
@@ -32,6 +34,7 @@ export default async function LoginPage({
     getTranslations("auth.login"),
     getTranslations("auth.messages"),
   ]);
+  const googleEnabled = isGoogleOidcConfigured(env);
 
   return (
     <AuthCard
@@ -42,6 +45,7 @@ export default async function LoginPage({
       <LoginForm
         next={params.next}
         initialError={params.error}
+        googleEnabled={googleEnabled}
         notice={
           params.deleted
             ? tAll("accountDeleted")
