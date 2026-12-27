@@ -358,10 +358,6 @@ action; it redirects back with `?submitted=1` or `?error=<CODE>` and lists
 corrections in scope (own only). See
 [the legacy correction screen](#employee-screen-attendance-admin).
 
-::: figure {#fig-employee-corrections-mobile src="assets/en/mobile/me-attendance-corrections.webp" alt="Mobile Attendance corrections page showing the correction request form with work date, correction type, proposed punch time and reason fields and the empty correction history below" caption="Attendance corrections is usable on mobile for on-the-go missing punch reports"}
-
-:::
-
 ## My leave {#employee-screen-leave}
 
 `/me/leave` requires `hris.leave.read`. It shows leave balances, your own leave

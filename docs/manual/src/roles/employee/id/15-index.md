@@ -106,25 +106,21 @@ Pencarian ringkas untuk panduan Karyawan. Deskripsi rinci ada di
 
 ::: table {#employee-figure-index-table caption="Anchor gambar yang dipakai di panduan ini"}
 
-| Gambar                                                        | Bagian                                                       |
-| ------------------------------------------------------------- | ------------------------------------------------------------ |
-| [Dasbor](#fig-employee-dashboard-id)                          | [Sekilas peran](#employee-overview)                          |
-| [Dasbor seluler](#fig-employee-dashboard-mobile-id)           | [Dasbor](#employee-screen-dashboard)                         |
-| [Profil saya](#fig-employee-profile-desktop-id)               | [Profil saya](#employee-screen-profile)                      |
-| [Kehadiran saya desktop](#fig-employee-attendance-desktop-id) | [Kehadiran saya](#employee-screen-attendance)                |
-| [Kehadiran saya seluler](#fig-employee-attendance-mobile-id)  | [Kehadiran saya](#employee-screen-attendance)                |
-| [Koreksi seluler](#fig-employee-corrections-mobile-id)        | [Koreksi kehadiran](#employee-screen-attendance-corrections) |
-| [Cuti saya](#fig-employee-leave-desktop-id)                   | [Cuti saya](#employee-screen-leave)                          |
-| [Ajukan cuti](#fig-employee-leave-new-desktop-id)             | [Ajukan cuti](#employee-screen-leave-new)                    |
-| [Slip gaji saya](#fig-employee-payslips-desktop-id)           | [Slip gaji saya](#employee-screen-payslips)                  |
-| [Kinerja saya](#fig-employee-performance-desktop-id)          | [Kinerja saya](#employee-screen-performance-my)              |
-| [Kompetensi](#fig-employee-competency-desktop-id)             | [Kompetensi](#employee-screen-competency)                    |
-| [Rencana pengembangan](#fig-employee-development-desktop-id)  | [Rencana pengembangan](#employee-screen-development)         |
-| [Karier](#fig-employee-career-desktop-id)                     | [Karier](#employee-screen-career)                            |
-| [Keamanan pengaturan](#fig-employee-security-desktop-id)      | [Pengaturan keamanan](#employee-screen-settings-security)    |
-| [Admin kehadiran](#fig-employee-attendance-admin-desktop-id)  | [Admin kehadiran](#employee-screen-attendance-admin)         |
-| [Alur check-in WFO](#fig-employee-workflow-checkin-id)        | [Check-in WFO](#employee-workflow-checkin-wfo)               |
-| [Alur koreksi](#fig-employee-workflow-correction-id)          | [Alur koreksi](#employee-workflow-correction)                |
-| [Alur lampiran SICK](#fig-employee-workflow-leave-new-id)     | [Lampiran SICK](#employee-workflow-sick-attachment)          |
+| Gambar                                                        | Bagian                                                    |
+| ------------------------------------------------------------- | --------------------------------------------------------- |
+| [Dasbor](#fig-employee-dashboard-id)                          | [Sekilas peran](#employee-overview)                       |
+| [Dasbor seluler](#fig-employee-dashboard-mobile-id)           | [Dasbor](#employee-screen-dashboard)                      |
+| [Profil saya](#fig-employee-profile-desktop-id)               | [Profil saya](#employee-screen-profile)                   |
+| [Kehadiran saya desktop](#fig-employee-attendance-desktop-id) | [Kehadiran saya](#employee-screen-attendance)             |
+| [Kehadiran saya seluler](#fig-employee-attendance-mobile-id)  | [Kehadiran saya](#employee-screen-attendance)             |
+| [Cuti saya](#fig-employee-leave-desktop-id)                   | [Cuti saya](#employee-screen-leave)                       |
+| [Ajukan cuti](#fig-employee-leave-new-desktop-id)             | [Ajukan cuti](#employee-screen-leave-new)                 |
+| [Slip gaji saya](#fig-employee-payslips-desktop-id)           | [Slip gaji saya](#employee-screen-payslips)               |
+| [Kinerja saya](#fig-employee-performance-desktop-id)          | [Kinerja saya](#employee-screen-performance-my)           |
+| [Kompetensi](#fig-employee-competency-desktop-id)             | [Kompetensi](#employee-screen-competency)                 |
+| [Rencana pengembangan](#fig-employee-development-desktop-id)  | [Rencana pengembangan](#employee-screen-development)      |
+| [Karier](#fig-employee-career-desktop-id)                     | [Karier](#employee-screen-career)                         |
+| [Keamanan pengaturan](#fig-employee-security-desktop-id)      | [Pengaturan keamanan](#employee-screen-settings-security) |
+| [Admin kehadiran](#fig-employee-attendance-admin-desktop-id)  | [Admin kehadiran](#employee-screen-attendance-admin)      |
 
 :::

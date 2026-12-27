@@ -106,25 +106,21 @@ A compact lookup for the Employee manual. Detailed descriptions live in
 
 ::: table {#employee-figure-index-table caption="Figure anchors used in this manual"}
 
-| Figure                                                          | Section                                                           |
-| --------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [Dashboard](#fig-employee-dashboard-en)                         | [Role overview](#employee-overview)                               |
-| [Mobile dashboard](#fig-employee-dashboard-mobile)              | [Dashboard](#employee-screen-dashboard)                           |
-| [My profile](#fig-employee-profile-desktop)                     | [My profile](#employee-screen-profile)                            |
-| [My attendance desktop](#fig-employee-attendance-desktop)       | [My attendance](#employee-screen-attendance)                      |
-| [My attendance mobile](#fig-employee-attendance-mobile)         | [My attendance](#employee-screen-attendance)                      |
-| [Corrections mobile](#fig-employee-corrections-mobile)          | [Attendance corrections](#employee-screen-attendance-corrections) |
-| [My leave](#fig-employee-leave-desktop)                         | [My leave](#employee-screen-leave)                                |
-| [Request leave](#fig-employee-leave-new-desktop)                | [Request leave](#employee-screen-leave-new)                       |
-| [My payslips](#fig-employee-payslips-desktop)                   | [My payslips](#employee-screen-payslips)                          |
-| [My performance](#fig-employee-performance-desktop)             | [My performance](#employee-screen-performance-my)                 |
-| [Competency](#fig-employee-competency-desktop)                  | [Competency](#employee-screen-competency)                         |
-| [Development plans](#fig-employee-development-desktop)          | [Development plans](#employee-screen-development)                 |
-| [Career](#fig-employee-career-desktop)                          | [Career](#employee-screen-career)                                 |
-| [Settings security](#fig-employee-security-desktop)             | [Settings security](#employee-screen-settings-security)           |
-| [Attendance admin](#fig-employee-attendance-admin-desktop)      | [Attendance admin](#employee-screen-attendance-admin)             |
-| [WFO check-in workflow](#fig-employee-workflow-checkin-en)      | [WFO check-in](#employee-workflow-checkin-wfo)                    |
-| [Correction workflow](#fig-employee-workflow-correction-en)     | [Correction workflow](#employee-workflow-correction)              |
-| [SICK attachment workflow](#fig-employee-workflow-leave-new-en) | [SICK attachment](#employee-workflow-sick-attachment)             |
+| Figure                                                     | Section                                                 |
+| ---------------------------------------------------------- | ------------------------------------------------------- |
+| [Dashboard](#fig-employee-dashboard-en)                    | [Role overview](#employee-overview)                     |
+| [Mobile dashboard](#fig-employee-dashboard-mobile)         | [Dashboard](#employee-screen-dashboard)                 |
+| [My profile](#fig-employee-profile-desktop)                | [My profile](#employee-screen-profile)                  |
+| [My attendance desktop](#fig-employee-attendance-desktop)  | [My attendance](#employee-screen-attendance)            |
+| [My attendance mobile](#fig-employee-attendance-mobile)    | [My attendance](#employee-screen-attendance)            |
+| [My leave](#fig-employee-leave-desktop)                    | [My leave](#employee-screen-leave)                      |
+| [Request leave](#fig-employee-leave-new-desktop)           | [Request leave](#employee-screen-leave-new)             |
+| [My payslips](#fig-employee-payslips-desktop)              | [My payslips](#employee-screen-payslips)                |
+| [My performance](#fig-employee-performance-desktop)        | [My performance](#employee-screen-performance-my)       |
+| [Competency](#fig-employee-competency-desktop)             | [Competency](#employee-screen-competency)               |
+| [Development plans](#fig-employee-development-desktop)     | [Development plans](#employee-screen-development)       |
+| [Career](#fig-employee-career-desktop)                     | [Career](#employee-screen-career)                       |
+| [Settings security](#fig-employee-security-desktop)        | [Settings security](#employee-screen-settings-security) |
+| [Attendance admin](#fig-employee-attendance-admin-desktop) | [Attendance admin](#employee-screen-attendance-admin)   |
 
 :::

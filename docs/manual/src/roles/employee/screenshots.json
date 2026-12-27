@@ -20,12 +20,6 @@
       "locales": ["en", "id"]
     },
     {
-      "name": "me-attendance-corrections",
-      "path": "/me/attendance/corrections",
-      "viewports": ["desktop", "mobile"],
-      "locales": ["en", "id"]
-    },
-    {
       "name": "me-leave",
       "path": "/me/leave",
       "viewports": ["desktop", "mobile"],

@@ -9,7 +9,7 @@ kesalahan nyata di aplikasi. Langkah yang memerlukan data yang tidak di-seed
 
 1. Masuk dengan `employee@example.com` dan buka **Me → My attendance**
    (`/me/attendance`). Kartu Today menampilkan tanggal kerja dan zona waktu
-   (`2026-12-26 · Asia/Jakarta` untuk seed) serta lencana **Not punched**.
+   (`2026-12-27 · Asia/Jakarta` untuk seed) serta lencana **Not punched**.
 2. Biarkan **Work mode** di **At office (WFO)**.
 3. Unggah **Attendance photo** (JPEG atau PNG). Foto wajib karena
    `ATTENDANCE.photo_required` bernilai `true`; input membuka kamera di ponsel.
@@ -34,10 +34,6 @@ site geofence.** (`OUTSIDE_GEOFENCE`), dan respons server menyertakan jarak
 serta radius yang diizinkan. Bila situs tidak memiliki koordinat geofence,
 kesalahannya **The work site has no geofence configured.**
 (`GEOFENCE_NOT_CONFIGURED`). Pemeriksaan ini tidak dapat dinonaktifkan.
-:::
-
-::: figure {#fig-employee-workflow-checkin-id src="assets/id/desktop/me-attendance.webp" alt="Layar Kehadiran saya siap untuk check-in WFO dengan mode kerja At office, input foto, input lintang dan bujur opsional dan tombol Check-in" caption="Langkah 1-5: formulir check-in WFO sebelum dikirim"}
-
 :::
 
 ## Check-in dari rumah (WFH) {#employee-workflow-checkin-wfh}
@@ -116,10 +112,6 @@ already exists for this date and type.** (`CORRECTION_ALREADY_EXISTS`); tanggal
 masa depan → kesalahan bidang (`VALIDATION_FAILED`, `workDate` =
 `must_not_be_in_future`).
 
-::: figure {#fig-employee-workflow-correction-id src="assets/id/desktop/me-attendance-corrections.webp" alt="Halaman Koreksi kehadiran dengan formulir permintaan koreksi di atas daftar My correction requests yang kosong" caption="Kirim koreksi dengan tanggal kerja, jenis koreksi, waktu yang diusulkan dan alasan"}
-
-:::
-
 ## Mengajukan cuti {#employee-workflow-leave}
 
 1. Buka **Me → My leave** (`/me/leave`) dan tinjau saldo cuti Anda. Saldo seed
@@ -177,10 +169,6 @@ lampiran wajib hanya bila hari cuti terhitung **lebih dari 2**.
    Permintaan 2 hari atau kurang tidak mewajibkan lampiran (petunjuk tetap
    generik). Kegagalan unggah menampilkan `VALIDATION_FAILED` (file kosong,
    terlalu besar, MIME tidak didukung) atau `DOCUMENT_TYPE_NOT_ALLOWED`.
-
-::: figure {#fig-employee-workflow-leave-new-id src="assets/id/desktop/me-leave-new.webp" alt="Formulir Ajukan cuti menampilkan pemilih jenis cuti dengan Sick Leave tersedia, bidang tanggal, input lampiran dan pratinjau dampak kuota" caption="Pilih Sick Leave dan tanggal lebih dari dua hari kerja untuk melihat syarat lampiran"}
-
-:::
 
 ## Membatalkan permintaan cuti {#employee-workflow-leave-cancel}
 

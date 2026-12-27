@@ -9,7 +9,7 @@ payroll run, a published performance cycle) say so explicitly.
 
 1. Sign in with `employee@example.com` and open **Me → My attendance**
    (`/me/attendance`). The Today card shows your work date and timezone
-   (`2026-12-26 · Asia/Jakarta` for the seed) and the badge **Not punched**.
+   (`2026-12-27 · Asia/Jakarta` for the seed) and the badge **Not punched**.
 2. Leave **Work mode** at **At office (WFO)**.
 3. Upload an **Attendance photo** (JPEG or PNG). The photo is required because
    `ATTENDANCE.photo_required` is `true`; the input opens the camera on mobile.
@@ -33,10 +33,6 @@ site geofence.** (`OUTSIDE_GEOFENCE`), and the server response includes the
 distance and allowed radius. If the site has no geofence coordinates the error
 is **The work site has no geofence configured.** (`GEOFENCE_NOT_CONFIGURED`).
 You cannot disable this check.
-:::
-
-::: figure {#fig-employee-workflow-checkin-en src="assets/en/desktop/me-attendance.webp" alt="My attendance screen ready for a WFO check-in with work mode At office, photo input, optional latitude and longitude inputs and the Check-in button" caption="Step 1-5: the WFO check-in form before submitting"}
-
 :::
 
 ## Check-in from home (WFH) {#employee-workflow-checkin-wfh}
@@ -113,10 +109,6 @@ Errors: outside the window → **This date is outside the correction window.**
 already exists for this date and type.** (`CORRECTION_ALREADY_EXISTS`); future
 date → field error (`VALIDATION_FAILED`, `workDate` = `must_not_be_in_future`).
 
-::: figure {#fig-employee-workflow-correction-en src="assets/en/desktop/me-attendance-corrections.webp" alt="Attendance corrections page with the correction request form above the empty My correction requests list" caption="Submit a correction with work date, correction type, proposed time and reason"}
-
-:::
-
 ## Request leave {#employee-workflow-leave}
 
 1. Open **Me → My leave** (`/me/leave`) and review your leave balances. The
@@ -177,10 +169,6 @@ than 2**.
    attachment (the hint stays generic). Upload failures show
    `VALIDATION_FAILED` (empty file, file too large, unsupported MIME) or
    `DOCUMENT_TYPE_NOT_ALLOWED`.
-
-::: figure {#fig-employee-workflow-leave-new-en src="assets/en/desktop/me-leave-new.webp" alt="Request leave form showing the leave type selector with Sick Leave available, date fields, attachment input and the quota impact preview" caption="Pick Sick Leave and dates longer than two working days to see the attachment requirement"}
-
-:::
 
 ## Cancel a leave request {#employee-workflow-leave-cancel}
 

@@ -362,10 +362,6 @@ inline `submitCorrection`; halaman mengalihkan kembali dengan `?submitted=1`
 atau `?error=<CODE>` dan mencantumkan koreksi dalam cakupan (milik sendiri).
 Lihat [layar koreksi lama](#employee-screen-attendance-admin).
 
-::: figure {#fig-employee-corrections-mobile-id src="assets/id/mobile/me-attendance-corrections.webp" alt="Halaman Koreksi kehadiran versi seluler menampilkan formulir permintaan koreksi dengan bidang tanggal kerja, jenis koreksi, waktu punch yang diusulkan dan alasan serta riwayat koreksi kosong di bawahnya" caption="Koreksi kehadiran dapat digunakan di ponsel untuk melaporkan punch hilang"}
-
-:::
-
 ## Cuti saya {#employee-screen-leave}
 
 `/me/leave` memerlukan `hris.leave.read`. Halaman menampilkan saldo cuti,
