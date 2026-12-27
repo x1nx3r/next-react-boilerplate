@@ -1,0 +1,327 @@
+{
+  "role": "payroll-officer",
+  "shots": [
+    {
+      "name": "dashboard",
+      "path": "/dashboard",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "payroll",
+      "path": "/payroll",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "payroll-adjustments",
+      "path": "/payroll/adjustments",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "payroll-payslips",
+      "path": "/payroll/payslips",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "reports",
+      "path": "/reports",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "report-payroll-summary",
+      "path": "/reports/payroll.summary",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "report-payroll-variance",
+      "path": "/reports/payroll.variance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "report-performance-rating",
+      "path": "/reports/performance.rating_distribution",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "exports",
+      "path": "/exports",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "notifications",
+      "path": "/notifications",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "approvals",
+      "path": "/approvals",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-profile",
+      "path": "/settings/profile",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-password",
+      "path": "/settings/password",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-appearance",
+      "path": "/settings/appearance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-security",
+      "path": "/settings/security",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "dashboard-annotated",
+      "path": "/dashboard",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 284,
+          "y": 175,
+          "w": 1126,
+          "h": 150,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 284,
+          "y": 345,
+          "w": 1126,
+          "h": 110,
+          "label": "2"
+        },
+        {
+          "type": "box",
+          "x": 0,
+          "y": 56,
+          "w": 260,
+          "h": 844,
+          "label": "3"
+        }
+      ]
+    },
+    {
+      "name": "payroll-annotated",
+      "path": "/payroll",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 284,
+          "y": 176,
+          "w": 1126,
+          "h": 220,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 284,
+          "y": 412,
+          "w": 1126,
+          "h": 220,
+          "label": "2"
+        }
+      ]
+    },
+    {
+      "name": "payroll-adjustments-annotated",
+      "path": "/payroll/adjustments",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 1240,
+          "y": 86,
+          "w": 170,
+          "h": 36,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 284,
+          "y": 176,
+          "w": 1126,
+          "h": 190,
+          "label": "2"
+        }
+      ]
+    },
+    {
+      "name": "payroll-payslips-annotated",
+      "path": "/payroll/payslips",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 284,
+          "y": 176,
+          "w": 1126,
+          "h": 190,
+          "label": "1"
+        }
+      ]
+    },
+    {
+      "name": "reports-annotated",
+      "path": "/reports",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 284,
+          "y": 216,
+          "w": 368,
+          "h": 177,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 284,
+          "y": 420,
+          "w": 368,
+          "h": 177,
+          "label": "2"
+        }
+      ]
+    },
+    {
+      "name": "report-summary-annotated",
+      "path": "/reports/payroll.summary",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 1220,
+          "y": 86,
+          "w": 190,
+          "h": 36,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 284,
+          "y": 186,
+          "w": 1126,
+          "h": 282,
+          "label": "2"
+        }
+      ]
+    },
+    {
+      "name": "exports-annotated",
+      "path": "/exports",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 1252,
+          "y": 89,
+          "w": 156,
+          "h": 30,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 284,
+          "y": 176,
+          "w": 1126,
+          "h": 190,
+          "label": "2"
+        }
+      ]
+    },
+    {
+      "name": "notifications-annotated",
+      "path": "/notifications",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 1118,
+          "y": 90,
+          "w": 285,
+          "h": 36,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 284,
+          "y": 176,
+          "w": 1126,
+          "h": 176,
+          "label": "2"
+        }
+      ]
+    },
+    {
+      "name": "approvals-annotated",
+      "path": "/approvals",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 1230,
+          "y": 86,
+          "w": 180,
+          "h": 36,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 284,
+          "y": 176,
+          "w": 1126,
+          "h": 176,
+          "label": "2"
+        }
+      ]
+    },
+    {
+      "name": "settings-security-annotated",
+      "path": "/settings/security",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 500,
+          "y": 176,
+          "w": 900,
+          "h": 142,
+          "label": "1"
+        }
+      ]
+    }
+  ]
+}
