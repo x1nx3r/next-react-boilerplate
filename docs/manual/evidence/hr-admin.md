@@ -271,23 +271,23 @@ Command (run from repository root):
 make db-start && make db-migrate && make db-seed && make lint && make test && npm run build
 ```
 
-Final run after rebase onto `1dbf8df3c1f2cb514e0e7105a7fa5bef0b257cf5`, PDF rebuild and evidence updates: all steps exit 0, wall time **121 s (<300 s)**.
+Final run on the tree rebased onto `main` @ `1dbf8df3c1f2cb514e0e7105a7fa5bef0b257cf5`: all steps exit 0, wall time **106 s (<300 s)**.
 
 | Step              | Result                                                                                        | Time      |
 | ----------------- | --------------------------------------------------------------------------------------------- | --------- |
 | `make db-start`   | exit 0, `postgres ready on 127.0.0.1:5432`                                                    | 0 s       |
 | `make db-migrate` | exit 0, 5 migrations already applied                                                          | 1 s       |
-| `make db-seed`    | exit 0, `Seed complete: 100 permissions, 12 roles, 12 demo users.`                            | 3 s       |
-| `make lint`       | exit 0 — ESLint clean, i18n `3008 keys across en, id`, Prettier matched, `tsc --noEmit` clean | 14 s      |
-| `make test`       | exit 0 — `Test Files 126 passed (126)`, `Tests 1116 passed (1116)`, duration 51.86 s          | 53 s      |
-| `npm run build`   | exit 0 — Next.js production build compiled successfully                                       | 50 s      |
-| **Gate total**    | **exit 0**                                                                                    | **121 s** |
+| `make db-seed`    | exit 0, `Seed complete: 100 permissions, 12 roles, 12 demo users.`                            | 2 s       |
+| `make lint`       | exit 0 — ESLint clean, i18n `3008 keys across en, id`, Prettier matched, `tsc --noEmit` clean | 10 s      |
+| `make test`       | exit 0 — `Test Files 126 passed (126)`, `Tests 1116 passed (1116)`, duration 50.48 s          | 51 s      |
+| `npm run build`   | exit 0 — Next.js production build compiled successfully                                       | 42 s      |
+| **Gate total**    | **exit 0**                                                                                    | **106 s** |
 
 ### Database baseline and second test
 
-- Dev DB snapshot after final gate: `tables=87 rowsum=1010 digest=394d6d6e72d04a59`
-- Second `make test` (separate, after final gate): exit 0, `Test Files 126 passed (126)`, `Tests 1116 passed (1116)`, duration 47.57 s (process wall 48 s).
-- Dev DB snapshot after second test: `tables=87 rowsum=1010 digest=394d6d6e72d04a59` — **identical 87-table counts, row sum and digest**.
+- Dev DB snapshot after final gate: `tables=87 rowsum=1010 digest=52e501494a910e30`
+- Second `make test` (separate, after final gate): exit 0, `Test Files 126 passed (126)`, `Tests 1116 passed (1116)`, duration 57.63 s (process wall 58 s).
+- Dev DB snapshot after second test: `tables=87 rowsum=1010 digest=52e501494a910e30` — **identical 87-table counts, row sum and digest**.
 - Manual capture baseline before the gate: `tables=87 rowsum=1010 digest=98c0e6f12a629162` before and after capture (identical); digest differences between seeds come only from `make db-seed` regenerating password hashes/timestamps, while table/row counts remain `tables=87 rowsum=1010`.
 
 ### E2E suite
@@ -295,7 +295,7 @@ Final run after rebase onto `1dbf8df3c1f2cb514e0e7105a7fa5bef0b257cf5`, PDF rebu
 ```sh
 make test-e2e
 # migrations + seed on next_boilerplate_test @ 3100
-# 10 Playwright tests passed (auth, landing, settings) in 27.2 s; process wall 28 s
+# 10 Playwright tests passed (auth, landing, settings) in 32.5 s; process wall 33 s
 ```
 
 ### Final status
