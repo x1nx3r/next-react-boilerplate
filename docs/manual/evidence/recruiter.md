@@ -20,8 +20,8 @@
 | Role metadata         | `docs/manual/src/roles/recruiter/role.json`                              | Status `published`; finalised EN/ID title, summary and audience                                                                                                   |
 | Screenshot manifest   | `docs/manual/src/roles/recruiter/screenshots.json`                       | 18 shots: 12 plain (`desktop`+`mobile`, `en`+`id`) and 6 annotated (`desktop`, `en`+`id`)                                                                         |
 | Committed screenshots | `docs/manual/src/roles/recruiter/assets/<locale>/<viewport>/*.webp`      | **72 tracked WebP files**, 1,907,588 bytes; desktop 1440×900, mobile 390×844, EN + ID; manifest ↔ assets exact match (expected 72, actual 72, missing 0, extra 0) |
-| EN PDF                | `docs/manual/dist/recruiter/manual-recruiter-en.pdf`                     | 87 pages, 7,939,260 bytes, 129 bookmarks, SHA-256 `51d8c9a430b84b96e2f64e78ad60d2ca10d1645e56bf6b94d9592d6d870a853f`, MD5 `fd0ad8b20035cb012da810cb121688e5`      |
-| ID PDF                | `docs/manual/dist/recruiter/manual-recruiter-id.pdf`                     | 90 pages, 7,827,832 bytes, 129 bookmarks, SHA-256 `41afb4925dccce0a7150a0647d00e908d33ac4ba20a234fda661e20a044312c6`, MD5 `f23fefc8e4dafb1648839a4bfdf8787e`      |
+| EN PDF                | `docs/manual/dist/recruiter/manual-recruiter-en.pdf`                     | 88 pages, 7,961,319 bytes, 129 bookmarks, SHA-256 `35cfc7be07814f3d7df2006de6c9d0def718b04af758a2f66671fab44738f5ad`, MD5 `1bbd92f7e876aad1f2cbe3ff1221d94f`      |
+| ID PDF                | `docs/manual/dist/recruiter/manual-recruiter-id.pdf`                     | 92 pages, 7,886,791 bytes, 129 bookmarks, SHA-256 `3c8317ee8349dfe6bb4d00b655d27e30fedcfbe842d49a36f22882db3b444a8c`, MD5 `4011b40b098fd9f763c6277b0df3420f`      |
 | Evidence              | `docs/manual/evidence/recruiter.md`                                      | This file                                                                                                                                                         |
 
 All 18 figure directives and both locale indexes reference committed assets
@@ -76,20 +76,20 @@ cannot-do list with handoffs, FAQ, glossary and index.
 
 ## Manual build and verification
 
-| Step                        | Command                                             | Result                                                                                       |
-| --------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Coverage                    | `node scripts/manual/coverage.mjs --role recruiter` | 9 tokens, 12 nav items, 16 static pages, 18/102 token actions, zero unexplained gaps         |
-| Manual build                | `node scripts/manual/build.mjs --role recruiter`    | exit 0; EN 87 pages / 7,939,260 bytes, ID 90 pages / 7,827,832 bytes; 129 bookmarks; ~21.5 s |
-| Role verify (incl. rebuild) | `node scripts/manual/verify.mjs --role recruiter`   | exit 0; **1608 checks passed, 0 failed**; EN/ID deterministic rebuild byte-identical         |
-| All-role verify             | `node scripts/manual/verify.mjs`                    | exit 0; **7503 checks passed, 0 failed**                                                     |
-| Source table audit          | Markdown cell-count script over both locales        | 116 tables, **0 malformed rows**                                                             |
-| Lint after final docs       | `make lint`                                         | exit 0; ESLint, i18n 3008 keys, Prettier, `tsc --noEmit`; 14.3 s                             |
+| Step                        | Command                                             | Result                                                                                                                                                                                            |
+| --------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Coverage                    | `node scripts/manual/coverage.mjs --role recruiter` | 9 tokens, 12 nav items, 16 static pages, 18/102 token actions, zero unexplained gaps                                                                                                              |
+| Manual build                | `node scripts/manual/build.mjs --role recruiter`    | exit 0; EN 88 pages / 7,961,319 bytes, ID 92 pages / 7,886,791 bytes; 129 bookmarks; ~18.2 s                                                                                                      |
+| Role verify (incl. rebuild) | `node scripts/manual/verify.mjs --role recruiter`   | exit 0; **1611 checks passed, 0 failed**; EN/ID deterministic rebuild byte-identical                                                                                                              |
+| All-role verify             | `node scripts/manual/verify.mjs`                    | exit 0; **7506 checks passed, 0 failed**                                                                                                                                                          |
+| Source table audit          | Markdown cell-count + EN/ID parity scripts          | 116 tables, **0 malformed rows**; 58 table IDs and 18 figure IDs match EN/ID with zero row-count differences; dialog quick-reference table has 18 rows in both locales; directives balanced 32/32 |
+| Lint after final docs       | `make lint`                                         | exit 0; ESLint, i18n 3008 keys, Prettier, `tsc --noEmit`; 33.6 s                                                                                                                                  |
 
 ### PDF internals check
 
 | Check                                                                      | EN                                                                 | ID                                                                 |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| Pages / bytes / bookmarks                                                  | 87 / 7,939,260 / 129                                               | 90 / 7,827,832 / 129                                               |
+| Pages / bytes / bookmarks                                                  | 88 / 7,961,319 / 129                                               | 92 / 7,886,791 / 129                                               |
 | A4 page boxes and outline page range                                       | pass (verify)                                                      | pass (verify)                                                      |
 | TOC page numbers match every bookmarked heading                            | pass (verify)                                                      | pass (verify)                                                      |
 | Metadata Title / Author / Subject / Keywords                               | `Recruiter Role Manual (EN)`, `STC HRIS`, populated                | `Panduan Peran Recruiter (ID)`, `STC HRIS`, populated              |
@@ -103,7 +103,7 @@ cannot-do list with handoffs, FAQ, glossary and index.
 | Pipe/table leaks / `\| ::: \|` rows                                        | 0 / 0                                                              | 0 / 0                                                              |
 | Literal `:::` text                                                         | only shared conventions code example (2 lines)                     | only shared conventions code example (2 lines)                     |
 | PII hygiene (seeded demo emails only; no secrets, DB URLs, tokens, phones) | pass                                                               | pass                                                               |
-| Deterministic rebuild SHA-256                                              | `51d8c9a430b84b96e2f64e78ad60d2ca10d1645e56bf6b94d9592d6d870a853f` | `41afb4925dccce0a7150a0647d00e908d33ac4ba20a234fda661e20a044312c6` |
+| Deterministic rebuild SHA-256                                              | `35cfc7be07814f3d7df2006de6c9d0def718b04af758a2f66671fab44738f5ad` | `3c8317ee8349dfe6bb4d00b655d27e30fedcfbe842d49a36f22882db3b444a8c` |
 
 ## Screenshot capture and determinism
 
@@ -234,18 +234,18 @@ node scripts/manual/verify.mjs
 | `docs/manual/src/roles/recruiter/en/12-workflows.md`         | 47,181             |
 | `docs/manual/src/roles/recruiter/en/13-troubleshooting.md`   | 37,349             |
 | `docs/manual/src/roles/recruiter/en/14-glossary.md`          | 5,379              |
-| `docs/manual/src/roles/recruiter/en/15-screen-reference.md`  | 50,191             |
+| `docs/manual/src/roles/recruiter/en/15-screen-reference.md`  | 50,979             |
 | `docs/manual/src/roles/recruiter/en/16-index.md`             | 11,613             |
 | `docs/manual/src/roles/recruiter/id/10-role-overview.md`     | 10,062             |
 | `docs/manual/src/roles/recruiter/id/11-pages-and-actions.md` | 48,048             |
 | `docs/manual/src/roles/recruiter/id/12-workflows.md`         | 49,000             |
 | `docs/manual/src/roles/recruiter/id/13-troubleshooting.md`   | 38,700             |
 | `docs/manual/src/roles/recruiter/id/14-glossary.md`          | 5,748              |
-| `docs/manual/src/roles/recruiter/id/15-screen-reference.md`  | 49,818             |
+| `docs/manual/src/roles/recruiter/id/15-screen-reference.md`  | 54,859             |
 | `docs/manual/src/roles/recruiter/id/16-index.md`             | 11,823             |
 | `docs/manual/src/roles/recruiter/screenshots.json`           | 5,521              |
 | `docs/manual/src/roles/recruiter/role.json`                  | 1,016              |
 | `docs/manual/src/roles/recruiter/assets/**`                  | 72 WebP, 1,907,588 |
-| `docs/manual/dist/recruiter/manual-recruiter-en.pdf`         | 7,939,260          |
-| `docs/manual/dist/recruiter/manual-recruiter-id.pdf`         | 7,827,832          |
+| `docs/manual/dist/recruiter/manual-recruiter-en.pdf`         | 7,961,319          |
+| `docs/manual/dist/recruiter/manual-recruiter-id.pdf`         | 7,886,791          |
 | `docs/manual/evidence/recruiter.md`                          | this file          |

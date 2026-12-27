@@ -454,3 +454,8 @@ public patterns redirect to `/login?next=...` when unauthenticated.
 | Create offer         | **New offer** on offers page        | Application, Template, Offered salary, Status, Start date, Expiry date                                | Offer created. / Penawaran dibuat.                                                          |
 | Send offer           | **Send offer** on ready-to-send row | Delivery channel                                                                                      | Offer sent. / Penawaran dikirim.                                                            |
 | Create/Edit template | **New template** / **Edit**         | Name, Body template, Active                                                                           | Offer template created. / Offer template updated.                                           |
+| Save/Edit saved view | **Save view** / **Edit** on report  | View name, Visibility                                                                                 | Saved view created. / Saved view updated.                                                   |
+| Delete saved view    | **Delete** on own saved view        | Confirmation only                                                                                     | Saved view deleted. / Tampilan tersimpan dihapus.                                           |
+| Enable/Disable 2FA   | **Enable 2FA** / **Disable 2FA**    | Password, 6-digit code                                                                                | Two-factor authentication enabled. / disabled.                                              |
+
+:::
