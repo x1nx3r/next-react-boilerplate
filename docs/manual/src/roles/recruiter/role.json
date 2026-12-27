@@ -1,18 +1,18 @@
 {
   "id": "recruiter",
-  "status": "skeleton",
+  "status": "published",
   "baseVersion": "W9.0",
   "title": {
     "en": "Recruiter",
     "id": "Recruiter"
   },
   "summary": {
-    "en": "Draft role manual for the Recruiter role. Slice W9.5 fills this skeleton.",
-    "id": "Draf panduan peran untuk peran Recruiter. Slice W9.5 mengisi kerangka ini."
+    "en": "Operating manual for the Recruiter role (HRIS-ROLE-005): hiring navigation, vacancy lifecycle, candidate pipelines, interviews, offers, reporting and self-service for STC HRIS.",
+    "id": "Panduan kerja peran Recruiter (HRIS-ROLE-005): navigasi rekrutmen, siklus lowongan, pipeline kandidat, wawancara, penawaran, pelaporan, dan layanan mandiri untuk STC HRIS."
   },
   "audience": {
-    "en": "Written for Recruiter users in the seeded demo environment; replace with the real audience before publishing.",
-    "id": "Ditulis untuk pengguna Recruiter di lingkungan demo hasil seed; ganti dengan pembaca nyata sebelum menerbitkan."
+    "en": "Talent acquisition recruiters and hiring operations specialists who work in the seeded STC company environment. Written for users of the Recruiter demo account recruiter@example.com.",
+    "id": "Recruiter akuisisi talenta dan spesialis operasi perekrutan yang bekerja di lingkungan perusahaan STC hasil seed. Ditulis untuk pengguna akun demo Recruiter recruiter@example.com."
   },
   "roleCodes": ["HRIS-ROLE-005"],
   "demoAccount": "recruiter@example.com"
