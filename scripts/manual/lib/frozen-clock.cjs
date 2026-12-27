@@ -20,6 +20,8 @@ if (Number.isFinite(fixedMs)) {
     static now() {
       return fixedMs;
     }
+    // Next's server runtime does not see inherited static Date members, so
+    // expose the statics the app calls directly.
     static UTC(...args) {
       return RealDate.UTC(...args);
     }

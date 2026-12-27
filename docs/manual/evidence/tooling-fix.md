@@ -280,7 +280,9 @@ make test-e2e
 - Gate `make db-start && make db-migrate && make db-seed && make lint && make test && npm run build`:
   exit 0 in **298 s (< 300 s)** with host load average ~13–20. `make lint` passed
   (i18n 3008 keys), `make test` 126 files / 1116 tests in 76.37 s; the Next production build compiled in 79 s plus TypeScript 15.9 s. An earlier run under heavier
-  host load (~29) also exited 0 but took 544 s.
+  host load (~29) also exited 0 but took 544 s. Final exact-gate re-run on the
+  committed tree: exit 0 in **293 s (< 300 s)** at host load ~17–22 (`make test`
+  139.06 s; build 87 s + TypeScript 9.5 s).
 - Second `make test`: exit 0 in 85 s (126 files / 1116 tests); snapshots before
   and after were identical: `tables=87 rowsum=1012 digest=b591e7fd87f94918`.
 - `make test-e2e`: exit 0 in 46 s — 10 passed (44.3 s) on the test database.
