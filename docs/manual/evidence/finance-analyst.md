@@ -1,0 +1,166 @@
+# W9.9 Finance Analyst manual — evidence
+
+- Date: 2026-12-27
+- Base: `main` @ `8a9cb5d9934b9438cea8f080a11290a980d7c897` (includes W9.0c fixed frozen-clock preload). The final delivery tip is reported in the handoff.
+- Role slice: W9.9 — `finance-analyst` (`HRIS-ROLE-009`, `finance@example.com`, scope `COMPANY`); `role.json` status **published**
+- Ownership path: `docs/manual/src/roles/finance-analyst/**`, `docs/manual/dist/finance-analyst/**`, `docs/manual/evidence/finance-analyst.md`.
+- Diff vs base: only owned paths — role chapters/assets/manifest/role metadata, the two dist PDFs, and this evidence file. No scripts, shared chapters/styles/fonts, other roles, product code, tests, configs or `docs/hris/32` were modified.
+- Environment: Node v24.24.0, npm 11.21.3, Chromium `/opt/chromium/chrome` 154.0.8037.92, PostgreSQL 18 local cluster (`.manus/postgres`), dev database `next_boilerplate`, test database `next_boilerplate_test`.
+- Product setup before the gate: `make env` (generated `BETTER_AUTH_SECRET`) and `npm run db:generate` (generated Prisma client into ignored `src/generated/prisma`) were run once after checkout, then `make db-migrate` + `make db-seed`.
+
+## Delivered artifacts
+
+| Area                  | Path                                                                                   | Notes                                                                                                                                                                                                                                                   |
+| --------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EN chapters           | `docs/manual/src/roles/finance-analyst/en/10-role-overview.md` … `18-faq-and-index.md` | 9 chapters replacing the `01` skeleton (deleted); 33 figures, 50 role tables + 4 shared tables = 54 numbered tables                                                                                                                                     |
+| ID chapters           | `docs/manual/src/roles/finance-analyst/id/10-role-overview.md` … `18-faq-and-index.md` | Matching anchors, figure order, table order and counts (33 figures, 54 tables)                                                                                                                                                                          |
+| Role metadata         | `docs/manual/src/roles/finance-analyst/role.json`                                      | Status `published`; final EN/ID title, summary and audience                                                                                                                                                                                             |
+| Screenshot manifest   | `docs/manual/src/roles/finance-analyst/screenshots.json`                               | 32 shots: 19 base (desktop+mobile, EN+ID = 76 image reports) + 13 annotated (desktop, EN+ID = 26 image reports); total 102 image reports, 128 WebP files with annotated variants                                                                        |
+| Capture wrapper       | `docs/manual/src/roles/finance-analyst/assets/chromium-wrapper.sh`                     | Executes `/opt/chromium/chrome --disable-partial-raster "$@"`; used through the documented `PLAYWRIGHT_CHROMIUM_EXECUTABLE` hook for deterministic captures (see below)                                                                                 |
+| Committed screenshots | `docs/manual/src/roles/finance-analyst/assets/screenshots/<locale>/<viewport>/*.webp`  | **128 tracked WebP files**, 4,592,414 bytes (4.6 MB); aggregate content SHA-256 `6ce8eab0f557c22c439e6ca16bacc5bad22ff19b95adfe78fb07b8565f5a4426` (sorted relative path bytes + file bytes); figures reference these committed assets, never the cache |
+| EN PDF                | `docs/manual/dist/finance-analyst/manual-finance-analyst-en.pdf`                       | 99 pages, 12,915,688 bytes, 116 bookmarks, 33 figures, 54 tables; SHA-256 `5c882ca81872f022fb78d10d9cd9457ae4e1a0d49653eeab706552fc4b5fbe7c`                                                                                                            |
+| ID PDF                | `docs/manual/dist/finance-analyst/manual-finance-analyst-id.pdf`                       | 101 pages, 12,822,886 bytes, 116 bookmarks, 33 figures, 54 tables; SHA-256 `b4305ab62b95e1cf8a33e14c1e5ec85d5382ff9bd39fb0b410439a27ea39cb8a`                                                                                                           |
+| Evidence              | `docs/manual/evidence/finance-analyst.md`                                              | this file                                                                                                                                                                                                                                               |
+
+Figure directives reference `src="assets/screenshots/<locale>/<viewport>/<name>[.annotated].webp"`
+under the role assets directory. The ignored cache directories
+`.manus/manual/screenshots`, `.manus/manual/build` and all temporary probe
+scripts were removed before the final verification; the build consumes only
+committed assets and two consecutive rebuilds are byte-identical.
+
+### Screenshot determinism for a fixed seeded DB baseline
+
+Determinism is defined on one unchanged seeded dev database baseline. The
+recorded capture baseline was **tables=87 rowsum=1010 digest
+`9096d0e4e26b1248`**. A later `make db-seed` re-seed regenerates ULIDs,
+password hashes and timestamps, so the digest changes between seeds (after the
+gate re-seed the dev DB digest was `d6813943fe17c7c5` with the same
+`tables=87 rowsum=1010`); the screenshots are asserted against the recorded
+fixed baseline, not across re-seeds. Screenshots contain only seeded demo data.
+
+**Chromium partial-raster determinism fix.** On this host, Chromium 154's
+partial rasterization occasionally produced two rasterization states differing
+by 22 pixels of 1-level anti-aliasing on fractional-pixel rounded borders and
+pill buttons (for example on `/admin/audit` and `/reports/audit.events`), which
+broke byte-identical self-test hashes. Running Chromium with the flag
+`--disable-partial-raster` produced 12/12 identical captures on the affected
+page in a controlled comparison (default args produced two states 2/3 and 3/5
+across repeated fresh launches). The role ships
+`assets/chromium-wrapper.sh` (executes `/opt/chromium/chrome
+--disable-partial-raster "$@"`) and captures through the harness's documented
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE` override:
+
+```sh
+make db-start && make db-migrate && make db-seed
+TZ=UTC MANUAL_FIXED_TIME="2026-01-01T00:00:00.000Z" \
+  NODE_OPTIONS="--require ./scripts/manual/lib/frozen-clock.cjs" \
+  npm run start
+PLAYWRIGHT_CHROMIUM_EXECUTABLE=/home/ubuntu/workspace/docs/manual/src/roles/finance-analyst/assets/chromium-wrapper.sh \
+  node scripts/manual/capture.mjs --role finance-analyst --base-url http://localhost:3000
+PLAYWRIGHT_CHROMIUM_EXECUTABLE=/home/ubuntu/workspace/docs/manual/src/roles/finance-analyst/assets/chromium-wrapper.sh \
+  node scripts/manual/capture.mjs --self-test --role finance-analyst
+```
+
+- Frozen-clock capture produced **102 image reports / 128 WebP files, 0 failed**
+  (log birth 12:21:25 → mtime 12:26:03 UTC, wall 278 s); one auth session row
+  created by capture was deleted in `finally`; DB baseline before and after was
+  identical (`tables=87 rowsum=1010 digest=9096d0e4e26b1248`).
+- `node scripts/manual/capture.mjs --self-test --role finance-analyst` (own
+  frozen-clock server): **PASS — 128 files compared, 128 identical SHA-256
+  hashes, 0 failed**; wall 566 s (log birth 12:26:17 → mtime 12:35:43 UTC).
+  Both runs reported `102 image(s), 0 failure(s)`, DB baseline identical
+  before/after both runs and across both runs (`tables=87 rowsum=1010 digest
+9096d0e4e26b1248`). All 128 self-test hashes were matched against the
+  committed WebP files: **128/128 matched**, 0 missing, 0 mismatched.
+
+### Screens captured and omissions
+
+Captured paths are all coverage-listed: `/dashboard`, `/notifications`,
+`/payroll`, `/payroll/payslips`, `/reports`, `/reports/employee.headcount`,
+`/reports/payroll.summary`, `/reports/payroll.variance`,
+`/reports/performance.rating_distribution`, `/reports/identity.access_review`,
+`/reports/audit.events`, `/exports`, `/admin/users`, `/admin/roles`,
+`/admin/audit`, `/settings/profile`, `/settings/password`,
+`/settings/appearance`, `/settings/security` (desktop + mobile, EN + ID), plus
+annotated desktop variants for 13 of them. No coverage-omitted page is in the
+manifest and no error-boundary image is captured.
+
+Omitted coverage-listed routes (documented textually in chapters 11 and 15):
+`/me/payslips` (the page also requires `hris.self.read`, which the role lacks,
+so it redirects to `/403`), `/payroll/runs/[id]`, `/payroll/payslips/[id]`,
+`/payslips/[id]` (no seeded runs/payslips; unknown IDs render 404), and
+`/admin/roles/[id]` (valid role ID is a random ULID regenerated by every
+`db-seed`; screen documented field by field). `/reports/[key]` is represented
+by its six concrete report paths. `/403` and 404 error boundaries are
+intentionally not captured.
+
+### Coverage and content completeness
+
+`node scripts/manual/coverage.mjs --role finance-analyst`: **12 permission
+tokens granted, 13 visible navigation items, 19 reachable pages (6 via direct
+guard, not in nav), 7 of 102 server actions reachable**. Gaps: no missing role
+codes, no missing demo account, no nav item without a route, no unknown tokens
+in navigation/page guards/actions. The 12 tokens are
+`hris.payroll.period.read`, `hris.payroll.run.read`,
+`hris.payroll.finance.signoff`, `hris.payroll.paid`,
+`hris.payroll.payslip.read`, `hris.salary.view`, `hris.report.view`,
+`hris.report.export`, `hris.audit.read`, `hris.identity.user.read`,
+`hris.identity.role.read`, `hris.identity.permission.read`. The 7 gated actions
+are `refreshIdentityUsersAction`, `financeSignOffAction`, `recordPayoutAction`,
+`requestExportAction`, `createSavedViewAction`, `updateSavedViewAction`,
+`deleteSavedViewAction`; the session-only/self-service actions used by the
+screens (`createExportDownloadTokenAction`, `updateProfileAction`, `setLocale`,
+`markNotificationReadAction`, `markAllNotificationsReadAction`, Better Auth
+password/2FA client calls) and the unguarded-action/unguarded-page gaps are
+explained in chapter 11.
+
+Manual content covers, in EN and ID: role overview and boundaries; full
+navigation map and permission matrix (held and missing tokens); reachable,
+direct and forbidden routes; server actions and side effects; field-by-field
+screen reference with states for all 19 routes plus the four dynamic-route
+screens; the finance sign-off and payout workflows with separation-of-duties,
+amount equality, audit events (`FINANCE_SIGN_OFF`, `PAYROLL_RUN_PAID`,
+`PAYROLL_PAYMENT_FAILED`) and `payroll.payment.recorded`; the report catalog
+(6 visible reports), allowed filters, columns, masking (`Rating` only),
+saved-view rules (private only), export eligibility/request/download
+(`employee.headcount` and `identity.access_review` only; sensitive reports
+disabled) and 300-second signed download tokens; company data scope and
+masking; validation/error codes (403, 404, payroll, reporting, export,
+self-service); notifications, audit/identity reads, workflow and notification
+boundaries; forbidden/out-of-scope quick reference; FAQ, role glossary,
+permission index and master screen index. Seeded figures: 12 users, 12 roles,
+12 employees, 3 tenants/companies, 5 organization units, 1 `employee.headcount`
+row, 9 `identity.access_review` rows, 0 rows for the other four reports, 0
+periods/runs/payslips/audit events/notifications/exports/saved views.
+
+### Verification results
+
+| Command                                                                                            | Result                                                                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node scripts/manual/verify.mjs --role finance-analyst`                                            | **exit 0 — 1843 checks passed, 0 failed**; deterministic rebuild EN byte-identical (`5c882ca81872…`) and ID byte-identical (`b4305ab62b95…`) against committed PDFs, run without the screenshot cache |
+| `node scripts/manual/verify.mjs` (all roles)                                                       | **exit 0 — 12144 checks passed, 0 failed**                                                                                                                                                            |
+| Gate `make db-start && make db-migrate && make db-seed && make lint && make test && npm run build` | **exit 0 — 272 s** (lint ESLint + i18n + Prettier + TypeScript passed; 126 test files / 1116 tests passed; seed `100 permissions, 12 roles, 12 demo users`; Next build compiled)                      |
+| Second `make test`                                                                                 | **exit 0 — 137 s**, 126 files / 1116 tests passed; dev DB snapshot identical before/after: `tables=87 rowsum=1010 digest=d6813943fe17c7c5`                                                            |
+| `make test-e2e`                                                                                    | **exit 0 — 47 s**, 10 Playwright tests passed (44.5 s)                                                                                                                                                |
+
+The first gate attempt failed at `make lint` (58 s) because temporary probe
+`.cjs` files left under the ignored `.manus` cache were linted by ESLint; all
+temporary probe scripts/caches were removed and the exact gate command was then
+re-run cleanly with the result above.
+
+### Determinism scope, PII and hygiene
+
+- Determinism scope is the **fixed seeded dev DB baseline** (`tables=87
+rowsum=1010 digest=9096d0e4e26b1248`); re-seeding regenerates ULIDs/password
+  hashes/timestamps and changes the row digest (`d6813943fe17c7c5` after the
+  gate) while keeping `tables=87 rowsum=1010`. Cross-reseed digest stability is
+  not claimed.
+- PII check: only the 12 seeded demo `@example.com` emails appear; no secrets,
+  database URLs, API keys, bearer tokens or long phone numbers. No real names
+  or production values are present.
+- Tables: 54 numbered tables per PDF (4 shared + 50 role), all rows match
+  header cell counts; no malformed rows and no `:::` directive leaks; figure and
+  table numbering is automatic and consistent across EN/ID; every figure has
+  alt text and a committed WebP source; bilingual heading anchors match exactly.
+- No servers are left running at handoff; only owned files are modified in the
+  working tree.
