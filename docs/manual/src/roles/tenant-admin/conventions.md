@@ -26,9 +26,15 @@ W9.2 owns only:
   `manual-tenant-admin-id.pdf`.
 - Screenshots: the manifest is
   `docs/manual/src/roles/tenant-admin/screenshots.json` (schema in the shared
-  screenshot conventions chapter). Run
+  screenshot conventions chapter). The supplementary manifest
+  `docs/manual/src/roles/tenant-admin/screenshots-me-attendance.json` holds
+  the desktop+mobile EN+ID `/me/attendance` captures for the session-only
+  direct page, which is absent from the static coverage reachable/direct list.
+  Run
   `node scripts/manual/capture.mjs --role tenant-admin --base-url http://localhost:3000`
-  against a frozen-clock seeded server, copy the produced WebP files into
+  (or `--manifest docs/manual/src/roles/tenant-admin/screenshots-me-attendance.json`
+  for the supplementary shot) against a frozen-clock seeded server, copy the
+  produced WebP files into
   `docs/manual/src/roles/tenant-admin/assets/screenshots/<locale>/<viewport>/`,
   and reference committed assets with
   `src="assets/screenshots/<locale>/<viewport>/<name>[.annotated].webp"` so the

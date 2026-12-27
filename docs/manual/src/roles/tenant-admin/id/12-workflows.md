@@ -328,9 +328,9 @@ kode tidak ditampilkan lagi. Menonaktifkan 2FA memerlukan kata sandi saat ini.
    `hris.attendance.read`, bagian **Riwayat kehadiran** disembunyikan; tanpa
    `hris.leave.read`, bagian **Kuota cuti** dan tautan **Permintaan koreksi**
    disembunyikan.
-2. Kartu **Hari ini** menampilkan tanggal lokal di zona waktu `Asia/Jakarta`
-   (jam beku panduan adalah `2026-01-01T00:00:00.000Z` dan menghasilkan
-   `2026-01-01 · Asia/Jakarta`; selain itu tanggal mengikuti waktu saat ini), **Belum absen**, **Check-in —**, **Check-out —**,
+2. Kartu **Hari ini** menampilkan tanggal lokal di zona waktu `Asia/Jakarta`;
+   pada jam beku panduan tertulis `2026-01-01 · Asia/Jakarta`, lalu
+   **Belum absen**, **Check-in —**, **Check-out —**,
    **Kerja 0 menit**, **Terlambat 0 menit**, **Mode kerja** (**Di kantor
    (WFO)** atau **Dari rumah (WFH)**), **Foto absensi** (foto diperlukan untuk
    absensi ini), **Lintang (opsional)** / **Bujur (opsional)** dengan teks
@@ -350,6 +350,9 @@ kode tidak ditampilkan lagi. Menonaktifkan 2FA memerlukan kata sandi saat ini.
    **Dibatalkan**), dan **Alasan**; pada seed bersih halaman menampilkan **Belum
    ada permintaan koreksi.** Tautan **Kembali ke kehadiran saya** kembali ke
    `/me/attendance`.
+
+::: figure {#fig-ta-me-attendance-desktop src="assets/screenshots/id/desktop/me-attendance.webp" alt="Layar Kehadiran saya pada viewport desktop dengan kartu Hari ini menampilkan 2026-01-01 · Asia/Jakarta, Mode kerja, Foto absensi, dan kontrol Check-in" caption="Kehadiran mandiri pada jam beku (2026-01-01 · Asia/Jakarta)"}
+:::
 
 ::: callout {type="note" title="Mengapa halaman ini terjangkau tanpa navigasi Saya"}
 Grup sidebar `Saya` tersembunyi karena peran tidak memiliki `hris.self.read`

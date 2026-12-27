@@ -298,12 +298,19 @@ izin](#tenant-admin-permissions).
 
 ## Manifes tangkapan layar {#tenant-admin-index-shots}
 
-Peran ini mengirimkan **24 shot** — 15 biasa (desktop + mobile, EN + ID = 60
-WebP) dan 9 beranotasi (desktop, EN + ID; masing-masing menghasilkan berkas
-biasa dan `.annotated.webp` = 36 WebP) — **96 berkas WebP yang di-commit** di
+Peran ini mengirimkan **24 shot** di `screenshots.json` — 15 biasa (desktop +
+mobile, EN + ID = 60 WebP) dan 9 beranotasi (desktop, EN + ID; masing-masing
+menghasilkan berkas biasa dan `.annotated.webp` = 36 WebP) — **96 berkas WebP
+yang di-commit** di
 `docs/manual/src/roles/tenant-admin/assets/screenshots/<locale>/<viewport>/`.
-Semua 96 direproduksi byte-per-byte pada baseline DB dev seed tetap (87 tabel,
-rowsum 1010, digest `1a508b54496722b7`).
+Manifes tambahan `screenshots-me-attendance.json` menambahkan halaman langsung
+khusus sesi `/me/attendance` (desktop, mobile; EN, ID = **4 berkas WebP yang
+di-commit**), sehingga total **100 berkas WebP yang di-commit**. Semua 96 aset
+manifes direproduksi byte-per-byte pada baseline DB dev seed tetap (87 tabel,
+rowsum 1010, digest `1a508b54496722b7`); empat aset tambahan `me-attendance`
+direproduksi byte-per-byte pada baseline tetap saat tangkapan ulang (87 tabel,
+rowsum 1029, digest `57d454a12df83942`) dengan jam beku menampilkan
+`2026-01-01 · Asia/Jakarta`.
 
 ::: table {#tbl-ta-shots-1 caption="Manifes tangkapan layar — shot biasa"}
 

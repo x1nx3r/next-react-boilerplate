@@ -421,7 +421,9 @@ enable button is active. 403: session redirect to `/login`.
 **Route** `/me/attendance` · **Guard** session-only direct URL (no redirect;
 linked employee `STC-00002`) · **Navigation** none for this role.
 **Fields.** **My attendance** / **Check in and out, review your attendance
-history and submit correction requests.** The **Today** card shows the local date in the `Asia/Jakarta` timezone (the manual's frozen clock is `2026-01-01T00:00:00.000Z` and renders `2026-01-01 · Asia/Jakarta`; otherwise the date follows the current time),
+history and submit correction requests.** The **Today** card shows the local
+date in the `Asia/Jakarta` timezone; on the manual's frozen capture clock it
+reads `2026-01-01 · Asia/Jakarta`,
 **Check-in —**, **Check-out —**, **Worked 0 min**, **Late 0 min**, **Work mode**
 (**At office (WFO)**, **Work from home (WFH)**), **Attendance photo** (hint
 **A photo is required for this punch.**), **Latitude (optional)** / **Longitude
@@ -429,6 +431,8 @@ history and submit correction requests.** The **Today** card shows the local dat
 browser blocks location, enter coordinates manually.**, and **Check-in** /
 **Check-out** buttons. **Attendance history** and **Leave quota** sections are
 absent because `hris.attendance.read` and `hris.leave.read` are not held.
+::: figure {#fig-ta-me-attendance-mobile src="assets/screenshots/en/mobile/me-attendance.webp" alt="Mobile view of My attendance with the Today card showing 2026-01-01 · Asia/Jakarta" caption="My attendance at the mobile viewport (390 × 844)"}
+:::
 **States.** Loading: `me/attendance/loading.tsx`. Empty: if the email link is
 broken, **No employee record linked** with **Your account is not linked to an
 employee record. Contact HR to link it.** Error: client checks **Take or choose

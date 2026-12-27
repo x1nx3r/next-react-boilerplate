@@ -317,9 +317,9 @@ not displayed again. Disabling 2FA requires the current password.
    resolves the linked employee `STC-00002`. Without `hris.attendance.read`
    the **Attendance history** section is hidden; without `hris.leave.read` the
    **Leave quota** section and **Correction requests** link are hidden.
-2. The **Today** card shows the local date in the `Asia/Jakarta` timezone
-   (the manual's frozen clock is `2026-01-01T00:00:00.000Z` and renders
-   `2026-01-01 · Asia/Jakarta`; otherwise the date follows the current time), **Not punched**, **Check-in —**, **Check-out —**,
+2. The **Today** card shows the local date in the `Asia/Jakarta` timezone;
+   on the manual's frozen capture clock it reads `2026-01-01 · Asia/Jakarta`,
+   then **Not punched**, **Check-in —**, **Check-out —**,
    **Worked 0 min**, **Late 0 min**, **Work mode** (`At office (WFO)` or
    `Work from home (WFH)`), **Attendance photo** (a photo is required for
    this punch), optional **Latitude (optional)** / **Longitude (optional)**
@@ -338,6 +338,9 @@ not displayed again. Disabling 2FA requires the current password.
    (`Pending`, `Approved`, `Rejected`, `Returned`, `Cancelled`) and **Reason**;
    on the clean seed it shows **No correction requests yet.** The **Back to my
    attendance** link returns to `/me/attendance`.
+
+::: figure {#fig-ta-me-attendance-desktop src="assets/screenshots/en/desktop/me-attendance.webp" alt="My attendance screen at the desktop viewport with the Today card showing 2026-01-01 · Asia/Jakarta, Work mode, Attendance photo and Check-in controls" caption="Self-service attendance on the frozen clock (2026-01-01 · Asia/Jakarta)"}
+:::
 
 ::: callout {type="note" title="Why these pages are reachable without Me navigation"}
 The `Me` sidebar group is hidden because the role holds neither

@@ -417,7 +417,9 @@ tombol aktifkan tersedia. 403: sesi mengalihkan ke `/login`.
 pengalihan; karyawan tertaut `STC-00002`) · **Navigasi** tidak ada untuk peran
 ini.
 **Bidang.** **Kehadiran saya** / **Lakukan check-in dan check-out, lihat riwayat
-kehadiran, dan ajukan koreksi.** Kartu **Hari ini** menampilkan tanggal lokal di zona waktu `Asia/Jakarta` (jam beku panduan adalah `2026-01-01T00:00:00.000Z` dan menghasilkan `2026-01-01 · Asia/Jakarta`; selain itu tanggal mengikuti waktu saat ini), **Check-in
+kehadiran, dan ajukan koreksi.** Kartu **Hari ini** menampilkan tanggal lokal di
+zona waktu `Asia/Jakarta`; pada jam beku panduan tertulis
+`2026-01-01 · Asia/Jakarta`, **Check-in
 —**, **Check-out —**, **Kerja 0 menit**, **Terlambat 0 menit**, **Mode kerja**
 (**Di kantor (WFO)**, **Dari rumah (WFH)**), **Foto absensi** (petunjuk **Foto
 diperlukan untuk absensi ini.**), **Lintang (opsional)** / **Bujur (opsional)**
@@ -425,6 +427,8 @@ dengan petunjuk **Biarkan kosong untuk memakai lokasi perangkat. Bila browser
 memblokir lokasi, masukkan koordinat secara manual.**, dan tombol **Check-in**
 / **Check-out**. Bagian **Riwayat kehadiran** dan **Kuota cuti** tidak ada
 karena `hris.attendance.read` dan `hris.leave.read` tidak dipegang.
+::: figure {#fig-ta-me-attendance-mobile src="assets/screenshots/id/mobile/me-attendance.webp" alt="Tampilan seluler Kehadiran saya dengan kartu Hari ini menampilkan 2026-01-01 · Asia/Jakarta" caption="Kehadiran saya pada viewport seluler (390 × 844)"}
+:::
 **Keadaan.** Memuat: `me/attendance/loading.tsx`. Kosong: jika tautan email
 putus, **Belum ada data karyawan tertaut** dengan **Akun Anda belum tertaut ke
 data karyawan. Hubungi HR untuk menautkannya.** Galat: pemeriksaan klien

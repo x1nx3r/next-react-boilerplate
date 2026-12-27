@@ -299,12 +299,18 @@ granted 23 and not-granted 77 are described in
 
 ## Screenshot manifest {#tenant-admin-index-shots}
 
-The role ships **24 shots** — 15 plain (desktop + mobile, EN + ID = 60 WebP)
-and 9 annotated (desktop, EN + ID; each produces a plain and an
-`.annotated.webp` file = 36 WebP) — **96 committed WebP files** under
+The role ships **24 shots** in `screenshots.json` — 15 plain (desktop + mobile,
+EN + ID = 60 WebP) and 9 annotated (desktop, EN + ID; each produces a plain and
+an `.annotated.webp` file = 36 WebP) — **96 committed WebP files** under
 `docs/manual/src/roles/tenant-admin/assets/screenshots/<locale>/<viewport>/`.
-All 96 reproduce byte-for-byte on the fixed seeded dev DB baseline
-(87 tables, rowsum 1010, digest `1a508b54496722b7`).
+A supplementary manifest `screenshots-me-attendance.json` adds the session-only
+direct page `/me/attendance` (desktop, mobile; EN, ID = **4 committed WebP
+files**), for **100 committed WebP files** in total. All 96 manifest assets
+reproduce byte-for-byte on the fixed seeded dev DB baseline (87 tables, rowsum
+1010, digest `1a508b54496722b7`); the four supplementary `me-attendance` assets
+reproduce byte-for-byte on the fixed baseline used for their recapture
+(87 tables, rowsum 1029, digest `57d454a12df83942`) with the frozen clock
+showing `2026-01-01 · Asia/Jakarta`.
 
 ::: table {#tbl-ta-shots-1 caption="Screenshot manifest — plain shots"}
 

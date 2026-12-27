@@ -1,0 +1,11 @@
+{
+  "role": "tenant-admin",
+  "shots": [
+    {
+      "name": "me-attendance",
+      "path": "/me/attendance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    }
+  ]
+}
