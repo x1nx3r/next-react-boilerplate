@@ -29,26 +29,26 @@ gambar, dan manifes tangkapan layar.
 
 ::: table {#tbl-po-route-index caption="Indeks rute untuk halaman yang dapat dijangkau"}
 
-| Rute                     | Penjaga atau perilaku              | Tujuan                                                              |
-| ------------------------ | ---------------------------------- | ------------------------------------------------------------------- |
-| `/approvals`             | sesi; izin persetujuan untuk nav   | Tugas cuti/koreksi yang ditugaskan (kosong untuk peran ini)         |
-| `/dashboard`             | sesi; fallback pribadi             | Dasbor profil pribadi                                               |
-| `/exports`               | `hris.report.view` + ekspor/audit  | Pekerjaan ekspor, minta Jumlah karyawan, unduh artefak siap         |
-| `/me/payslips`           | `payslip.read` + hidup `self.read` | Mengalihkan ke `/403` untuk peran ini                               |
-| `/notifications`         | sesi                               | Notifikasi sendiri, tandai dibaca/semua                             |
-| `/payroll`               | `period.read` atau `run.read`      | Periode dan proses penggajian                                       |
-| `/payroll/adjustments`   | `adjustment.read` atau `adjust`    | Riwayat penyesuaian dan Buat penyesuaian                            |
-| `/payroll/payslips`      | `payslip.read`                     | Daftar slip gaji perusahaan                                         |
-| `/payroll/payslips/[id]` | `payslip.read`                     | Detail slip gaji                                                    |
-| `/payroll/runs/[id]`     | `run.read`                         | Detail proses, kontrol alur kerja, tinjauan, varians, nilai bulanan |
-| `/payslips/[id]`         | `payslip.read`                     | Slip gaji cetak                                                     |
-| `/reports`               | `report.view`                      | Katalog laporan (4 laporan terlihat)                                |
-| `/reports/[key]`         | `report.view` + izin definisi      | Filter laporan, hasil, tampilan tersimpan, dan ekspor               |
-| `/settings`              | sesi                               | Mengalihkan ke `/settings/profile`                                  |
-| `/settings/appearance`   | sesi                               | Tema, bahasa, tema warna                                            |
-| `/settings/password`     | sesi                               | Ubah kata sandi sendiri                                             |
-| `/settings/profile`      | sesi                               | Perbarui profil sendiri                                             |
-| `/settings/security`     | sesi                               | Autentikasi dua faktor                                              |
+| Rute                     | Penjaga atau perilaku                                                                       | Tujuan                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `/approvals`             | sesi + salah satu izin persetujuan (`hris.payroll.run.approve` dipegang); `/403` bila tidak | Tugas cuti/koreksi yang ditugaskan (kosong untuk peran ini)         |
+| `/dashboard`             | sesi; fallback pribadi                                                                      | Dasbor profil pribadi                                               |
+| `/exports`               | `hris.report.view` + ekspor/audit                                                           | Pekerjaan ekspor, minta Jumlah karyawan, unduh artefak siap         |
+| `/me/payslips`           | `payslip.read` + hidup `self.read`                                                          | Mengalihkan ke `/403` untuk peran ini                               |
+| `/notifications`         | sesi                                                                                        | Notifikasi sendiri, tandai dibaca/semua                             |
+| `/payroll`               | `period.read` atau `run.read`                                                               | Periode dan proses penggajian                                       |
+| `/payroll/adjustments`   | `adjustment.read` atau `adjust`                                                             | Riwayat penyesuaian dan Buat penyesuaian                            |
+| `/payroll/payslips`      | `payslip.read`                                                                              | Daftar slip gaji perusahaan                                         |
+| `/payroll/payslips/[id]` | `payslip.read`                                                                              | Detail slip gaji                                                    |
+| `/payroll/runs/[id]`     | `run.read`                                                                                  | Detail proses, kontrol alur kerja, tinjauan, varians, nilai bulanan |
+| `/payslips/[id]`         | `payslip.read`                                                                              | Slip gaji cetak                                                     |
+| `/reports`               | `report.view`                                                                               | Katalog laporan (4 laporan terlihat)                                |
+| `/reports/[key]`         | `report.view` + izin definisi                                                               | Filter laporan, hasil, tampilan tersimpan, dan ekspor               |
+| `/settings`              | sesi                                                                                        | Mengalihkan ke `/settings/profile`                                  |
+| `/settings/appearance`   | sesi                                                                                        | Tema, bahasa, tema warna                                            |
+| `/settings/password`     | sesi                                                                                        | Ubah kata sandi sendiri                                             |
+| `/settings/profile`      | sesi                                                                                        | Perbarui profil sendiri                                             |
+| `/settings/security`     | sesi                                                                                        | Autentikasi dua faktor                                              |
 
 :::
 

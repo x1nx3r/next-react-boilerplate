@@ -16,8 +16,8 @@
 | Role metadata         | `docs/manual/src/roles/payroll-officer/role.json`                                     | Status `published`; cover summary/audience finalised                                                                                                                                                          |
 | Screenshot manifest   | `docs/manual/src/roles/payroll-officer/screenshots.json`                              | 25 shots: 15 base (desktop+mobile, EN+ID) + 10 annotated (desktop, EN+ID)                                                                                                                                     |
 | Committed screenshots | `docs/manual/src/roles/payroll-officer/assets/screenshots/<locale>/<viewport>/*.webp` | **100 tracked WebP files**, 2,752,520 bytes (2.9 MB); aggregate content SHA-256 `75da5eec7cac0bc81c1dea2f6214d1c161dec860f5f327f618bb35547f49f7f1`; figures reference these committed assets, never the cache |
-| EN PDF                | `docs/manual/dist/payroll-officer/manual-payroll-officer-en.pdf`                      | 88 pages, 7,864,351 bytes, 106 bookmarks, 16 figures, 57 tables                                                                                                                                               |
-| ID PDF                | `docs/manual/dist/payroll-officer/manual-payroll-officer-id.pdf`                      | 93 pages, 7,893,473 bytes, 106 bookmarks, 16 figures, 57 tables                                                                                                                                               |
+| EN PDF                | `docs/manual/dist/payroll-officer/manual-payroll-officer-en.pdf`                      | 88 pages, 7,866,173 bytes, 106 bookmarks, 16 figures, 57 tables                                                                                                                                               |
+| ID PDF                | `docs/manual/dist/payroll-officer/manual-payroll-officer-id.pdf`                      | 93 pages, 7,895,241 bytes, 106 bookmarks, 16 figures, 57 tables                                                                                                                                               |
 | Evidence              | `docs/manual/evidence/payroll-officer.md`                                             | this file                                                                                                                                                                                                     |
 
 Figure directives reference `src="assets/screenshots/<locale>/<viewport>/<name>[.annotated].webp"`
@@ -99,9 +99,9 @@ chapters 10, 11, 13 and 15.
 | Step                       | Command                                                   | Result                                                                                                                                                                                     |
 | -------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Coverage                   | `node scripts/manual/coverage.mjs --role payroll-officer` | 21 tokens, 4 groups/12 items, 17 pages, 13/102 actions, 0 unknown tokens, 0 missing codes                                                                                                  |
-| Manual build               | `node scripts/manual/build.mjs --role payroll-officer`    | exit 0; EN 88 pages / ID 93 pages; 106 bookmarks each; 21,026 ms                                                                                                                           |
-| Role verify (with rebuild) | `node scripts/manual/verify.mjs --role payroll-officer`   | exit 0; **1597 checks passed, 0 failed**; deterministic rebuild EN/ID byte-identical; 25 s                                                                                                 |
-| All-role verify            | `node scripts/manual/verify.mjs`                          | exit 0; **7492 checks passed, 0 failed**; 23 s                                                                                                                                             |
+| Manual build               | `node scripts/manual/build.mjs --role payroll-officer`    | exit 0; EN 88 pages / ID 93 pages; 106 bookmarks each; 26,176 ms                                                                                                                           |
+| Role verify (with rebuild) | `node scripts/manual/verify.mjs --role payroll-officer`   | exit 0; **1597 checks passed, 0 failed**; deterministic rebuild EN/ID byte-identical; 35 s                                                                                                 |
+| All-role verify            | `node scripts/manual/verify.mjs`                          | exit 0; **7492 checks passed, 0 failed**; 27 s                                                                                                                                             |
 | PDF internals              | `scripts/manual/lib/pdf.mjs` inspection                   | EN/ID A4, 106 bookmarks each, 16 embedded figures, 57 table captions, tagged structure, `lang`, Inter + Instrument Serif embedded, internal links only, normalized cover/header/footer/TOC |
 
 ### PDF internals check (payroll-officer)
@@ -109,13 +109,13 @@ chapters 10, 11, 13 and 15.
 | Check                                | EN                               | ID                               |
 | ------------------------------------ | -------------------------------- | -------------------------------- |
 | Pages                                | 88                               | 93                               |
-| Bytes                                | 7,864,351                        | 7,893,473                        |
+| Bytes                                | 7,866,173                        | 7,895,241                        |
 | Bookmarks                            | 106                              | 106                              |
 | Figure captions / embedded images    | 16 / 16                          | 16 / 16                          |
 | Table captions                       | 57                               | 57                               |
 | Literal `:::` outside shared example | 0                                | 0                                |
 | Metadata dates                       | `D:20260101000000+00'00'`        | `D:20260101000000+00'00'`        |
-| Deterministic rebuild                | byte-identical (`9c2a9d24c8fc…`) | byte-identical (`590875120cc5…`) |
+| Deterministic rebuild                | byte-identical (`9373c1ec0107…`) | byte-identical (`ce5e570a8344…`) |
 
 ## Repository gate, DB baseline, second test and E2E
 
@@ -182,7 +182,7 @@ node scripts/manual/verify.mjs
 | `docs/manual/src/roles/payroll-officer/en/14-glossary.md`          | 3,906                     |
 | `docs/manual/src/roles/payroll-officer/en/15-screen-reference.md`  | 30,270                    |
 | `docs/manual/src/roles/payroll-officer/en/16-payroll-lifecycle.md` | 29,172                    |
-| `docs/manual/src/roles/payroll-officer/en/17-index.md`             | 18,416                    |
+| `docs/manual/src/roles/payroll-officer/en/17-index.md`             | 19,376                    |
 | `docs/manual/src/roles/payroll-officer/id/10-role-overview.md`     | 16,763                    |
 | `docs/manual/src/roles/payroll-officer/id/11-pages-and-actions.md` | 50,249                    |
 | `docs/manual/src/roles/payroll-officer/id/12-workflows.md`         | 25,916                    |
@@ -190,10 +190,10 @@ node scripts/manual/verify.mjs
 | `docs/manual/src/roles/payroll-officer/id/14-glossary.md`          | 4,111                     |
 | `docs/manual/src/roles/payroll-officer/id/15-screen-reference.md`  | 31,973                    |
 | `docs/manual/src/roles/payroll-officer/id/16-payroll-lifecycle.md` | 30,348                    |
-| `docs/manual/src/roles/payroll-officer/id/17-index.md`             | 18,412                    |
+| `docs/manual/src/roles/payroll-officer/id/17-index.md`             | 19,552                    |
 | `docs/manual/src/roles/payroll-officer/screenshots.json`           | 6,955                     |
 | `docs/manual/src/roles/payroll-officer/role.json`                  | 1,167                     |
 | `docs/manual/src/roles/payroll-officer/assets/screenshots/**`      | 100 WebP, 2,752,520 bytes |
-| `docs/manual/dist/payroll-officer/manual-payroll-officer-en.pdf`   | 7,864,351                 |
-| `docs/manual/dist/payroll-officer/manual-payroll-officer-id.pdf`   | 7,893,473                 |
+| `docs/manual/dist/payroll-officer/manual-payroll-officer-en.pdf`   | 7,866,173                 |
+| `docs/manual/dist/payroll-officer/manual-payroll-officer-id.pdf`   | 7,895,241                 |
 | `docs/manual/evidence/payroll-officer.md`                          | this file                 |

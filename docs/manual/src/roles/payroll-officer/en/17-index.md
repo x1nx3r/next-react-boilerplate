@@ -29,26 +29,26 @@ the figure index and the screenshot manifest.
 
 ::: table {#tbl-po-route-index caption="Route index for reachable pages"}
 
-| Route                    | Guard or behaviour                    | Purpose                                                           |
-| ------------------------ | ------------------------------------- | ----------------------------------------------------------------- |
-| `/approvals`             | session; approval permission for nav  | Assigned leave/correction tasks (empty for this role)             |
-| `/dashboard`             | session; personal fallback            | Personal profile dashboard                                        |
-| `/exports`               | `hris.report.view` + export/audit     | Export jobs, request Employee headcount, download ready artifacts |
-| `/me/payslips`           | `payslip.read` + live `self.read`     | Redirects to `/403` for this role                                 |
-| `/notifications`         | session                               | Own notifications, mark read/all                                  |
-| `/payroll`               | `period.read` or `run.read`           | Payroll periods and runs                                          |
-| `/payroll/adjustments`   | `adjustment.read` or `adjust`         | Adjustment history and Create adjustment                          |
-| `/payroll/payslips`      | `payslip.read`                        | Company payslips list                                             |
-| `/payroll/payslips/[id]` | `payslip.read`                        | Payslip detail                                                    |
-| `/payroll/runs/[id]`     | `run.read`                            | Run detail, workflow controls, review, variance, monthly value    |
-| `/payslips/[id]`         | `payslip.read`                        | Printable payslip                                                 |
-| `/reports`               | `report.view`                         | Report catalog (4 visible reports)                                |
-| `/reports/[key]`         | `report.view` + definition permission | Report filters, results, saved views and export                   |
-| `/settings`              | session                               | Redirects to `/settings/profile`                                  |
-| `/settings/appearance`   | session                               | Theme, language, colour theme                                     |
-| `/settings/password`     | session                               | Change own password                                               |
-| `/settings/profile`      | session                               | Update own profile                                                |
-| `/settings/security`     | session                               | Two-factor authentication                                         |
+| Route                    | Guard or behaviour                                                                    | Purpose                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `/approvals`             | session + any approval permission (`hris.payroll.run.approve` held); `/403` otherwise | Assigned leave/correction tasks (empty for this role)             |
+| `/dashboard`             | session; personal fallback                                                            | Personal profile dashboard                                        |
+| `/exports`               | `hris.report.view` + export/audit                                                     | Export jobs, request Employee headcount, download ready artifacts |
+| `/me/payslips`           | `payslip.read` + live `self.read`                                                     | Redirects to `/403` for this role                                 |
+| `/notifications`         | session                                                                               | Own notifications, mark read/all                                  |
+| `/payroll`               | `period.read` or `run.read`                                                           | Payroll periods and runs                                          |
+| `/payroll/adjustments`   | `adjustment.read` or `adjust`                                                         | Adjustment history and Create adjustment                          |
+| `/payroll/payslips`      | `payslip.read`                                                                        | Company payslips list                                             |
+| `/payroll/payslips/[id]` | `payslip.read`                                                                        | Payslip detail                                                    |
+| `/payroll/runs/[id]`     | `run.read`                                                                            | Run detail, workflow controls, review, variance, monthly value    |
+| `/payslips/[id]`         | `payslip.read`                                                                        | Printable payslip                                                 |
+| `/reports`               | `report.view`                                                                         | Report catalog (4 visible reports)                                |
+| `/reports/[key]`         | `report.view` + definition permission                                                 | Report filters, results, saved views and export                   |
+| `/settings`              | session                                                                               | Redirects to `/settings/profile`                                  |
+| `/settings/appearance`   | session                                                                               | Theme, language, colour theme                                     |
+| `/settings/password`     | session                                                                               | Change own password                                               |
+| `/settings/profile`      | session                                                                               | Update own profile                                                |
+| `/settings/security`     | session                                                                               | Two-factor authentication                                         |
 
 :::
 
