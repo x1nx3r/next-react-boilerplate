@@ -208,23 +208,48 @@ describe("W8.D i18n parity and ICU placeholders", () => {
   const enKeys = flattenKeys(en);
   const idKeys = flattenKeys(id);
 
-  it("keeps all 3005 baseline keys plus the 3 landmark keys with parity", () => {
+  it("keeps all legacy keys (with CSV label replaced by XLSX) plus additions with parity", () => {
     const added = [
       "common.breadcrumb",
       "common.pageNumber",
       "common.pagination",
+      "auth.login.google",
+      "auth.login.or",
+      "auth.messages.notProvisioned",
+      "errors.PURGE_BLOCKED",
+      "errors.STEP_UP_REQUIRED",
+      "reports.export.formatXlsx",
+      "users.messages.mfaReset",
+      "users.messages.relinked",
+      "users.mfaReset.action",
+      "users.mfaReset.confirm",
+      "users.mfaReset.description",
+      "users.mfaReset.title",
+      "users.relink.action",
+      "users.relink.description",
+      "users.relink.employee",
+      "users.relink.noEmployees",
+      "users.relink.reason",
+      "users.relink.reasonHint",
+      "users.relink.reasonPlaceholder",
+      "users.relink.submit",
+      "users.relink.title",
+      "validation.confirmRequired",
     ];
     for (const key of added) {
       expect(enKeys, key).toContain(key);
       expect(idKeys, key).toContain(key);
     }
+    // The CSV export label was intentionally replaced by the XLSX label.
+    expect(enKeys).not.toContain("reports.export.formatCsv");
+    expect(idKeys).not.toContain("reports.export.formatCsv");
     const baseline = enKeys.filter((key) => !added.includes(key)).sort();
-    expect(baseline).toHaveLength(3005);
+    expect(baseline).toHaveLength(3004);
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
-      "72d31a47eb76d327a057cebd97c2a5eed22b873499f98753445512384898f10b",
+      "de62394b43f1c0d2907b679deac9fa9f34570f286e7a57d4f3a7b2cb1c1aef9a",
     );
-    expect(enKeys).toHaveLength(3008);
-    expect(idKeys).toHaveLength(3008);
+    expect(enKeys).toHaveLength(3029);
+    expect(idKeys).toHaveLength(3029);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 
