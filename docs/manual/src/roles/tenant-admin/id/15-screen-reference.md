@@ -53,8 +53,8 @@ peran: **Peran** (placeholder **Pilih peran**; 12 peran), **Perusahaan**
 **Batal**, **Tetapkan peran**. Dialog cabut peran: **Penetapan** (penetapan
 terbuka, label `kode peran · tanggal mulai`), **Berlaku sampai** (default hari
 ini; petunjuk), **Batal**, **Cabut peran**. Dialog status: **Tangguhkan
-{nama}?** dengan **Akun tidak dapat masuk lagi dan semua sesinya dihapus.** /
-**Tangguhkan akun**; **Cabut {nama}?** dengan **Akun dicabut permanen dan semua
+{name}?** dengan **Akun tidak dapat masuk lagi dan semua sesinya dihapus.** /
+**Tangguhkan akun**; **Cabut {name}?** dengan **Akun dicabut permanen dan semua
 sesinya dihapus.** / **Cabut akun**.
 **Aksi.** Menu baris: **Ubah**, **Aktifkan** (saat bukan ACTIVE), **Tangguhkan**
 (saat bukan SUSPENDED), **Cabut** (saat bukan REVOKED), **Tetapkan peran**,
@@ -98,7 +98,7 @@ kecil, angka, dan garis bawah.**, 2–120), **Deskripsi** (maks 500), pemilih
 peran**. Dialog ubah **Ubah peran tenant** / **Perbarui nama, deskripsi, dan
 izin peran.** menampilkan kode baca-saja dengan **Kode peran tidak dapat diubah
 setelah dibuat.** dan **Simpan perubahan**. Dialog hapus **Hapus peran** /
-**Hapus {nama}? Tindakan ini tidak bisa dibatalkan.** / **Hapus peran**; pemicu
+**Hapus {name}? Tindakan ini tidak bisa dibatalkan.** / **Hapus peran**; pemicu
 nonaktif dengan judul **Peran ini masih ditetapkan ke pengguna dan tidak dapat
 dihapus.** saat dipakai.
 **Keadaan.** Memuat: `admin/loading.tsx`. Kosong: **Belum ada peran.** Galat:
@@ -115,8 +115,7 @@ baca izin.
 **Dicapai dari** nama peran atau **Lihat peran**.
 **Bidang.** Header menampilkan **nama** peran, deskripsi (`—` jika kosong),
 **Kembali ke peran**, dan untuk peran tenant yang dapat diubah **Ubah peran**
-serta **Hapus peran**. Kartu ringkasan: **Kode**, **Jenis**, **Izin** (`N
-izin`), **Penetapan** (`N pengguna`). **Izin per modul** mengelompokkan setiap
+serta **Hapus peran**. Kartu ringkasan: **Kode**, **Jenis**, **Izin** (`{count} izin`), **Penetapan** (`{count} pengguna`). **Izin per modul** mengelompokkan setiap
 kunci dan label izin dalam kartu modul (untuk `HRIS-ROLE-002`: AUDIT, CONFIG,
 DOCUMENT, HIRING, IDENTITY, MASTER, NUMBERING, ORG, REPORT, WORKFLOW, PLATFORM
 / EXPORT dengan total 23). Peran sistem menampilkan kaki **Peran sistem
@@ -169,15 +168,14 @@ diubah atau dihapus.** Filter: **Pelaku** (pemilih 12 pengguna seed, `Nama ·
 email`; **Semua pelaku**), **Aksi** (placeholder `mis. IDENTITY_USER_CREATED`),
 **Tipe entitas** (placeholder `mis. User`), **ID entitas** (placeholder `ID
 rekaman`), **Dari**, **Sampai**, **Terapkan filter**, **Hapus**. Kolom tabel
-**Terjadi**, **Pelaku** (nama · email atau `—`), **Aksi**, **Entitas** (`tipe ·
+**Waktu**, **Pelaku** (nama · email atau `—`), **Aksi**, **Entitas** (`tipe ·
 id`), **Detail** (**Tampilkan detail** / **Sembunyikan detail**). Baris
 terbuka menampilkan **Alasan**, **ID permintaan**, **Alamat IP**, **Sensitif**
 (**Ya** / **Tidak**), dan snapshot JSON **Sebelum** / **Sesudah** atau **Tidak
 ada snapshot**. Paginasi **Sebelumnya** / **Berikutnya** dengan nomor halaman
 dan label jumlah peristiwa.
-**Keadaan.** Memuat: `admin/loading.tsx`. Kosong: **Tidak ada peristiwa audit
-yang cocok dengan filter ini.** dengan **Sesuaikan atau hapus filter.** Galat:
-kursor tidak valid/kedaluwarsa menampilkan **Kursor paginasi kedaluwarsa;
+**Keadaan.** Memuat: `admin/loading.tsx`. Kosong: **Tidak ada peristiwa audit yang cocok dengan filter.** dengan **Sesuaikan atau hapus filter.** Galat:
+kursor tidak valid/kedaluwarsa menampilkan **Kursor halaman kedaluwarsa;
 menampilkan halaman pertama.**; batas untuk galat server. Nonaktif: tidak ada
 kontrol ubah atau hapus menurut desain. 403: tanpa `hris.audit.read`
 mengalihkan ke `/403`; data tetap di tenant `STC`.
@@ -193,7 +191,7 @@ dipegang, sehingga tab tersembunyi dan `?tab=positions` mengalihkan `/403`) ·
 **Navigasi** Orang → Organisasi.
 **Bidang.** Hanya tab **Struktur organisasi** dan **Data master**. Tab struktur:
 **Unit baru** (`hris.org.manage`); kartu dengan nama unit, lencana kode,
-lencana tipe (Divisi / Departemen / Tim), keterisian (`N karyawan`), dan
+lencana tipe (Divisi / Departemen / Tim), keterisian (`{count} karyawan`), dan
 lencana status saat tidak aktif, **Ubah** dan **Arsipkan**. Struktur seed:
 Engineering (`ENG`, Divisi, 12 karyawan) → Platform (`PLATFORM`, Departemen, 0)
 → Platform Team (`PLATFORM_TEAM`, Tim, 0); Engineering → Product (`PRODUCT`,
@@ -210,7 +208,7 @@ tipe master yang dipilih.** bidang: **Kode** (tersembunyi saat ubah),
 **Peringkat** (bilangan bulat), **Nama**, **Deskripsi** (maks 1000), **Nilai
 induk** (**Tanpa induk**), sakelar **Aktif**, **Batal**, **Buat nilai** /
 **Simpan perubahan**. Arsip membuka konfirmasi **Arsipkan data ini?** /
-**Arsipkan {nama}? Data yang diarsipkan tetap tersimpan dalam riwayat tetapi
+**Arsipkan {name}? Data yang diarsipkan tetap tersimpan dalam riwayat tetapi
 tidak lagi muncul untuk pilihan aktif.** / **Batal** / **Arsipkan**.
 **Keadaan.** Memuat: `src/app/(app)/organization/loading.tsx`. Kosong: **Belum
 ada unit organisasi**, **Belum ada nilai master untuk tipe ini** (misalnya
@@ -231,7 +229,7 @@ ke `/403`.
 Laporan.
 **Bidang.** Bagian dikelompokkan per modul dengan judul **Karyawan**,
 **Kinerja**, **Identitas**, **Audit**. Setiap kartu menampilkan judul laporan,
-kunci laporan bertitik, jumlah filter (`N filter`), dan **Buka laporan**. Empat
+kunci laporan bertitik, jumlah filter (`{count} filter`), dan **Buka laporan**. Empat
 definisi terlihat:
 
 - **Karyawan → Jumlah karyawan** (`employee.headcount`, 9 filter) — terlihat
@@ -244,8 +242,7 @@ definisi terlihat:
 - **Audit → Peristiwa audit** (`audit.events`, 11 filter) — terlihat melalui
   `hris.audit.read`; ditandai sensitif untuk ekspor.
   **Keadaan.** Memuat: `src/app/(app)/reports/loading.tsx`. Kosong: **Tidak ada
-  laporan yang tersedia** dengan **Peran Anda saat ini tidak mencakup laporan
-  yang dapat dilihat.** Galat: batas `reports/error.tsx`. Nonaktif: tidak
+  laporan yang tersedia** dengan **Peran Anda saat ini tidak memiliki laporan yang dapat dilihat.** Galat: batas `reports/error.tsx`. Nonaktif: tidak
   berlaku. 403: tanpa `hris.report.view` mengalihkan ke `/403`.
 
 ## Detail laporan {#tenant-admin-screen-report-detail}
@@ -255,10 +252,8 @@ definisi terlihat:
 **Bidang.** Judul laporan header, **Kembali ke laporan**, **Simpan tampilan**
 (`hris.report.view`), **Ekspor** (`hris.report.export`; laporan sensitif juga
 butuh `hris.export`, dipegang). Kartu **Filter** dengan filter yang didukung
-laporan, **Terapkan filter**, **Atur ulang**. Baris hasil: jumlah baris (`N
-baris`) dan **Per {waktu}**. Saat bidang disamarkan, peringatan **Beberapa
-field disamarkan untuk peran Anda** mencantumkan kolom yang dihilangkan (**Nilai
-yang tidak dapat dibaca peran Anda dihilangkan: …**). Kartu **Tampilan
+laporan, **Terapkan filter**, **Atur ulang**. Baris hasil: jumlah baris (`{count} baris`) dan **Per {time}**. Saat bidang disamarkan, peringatan **Beberapa
+field disamarkan untuk peran Anda** mencantumkan kolom yang dihilangkan (**Nilai yang tidak dapat dibaca peran Anda dihilangkan: {fields}**). Kartu **Tampilan
 tersimpan** menjelaskan **Tampilan pribadi bersifat personal. Tampilan
 dibagikan mengevaluasi cakupan Anda sendiri saat diterapkan.**, mendaftar tiap
 tampilan dengan nama, **Pribadi** / **Dibagikan** / **Dibagikan oleh pengguna
@@ -269,38 +264,31 @@ kembali nanti.** Dialog **Simpan tampilan** bidang: **Nama tampilan**
 **Dibagikan**), **Batal**, **Simpan tampilan** / **Simpan perubahan**;
 membagikan butuh `hris.report.catalog.manage`. Dialog ekspor bidang: **Laporan**
 (tetap di detail, dapat dipilih di Ekspor), **Format** (`CSV`, `HTML`),
-**Batal**, **Minta ekspor**. Tabel hasil berjudul **{laporan} results** dengan
+**Batal**, **Minta ekspor**. Tabel hasil berjudul **Hasil {report}** dengan
 label kolom dari definisi laporan. Konfirmasi hapus tampilan **Hapus tampilan
-tersimpan?** / **Hapus "{nama}"? Tindakan ini tidak dapat dibatalkan.** /
+tersimpan?** / **Hapus "{name}"? Tindakan ini tidak dapat dibatalkan.** /
 **Hapus tampilan**.
 **Bidang per laporan (definisi terlihat).**
 
-- `employee.headcount` — filter **Organization unit ID**, **Status**,
-  **Employment type ID**, **Date**, **As of date**, **From**, **To**, **Year**,
-  **Period year**; kolom **Month**, **Org Unit Id**, **Org Unit Code**, **Org
+- `employee.headcount` — filter **ID unit organisasi**, **Status**, **ID jenis kepegawaian**, **Tanggal**, **Per tanggal**, **Dari**, **Sampai**, **Tahun**, **Tahun periode**; kolom **Month**, **Org Unit Id**, **Org Unit Code**, **Org
   Unit Name**, **Status**, **Employment Type Id**, **Employment Type Code**,
   **Headcount**; seed mengembalikan 1 baris `2026-12 · ENG · Engineering ·
 ACTIVE · FULL_TIME · 12`.
-- `performance.rating_distribution` — filter **Cycle ID**, **Cycle**,
-  **Organization unit ID**, **Company ID**; kolom **Cycle Id**, **Cycle Name**,
+- `performance.rating_distribution` — filter **ID siklus**, **Siklus**, **ID unit organisasi**, **ID perusahaan**; kolom **Cycle Id**, **Cycle Name**,
   **Org Unit Id**, **Org Unit Code**, **Org Unit Name**, **Rating** (disamarkan:
   butuh `hris.performance.cycle.read`), **Count**; seed mengembalikan 0 baris
   dan mencantumkan **Rating** di peringatan penyamaran.
-- `identity.access_review` — filter **View**, **Type**, **Kind**, **Company ID**,
-  **Expiring within days**, **Within days**; kolom **Record Type**, **User Id**,
+- `identity.access_review` — filter **Tampilan**, **Tipe**, **Jenis**, **ID perusahaan**, **Kedaluwarsa dalam hari**, **Dalam hari**; kolom **Record Type**, **User Id**,
   **Name**, **Email**, **Status**, **Account Type**, **Roles**, **Role codes**,
   **Scopes**, **Scope Types**, **Company Ids**, **Expiring**, **Expires At**;
   seed mengembalikan 12 baris (satu per pengguna demo, termasuk baris `GROUP`
   Admin Platform dan baris `TENANT` Admin Tenant).
-- `audit.events` — filter **Actor user ID**, **Actor**, **Action**, **Entity
-  type**, **Entity**, **Entity ID**, **From**, **To**, **Date from**, **Date
-  to**, **Limit**; kolom **Audit Event Id**, **Occurred At**, **Action**,
+- `audit.events` — filter **ID pengguna aktor**, **Aktor**, **Aksi**, **Jenis entitas**, **Entitas**, **ID entitas**, **Dari**, **Sampai**, **Tanggal dari**, **Tanggal sampai**, **Batas**; kolom **Audit Event Id**, **Occurred At**, **Action**,
   **Entity Type**, **Entity Id**, **Actor User Id**, **Company Id**, **Request
   Id**, **Sensitive**, **Before**, **After**; seed mengembalikan 0 baris dan
   menampilkan keadaan kosong.
-  **Keadaan.** Memuat: `reports/[key]/loading.tsx`. Kosong: **Tidak ada baris
-  yang cocok dengan filter ini** dengan **Sesuaikan filter atau hapus untuk
-  melihat data dalam cakupan lagi.** dan **Hapus filter** saat filter aktif;
+  **Keadaan.** Memuat: `reports/[key]/loading.tsx`. Kosong: **Tidak ada baris yang cocok** dengan **Sesuaikan filter atau hapus untuk
+  melihat data sesuai cakupan lagi.** dan **Hapus filter** saat filter aktif;
   **Belum ada tampilan tersimpan**. Galat: kunci tak dikenal merender halaman 404;
   galat filter menampilkan **Filter tidak diterima** (`FILTER_NOT_ALLOWED`,
   `VALIDATION_FAILED`, `RANGE_TOO_LARGE`); penolakan izin definisi mengalihkan
@@ -341,15 +329,14 @@ audit, mengalihkan ke `/403`.
 **Bidang.** Toggle filter **Semua** / **Belum dibaca**, **Tandai semua dibaca**
 (nonaktif saat jumlah belum dibaca 0). Setiap baris: garis aksen belum dibaca,
 subjek (atau **Notifikasi**), isi (atau **Tidak ada isi pesan.**), cap waktu,
-lencana **Belum dibaca** / **Dibaca**, dan **Tandai dibaca** untuk item belum
+lencana **Belum dibaca** / **Sudah dibaca**, dan **Tandai dibaca** untuk item belum
 dibaca. Paginasi notifikasi lebih lama dengan **Sebelumnya** / **Berikutnya**
-dan **Menampilkan {count} notifikasi**.
+dan **{count} notifikasi**.
 **Keadaan.** Memuat: `notifications/loading.tsx`. Kosong: **Tidak ada
 notifikasi** dengan **Semua beres. Peringatan baru akan muncul di sini.** dan
 **Kembali ke dasbor**; belum dibaca menampilkan **Tidak ada notifikasi belum
 dibaca** dengan **Anda sudah membaca semua notifikasi.** dan **Tampilkan semua
-notifikasi**. Galat: `notifications/error.tsx` menampilkan **Tidak dapat memuat
-notifikasi** / **Coba lagi**; tandai dibaca basi mengembalikan
+notifikasi**. Galat: `notifications/error.tsx` menampilkan **Gagal memuat notifikasi** / **Coba lagi**; tandai dibaca basi mengembalikan
 `errors.conflictState`. Nonaktif: **Tandai semua dibaca** nonaktif saat belum
 dibaca nol. 403: sesi mengalihkan ke `/login`; pengguna hanya melihat
 notifikasinya sendiri.
@@ -430,8 +417,7 @@ tombol aktifkan tersedia. 403: sesi mengalihkan ke `/login`.
 pengalihan; karyawan tertaut `STC-00002`) · **Navigasi** tidak ada untuk peran
 ini.
 **Bidang.** **Kehadiran saya** / **Lakukan check-in dan check-out, lihat riwayat
-kehadiran, dan ajukan koreksi.** Kartu **Hari ini** menampilkan tanggal dan zona
-waktu lokal (`2026-12-27 · Asia/Jakarta` pada jam tangkapan beku), **Check-in
+kehadiran, dan ajukan koreksi.** Kartu **Hari ini** menampilkan tanggal lokal di zona waktu `Asia/Jakarta` (jam beku panduan adalah `2026-01-01T00:00:00.000Z` dan menghasilkan `2026-01-01 · Asia/Jakarta`; selain itu tanggal mengikuti waktu saat ini), **Check-in
 —**, **Check-out —**, **Kerja 0 menit**, **Terlambat 0 menit**, **Mode kerja**
 (**Di kantor (WFO)**, **Dari rumah (WFH)**), **Foto absensi** (petunjuk **Foto
 diperlukan untuk absensi ini.**), **Lintang (opsional)** / **Bujur (opsional)**

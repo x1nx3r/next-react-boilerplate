@@ -421,8 +421,7 @@ enable button is active. 403: session redirect to `/login`.
 **Route** `/me/attendance` · **Guard** session-only direct URL (no redirect;
 linked employee `STC-00002`) · **Navigation** none for this role.
 **Fields.** **My attendance** / **Check in and out, review your attendance
-history and submit correction requests.** The **Today** card shows the local
-date and timezone (`2026-12-27 · Asia/Jakarta` on the frozen capture clock),
+history and submit correction requests.** The **Today** card shows the local date in the `Asia/Jakarta` timezone (the manual's frozen clock is `2026-01-01T00:00:00.000Z` and renders `2026-01-01 · Asia/Jakarta`; otherwise the date follows the current time),
 **Check-in —**, **Check-out —**, **Worked 0 min**, **Late 0 min**, **Work mode**
 (**At office (WFO)**, **Work from home (WFH)**), **Attendance photo** (hint
 **A photo is required for this punch.**), **Latitude (optional)** / **Longitude

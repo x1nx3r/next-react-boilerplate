@@ -317,8 +317,9 @@ not displayed again. Disabling 2FA requires the current password.
    resolves the linked employee `STC-00002`. Without `hris.attendance.read`
    the **Attendance history** section is hidden; without `hris.leave.read` the
    **Leave quota** section and **Correction requests** link are hidden.
-2. The **Today** card shows the local date (`2026-12-27 · Asia/Jakarta` on the
-   frozen capture clock), **Not punched**, **Check-in —**, **Check-out —**,
+2. The **Today** card shows the local date in the `Asia/Jakarta` timezone
+   (the manual's frozen clock is `2026-01-01T00:00:00.000Z` and renders
+   `2026-01-01 · Asia/Jakarta`; otherwise the date follows the current time), **Not punched**, **Check-in —**, **Check-out —**,
    **Worked 0 min**, **Late 0 min**, **Work mode** (`At office (WFO)` or
    `Work from home (WFH)`), **Attendance photo** (a photo is required for
    this punch), optional **Latitude (optional)** / **Longitude (optional)**

@@ -94,14 +94,14 @@ dan penetapan `HRIS-ROLE-001` meskipun kontrolnya tampak di menu baris.
    dan jumlah **Pengguna** pada 12 peran: 11 peran sistem bersama
    (`HRIS-ROLE-001` … `HRIS-ROLE-011`) dan peran tenant `STC` `LEAVE_HR_HEAD`.
 2. Pilih nama peran atau **Lihat peran** untuk membuka `/admin/roles/[id]`.
-   Kartu detail menampilkan **Kode**, **Jenis**, **Izin** (`N izin`), dan
-   **Penetapan** (`N pengguna`), lalu **Izin per modul** yang dikelompokkan dan
+   Kartu detail menampilkan **Kode**, **Jenis**, **Izin** (`{count} izin`), dan
+   **Penetapan** (`{count} pengguna`), lalu **Izin per modul** yang dikelompokkan dan
    diurutkan berdasarkan modul dan kunci token.
 3. Buat peran lokal tenant dengan **Buat peran**: **Kode** harus cocok dengan
    `CUSTOM_` ditambah 2–48 huruf besar, angka, atau garis bawah, **Nama**
    2–120 karakter, **Deskripsi** opsional hingga 500 karakter, dan pemilih
    **Izin** mewajibkan minimal satu izin (daftar dapat dicari dengan penghitung
-   **N dipilih**). Tombol hanya tampil saat aktor memegang
+   **{count} dipilih**). Tombol hanya tampil saat aktor memegang
    `hris.identity.role.manage` dan `hris.identity.permission.read`.
 4. Ubah atau hapus peran tenant dari daftar atau halaman detail. Peran yang
    ditetapkan ke minimal satu pengguna menampilkan **Hapus peran** nonaktif
@@ -172,18 +172,17 @@ batas` untuk Admin Platform.
    pelaku** default), **Aksi** (placeholder `mis. IDENTITY_USER_CREATED`),
    **Tipe entitas** (`mis. User`), **ID entitas** (`ID rekaman`), **Dari**,
    **Sampai**, lalu **Terapkan filter**; **Hapus** mereset.
-3. Seed bersih tidak memiliki baris audit: halaman menampilkan **Tidak ada
-   peristiwa audit yang cocok dengan filter ini.** dengan **Sesuaikan atau hapus
+3. Seed bersih tidak memiliki baris audit: halaman menampilkan **Tidak ada peristiwa audit yang cocok dengan filter.** dengan **Sesuaikan atau hapus
    filter.** Tindakan yang Anda lakukan sebagai Admin Tenant (misalnya membuat
    pengguna, menetapkan peran, memberikan cakupan, mengubah data organisasi,
    atau meminta ekspor) menambahkan peristiwa audit yang terlihat di sini pada
    permintaan berikutnya.
-4. Hasil menampilkan **Terjadi**, **Pelaku**, **Aksi**, **Entitas**, dan
+4. Hasil menampilkan **Waktu**, **Pelaku**, **Aksi**, **Entitas**, dan
    **Detail**. **Tampilkan detail** membuka **Alasan**, **ID permintaan**,
    **Alamat IP**, **Sensitif** (`Ya` / `Tidak`), dan snapshot JSON **Sebelum** /
    **Sesudah** (atau **Tidak ada snapshot**), dengan paginasi **Sebelumnya** /
    **Berikutnya** dan label jumlah peristiwa. Kursor kedaluwarsa menampilkan
-   **Kursor paginasi kedaluwarsa; menampilkan halaman pertama.**
+   **Kursor halaman kedaluwarsa; menampilkan halaman pertama.**
 5. Pembacaan audit terikat ke tenant `STC`; peristiwa dari `TCN` atau `TCL`
    tidak pernah terlihat oleh sesi ini.
 
@@ -203,10 +202,10 @@ batas` untuk Admin Platform.
    data ini?** dan data terarsip tetap di riwayat tetapi keluar dari pilihan
    aktif.
 3. **Data master** menampilkan filter **Tipe** (Keluarga jabatan, Kategori
-   peran, Level, Grade, Jenis pekerjaan, Status pekerjaan), **Nilai baru**, dan
+   peran, Level, Grade, Jenis kepegawaian, Status kepegawaian), **Nilai baru**, dan
    kolom tabel **Kode**, **Nama**, **Peringkat**, **Induk**, **Deskripsi**,
    **Status** dengan **Ubah** dan **Arsipkan**. Jumlah tipe seed: 2 Keluarga
-   jabatan, 4 Level, 4 Grade, 2 Jenis pekerjaan, 6 Status pekerjaan; **Kategori
+   jabatan, 4 Level, 4 Grade, 2 Jenis kepegawaian, 6 Status kepegawaian; **Kategori
    peran** tidak punya nilai seed dan menampilkan **Belum ada nilai master untuk
    tipe ini**.
 4. Kode kesalahan yang perlu diantisipasi: `ORG_CYCLE_DETECTED`,
@@ -219,14 +218,14 @@ batas` untuk Admin Platform.
 
 ::: table {#tbl-ta-master-types caption="Tipe dan nilai master hasil seed"}
 
-| Label filter tipe | Kode tipe           | Nilai seed                        |
-| ----------------- | ------------------- | --------------------------------- |
-| Keluarga jabatan  | `JOB_FAMILY`        | 2 (`ENGINEERING`, `PEOPLE`)       |
-| Kategori peran    | `ROLE_CATEGORY`     | 0 (keadaan kosong untuk tipe ini) |
-| Level             | `LEVEL`             | 4                                 |
-| Grade             | `GRADE`             | 4                                 |
-| Jenis pekerjaan   | `EMPLOYMENT_TYPE`   | 2                                 |
-| Status pekerjaan  | `EMPLOYMENT_STATUS` | 6                                 |
+| Label filter tipe  | Kode tipe           | Nilai seed                        |
+| ------------------ | ------------------- | --------------------------------- |
+| Keluarga jabatan   | `JOB_FAMILY`        | 2 (`ENGINEERING`, `PEOPLE`)       |
+| Kategori peran     | `ROLE_CATEGORY`     | 0 (keadaan kosong untuk tipe ini) |
+| Level              | `LEVEL`             | 4                                 |
+| Grade              | `GRADE`             | 4                                 |
+| Jenis kepegawaian  | `EMPLOYMENT_TYPE`   | 2                                 |
+| Status kepegawaian | `EMPLOYMENT_STATUS` | 6                                 |
 
 :::
 
@@ -241,7 +240,7 @@ batas` untuk Admin Platform.
    `/reports/[key]`.
 2. Pada halaman detail laporan, isi kartu **Filter** (hanya bidang yang
    didukung laporan itu yang dirender), pilih **Terapkan filter** atau **Atur
-   ulang**, lalu tinjau jumlah baris dan **Per {waktu}**. Baseline seed
+   ulang**, lalu tinjau jumlah baris dan **Per {time}**. Baseline seed
    mengembalikan 12 baris untuk Tinjauan akses identitas, 1 baris untuk Jumlah
    karyawan, dan 0 baris untuk Distribusi rating kinerja serta Peristiwa audit.
 3. Pilih **Simpan tampilan** untuk menyimpan kombinasi filter saat ini dengan
@@ -281,7 +280,7 @@ gunakan `/api/v1/files/[token]` tanpa sesi hanya dengan token yang valid.
    nonaktif saat jumlah belum dibaca nol.
 3. Setiap baris menampilkan garis aksen belum dibaca, subjek (atau
    **Notifikasi**), isi (atau **Tidak ada isi pesan.**), cap waktu, lencana
-   **Belum dibaca** atau **Dibaca**, dan tombol **Tandai dibaca** untuk item
+   **Belum dibaca** atau **Sudah dibaca**, dan tombol **Tandai dibaca** untuk item
    belum dibaca.
 4. Seed bersih tidak memiliki notifikasi, sehingga halaman menampilkan **Tidak
    ada notifikasi** dengan **Semua beres. Peringatan baru akan muncul di sini.**
@@ -329,8 +328,9 @@ kode tidak ditampilkan lagi. Menonaktifkan 2FA memerlukan kata sandi saat ini.
    `hris.attendance.read`, bagian **Riwayat kehadiran** disembunyikan; tanpa
    `hris.leave.read`, bagian **Kuota cuti** dan tautan **Permintaan koreksi**
    disembunyikan.
-2. Kartu **Hari ini** menampilkan tanggal lokal (`2026-12-27 · Asia/Jakarta`
-   pada jam tangkapan beku), **Belum absen**, **Check-in —**, **Check-out —**,
+2. Kartu **Hari ini** menampilkan tanggal lokal di zona waktu `Asia/Jakarta`
+   (jam beku panduan adalah `2026-01-01T00:00:00.000Z` dan menghasilkan
+   `2026-01-01 · Asia/Jakarta`; selain itu tanggal mengikuti waktu saat ini), **Belum absen**, **Check-in —**, **Check-out —**,
    **Kerja 0 menit**, **Terlambat 0 menit**, **Mode kerja** (**Di kantor
    (WFO)** atau **Dari rumah (WFH)**), **Foto absensi** (foto diperlukan untuk
    absensi ini), **Lintang (opsional)** / **Bujur (opsional)** dengan teks
