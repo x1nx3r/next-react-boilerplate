@@ -218,7 +218,7 @@ rejects unknown keys and checks date ranges.
 
 | Report key                        | Filters (labels)                                                                                                  | Result columns (as rendered)                                                                                                                                                                           | Masked columns and notes                                                                            |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `employee.headcount`              | `Organization unit ID`, `Status`, `Employment type ID`, `Date`, `As of date`, `From`, `To`, `Year`, `Period year` | `Month`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Status`, `Employment Type Id`, `Employment Type Code`, `Headcount`                                                                          | None; seeded company scope returns one aggregate row; no committed screenshot (see below)           |
+| `employee.headcount`              | `Organization unit ID`, `Status`, `Employment type ID`, `Date`, `As of date`, `From`, `To`, `Year`, `Period year` | `Month`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Status`, `Employment Type Id`, `Employment Type Code`, `Headcount`                                                                          | None; seeded company scope returns one aggregate row (see below)                                    |
 | `hiring.pipeline`                 | `Vacancy ID`, `Stage`, `Source`, `Status`, `From`, `To`, `Start date`, `End date`, `Date from`, `Date to`         | `Vacancy Id`, `Vacancy Title`, `Company Id`, `Stage`, `Source`, `Count`                                                                                                                                | None; scoped to assigned vacancies                                                                  |
 | `hiring.candidates`               | Same ten filters plus `Search` (`q`)                                                                              | `Candidate Id`, `Full Name`, `Email`, `Phone`, `Status`, `Latest Vacancy Id`, `Latest Vacancy Title`, `Company Id`, `Current Stage`, `Application Status`, `Source`, `Applied At`, `Application Count` | None: `email` and `phone` require `candidate.read` (held); scoped to assigned vacancies             |
 | `performance.rating_distribution` | `Cycle ID`, `Cycle`, `Organization unit ID`, `Company ID`                                                         | `Cycle Id`, `Cycle Name`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Count`                                                                                                                     | `Rating` masked (needs `performance.cycle.read`); alert lists `Rating`; no reviews seeded so 0 rows |
@@ -244,19 +244,15 @@ rejects unknown keys and checks date ranges.
 ::: figure {#fig-hm-screen-report-rating src="assets/en/desktop/report-rating-distribution.webp" alt="Performance rating distribution report with four filters, zero rows, masked alert listing Rating, saved views empty state and empty result panel" caption="Performance rating distribution report with the Rating column masked"}
 :::
 
-## Employee headcount state and capture limitation {#hiring-manager-screen-report-headcount-error}
+## Employee headcount report {#hiring-manager-screen-report-headcount}
 
-The `employee.headcount` report requires `hris.report.view` (held) and renders
-normally in the app: header `Employee headcount`, nine filters, `As of {time}`,
-and one seeded aggregate row (`2026-12`, `ENG` `Engineering`, `ACTIVE`,
-`FULL_TIME`, headcount `12`). No committed screenshot is shipped for this
-route: under the current shared frozen-clock capture preload the bundled
-server chunk calls `Date.UTC`, which is unavailable in that preloaded runtime,
-so the route throws and renders the server error boundary (`Something went
-wrong` / `An unexpected error occurred. Try again.`). Shipping that error page
-as a screen capture would misrepresent the report, so the route is documented
-here and in [Report detail](#hiring-manager-screen-report-detail) without a
-figure. The shared tooling fix will allow the capture to be restored.
+The `employee.headcount` report requires `hris.report.view` (held). The page
+shows the header `Employee headcount`, nine filters, `As of {time}`, and one
+seeded aggregate row (`2026-12`, `ENG` `Engineering`, `ACTIVE`, `FULL_TIME`,
+headcount `12`). The `Export` button is disabled because the role lacks
+`hris.report.export`.
+::: figure {#fig-hm-screen-report-headcount src="assets/en/desktop/report-employee-headcount.webp" alt="Employee headcount report with nine filter fields and one seeded aggregate row for 2026-12 Engineering, ACTIVE, FULL_TIME, headcount 12" caption="Employee headcount report showing one seeded aggregate row"}
+:::
 
 ## Saved view dialogs {#hiring-manager-screen-saved-views}
 

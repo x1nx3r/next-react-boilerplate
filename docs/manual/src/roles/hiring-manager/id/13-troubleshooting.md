@@ -273,14 +273,9 @@ memegang token itu — peran Recruiter (`HRIS-ROLE-005`) dan Platform Admin
 portal. Keterlibatan Anda adalah tinjauan hanya-baca atas penawaran/templat
 yang ditugaskan dan pemeriksaan penawaran diterima saat memindahkan ke
 `HIRED`.
-**Mengapa tidak ada tangkapan layar untuk `Employee headcount`?**
-Preload jam beku bersama saat ini membuat rute itu melempar `Date.UTC is not a
-function` dan merender batas kesalahan server, sehingga panduan sengaja tidak
-mengirim gambar batas kesalahan untuknya. Di aplikasi laporan merender satu
-baris agregat hasil seed untuk `2026-12` (Engineering, `ACTIVE`, `FULL_TIME`,
-jumlah `12`); laporan didokumentasikan bidang demi bidang pada [Status Jumlah
-karyawan dan batasan
-tangkapan](#hiring-manager-screen-report-headcount-error).
+**Apa yang ditampilkan `Employee headcount`?** Laporan merender satu baris
+agregat hasil seed untuk `2026-12` (Engineering, `ACTIVE`, `FULL_TIME`, jumlah
+`12`) dan ditangkap pada [Laporan Jumlah karyawan](#hiring-manager-screen-report-headcount).
 **Mengapa `/me/attendance` terbuka padahal Kehadiran saya tidak ada di sidebar?**
 Grup Saya disembunyikan karena item navigasinya memerlukan
 `hris.attendance.read`, tetapi halaman itu sendiri tidak mengalihkan: ia

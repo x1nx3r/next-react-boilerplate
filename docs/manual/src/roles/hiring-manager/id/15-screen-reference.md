@@ -217,12 +217,12 @@ tabel hasil atau status kosong. Bidang filter menerima nilai biasa di URL;
 server menormalkan, menolak kunci tak dikenal, dan memeriksa rentang tanggal.
 ::: table {#tbl-hm-screen-report-matrix caption="Matriks detail laporan untuk empat laporan dalam cakupan"}
 
-| Kunci laporan                     | Filter (label)                                                                                                                   | Kolom hasil (seperti dirender)                                                                                                                                                                         | Kolom tersamar dan catatan                                                                                                           |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `employee.headcount`              | `ID unit organisasi`, `Status`, `ID jenis kepegawaian`, `Tanggal`, `Per tanggal`, `Dari`, `Sampai`, `Tahun`, `Tahun periode`     | `Month`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Status`, `Employment Type Id`, `Employment Type Code`, `Headcount`                                                                          | Tidak ada; cakupan perusahaan hasil seed mengembalikan satu baris agregat; tidak ada tangkapan layar yang di-commit (lihat di bawah) |
-| `hiring.pipeline`                 | `ID lowongan`, `Tahap`, `Sumber`, `Status`, `Dari`, `Sampai`, `Tanggal mulai`, `Tanggal akhir`, `Tanggal dari`, `Tanggal sampai` | `Vacancy Id`, `Vacancy Title`, `Company Id`, `Stage`, `Source`, `Count`                                                                                                                                | Tidak ada; dalam cakupan lowongan yang ditugaskan                                                                                    |
-| `hiring.candidates`               | Sepuluh filter yang sama ditambah `Cari` (`q`)                                                                                   | `Candidate Id`, `Full Name`, `Email`, `Phone`, `Status`, `Latest Vacancy Id`, `Latest Vacancy Title`, `Company Id`, `Current Stage`, `Application Status`, `Source`, `Applied At`, `Application Count` | Tidak ada: `email` dan `phone` memerlukan `candidate.read` (dipegang); dalam cakupan lowongan yang ditugaskan                        |
-| `performance.rating_distribution` | `ID siklus`, `Siklus`, `ID unit organisasi`, `ID perusahaan`                                                                     | `Cycle Id`, `Cycle Name`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Count`                                                                                                                     | `Rating` disamarkan (perlu `performance.cycle.read`); peringatan mencantumkan `Rating`; tidak ada tinjauan di seed sehingga 0 baris  |
+| Kunci laporan                     | Filter (label)                                                                                                                   | Kolom hasil (seperti dirender)                                                                                                                                                                         | Kolom tersamar dan catatan                                                                                                          |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `employee.headcount`              | `ID unit organisasi`, `Status`, `ID jenis kepegawaian`, `Tanggal`, `Per tanggal`, `Dari`, `Sampai`, `Tahun`, `Tahun periode`     | `Month`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Status`, `Employment Type Id`, `Employment Type Code`, `Headcount`                                                                          | Tidak ada; cakupan perusahaan hasil seed mengembalikan satu baris agregat (lihat di bawah)                                          |
+| `hiring.pipeline`                 | `ID lowongan`, `Tahap`, `Sumber`, `Status`, `Dari`, `Sampai`, `Tanggal mulai`, `Tanggal akhir`, `Tanggal dari`, `Tanggal sampai` | `Vacancy Id`, `Vacancy Title`, `Company Id`, `Stage`, `Source`, `Count`                                                                                                                                | Tidak ada; dalam cakupan lowongan yang ditugaskan                                                                                   |
+| `hiring.candidates`               | Sepuluh filter yang sama ditambah `Cari` (`q`)                                                                                   | `Candidate Id`, `Full Name`, `Email`, `Phone`, `Status`, `Latest Vacancy Id`, `Latest Vacancy Title`, `Company Id`, `Current Stage`, `Application Status`, `Source`, `Applied At`, `Application Count` | Tidak ada: `email` dan `phone` memerlukan `candidate.read` (dipegang); dalam cakupan lowongan yang ditugaskan                       |
+| `performance.rating_distribution` | `ID siklus`, `Siklus`, `ID unit organisasi`, `ID perusahaan`                                                                     | `Cycle Id`, `Cycle Name`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Count`                                                                                                                     | `Rating` disamarkan (perlu `performance.cycle.read`); peringatan mencantumkan `Rating`; tidak ada tinjauan di seed sehingga 0 baris |
 
 :::
 ::: table {#tbl-hm-screen-report-detail caption="Wilayah dan aksi detail Laporan"}
@@ -245,20 +245,15 @@ server menormalkan, menolak kunci tak dikenal, dan memeriksa rentang tanggal.
 ::: figure {#fig-hm-screen-report-rating src="assets/id/desktop/report-rating-distribution.webp" alt="Laporan Distribusi rating kinerja dengan empat filter, nol baris, peringatan tersamar yang mencantumkan Rating, status kosong tampilan tersimpan dan panel hasil kosong" caption="Laporan Distribusi rating kinerja dengan kolom Rating disamarkan"}
 :::
 
-## Status Jumlah karyawan dan batasan tangkapan {#hiring-manager-screen-report-headcount-error}
+## Laporan Jumlah karyawan {#hiring-manager-screen-report-headcount}
 
-Laporan `employee.headcount` memerlukan `hris.report.view` (dipegang) dan
-merender normal di aplikasi: header `Jumlah karyawan`, sembilan filter,
-`Per {time}`, dan satu baris agregat hasil seed (`2026-12`, `ENG`
-`Engineering`, `ACTIVE`, `FULL_TIME`, jumlah formasi `12`). Tidak ada
-tangkapan layar yang di-commit untuk rute ini: pada preload jam beku bersama
-saat ini, chunk server terbundel memanggil `Date.UTC`, yang tidak tersedia di
-runtime preload, sehingga rute melempar galat dan merender batas kesalahan
-server (`Terjadi kesalahan` / `Terjadi kesalahan tak terduga. Coba lagi.`).
-Mengirim halaman kesalahan itu sebagai tangkapan layar akan menyesatkan
-tentang laporan tersebut, jadi rute didokumentasikan di sini dan pada [Detail
-laporan](#hiring-manager-screen-report-detail) tanpa gambar. Perbaikan tooling
-bersama akan memungkinkan tangkapan dipulihkan.
+Laporan `employee.headcount` memerlukan `hris.report.view` (dipegang). Halaman
+menampilkan header `Jumlah karyawan`, sembilan filter, `Per {time}`, dan satu
+baris agregat hasil seed (`2026-12`, `ENG` `Engineering`, `ACTIVE`,
+`FULL_TIME`, jumlah formasi `12`). Tombol `Ekspor` nonaktif karena peran tidak
+memegang `hris.report.export`.
+::: figure {#fig-hm-screen-report-headcount src="assets/id/desktop/report-employee-headcount.webp" alt="Laporan Jumlah karyawan dengan sembilan bidang filter dan satu baris agregat hasil seed untuk 2026-12 Engineering, ACTIVE, FULL_TIME, jumlah 12" caption="Laporan Jumlah karyawan menampilkan satu baris agregat hasil seed"}
+:::
 
 ## Dialog tampilan tersimpan {#hiring-manager-screen-saved-views}
 

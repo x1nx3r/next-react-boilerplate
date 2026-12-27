@@ -82,24 +82,24 @@ tangkapan layar dan anotasi](#screenshot-conventions).
 
 ::: table {#tbl-hm-index-errors caption="Indeks cepat kode kesalahan dan status"}
 
-| Kode atau status                    | Tempat muncul                                                                                           | Rujukan                                                                                       |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `FORBIDDEN_SCOPE`                   | Halaman mengalihkan ke `/403`, penolakan aksi dan API                                                   | [Referensi kode kesalahan](#hiring-manager-error-codes), [Kasus 403](#hiring-manager-403)     |
-| `TENANT_SCOPE_VIOLATION`            | Halaman mengalihkan ke `/403`, penolakan API, konversi                                                  | [Referensi kode kesalahan](#hiring-manager-error-codes)                                       |
-| `UNAUTHORIZED`                      | Sesi kedaluwarsa pada aksi dan API                                                                      | [Referensi kode kesalahan](#hiring-manager-error-codes)                                       |
-| `VALIDATION_FAILED`                 | Peringatan filter laporan, validasi bidang formulir, kursor tidak valid                                 | [Aturan validasi](#hiring-manager-validation)                                                 |
-| `NOT_FOUND`                         | ID data tak dikenal merender 404                                                                        | [Referensi kode kesalahan](#hiring-manager-error-codes)                                       |
-| `CONFLICT_STATE`                    | Pindah tahap basi, kartu penilaian wawancara dibatalkan/tidak hadir, notifikasi sudah dibaca            | [Aturan tahap](#tbl-hm-wf-stage-rules)                                                        |
-| `STAGE_TRANSITION_INVALID`          | Dialog pindah tahap dan API                                                                             | [Aturan tahap](#tbl-hm-wf-stage-rules)                                                        |
-| `SCORECARD_INCOMPLETE`              | Dialog kartu penilaian dan API                                                                          | [Validasi kartu penilaian](#tbl-hm-ts-validation-stage)                                       |
-| `REPORT_VIEW_CONFLICT`              | Dialog tampilan tersimpan                                                                               | [Tampilan tersimpan](#hiring-manager-screen-saved-views)                                      |
-| `RANGE_TOO_LARGE`                   | Peringatan filter laporan                                                                               | [Aturan validasi](#hiring-manager-validation)                                                 |
-| `FILTER_NOT_ALLOWED`                | Peringatan filter laporan                                                                               | [Aturan validasi](#hiring-manager-validation)                                                 |
-| `RATE_LIMITED`                      | Pembatasan login, konfirmasi kata sandi, dan API                                                        | [Referensi kode kesalahan](#hiring-manager-error-codes)                                       |
-| Status kosong                       | Semua daftar perekrutan dan laporan pada baseline hasil seed                                            | [Status kosong](#hiring-manager-empty)                                                        |
-| Halaman khusus sesi                 | `/me/attendance` dan `/me/attendance/corrections` terjangkau lewat sesi                                 | [Halaman khusus sesi](#tbl-hm-pages-selfservice)                                              |
-| Batasan tangkapan jam beku          | `/reports/employee.headcount` tidak memiliki tangkapan selama preload bersama tidak memiliki `Date.UTC` | [Status Jumlah karyawan dan batasan tangkapan](#hiring-manager-screen-report-headcount-error) |
-| Kesalahan layanan mandiri kehadiran | Peringatan check-in/out dan formulir koreksi                                                            | [Kode kesalahan kehadiran](#tbl-hm-ts-errors-3)                                               |
+| Kode atau status                    | Tempat muncul                                                                                | Rujukan                                                                                   |
+| ----------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `FORBIDDEN_SCOPE`                   | Halaman mengalihkan ke `/403`, penolakan aksi dan API                                        | [Referensi kode kesalahan](#hiring-manager-error-codes), [Kasus 403](#hiring-manager-403) |
+| `TENANT_SCOPE_VIOLATION`            | Halaman mengalihkan ke `/403`, penolakan API, konversi                                       | [Referensi kode kesalahan](#hiring-manager-error-codes)                                   |
+| `UNAUTHORIZED`                      | Sesi kedaluwarsa pada aksi dan API                                                           | [Referensi kode kesalahan](#hiring-manager-error-codes)                                   |
+| `VALIDATION_FAILED`                 | Peringatan filter laporan, validasi bidang formulir, kursor tidak valid                      | [Aturan validasi](#hiring-manager-validation)                                             |
+| `NOT_FOUND`                         | ID data tak dikenal merender 404                                                             | [Referensi kode kesalahan](#hiring-manager-error-codes)                                   |
+| `CONFLICT_STATE`                    | Pindah tahap basi, kartu penilaian wawancara dibatalkan/tidak hadir, notifikasi sudah dibaca | [Aturan tahap](#tbl-hm-wf-stage-rules)                                                    |
+| `STAGE_TRANSITION_INVALID`          | Dialog pindah tahap dan API                                                                  | [Aturan tahap](#tbl-hm-wf-stage-rules)                                                    |
+| `SCORECARD_INCOMPLETE`              | Dialog kartu penilaian dan API                                                               | [Validasi kartu penilaian](#tbl-hm-ts-validation-stage)                                   |
+| `REPORT_VIEW_CONFLICT`              | Dialog tampilan tersimpan                                                                    | [Tampilan tersimpan](#hiring-manager-screen-saved-views)                                  |
+| `RANGE_TOO_LARGE`                   | Peringatan filter laporan                                                                    | [Aturan validasi](#hiring-manager-validation)                                             |
+| `FILTER_NOT_ALLOWED`                | Peringatan filter laporan                                                                    | [Aturan validasi](#hiring-manager-validation)                                             |
+| `RATE_LIMITED`                      | Pembatasan login, konfirmasi kata sandi, dan API                                             | [Referensi kode kesalahan](#hiring-manager-error-codes)                                   |
+| Status kosong                       | Semua daftar perekrutan dan laporan pada baseline hasil seed                                 | [Status kosong](#hiring-manager-empty)                                                    |
+| Halaman khusus sesi                 | `/me/attendance` dan `/me/attendance/corrections` terjangkau lewat sesi                      | [Halaman khusus sesi](#tbl-hm-pages-selfservice)                                          |
+| Jumlah karyawan                     | Baris laporan hasil seed di `/reports/employee.headcount`                                    | [Laporan Jumlah karyawan](#hiring-manager-screen-report-headcount)                        |
+| Kesalahan layanan mandiri kehadiran | Peringatan check-in/out dan formulir koreksi                                                 | [Kode kesalahan kehadiran](#tbl-hm-ts-errors-3)                                           |
 
 :::
 
@@ -124,6 +124,7 @@ tangkapan layar dan anotasi](#screenshot-conventions).
 | `#fig-hm-screen-report-hiring-pipeline`      | Laporan Pipeline rekrutmen dengan filter, tampilan tersimpan kosong, dan hasil kosong                      | 15  |
 | `#fig-hm-screen-report-candidates-annotated` | Laporan Kandidat rekrutmen beranotasi: 1 Ekspor nonaktif, 2 panel filter                                   | 15  |
 | `#fig-hm-screen-report-rating`               | Laporan Distribusi rating kinerja dengan kolom Rating disamarkan                                           | 15  |
+| `#fig-hm-screen-report-headcount`            | Laporan Jumlah karyawan menampilkan satu baris agregat hasil seed                                          | 15  |
 | `#fig-hm-screen-settings-profile`            | Formulir pengaturan Profil                                                                                 | 15  |
 | `#fig-hm-screen-settings-password`           | Formulir pengaturan Kata sandi                                                                             | 15  |
 | `#fig-hm-screen-settings-appearance`         | Pengaturan Tampilan dengan tema, bahasa, dan tema warna                                                    | 15  |
@@ -138,9 +139,9 @@ tangkapan layar dan anotasi](#screenshot-conventions).
 ## Manifes tangkapan layar {#hiring-manager-index-shots}
 
 Manifes di `docs/manual/src/roles/hiring-manager/screenshots.json`
-mendefinisikan **19 bidikan**: 15 bidikan dasar yang ditangkap pada desktop
+mendefinisikan **20 bidikan**: 16 bidikan dasar yang ditangkap pada desktop
 dan seluler dalam EN dan ID, ditambah 4 bidikan desktop beranotasi dalam EN
-dan ID. Semua 76 file WebP hasilnya di-commit di bawah
+dan ID. Semua 80 file WebP hasilnya di-commit di bawah
 `docs/manual/src/roles/hiring-manager/assets/<locale>/<viewport>/`.
 ::: table {#tbl-hm-index-shots-1 caption="Manifes tangkapan layar (1 dari 2): bidikan dasar"}
 
@@ -153,6 +154,7 @@ dan ID. Semua 76 file WebP hasilnya di-commit di bawah
 | `interviews`                 | `/hiring/interviews`                       | desktop, seluler | en, id |
 | `offers`                     | `/hiring/offers`                           | desktop, seluler | en, id |
 | `reports-catalog`            | `/reports`                                 | desktop, seluler | en, id |
+| `report-employee-headcount`  | `/reports/employee.headcount`              | desktop, seluler | en, id |
 | `report-hiring-pipeline`     | `/reports/hiring.pipeline`                 | desktop, seluler | en, id |
 | `report-hiring-candidates`   | `/reports/hiring.candidates`               | desktop, seluler | en, id |
 | `report-rating-distribution` | `/reports/performance.rating_distribution` | desktop, seluler | en, id |
@@ -173,7 +175,7 @@ dan ID. Semua 76 file WebP hasilnya di-commit di bawah
 | `report-candidates-annotated` | `/reports/hiring.candidates` | desktop  | en, id | 2 kotak (aksi ekspor, filter)        |
 
 :::
-Bidikan `report-employee-headcount` sengaja tidak ada di manifes selama preload jam beku bersama membuat rute itu merender batas kesalahan; laporan didokumentasikan secara tekstual di [Status Jumlah karyawan dan batasan tangkapan](#hiring-manager-screen-report-headcount-error). Halaman khusus sesi `/me/attendance` dan `/me/attendance/corrections` juga didokumentasikan tekstual; validator manifes hanya menerima rute terjangkau/direct CLI.
+Laporan jumlah karyawan memakai kunci katalog `employee.headcount` pada rute `/reports/employee.headcount` (bukan `/reports/employee-headcount`) dan ditangkap dalam manifes. Halaman khusus sesi `/me/attendance` dan `/me/attendance/corrections` didokumentasikan tekstual karena CLI cakupan tidak mencantumkannya terjangkau; validator manifes hanya menerima rute terjangkau/direct CLI.
 Bidikan beranotasi hanya dirujuk oleh gambar beranotasi di referensi layar;
 varian `report-candidates-annotated.annotated.webp` menunjukkan aksi Ekspor
 nonaktif dan panel filter, sedangkan `report-hiring-candidates.webp` (bidikan

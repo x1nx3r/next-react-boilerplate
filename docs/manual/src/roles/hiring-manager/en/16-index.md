@@ -82,24 +82,24 @@ Shared chapters: [How to use this manual](#how-to-use), [Logging in](#login),
 
 ::: table {#tbl-hm-index-errors caption="Error code and state quick index"}
 
-| Code or state                   | Where it appears                                                                                 | Reference                                                                                        |
-| ------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `FORBIDDEN_SCOPE`               | Page redirects to `/403`, action and API refusals                                                | [Error code reference](#hiring-manager-error-codes), [403 cases](#hiring-manager-403)            |
-| `TENANT_SCOPE_VIOLATION`        | Page redirects to `/403`, API refusals, conversion                                               | [Error code reference](#hiring-manager-error-codes)                                              |
-| `UNAUTHORIZED`                  | Session expired on actions and API                                                               | [Error code reference](#hiring-manager-error-codes)                                              |
-| `VALIDATION_FAILED`             | Report filter alert, form field validation, cursor invalid                                       | [Validation rules](#hiring-manager-validation)                                                   |
-| `NOT_FOUND`                     | Unknown record id renders 404                                                                    | [Error code reference](#hiring-manager-error-codes)                                              |
-| `CONFLICT_STATE`                | Stale stage move, cancelled/no-show scorecard, notification already read                         | [Stage rules](#tbl-hm-wf-stage-rules)                                                            |
-| `STAGE_TRANSITION_INVALID`      | Stage move dialog and API                                                                        | [Stage rules](#tbl-hm-wf-stage-rules)                                                            |
-| `SCORECARD_INCOMPLETE`          | Scorecard dialog and API                                                                         | [Scorecard validation](#tbl-hm-ts-validation-stage)                                              |
-| `REPORT_VIEW_CONFLICT`          | Saved view dialog                                                                                | [Saved views](#hiring-manager-screen-saved-views)                                                |
-| `RANGE_TOO_LARGE`               | Report filter alert                                                                              | [Validation rules](#hiring-manager-validation)                                                   |
-| `FILTER_NOT_ALLOWED`            | Report filter alert                                                                              | [Validation rules](#hiring-manager-validation)                                                   |
-| `RATE_LIMITED`                  | Login, confirm-password and API throttling                                                       | [Error code reference](#hiring-manager-error-codes)                                              |
-| Empty states                    | All hiring lists and reports on the seeded baseline                                              | [Empty states](#hiring-manager-empty)                                                            |
-| Session-only pages              | `/me/attendance` and `/me/attendance/corrections` reachable by session                           | [Session-only pages](#tbl-hm-pages-selfservice)                                                  |
-| Frozen-clock capture limitation | `/reports/employee.headcount` has no committed capture while the shared preload lacks `Date.UTC` | [Employee headcount state and capture limitation](#hiring-manager-screen-report-headcount-error) |
-| Attendance self-service errors  | Check-in/out and correction form alerts                                                          | [Attendance error codes](#tbl-hm-ts-errors-3)                                                    |
+| Code or state                  | Where it appears                                                         | Reference                                                                             |
+| ------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `FORBIDDEN_SCOPE`              | Page redirects to `/403`, action and API refusals                        | [Error code reference](#hiring-manager-error-codes), [403 cases](#hiring-manager-403) |
+| `TENANT_SCOPE_VIOLATION`       | Page redirects to `/403`, API refusals, conversion                       | [Error code reference](#hiring-manager-error-codes)                                   |
+| `UNAUTHORIZED`                 | Session expired on actions and API                                       | [Error code reference](#hiring-manager-error-codes)                                   |
+| `VALIDATION_FAILED`            | Report filter alert, form field validation, cursor invalid               | [Validation rules](#hiring-manager-validation)                                        |
+| `NOT_FOUND`                    | Unknown record id renders 404                                            | [Error code reference](#hiring-manager-error-codes)                                   |
+| `CONFLICT_STATE`               | Stale stage move, cancelled/no-show scorecard, notification already read | [Stage rules](#tbl-hm-wf-stage-rules)                                                 |
+| `STAGE_TRANSITION_INVALID`     | Stage move dialog and API                                                | [Stage rules](#tbl-hm-wf-stage-rules)                                                 |
+| `SCORECARD_INCOMPLETE`         | Scorecard dialog and API                                                 | [Scorecard validation](#tbl-hm-ts-validation-stage)                                   |
+| `REPORT_VIEW_CONFLICT`         | Saved view dialog                                                        | [Saved views](#hiring-manager-screen-saved-views)                                     |
+| `RANGE_TOO_LARGE`              | Report filter alert                                                      | [Validation rules](#hiring-manager-validation)                                        |
+| `FILTER_NOT_ALLOWED`           | Report filter alert                                                      | [Validation rules](#hiring-manager-validation)                                        |
+| `RATE_LIMITED`                 | Login, confirm-password and API throttling                               | [Error code reference](#hiring-manager-error-codes)                                   |
+| Empty states                   | All hiring lists and reports on the seeded baseline                      | [Empty states](#hiring-manager-empty)                                                 |
+| Session-only pages             | `/me/attendance` and `/me/attendance/corrections` reachable by session   | [Session-only pages](#tbl-hm-pages-selfservice)                                       |
+| Employee headcount             | Seeded report row at `/reports/employee.headcount`                       | [Employee headcount report](#hiring-manager-screen-report-headcount)                  |
+| Attendance self-service errors | Check-in/out and correction form alerts                                  | [Attendance error codes](#tbl-hm-ts-errors-3)                                         |
 
 :::
 
@@ -124,6 +124,7 @@ Shared chapters: [How to use this manual](#how-to-use), [Logging in](#login),
 | `#fig-hm-screen-report-hiring-pipeline`      | Hiring pipeline report filters, empty saved views and empty result                                            | 15      |
 | `#fig-hm-screen-report-candidates-annotated` | Annotated hiring candidates report: 1 disabled Export, 2 filter panel                                         | 15      |
 | `#fig-hm-screen-report-rating`               | Performance rating distribution report with the Rating column masked                                          | 15      |
+| `#fig-hm-screen-report-headcount`            | Employee headcount report showing one seeded aggregate row                                                    | 15      |
 | `#fig-hm-screen-settings-profile`            | Profile settings form                                                                                         | 15      |
 | `#fig-hm-screen-settings-password`           | Password settings form                                                                                        | 15      |
 | `#fig-hm-screen-settings-appearance`         | Appearance settings with theme, language and color theme controls                                             | 15      |
@@ -138,8 +139,8 @@ Shared chapters: [How to use this manual](#how-to-use), [Logging in](#login),
 ## Screenshot manifest {#hiring-manager-index-shots}
 
 The manifest at `docs/manual/src/roles/hiring-manager/screenshots.json`
-defines **19 shots**: 15 base shots captured at desktop and mobile in EN and
-ID, plus 4 annotated desktop shots in EN and ID. All resulting 76 WebP files
+defines **20 shots**: 16 base shots captured at desktop and mobile in EN and
+ID, plus 4 annotated desktop shots in EN and ID. All resulting 80 WebP files
 are committed under
 `docs/manual/src/roles/hiring-manager/assets/<locale>/<viewport>/`.
 ::: table {#tbl-hm-index-shots-1 caption="Screenshot manifest (1 of 2): base shots"}
@@ -153,6 +154,7 @@ are committed under
 | `interviews`                 | `/hiring/interviews`                       | desktop, mobile | en, id  |
 | `offers`                     | `/hiring/offers`                           | desktop, mobile | en, id  |
 | `reports-catalog`            | `/reports`                                 | desktop, mobile | en, id  |
+| `report-employee-headcount`  | `/reports/employee.headcount`              | desktop, mobile | en, id  |
 | `report-hiring-pipeline`     | `/reports/hiring.pipeline`                 | desktop, mobile | en, id  |
 | `report-hiring-candidates`   | `/reports/hiring.candidates`               | desktop, mobile | en, id  |
 | `report-rating-distribution` | `/reports/performance.rating_distribution` | desktop, mobile | en, id  |
@@ -173,7 +175,7 @@ are committed under
 | `report-candidates-annotated` | `/reports/hiring.candidates` | desktop   | en, id  | 2 boxes (export action, filters)  |
 
 :::
-The `report-employee-headcount` shot is intentionally not in the manifest while the shared frozen-clock preload makes that route render an error boundary; the report is documented textually in [Employee headcount state and capture limitation](#hiring-manager-screen-report-headcount-error). The session-only pages `/me/attendance` and `/me/attendance/corrections` are also documented textually; the manifest validator accepts only CLI reachable/direct routes.
+The headcount report uses catalog key `employee.headcount` at route `/reports/employee.headcount` (not `/reports/employee-headcount`) and is captured in the manifest. The session-only pages `/me/attendance` and `/me/attendance/corrections` are documented textually because the coverage CLI does not list them as reachable; the manifest validator accepts only CLI reachable/direct routes.
 The annotated shots are referenced only by the screen reference's annotated
 figures; the base `report-candidates-annotated.annotated.webp` variant shows
 the disabled Export action and the filter panel, while

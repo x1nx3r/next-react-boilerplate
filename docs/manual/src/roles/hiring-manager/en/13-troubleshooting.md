@@ -263,14 +263,9 @@ holding that token — the Recruiter (`HRIS-ROLE-005`) and Platform Admin
 (`HRIS-ROLE-001`) roles in the seeded registry; the candidate accepts or
 declines in the portal. Your involvement is read-only review of assigned
 offers/templates and the accepted-offer check on the move to `HIRED`.
-**Why is there no screenshot for `Employee headcount`?**
-The shared frozen-clock capture preload currently makes that route throw
-`Date.UTC is not a function` and render the server error boundary, so the
-manual deliberately ships no error-boundary image for it. In the app the
-report renders one seeded aggregate row for `2026-12` (Engineering, `ACTIVE`,
-`FULL_TIME`, headcount `12`); the report is documented field-by-field in
-[Employee headcount state and capture
-limitation](#hiring-manager-screen-report-headcount-error).
+**What does `Employee headcount` show?** The report renders one seeded
+aggregate row for `2026-12` (Engineering, `ACTIVE`, `FULL_TIME`, headcount
+`12`) and is captured in [Employee headcount report](#hiring-manager-screen-report-headcount).
 **Why does `/me/attendance` open when My attendance is not in the sidebar?**
 The Me group is hidden because the navigation item requires
 `hris.attendance.read`, but the page itself has no redirect: it shows the punch

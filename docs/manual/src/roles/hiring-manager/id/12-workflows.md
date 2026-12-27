@@ -319,17 +319,11 @@ dihilangkan: Rating` untuk `performance.rating_distribution`. Tabel
 5. `Hiring pipeline` dan `Hiring candidates` hanya mengueri lamaran pada
    lowongan yang ditugaskan. `Employee headcount` dan `Performance rating
 distribution` memakai baris cakupan perusahaan hasil seed dan mengembalikan
-   data untuk perusahaan `STC` (laporan jumlah karyawan hasil seed memiliki
-   satu baris agregat untuk `2026-12`, unit organisasi `ENG` `Engineering`,
-   status `ACTIVE`, jenis kepegawaian `FULL_TIME`, jumlah formasi `12`;
-   tinjauan kinerja tidak di-seed, sehingga distribusi rating tidak
-   menampilkan baris). Tidak ada tangkapan layar yang di-commit untuk
-   `employee.headcount`: preload jam beku bersama saat ini membuat rute itu
-   mengenai batas kesalahan server (`Date.UTC` tidak tersedia di runtime
-   preload), dan panduan tidak mengirim gambar batas kesalahan sebagai
-   tangkapan layar. Laporan itu sendiri merender normal seperti dijelaskan;
-   lihat [Status Jumlah karyawan dan batasan
-   tangkapan](#hiring-manager-screen-report-headcount-error).
+   data untuk perusahaan `STC`. Laporan jumlah karyawan hasil seed
+   mengembalikan satu baris agregat untuk `2026-12` (`ENG` `Engineering`,
+   `ACTIVE`, `FULL_TIME`, jumlah formasi `12`), ditampilkan pada [Laporan
+   Jumlah karyawan](#hiring-manager-screen-report-headcount); tinjauan kinerja
+   tidak di-seed, sehingga distribusi rating tidak menampilkan baris.
 6. Tampilan tersimpan: tekan `Simpan tampilan` untuk membuka dialog `Simpan
 tampilan` / `Beri nama kombinasi filter ini untuk akses cepat.` Masukkan
    `Nama tampilan` (placeholder `mis. Staf Jakarta aktif`) dan perhatikan

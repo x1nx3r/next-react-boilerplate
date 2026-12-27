@@ -312,16 +312,11 @@ for your role` and `Values your role cannot read are omitted: Rating` for
 5. `Hiring pipeline` and `Hiring candidates` query only applications on
    assigned vacancies. `Employee headcount` and `Performance rating
 distribution` use the seeded company scope row and return data for company
-   `STC` (the seeded headcount report has one aggregate row for `2026-12`,
-   organization unit `ENG` `Engineering`, status `ACTIVE`, employment type
-   `FULL_TIME`, headcount `12`; performance reviews are not seeded, so the
-   rating distribution shows no rows). No committed screenshot is included for
-   `employee.headcount`: the shared frozen-clock preload currently makes that
-   route hit the server error boundary (`Date.UTC` is unavailable in the
-   preloaded runtime), and the manual does not ship an error-boundary image as
-   a screen capture. The report itself renders normally as described; see
-   [Employee headcount state and capture
-   limitation](#hiring-manager-screen-report-headcount-error).
+   `STC`. The seeded headcount report returns one aggregate row for `2026-12`
+   (`ENG` `Engineering`, `ACTIVE`, `FULL_TIME`, headcount `12`), shown in
+   [Employee headcount report](#hiring-manager-screen-report-headcount);
+   performance reviews are not seeded, so the rating distribution shows no
+   rows.
 6. Saved views: press `Save view` to open the dialog `Save view` /
    `Name this filter combination for quick access.` Enter `View name`
    (placeholder `e.g. Active Jakarta staff`) and note that `Visibility` offers
