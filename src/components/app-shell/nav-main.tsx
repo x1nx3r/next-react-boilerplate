@@ -13,12 +13,11 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import type { NavItem, NavTitleKey } from "@/config/navigation";
-
-function isActivePath(pathname: string, href: string) {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
+import {
+  activeNavHref,
+  type NavItem,
+  type NavTitleKey,
+} from "@/config/navigation";
 
 export function NavMain({
   items,
@@ -31,6 +30,7 @@ export function NavMain({
   const t = useTranslations("nav");
 
   if (items.length === 0) return null;
+  const currentHref = activeNavHref(pathname, items);
 
   return (
     <SidebarGroup>
@@ -39,7 +39,7 @@ export function NavMain({
         <SidebarMenu>
           {items.map((item) => {
             const Icon = item.icon;
-            const active = isActivePath(pathname, item.href);
+            const active = item.href === currentHref;
 
             return (
               <SidebarMenuItem key={item.href}>

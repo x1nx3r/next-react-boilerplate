@@ -473,3 +473,29 @@ export const settingsNavItems: NavItem[] = [
     icon: ShieldCheck,
   },
 ];
+
+/**
+ * Matches a pathname against a nav href. Root href "/" only matches exactly;
+ * other hrefs match themselves or their nested detail routes.
+ */
+export function isActiveNavHref(pathname: string, href: string): boolean {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/**
+ * Returns the single most-specific active nav href for a pathname. This keeps
+ * a section root (e.g. /performance or /payroll) from lighting up alongside a
+ * sibling route such as /performance/team or /payroll/adjustments.
+ */
+export function activeNavHref(
+  pathname: string,
+  items: readonly Pick<NavItem, "href">[],
+): string | null {
+  let best: string | null = null;
+  for (const item of items) {
+    if (!isActiveNavHref(pathname, item.href)) continue;
+    if (best === null || item.href.length > best.length) best = item.href;
+  }
+  return best;
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ADMIN_GROUP_PERMISSIONS,
+  activeNavHref,
   APPROVAL_PERMISSIONS,
   adminGroup,
   adminNavItems,
@@ -609,5 +610,42 @@ describe("navigation configuration", () => {
         (group) => group.key === "performance",
       ),
     ).toBe(false);
+  });
+});
+
+describe("active navigation matching", () => {
+  it("activates only the most specific sibling route", () => {
+    const performanceItems = [
+      { href: "/performance" },
+      { href: "/performance/my" },
+      { href: "/performance/team" },
+      { href: "/performance/competency" },
+    ];
+    expect(activeNavHref("/performance/team", performanceItems)).toBe(
+      "/performance/team",
+    );
+    expect(activeNavHref("/performance/team/123", performanceItems)).toBe(
+      "/performance/team",
+    );
+    expect(activeNavHref("/performance/cycles/abc", performanceItems)).toBe(
+      "/performance",
+    );
+    expect(activeNavHref("/performance", performanceItems)).toBe(
+      "/performance",
+    );
+  });
+
+  it("keeps root payroll inactive on sibling payroll pages", () => {
+    const payrollItems = [
+      { href: "/payroll" },
+      { href: "/payroll/adjustments" },
+      { href: "/payroll/payslips" },
+    ];
+    expect(activeNavHref("/payroll/adjustments", payrollItems)).toBe(
+      "/payroll/adjustments",
+    );
+    expect(activeNavHref("/payroll/runs/123", payrollItems)).toBe("/payroll");
+    expect(activeNavHref("/payroll", payrollItems)).toBe("/payroll");
+    expect(activeNavHref("/dashboard", payrollItems)).toBeNull();
   });
 });
