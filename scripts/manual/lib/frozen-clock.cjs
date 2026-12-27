@@ -20,6 +20,12 @@ if (Number.isFinite(fixedMs)) {
     static now() {
       return fixedMs;
     }
+    static UTC(...args) {
+      return RealDate.UTC(...args);
+    }
+    static parse(...args) {
+      return RealDate.parse(...args);
+    }
   }
   global.Date = FixedDate;
 }

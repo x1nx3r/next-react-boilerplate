@@ -238,3 +238,50 @@ make test-e2e
 - Default `verify.mjs` checks all roles without a deterministic rebuild; pass
   `--role <role>` (or `--rebuild`) for the byte-identical rebuild comparison,
   and `--no-rebuild` to skip it for an explicit role.
+
+## W9.0c — FixedDate static Date methods (preload fix)
+
+- Base: `72166cdae681d22216ee2ff899797761cdb28ac7` (`main`).
+- Scope: `scripts/manual/lib/frozen-clock.cjs` only, plus this note. No product,
+  Prisma, config, test, role or shared-chapter files changed.
+
+### Root cause and change
+
+- `class FixedDate extends RealDate` only overrode `static now()`. In the Next
+  server/production runtime the inherited statics were not reachable, so
+  `Date.UTC(...)` in `src/lib/attendance/time.ts` (`parseDateOnlyString`) threw
+  `TypeError: Date.UTC is not a function` on `/me/attendance`, and report pages
+  such as `/reports/employee.headcount` rendered the error boundary during
+  captures.
+- `FixedDate` now defines explicit own static `UTC(...args)` and
+  `parse(...args)` delegating to `RealDate.UTC` / `RealDate.parse`. The static `now()` still returns the frozen `MANUAL_FIXED_TIME` (default
+  `2026-01-01T00:00:00.000Z`), and the constructor still freezes zero-argument
+  `new Date()` while forwarding explicit arguments.
+
+### Verification results
+
+- Node preload smoke (`NODE_OPTIONS=--require ./scripts/manual/lib/frozen-clock.cjs`):
+  `typeof Date.UTC/parse === "function"`, `Date.UTC(2024,0,1) === 1704067200000`,
+  `Date.parse("2024-01-01T00:00:00Z")` finite,
+  `new Date().toISOString() === "2026-01-01T00:00:00.000Z"`.
+- Preloaded `next start` on `:3000` (`TZ=UTC`, `MANUAL_FIXED_TIME=2026-01-01T00:00:00.000Z`):
+  authenticated employee `GET /me/attendance` returned `200` with `2026-01-01`
+  visible (EN and ID locales) and no `Date.UTC` error. Authenticated platform
+  admin `GET /reports/employee.headcount` returned `200` with the report heading
+  (`Employee headcount` / `Jumlah karyawan`) and no error-boundary markers; the
+  server log had no errors. (`/reports/employee-headcount` is not a catalog key;
+  the route uses the catalog key `employee.headcount`.)
+- `node scripts/manual/capture.mjs --self-test --role sample-role`: exit 0 in
+  37 s; 12/12 files had identical SHA-256 hashes across two consecutive runs,
+  and the DB baseline was identical before/after and across runs:
+  `tables=87 rowsum=1012 digest=b591e7fd87f94918`.
+- `node scripts/manual/verify.mjs --role sample-role`: exit 0 in 8 s —
+  `verify: 627 checks passed, 0 failed`.
+- Gate `make db-start && make db-migrate && make db-seed && make lint && make test && npm run build`:
+  exit 0 in **298 s (< 300 s)** with host load average ~13–20. `make lint` passed
+  (i18n 3008 keys), `make test` 126 files / 1116 tests in 76.37 s; the Next production build compiled in 79 s plus TypeScript 15.9 s. An earlier run under heavier
+  host load (~29) also exited 0 but took 544 s.
+- Second `make test`: exit 0 in 85 s (126 files / 1116 tests); snapshots before
+  and after were identical: `tables=87 rowsum=1012 digest=b591e7fd87f94918`.
+- `make test-e2e`: exit 0 in 46 s — 10 passed (44.3 s) on the test database.
+- Full verification chain (gate → preload smoke → capture self-test → `verify.mjs --role sample-role` → `make test-e2e`) re-run verbatim under `/bin/sh` with the quoted `NODE_OPTIONS` value: exit 0 in 268 s.
