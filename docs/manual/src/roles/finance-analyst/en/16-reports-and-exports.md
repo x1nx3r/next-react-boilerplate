@@ -94,19 +94,21 @@ same English column labels because the translation catalog maps those keys to
 the same strings; the report titles, module headings and filter labels are
 translated. Each definition declares every column; `visibleReportColumns`
 removes a column when the column carries a permission the actor lacks and adds
-its key to `maskedFields`. Masked cells render as `••••` and the page shows the
-alert **Some fields are masked for your role**.
+its key to `maskedFields`. Permission-masked columns are excluded from
+`result.columns` and never rendered (no `••••` cell); a query-masked cell in a
+still-visible column renders as `••••`. The page shows the alert **Some fields
+are masked for your role** whenever `maskedFields` is non-empty.
 
 ::: table {#tbl-fin-report-columns caption="Visible columns and masking per report"}
 
-| Report                            | Columns visible to the Finance Analyst                                                                                                                        | Masked columns                                                            |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `employee.headcount`              | `Month`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Status`, `Employment Type Id`, `Employment Type Code`, `Headcount`                                 | none                                                                      |
-| `payroll.summary`                 | `Run Id`, `Company Id`, `Company Name`, `Company Code`, `Period Id`, `Period Month`, `Status`, `Finalized At`, `Employee Count`, `Gross`, `Deductions`, `Net` | none (`Gross`/`Deductions`/`Net` need `hris.salary.view`, which is held)  |
-| `payroll.variance`                | `Run Id`, `Previous Run Id`, `Employee Id`, `Component Code`, `Current`, `Previous`, `Delta`, `Delta Pct`, `Flagged`                                          | none (`Current` through `Flagged` need `hris.salary.view`, which is held) |
-| `performance.rating_distribution` | `Cycle Id`, `Cycle Name`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Count`                                                                            | `Rating` (needs `hris.performance.cycle.read`)                            |
-| `identity.access_review`          | `Record Type`, `User Id`, `Name`, `Email`, `Status`, `Account Type`, `Roles`, `Role codes`, `Scopes`, `Scope Types`, `Company Ids`, `Expiring`, `Expires At`  | none                                                                      |
-| `audit.events`                    | `Audit Event Id`, `Occurred At`, `Action`, `Entity Type`, `Entity Id`, `Actor User Id`, `Company Id`, `Request Id`, `Sensitive`, `Before`, `After`            | none                                                                      |
+| Report                            | Columns visible to the Finance Analyst                                                                                                                        | Masked columns (removed from result.columns)                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `employee.headcount`              | `Month`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Status`, `Employment Type Id`, `Employment Type Code`, `Headcount`                                 | none                                                                                           |
+| `payroll.summary`                 | `Run Id`, `Company Id`, `Company Name`, `Company Code`, `Period Id`, `Period Month`, `Status`, `Finalized At`, `Employee Count`, `Gross`, `Deductions`, `Net` | none (`Gross`/`Deductions`/`Net` need `hris.salary.view`, which is held)                       |
+| `payroll.variance`                | `Run Id`, `Previous Run Id`, `Employee Id`, `Component Code`, `Current`, `Previous`, `Delta`, `Delta Pct`, `Flagged`                                          | none (`Current` through `Flagged` need `hris.salary.view`, which is held)                      |
+| `performance.rating_distribution` | `Cycle Id`, `Cycle Name`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Count`                                                                            | `Rating` (needs `hris.performance.cycle.read`; omitted from rendered columns, listed in alert) |
+| `identity.access_review`          | `Record Type`, `User Id`, `Name`, `Email`, `Status`, `Account Type`, `Roles`, `Role codes`, `Scopes`, `Scope Types`, `Company Ids`, `Expiring`, `Expires At`  | none                                                                                           |
+| `audit.events`                    | `Audit Event Id`, `Occurred At`, `Action`, `Entity Type`, `Entity Id`, `Actor User Id`, `Company Id`, `Request Id`, `Sensitive`, `Before`, `After`            | none                                                                                           |
 
 :::
 
@@ -204,7 +206,7 @@ a new one.`).
 | Payslip list, detail and print         | payslips whose run company is in actor company ids; other-company payslip → `FORBIDDEN_SCOPE` | none; `maskPayslip` unmasks when `canViewSalary`; every detail view writes `PAYSLIP_ACCESSED`    |
 | Payroll summary report                 | run company in actor company ids (`companyId` filter checked with `assertCompanyAccess`)      | none; `Gross`/`Deductions`/`Net` columns require `hris.salary.view` (held)                       |
 | Payroll variance report                | run in company scope, previous finalized run for the same company                             | none; variance amounts require `hris.salary.view` (held)                                         |
-| Performance rating distribution        | company/org filters accepted; `rating` column requires `hris.performance.cycle.read`          | `Rating` masked and listed in the masking alert                                                  |
+| Performance rating distribution        | company/org filters accepted; `rating` column requires `hris.performance.cycle.read`          | `Rating` removed from `result.columns` and listed in the masking alert                           |
 | Identity access review report          | tenant users and scopes returned by the identity report query                                 | none of the declared columns require extra tokens for this role; employee codes are not a column |
 | Audit events report and `/admin/audit` | `companyId` in resolved company ids (`STC`)                                                   | none; audit records returned with before/after snapshots                                         |
 | Exports list, request and download     | jobs requested by users in company scope plus the actor; other-company job access denied      | only non-sensitive report definitions can be requested; artifacts carry the same report masking  |
@@ -218,7 +220,7 @@ a new one.`).
 | Field or region                             | Behaviour                                                                                                                                                            |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Salary and payroll amounts                  | Visible everywhere (`hris.salary.view`): run totals, employee review amounts, payslip gross/net/deductions, payroll summary and variance columns, run variance block |
-| Performance rating column                   | Omitted from the visible columns and rendered as `••••`; alert lists `Rating`                                                                                        |
+| Performance rating column                   | Omitted from `result.columns` and never rendered (no `••••` cell); the masking alert lists `Rating`                                                                  |
 | User employee codes on `/admin/users`       | Masked `••••` with title `Hidden by field access rules.` except the actor's own row `STC-00009`                                                                      |
 | NIK, NPWP, BPJS and bank fields             | Not exposed on any report this role can view (Employee directory is forbidden; no `hris.statutory.view`)                                                             |
 | Payslip document download                   | Button hidden without `hris.document.read`                                                                                                                           |

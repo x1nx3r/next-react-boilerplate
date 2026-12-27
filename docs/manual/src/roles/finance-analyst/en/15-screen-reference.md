@@ -216,7 +216,7 @@ Filters card, status line, Saved views card and result table or empty state.
 | Status line      | `{count} rows`, `As of {time}` in the reporting timezone (`Asia/Jakarta`), optional `Applied: {view name}` badge and **Clear view** link                                                                                                                                                                                                                                                   |
 | Masking alert    | `Some fields are masked for your role` with `Values your role cannot read are omitted: {labels}` when the result has masked fields                                                                                                                                                                                                                                                         |
 | Saved views card | Heading `Saved views`, description `Private views are personal. Shared views evaluate your own scope when applied.`; empty `No saved views yet` / `Save the current filters to reuse them later.`; each row shows name, visibility badge (`Private`, `Shared`, `Shared by another user`), optional `Applied` badge, `Updated {time}`, **Apply**, and for the owner **Edit** and **Delete** |
-| Results table    | Inside a bordered `overflow-x-auto` wrapper with a visually hidden caption `{report} results`; one column per visible column; empty cells render `—`; masked cells render `••••` with tooltip `Hidden for your role`                                                                                                                                                                       |
+| Results table    | Inside a bordered `overflow-x-auto` wrapper with a visually hidden caption `{report} results`; one column per visible column; empty cells render `—`; cells whose visible column is query-masked render `••••` with tooltip `Hidden for your role`, while permission-masked columns are absent from the table                                                                              |
 | Empty result     | `No rows match these filters` / `Adjust the filters or clear them to see the scoped data again.`; **Clear filters** button when any filter is active                                                                                                                                                                                                                                       |
 | Wide tables      | Report tables wider than the viewport scroll horizontally inside their wrapper; the page header and actions may extend beyond narrower viewports                                                                                                                                                                                                                                           |
 
@@ -266,11 +266,13 @@ returns no rows. Seeded result: **0 rows**.
 Key `performance.rating_distribution`, permission `hris.report.view`,
 **sensitive**. Filter labels: `Cycle ID`, `Cycle`, `Organization unit ID`,
 `Company ID`. Columns: `Cycle Id`, `Cycle Name`, `Org Unit Id`, `Org Unit
-Code`, `Org Unit Name`, `Rating` (**masked** — requires
-`hris.performance.cycle.read`), `Count`. The masking alert lists `Rating`.
-Seeded result: **0 rows**.
+Code`, `Org Unit Name`, `Count` (six rendered columns). The `Rating` column
+requires `hris.performance.cycle.read`, which the role lacks, so
+`visibleReportColumns` removes it from `result.columns` and adds it to
+`maskedFields`: the masking alert lists `Rating` and no `Rating` cell is
+rendered. Seeded result: **0 rows**.
 
-::: figure {#fig-fin-report-performance src="assets/screenshots/en/desktop/report-performance-rating.webp" alt="Performance rating distribution report showing the masking alert that the Rating field is omitted, four filter inputs, zero rows and a disabled Export button" caption="Performance rating distribution with the masked Rating field" width="100%"}
+::: figure {#fig-fin-report-performance src="assets/screenshots/en/desktop/report-performance-rating.webp" alt="Performance rating distribution report showing the masking alert that the Rating field is omitted, four filter inputs, zero rows and a disabled Export button" caption="Performance rating distribution with the Rating column omitted from the rendered columns" width="100%"}
 :::
 
 ### Identity access review report {#finance-analyst-screen-report-identity}

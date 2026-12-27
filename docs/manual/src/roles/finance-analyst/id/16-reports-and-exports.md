@@ -95,20 +95,22 @@ label kolom bahasa Inggris yang sama karena katalog terjemahan memetakan kunci
 itu ke string yang sama; judul laporan, judul modul, dan label filter
 diterjemahkan. Setiap definisi mendeklarasikan setiap kolom;
 `visibleReportColumns` menghapus kolom saat kolom membawa izin yang tidak
-dipegang aktor dan menambahkan kuncinya ke `maskedFields`. Sel tersamarkan
-dirender `••••` dan halaman menampilkan alert **Beberapa field disamarkan untuk
-peran Anda**.
+dipegang aktor dan menambahkan kuncinya ke `maskedFields`. Kolom yang
+disamarkan oleh izin dikeluarkan dari `result.columns` dan tidak pernah
+dirender (tanpa sel `••••`); sel tersamarkan kueri pada kolom yang tetap
+terlihat dirender sebagai `••••`. Halaman menampilkan alert **Beberapa field
+disamarkan untuk peran Anda** setiap kali `maskedFields` tidak kosong.
 
 ::: table {#tbl-fin-report-columns caption="Kolom terlihat dan penyamaran per laporan"}
 
-| Laporan                           | Kolom yang terlihat bagi Analis Keuangan                                                                                                                      | Kolom disamarkan                                                                    |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `employee.headcount`              | `Month`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Status`, `Employment Type Id`, `Employment Type Code`, `Headcount`                                 | tidak ada                                                                           |
-| `payroll.summary`                 | `Run Id`, `Company Id`, `Company Name`, `Company Code`, `Period Id`, `Period Month`, `Status`, `Finalized At`, `Employee Count`, `Gross`, `Deductions`, `Net` | tidak ada (`Gross`/`Deductions`/`Net` memerlukan `hris.salary.view`, yang dipegang) |
-| `payroll.variance`                | `Run Id`, `Previous Run Id`, `Employee Id`, `Component Code`, `Current`, `Previous`, `Delta`, `Delta Pct`, `Flagged`                                          | tidak ada (`Current` sampai `Flagged` memerlukan `hris.salary.view`, yang dipegang) |
-| `performance.rating_distribution` | `Cycle Id`, `Cycle Name`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Count`                                                                            | `Rating` (memerlukan `hris.performance.cycle.read`)                                 |
-| `identity.access_review`          | `Record Type`, `User Id`, `Name`, `Email`, `Status`, `Account Type`, `Roles`, `Role codes`, `Scopes`, `Scope Types`, `Company Ids`, `Expiring`, `Expires At`  | tidak ada                                                                           |
-| `audit.events`                    | `Audit Event Id`, `Occurred At`, `Action`, `Entity Type`, `Entity Id`, `Actor User Id`, `Company Id`, `Request Id`, `Sensitive`, `Before`, `After`            | tidak ada                                                                           |
+| Laporan                           | Kolom yang terlihat bagi Analis Keuangan                                                                                                                      | Kolom disamarkan (dihapus dari result.columns)                                                              |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `employee.headcount`              | `Month`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Status`, `Employment Type Id`, `Employment Type Code`, `Headcount`                                 | tidak ada                                                                                                   |
+| `payroll.summary`                 | `Run Id`, `Company Id`, `Company Name`, `Company Code`, `Period Id`, `Period Month`, `Status`, `Finalized At`, `Employee Count`, `Gross`, `Deductions`, `Net` | tidak ada (`Gross`/`Deductions`/`Net` memerlukan `hris.salary.view`, yang dipegang)                         |
+| `payroll.variance`                | `Run Id`, `Previous Run Id`, `Employee Id`, `Component Code`, `Current`, `Previous`, `Delta`, `Delta Pct`, `Flagged`                                          | tidak ada (`Current` sampai `Flagged` memerlukan `hris.salary.view`, yang dipegang)                         |
+| `performance.rating_distribution` | `Cycle Id`, `Cycle Name`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Count`                                                                            | `Rating` (memerlukan `hris.performance.cycle.read`; dihapus dari kolom yang dirender, dicantumkan di alert) |
+| `identity.access_review`          | `Record Type`, `User Id`, `Name`, `Email`, `Status`, `Account Type`, `Roles`, `Role codes`, `Scopes`, `Scope Types`, `Company Ids`, `Expiring`, `Expires At`  | tidak ada                                                                                                   |
+| `audit.events`                    | `Audit Event Id`, `Occurred At`, `Action`, `Entity Type`, `Entity Id`, `Actor User Id`, `Company Id`, `Request Id`, `Sensitive`, `Before`, `After`            | tidak ada                                                                                                   |
 
 :::
 
@@ -209,7 +211,7 @@ tautan baru.`).
 | Daftar, detail, dan cetak slip gaji        | slip yang perusahaan prosesnya ada di id perusahaan aktor; slip perusahaan lain → `FORBIDDEN_SCOPE`              | tidak ada; `maskPayslip` membuka samaran saat `canViewSalary`; setiap tampilan detail menulis `PAYSLIP_ACCESSED` |
 | Laporan Ringkasan gaji                     | perusahaan proses di id perusahaan aktor (`companyId` diperiksa dengan `assertCompanyAccess`)                    | tidak ada; kolom `Gross`/`Deductions`/`Net` memerlukan `hris.salary.view` (dipegang)                             |
 | Laporan Varians gaji                       | proses dalam cakupan perusahaan, proses final sebelumnya untuk perusahaan yang sama                              | tidak ada; nominal varians memerlukan `hris.salary.view` (dipegang)                                              |
-| Distribusi rating kinerja                  | filter perusahaan/unit diterima; kolom `rating` memerlukan `hris.performance.cycle.read`                         | `Rating` disamarkan dan dicantumkan di alert penyamaran                                                          |
+| Distribusi rating kinerja                  | filter perusahaan/unit diterima; kolom `rating` memerlukan `hris.performance.cycle.read`                         | `Rating` dihapus dari `result.columns` dan dicantumkan di alert penyamaran                                       |
 | Laporan Tinjauan akses identitas           | pengguna dan cakupan tenant yang dikembalikan kueri laporan identitas                                            | tidak ada kolom terdeklarasi yang memerlukan token tambahan; kode karyawan bukan kolom                           |
 | Laporan Peristiwa audit dan `/admin/audit` | `companyId` di id perusahaan yang terselesaikan (`STC`)                                                          | tidak ada; rekaman audit dikembalikan dengan snapshot sebelum/sesudah                                            |
 | Daftar, permintaan, dan unduhan ekspor     | pekerjaan yang diminta pengguna dalam cakupan perusahaan ditambah aktor; akses pekerjaan perusahaan lain ditolak | hanya definisi laporan non-sensitif yang dapat diminta; artefak membawa penyamaran laporan yang sama             |
@@ -223,7 +225,7 @@ tautan baru.`).
 | Field atau wilayah                           | Perilaku                                                                                                                                                                        |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Nominal gaji dan penggajian                  | Terlihat di semua tempat (`hris.salary.view`): total proses, nominal tinjauan karyawan, bruto/bersih/potongan slip, kolom ringkasan dan varians penggajian, blok varians proses |
-| Kolom rating kinerja                         | Dihilangkan dari kolom terlihat dan dirender `••••`; alert mencantumkan `Rating`                                                                                                |
+| Kolom rating kinerja                         | Dihilangkan dari `result.columns` dan tidak dirender (tanpa sel `••••`); alert penyamaran mencantumkan `Rating`                                                                 |
 | Kode karyawan pengguna di `/admin/users`     | Disamarkan `••••` dengan judul `Disembunyikan oleh aturan akses field.` kecuali baris milik aktor `STC-00009`                                                                   |
 | Field NIK, NPWP, BPJS, dan bank              | Tidak diekspos pada laporan apa pun yang dapat dilihat peran ini (Direktori karyawan terlarang; tanpa `hris.statutory.view`)                                                    |
 | Unduh dokumen slip gaji                      | Tombol tersembunyi tanpa `hris.document.read`                                                                                                                                   |

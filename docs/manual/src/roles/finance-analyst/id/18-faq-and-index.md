@@ -14,9 +14,10 @@ identitas** (`identity.access_review`) yang non-sensitif. Minta dari halaman
 laporan atau dari `/exports` dalam format `CSV` atau `HTML`; dialog default ke
 `CSV`.
 
-**Mengapa saya melihat `••••` di laporan Distribusi rating kinerja?**
+**Mengapa kolom `Rating` tidak ada di laporan Distribusi rating kinerja?**
 Kolom `Rating` memerlukan `hris.performance.cycle.read`. Server menghapus kolom
-dari hasil dan mencatatnya di alert penyamaran `Beberapa field disamarkan untuk
+dari `result.columns` (sehingga tabel merender enam kolom dan tanpa sel
+`••••`) dan mencatatnya di alert penyamaran `Beberapa field disamarkan untuk
 peran Anda` / `Nilai yang tidak dapat dibaca peran Anda dihilangkan: Rating`.
 Kolom lain pada laporan itu tetap terlihat.
 

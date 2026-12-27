@@ -217,7 +217,7 @@ keadaan kosong.
 | Baris status             | `{count} baris`, `Per {time}` dalam zona waktu pelaporan (`Asia/Jakarta`), lencana opsional `Diterapkan: {nama tampilan}` dan tautan **Hapus tampilan**                                                                                                                                                                                                                                                                                                                    |
 | Alert penyamaran         | `Beberapa field disamarkan untuk peran Anda` dengan `Nilai yang tidak dapat dibaca peran Anda dihilangkan: {label}` saat hasil memiliki field tersamarkan                                                                                                                                                                                                                                                                                                                  |
 | Kartu tampilan tersimpan | Judul `Tampilan tersimpan`, deskripsi `Tampilan pribadi bersifat personal. Tampilan dibagikan mengevaluasi cakupan Anda sendiri saat diterapkan.`; kosong `Belum ada tampilan tersimpan` / `Simpan filter saat ini untuk digunakan kembali nanti.`; tiap baris menampilkan nama, lencana visibilitas (`Pribadi`, `Dibagikan`, `Dibagikan oleh pengguna lain`), lencana opsional `Diterapkan`, `Diperbarui {time}`, **Terapkan**, dan bagi pemilik **Ubah** serta **Hapus** |
-| Tabel hasil              | Di dalam bingkai `overflow-x-auto` berbingkai dengan caption tersembunyi `Hasil {report}`; satu kolom per kolom terlihat; sel kosong merender `—`; sel tersamarkan merender `••••` dengan tooltip `Disembunyikan untuk peran Anda`                                                                                                                                                                                                                                         |
+| Tabel hasil              | Di dalam bingkai `overflow-x-auto` berbingkai dengan caption tersembunyi `Hasil {report}`; satu kolom per kolom terlihat; sel kosong merender `—`; sel pada kolom terlihat yang disamarkan kueri merender `••••` dengan tooltip `Disembunyikan untuk peran Anda`, sedangkan kolom yang disamarkan oleh izin tidak ada dalam tabel                                                                                                                                          |
 | Hasil kosong             | `Tidak ada baris yang cocok` / `Sesuaikan filter atau hapus untuk melihat data sesuai cakupan lagi.`; tombol **Hapus filter** saat ada filter aktif                                                                                                                                                                                                                                                                                                                        |
 | Tabel lebar              | Tabel laporan lebih lebar dari viewport menggulir horizontal di dalam bingkainya; header dan aksi halaman dapat melampaui viewport yang lebih sempit                                                                                                                                                                                                                                                                                                                       |
 
@@ -268,11 +268,13 @@ ada baris. Hasil seed: **0 baris**.
 Kunci `performance.rating_distribution`, izin `hris.report.view`,
 **sensitif**. Label filter: `ID siklus`, `Siklus`, `ID unit organisasi`, `ID
 perusahaan`. Kolom: `Cycle Id`, `Cycle Name`, `Org Unit Id`, `Org Unit Code`,
-`Org Unit Name`, `Rating` (**disamarkan** — memerlukan
-`hris.performance.cycle.read`), `Count`. Alert penyamaran mencantumkan
-`Rating`. Hasil seed: **0 baris**.
+`Org Unit Name`, `Count` (enam kolom yang dirender). Kolom `Rating` memerlukan
+`hris.performance.cycle.read`, yang tidak dipegang peran, sehingga
+`visibleReportColumns` menghapusnya dari `result.columns` dan
+menambahkannya ke `maskedFields`: alert penyamaran mencantumkan `Rating` dan
+tidak ada sel `Rating` yang dirender. Hasil seed: **0 baris**.
 
-::: figure {#fig-fin-report-performance src="assets/screenshots/id/desktop/report-performance-rating.webp" alt="Laporan Distribusi rating kinerja menampilkan alert penyamaran bahwa field Rating dihilangkan, empat input filter, nol baris dan tombol Ekspor nonaktif" caption="Distribusi rating kinerja dengan field Rating disamarkan" width="100%"}
+::: figure {#fig-fin-report-performance src="assets/screenshots/id/desktop/report-performance-rating.webp" alt="Laporan Distribusi rating kinerja menampilkan alert penyamaran bahwa field Rating dihilangkan, empat input filter, nol baris dan tombol Ekspor nonaktif" caption="Distribusi rating kinerja dengan kolom Rating dihilangkan dari kolom yang dirender" width="100%"}
 :::
 
 ### Laporan Tinjauan akses identitas {#finance-analyst-screen-report-identity}

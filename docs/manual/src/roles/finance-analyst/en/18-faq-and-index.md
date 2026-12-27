@@ -15,11 +15,12 @@ review** (`identity.access_review`) are non-sensitive. Request them from the
 report page or from `/exports` in `CSV` or `HTML`; the dialog defaults to
 `CSV`.
 
-**Why do I see `••••` in the Performance rating distribution report?**
+**Why is the `Rating` column missing from the Performance rating distribution report?**
 The `Rating` column requires `hris.performance.cycle.read`. The server removes
-the column from the result and records it under the masking alert `Some fields
-are masked for your role` / `Values your role cannot read are omitted: Rating`.
-Other columns in that report remain visible.
+the column from `result.columns` (so the table renders six columns and no
+`••••` cell) and records it under the masking alert `Some fields are masked for
+your role` / `Values your role cannot read are omitted: Rating`. Other columns
+in that report remain visible.
 
 **Why are employee codes hidden on `/admin/users` except for my own row?**
 Field masking (`maskPersonFields`) shows `employeeCode` only to HR, the row

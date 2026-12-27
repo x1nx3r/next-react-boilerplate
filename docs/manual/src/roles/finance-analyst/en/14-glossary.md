@@ -11,7 +11,7 @@ Company scope :: The `COMPANY` access scope bound to company `STC` for `finance@
 Export artifact :: The CSV or HTML file produced by a `ReportExportJob`. It becomes downloadable only when the job is `DONE` and not past its expiry (default 24 hours).
 Export job :: A `ReportExportJob` row created by `requestExportAction` with status `QUEUED`, then processed to `RUNNING`, `DONE` or `FAILED`.
 Finance sign-off :: The control step recorded by `financeSignOffAction` on an approved run by an actor distinct from the run's creator, verifier, approver and finalizer. It sets `financeSignOffAt`/`financeSignOffBy` and increments the run version.
-Masked field :: A report column or payslip amount the role cannot read. For the Finance Analyst only the Performance rating distribution `Rating` column is masked; salary amounts are visible because the role holds `hris.salary.view`.
+Masked field :: A report column or payslip amount the role cannot read. For the Finance Analyst only the Performance rating distribution `Rating` column is permission-masked (removed from `result.columns` and listed in the masking alert); salary amounts are visible because the role holds `hris.salary.view`.
 Payout :: A payment attempt recorded by `recordPayoutAction` against a finalized run. A `SUCCEEDED` attempt marks the run and payslips `PAID`, stores a payment reference and enqueues `payroll.payment.recorded`.
 Permission token :: A `hris.<module>.<action>` string checked by page guards and server actions. The Finance Analyst holds 12 of 100 tokens.
 Private saved view :: A saved report filter combination visible only to its owner. The Finance Analyst can create, edit and delete private views but cannot share them.
