@@ -7,7 +7,7 @@ import type {
 import { writeAudit } from "@/lib/audit/write";
 import { syncLeaveRequestWorkflowOutcome } from "@/lib/attendance/leave-request-completion";
 import type { ActorContext } from "@/lib/identity/actor-core";
-import { can } from "@/lib/identity/authorize";
+import { can, requirePermission } from "@/lib/identity/authorize";
 import { resolveActorEmployeeId, type ScopeDb } from "@/lib/identity/scope";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
@@ -40,7 +40,9 @@ import {
   workflowError,
 } from "@/lib/workflow/errors";
 const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 const IDEMPOTENCY_TTL_MS = 24 * HOUR_MS;
+const FORCE_CLOSE_STALE_DAYS = 30;
 export type WorkflowAction = "APPROVE" | "REJECT" | "RETURN";
 export type StartWorkflowInput = {
   type: string;
@@ -66,6 +68,10 @@ export type WorkflowCommandOptions = {
   enforceLeaveGate?: boolean;
 };
 export type ActOptions = WorkflowCommandOptions & { instanceId?: string };
+export type ForceCloseWorkflowOptions = WorkflowCommandOptions & {
+  /** Minimum age in days before an instance may be force-closed. */
+  minStaleDays?: number;
+};
 export type SerializedWorkflowInstance = {
   id: string;
   tenantId: string;
@@ -1200,6 +1206,47 @@ export async function resubmit(
     tx: options.tx,
   });
 }
+async function syncCancelledWorkflowOutcome(
+  db: Prisma.TransactionClient,
+  input: {
+    instance: WorkflowInstance;
+    actor: ActorContext;
+    reason: string;
+    now: Date;
+  },
+): Promise<void> {
+  await syncEmploymentEventWorkflowOutcome(db, {
+    instance: input.instance,
+    actor: input.actor,
+    outcome: "CANCELLED",
+    reason: input.reason,
+  });
+  await syncPayrollAdjustmentWorkflowOutcome(db, {
+    instance: input.instance,
+    actor: input.actor,
+    outcome: "CANCELLED",
+    reason: input.reason,
+  });
+  await syncDevelopmentPlanWorkflowOutcome(db, {
+    instance: input.instance,
+    actor: input.actor,
+    outcome: "CANCELLED",
+    reason: input.reason,
+  });
+  await syncAttendanceCorrectionWorkflowOutcome(db, {
+    instance: input.instance,
+    actor: input.actor,
+    outcome: "CANCELLED",
+    reason: input.reason,
+    decidedAt: input.now,
+  });
+  await syncLeaveRequestWorkflowOutcome(db, {
+    instance: input.instance,
+    actor: input.actor,
+    outcome: "CANCELLED",
+    reason: input.reason,
+  });
+}
 export async function cancelWorkflow(
   actor: ActorContext,
   instanceId: string,
@@ -1340,36 +1387,127 @@ export async function cancelWorkflow(
       },
       reasonText,
     );
-    await syncEmploymentEventWorkflowOutcome(db, {
+    await syncCancelledWorkflowOutcome(db, {
       instance: cancelled,
       actor,
-      outcome: "CANCELLED",
       reason: reasonText,
+      now,
     });
-    await syncPayrollAdjustmentWorkflowOutcome(db, {
-      instance: cancelled,
-      actor,
-      outcome: "CANCELLED",
-      reason: reasonText,
+    return serializeInstance(cancelled);
+  };
+  return runInTransaction(options.tx, execute);
+}
+
+/**
+ * Force-closes a stale, non-terminal workflow instance. Platform/Tenant admin
+ * only, reason required, and the instance must be older than the stale
+ * threshold (30 days by default). Cancels pending tasks, records FORCE_CLOSE
+ * action and WORKFLOW_FORCE_CLOSED audit, and runs the same terminal outcome
+ * sync handlers as cancelWorkflow.
+ */
+export async function forceCloseWorkflow(
+  actor: ActorContext,
+  instanceId: string,
+  reason: string,
+  options: ForceCloseWorkflowOptions = {},
+): Promise<SerializedWorkflowInstance> {
+  requireWorkflowActor(actor);
+  assertWorkflowWritable(actor);
+  requirePermission(actor, "hris.workflow.force_close", {
+    tenantId: actor.tenantId,
+  });
+  const reasonText = typeof reason === "string" ? reason.trim() : "";
+  if (!reasonText) {
+    throw domainError("VALIDATION_FAILED", { reason: "must_not_be_empty" });
+  }
+  const now = options.now ?? new Date();
+  const minStaleDays = options.minStaleDays ?? FORCE_CLOSE_STALE_DAYS;
+  const execute = async (
+    db: Prisma.TransactionClient,
+  ): Promise<SerializedWorkflowInstance> => {
+    await lockWorkflowInstanceForUpdate(db, instanceId);
+    const instance = await db.workflowInstance.findUnique({
+      where: { id: instanceId },
     });
-    await syncDevelopmentPlanWorkflowOutcome(db, {
-      instance: cancelled,
-      actor,
-      outcome: "CANCELLED",
-      reason: reasonText,
+    if (!instance) throw domainError("NOT_FOUND");
+    requirePermission(actor, "hris.workflow.force_close", {
+      tenantId: instance.tenantId,
+      companyId: instance.companyId,
     });
-    await syncAttendanceCorrectionWorkflowOutcome(db, {
-      instance: cancelled,
-      actor,
-      outcome: "CANCELLED",
-      reason: reasonText,
-      decidedAt: now,
+    if (
+      instance.status === "CANCELLED" ||
+      instance.status === "COMPLETED" ||
+      instance.status === "REJECTED"
+    ) {
+      throw domainError("CONFLICT_STATE");
+    }
+    const staleAgeMs = Math.max(
+      0,
+      now.getTime() - instance.startedAt.getTime(),
+    );
+    const staleAgeDays = Math.floor(staleAgeMs / DAY_MS);
+    if (staleAgeMs < minStaleDays * DAY_MS) {
+      throw workflowError(
+        "CONFLICT_STATE",
+        409,
+        { workflow: "not_stale" },
+        "Only stale workflow instances can be force-closed.",
+      );
+    }
+    const postApproved = instance.status === "APPROVED";
+    await db.workflowTask.updateMany({
+      where: { instanceId: instance.id, status: "PENDING" },
+      data: { status: "CANCELLED" },
     });
-    await syncLeaveRequestWorkflowOutcome(db, {
+    const cancelled = await db.workflowInstance.update({
+      where: { id: instance.id },
+      data: { status: "CANCELLED", cancelledAt: now },
+    });
+    await db.approvalAction.create({
+      data: {
+        tenantId: actor.tenantId,
+        instanceId: instance.id,
+        taskId: null,
+        actorUserId: actor.userId,
+        action: "FORCE_CLOSE",
+        comment: reasonText,
+        metadata: toJsonValue({
+          previousStatus: instance.status,
+          forced: true,
+          stale: true,
+          staleAgeDays,
+          compensating: postApproved,
+        }),
+      },
+    });
+    await writeAudit(db, {
+      ctx: actor,
+      tenantId: instance.tenantId,
+      companyId: instance.companyId,
+      action: "WORKFLOW_FORCE_CLOSED",
+      entityType: "WorkflowInstance",
+      entityId: instance.id,
+      before: {
+        status: instance.status,
+        currentStep: instance.currentStep,
+      },
+      after: {
+        status: "CANCELLED",
+        action: "FORCE_CLOSE",
+        previousStatus: instance.status,
+        forced: true,
+        stale: true,
+        staleAgeDays,
+        compensating: postApproved,
+      },
+      reason: reasonText,
+      sensitive: true,
+    });
+    await syncCancelledWorkflowOutcome(db, {
       instance: cancelled,
       actor,
-      outcome: "CANCELLED",
       reason: reasonText,
+      now,
     });
     return serializeInstance(cancelled);
   };

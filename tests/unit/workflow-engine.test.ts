@@ -18,6 +18,7 @@ import { createDelegation, endDelegation } from "@/lib/workflow/delegation";
 import {
   act,
   cancelWorkflow,
+  forceCloseWorkflow,
   resubmit,
   startWorkflow,
 } from "@/lib/workflow/engine";
@@ -94,6 +95,7 @@ function makeActor(
     permissions: new Set([
       "hris.workflow.config",
       "hris.workflow.cancel",
+      "hris.workflow.force_close",
       "hris.workflow.delegate",
       "hris.audit.read",
     ]),
@@ -1319,6 +1321,209 @@ describe("workflow engine", () => {
           (compensatingAction.metadata as { compensating: boolean })
             .compensating,
         ).toBe(true);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "force-closes a stale open workflow with permission, audit, action and idempotent guard",
+    async () => {
+      await withRollback(async (tx) => {
+        const role = await createRole(tx);
+        const approverUser = await createUser(tx);
+        const requesterUser = await createUser(tx);
+        await assignRole(tx, approverUser.id, role.id);
+        await defineWorkflow(tx, "LEAVE_REQUEST", [
+          {
+            key: "hrd",
+            mode: "SEQUENTIAL",
+            approverSource: "ROLE",
+            roleCode: role.code,
+          },
+        ]);
+        const staleNow = new Date(Date.now() - 31 * 24 * HOUR_MS);
+        const started = await startWorkflow(
+          plainActor(requesterUser.id),
+          {
+            type: "LEAVE_REQUEST",
+            entityType: "LeaveRequest",
+            entityId: `leave-${ulid()}`,
+            companyId,
+          },
+          { tx },
+        );
+        await tx.workflowInstance.update({
+          where: { id: started.id },
+          data: { startedAt: staleNow },
+        });
+        const task = await tx.workflowTask.findFirstOrThrow({
+          where: { instanceId: started.id, status: "PENDING" },
+        });
+        const admin = makeActor(`force-admin-${ulid()}`);
+        const missingReason = await captureDomainError(
+          forceCloseWorkflow(admin, started.id, "  ", { tx }),
+        );
+        expect(missingReason.code).toBe("VALIDATION_FAILED");
+        expect(missingReason.httpStatus).toBe(422);
+        const denial = await capturePermissionError(
+          forceCloseWorkflow(
+            plainActor(`non-admin-${ulid()}`),
+            started.id,
+            "stale workflow",
+            { tx },
+          ),
+        );
+        expect(denial.code).toBe("FORBIDDEN_SCOPE");
+        const crossCompany = makeActor(`cross-admin-${ulid()}`, {
+          companyIds: [`other-${ulid()}`],
+          permissions: new Set(["hris.workflow.force_close"]),
+        });
+        const crossCompanyDenial = await capturePermissionError(
+          forceCloseWorkflow(crossCompany, started.id, "stale", { tx }),
+        );
+        expect(crossCompanyDenial.code).toBe("FORBIDDEN_SCOPE");
+        const readOnlyImpersonation = await captureDomainError(
+          forceCloseWorkflow(
+            makeActor(`impersonated-${ulid()}`, {
+              impersonation: {
+                actorUserId: `actor-${ulid()}`,
+                mode: "READ_ONLY",
+              },
+            }),
+            started.id,
+            "stale",
+            { tx },
+          ),
+        );
+        expect(readOnlyImpersonation.code).toBe("FORBIDDEN_SCOPE");
+
+        const closed = await forceCloseWorkflow(
+          admin,
+          started.id,
+          "stale review cleanup",
+          { tx },
+        );
+        expect(closed.status).toBe("CANCELLED");
+        expect(closed.cancelledAt).toBeTruthy();
+        const cancelledTask = await tx.workflowTask.findUniqueOrThrow({
+          where: { id: task.id },
+        });
+        expect(cancelledTask.status).toBe("CANCELLED");
+        const action = await tx.approvalAction.findFirstOrThrow({
+          where: { instanceId: started.id, action: "FORCE_CLOSE" },
+        });
+        expect(action.actorUserId).toBe(admin.userId);
+        expect(action.comment).toBe("stale review cleanup");
+        const metadata = action.metadata as {
+          previousStatus: string;
+          forced: boolean;
+          stale: boolean;
+          staleAgeDays: number;
+        };
+        expect(metadata.previousStatus).toBe("IN_REVIEW");
+        expect(metadata.forced).toBe(true);
+        expect(metadata.stale).toBe(true);
+        expect(metadata.staleAgeDays).toBeGreaterThanOrEqual(30);
+        const audit = await tx.auditEvent.findFirstOrThrow({
+          where: {
+            tenantId,
+            entityId: started.id,
+            action: "WORKFLOW_FORCE_CLOSED",
+          },
+        });
+        expect(audit.reason).toBe("stale review cleanup");
+        expect(audit.sensitive).toBe(true);
+        const auditAfter = audit.after as {
+          status: string;
+          forced: boolean;
+          staleAgeDays: number;
+        };
+        expect(auditAfter.status).toBe("CANCELLED");
+        expect(auditAfter.forced).toBe(true);
+        expect(auditAfter.staleAgeDays).toBeGreaterThanOrEqual(30);
+
+        const second = await captureDomainError(
+          forceCloseWorkflow(admin, started.id, "again", { tx }),
+        );
+        expect(second.code).toBe("CONFLICT_STATE");
+        const actionCount = await tx.approvalAction.count({
+          where: { instanceId: started.id, action: "FORCE_CLOSE" },
+        });
+        expect(actionCount).toBe(1);
+        const auditCount = await tx.auditEvent.count({
+          where: {
+            tenantId,
+            entityId: started.id,
+            action: "WORKFLOW_FORCE_CLOSED",
+          },
+        });
+        expect(auditCount).toBe(1);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
+    "rejects force-closing a fresh or terminal workflow",
+    async () => {
+      await withRollback(async (tx) => {
+        const role = await createRole(tx);
+        const approverUser = await createUser(tx);
+        const requesterUser = await createUser(tx);
+        await assignRole(tx, approverUser.id, role.id);
+        await defineWorkflow(tx, "LEAVE_REQUEST", [
+          {
+            key: "hrd",
+            mode: "SEQUENTIAL",
+            approverSource: "ROLE",
+            roleCode: role.code,
+          },
+        ]);
+        const fresh = await startWorkflow(
+          plainActor(requesterUser.id),
+          {
+            type: "LEAVE_REQUEST",
+            entityType: "LeaveRequest",
+            entityId: `leave-${ulid()}`,
+            companyId,
+          },
+          { tx },
+        );
+        const admin = makeActor(`force-admin-${ulid()}`);
+        const freshError = await captureDomainError(
+          forceCloseWorkflow(admin, fresh.id, "too fresh", { tx }),
+        );
+        expect(freshError.code).toBe("CONFLICT_STATE");
+        expect(freshError.httpStatus).toBe(409);
+        const staleNow = new Date(Date.now() - 31 * 24 * HOUR_MS);
+        const rejected = await startWorkflow(
+          plainActor(requesterUser.id),
+          {
+            type: "LEAVE_REQUEST",
+            entityType: "LeaveRequest",
+            entityId: `leave-${ulid()}`,
+            companyId,
+          },
+          { tx },
+        );
+        await tx.workflowInstance.update({
+          where: { id: rejected.id },
+          data: { startedAt: staleNow },
+        });
+        const rejectedTask = await tx.workflowTask.findFirstOrThrow({
+          where: { instanceId: rejected.id, status: "PENDING" },
+        });
+        const acted = await act(
+          plainActor(approverUser.id),
+          rejectedTask.id,
+          "REJECT",
+          "not eligible",
+          { tx },
+        );
+        expect(acted.status).toBe("REJECTED");
+        const rejectedError = await captureDomainError(
+          forceCloseWorkflow(admin, rejected.id, "stale terminal", { tx }),
+        );
+        expect(rejectedError.code).toBe("CONFLICT_STATE");
       });
     },
     DB_TEST_TIMEOUT,

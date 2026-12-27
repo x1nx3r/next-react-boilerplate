@@ -237,9 +237,7 @@ branches. Every transition writes an `ApprovalAction` (append-only).
   hours). Reminder at 50% (in-app/email). Escalation after
   `escalateAfterHours`: notify role admins and re-assign to the first active
   user of `escalationRoleCode` if configured.
-- Force-close (`hris.workflow.force_close`): Platform/Tenant Admin only,
-  reason required, only for instances stale beyond 30 days; audit
-  `WORKFLOW_FORCE_CLOSED`.
+- Force-close (`hris.workflow.force_close`, `POST /api/v1/workflows/:instanceId/force-close`): Platform/Tenant Admin only and scoped to the instance tenant/company, reason required, only for non-terminal instances stale beyond 30 days; cancels pending tasks, sets `CANCELLED`, records `FORCE_CLOSE` action with previous status/forced/stale metadata, writes `WORKFLOW_FORCE_CLOSED` audit (sensitive, includes stale age) and runs the same terminal outcome sync handlers as cancel.
 - Supplier helper `approveSelfIfRequired` is forbidden: no auto-approve except
   when definition has zero steps (apply immediately).
 
