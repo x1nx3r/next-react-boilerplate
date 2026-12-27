@@ -212,12 +212,12 @@ state. Filter fields accept plain values in the URL; the server normalizes,
 rejects unknown keys and checks date ranges.
 ::: table {#tbl-hm-screen-report-matrix caption="Report detail matrix for the four reports in scope"}
 
-| Report key                        | Filters (labels)                                                                                                  | Result columns (as rendered)                                                                                                                                                                           | Masked columns and notes                                                                                  |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `employee.headcount`              | `Organization unit ID`, `Status`, `Employment type ID`, `Date`, `As of date`, `From`, `To`, `Year`, `Period year` | `Month`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Status`, `Employment Type Id`, `Employment Type Code`, `Headcount`                                                                          | None; seeded company scope returns one aggregate row; frozen-clock capture shows server error (see below) |
-| `hiring.pipeline`                 | `Vacancy ID`, `Stage`, `Source`, `Status`, `From`, `To`, `Start date`, `End date`, `Date from`, `Date to`         | `Vacancy Id`, `Vacancy Title`, `Company Id`, `Stage`, `Source`, `Count`                                                                                                                                | None; scoped to assigned vacancies                                                                        |
-| `hiring.candidates`               | Same ten filters plus `Search` (`q`)                                                                              | `Candidate Id`, `Full Name`, `Email`, `Phone`, `Status`, `Latest Vacancy Id`, `Latest Vacancy Title`, `Company Id`, `Current Stage`, `Application Status`, `Source`, `Applied At`, `Application Count` | None: `email` and `phone` require `candidate.read` (held); scoped to assigned vacancies                   |
-| `performance.rating_distribution` | `Cycle ID`, `Cycle`, `Organization unit ID`, `Company ID`                                                         | `Cycle Id`, `Cycle Name`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Count`                                                                                                                     | `Rating` masked (needs `performance.cycle.read`); alert lists `Rating`; no reviews seeded so 0 rows       |
+| Report key                        | Filters (labels)                                                                                                  | Result columns (as rendered)                                                                                                                                                                           | Masked columns and notes                                                                            |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `employee.headcount`              | `Organization unit ID`, `Status`, `Employment type ID`, `Date`, `As of date`, `From`, `To`, `Year`, `Period year` | `Month`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Status`, `Employment Type Id`, `Employment Type Code`, `Headcount`                                                                          | None; seeded company scope returns one aggregate row; no committed screenshot (see below)           |
+| `hiring.pipeline`                 | `Vacancy ID`, `Stage`, `Source`, `Status`, `From`, `To`, `Start date`, `End date`, `Date from`, `Date to`         | `Vacancy Id`, `Vacancy Title`, `Company Id`, `Stage`, `Source`, `Count`                                                                                                                                | None; scoped to assigned vacancies                                                                  |
+| `hiring.candidates`               | Same ten filters plus `Search` (`q`)                                                                              | `Candidate Id`, `Full Name`, `Email`, `Phone`, `Status`, `Latest Vacancy Id`, `Latest Vacancy Title`, `Company Id`, `Current Stage`, `Application Status`, `Source`, `Applied At`, `Application Count` | None: `email` and `phone` require `candidate.read` (held); scoped to assigned vacancies             |
+| `performance.rating_distribution` | `Cycle ID`, `Cycle`, `Organization unit ID`, `Company ID`                                                         | `Cycle Id`, `Cycle Name`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Count`                                                                                                                     | `Rating` masked (needs `performance.cycle.read`); alert lists `Rating`; no reviews seeded so 0 rows |
 
 :::
 ::: table {#tbl-hm-screen-report-detail caption="Report detail regions and actions"}
@@ -240,22 +240,19 @@ rejects unknown keys and checks date ranges.
 ::: figure {#fig-hm-screen-report-rating src="assets/en/desktop/report-rating-distribution.webp" alt="Performance rating distribution report with four filters, zero rows, masked alert listing Rating, saved views empty state and empty result panel" caption="Performance rating distribution report with the Rating column masked"}
 :::
 
-## Employee headcount error state {#hiring-manager-screen-report-headcount-error}
+## Employee headcount state and capture limitation {#hiring-manager-screen-report-headcount-error}
 
-The committed `report-employee-headcount` capture was produced by the
-frozen-clock harness and shows the server error boundary: header `Something
-went wrong` (`Terjadi kesalahan`), description `An unexpected error occurred.
-Try again.` (`Terjadi kesalahan tak terduga. Coba lagi.`) and a `Try again`
-(`Coba lagi`) button. The cause is the fixed-date preload: the bundled server
-chunk for this report calls `Date.UTC`, which is unavailable in that preloaded
-runtime, so the route throws before rendering. This is a harness interaction,
-not a missing permission: the role holds `hris.report.view`. On a normal
-unfrozen server the same page renders the header `Employee headcount`, the
-nine filters, `As of {time}`, and one seeded aggregate row: month `2026-12`,
-organization unit `ENG` `Engineering`, status `ACTIVE`, employment type
-`FULL_TIME`, headcount `12`.
-::: figure {#fig-hm-screen-report-headcount src="assets/en/desktop/report-employee-headcount.webp" alt="Employee headcount route rendering the server error boundary with the heading Something went wrong, description An unexpected error occurred and Try again button under the frozen-clock capture harness" caption="Employee headcount route showing the server error boundary under the frozen-clock capture harness"}
-:::
+The `employee.headcount` report requires `hris.report.view` (held) and renders
+normally in the app: header `Employee headcount`, nine filters, `As of {time}`,
+and one seeded aggregate row (`2026-12`, `ENG` `Engineering`, `ACTIVE`,
+`FULL_TIME`, headcount `12`). No committed screenshot is shipped for this
+route: under the current shared frozen-clock capture preload the bundled
+server chunk calls `Date.UTC`, which is unavailable in that preloaded runtime,
+so the route throws and renders the server error boundary (`Something went
+wrong` / `An unexpected error occurred. Try again.`). Shipping that error page
+as a screen capture would misrepresent the report, so the route is documented
+here and in [Report detail](#hiring-manager-screen-report-detail) without a
+figure. The shared tooling fix will allow the capture to be restored.
 
 ## Saved view dialogs {#hiring-manager-screen-saved-views}
 
@@ -359,6 +356,57 @@ authentication. There is no account-deletion card on this page.
 
 :::
 ::: figure {#fig-hm-screen-settings-security src="assets/en/desktop/settings-security.webp" alt="Security settings page with the Two-factor authentication card showing Disabled status and an Enable 2FA button" caption="Security settings with two-factor authentication disabled"}
+:::
+
+## My attendance (session-only) {#hiring-manager-screen-my-attendance}
+
+`/me/attendance` is reachable by direct URL even though the `My attendance`
+navigation item is hidden (it requires `hris.attendance.read`). The page is
+session-gated, resolves the employee record linked to the signed-in account
+(`STC-00006`) and renders the punch card. No manifest shot is committed for
+this route because the coverage CLI does not list it as reachable and the
+manifest validator accepts only CLI reachable/direct routes; the screen is
+documented field-by-field here.
+::: table {#tbl-hm-screen-my-attendance caption="My attendance fields, controls and states"}
+
+| Element             | Content                                                                                                                                                                                                  | State notes                                                                                                                            |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Page header         | `My attendance` / `Check in and out, review your attendance history and submit correction requests.` (`Kehadiran saya` / `Lakukan check-in dan check-out, lihat riwayat kehadiran, dan ajukan koreksi.`) | One `h1`; no nav entry                                                                                                                 |
+| No employee         | `No employee record linked` / `Your account is not linked to an employee record. Contact HR to link it.`                                                                                                 | Empty panel when the session has no linked employee; `STC-00006` is linked on the seed                                                 |
+| Today card          | Title `Today`; subtitle `{today} · {timezone}`; status badge `Not punched`, `Pending` or a day status (`Present`, `Late`, `Absent`, `Leave`, `Holiday`, `Exception`)                                     | `Not punched` on the seeded baseline before any punch                                                                                  |
+| Today values        | `Check-in`, `Check-out` (`—` before punching), `Worked`, `Late` (`0 min`)                                                                                                                                | Rendered as a four-column definition list                                                                                              |
+| Work mode           | Select `Work mode` with `At office (WFO)` and `Work from home (WFH)`                                                                                                                                     | WFH option disabled when `ATTENDANCE.wfh_enabled` is false; seed is true                                                               |
+| Photo               | `Attendance photo` file input with hint `A photo is required for this punch.`                                                                                                                            | Rendered when `ATTENDANCE.photo_required` is true (seed)                                                                               |
+| Coordinates         | `Latitude (optional)`, `Longitude (optional)` and hint to leave blank for device location                                                                                                                | Shown for WFO; manual coordinates for blocked browser location                                                                         |
+| Buttons             | `Check-in`, `Check-out`                                                                                                                                                                                  | Check-in disabled while pending or an open check-in exists; Check-out disabled until an open check-in exists; call the attendance APIs |
+| Corrections link    | `Correction requests` button linking to `/me/attendance/corrections`                                                                                                                                     | Always shown; `My leave` button hidden without `hris.leave.read`                                                                       |
+| Hidden sections     | `Attendance history` and `Leave quota`                                                                                                                                                                   | Hidden for this role (needs `hris.attendance.read` / `hris.leave.read`)                                                                |
+| Errors and feedback | Form alert for punch errors; toasts `Checked in.` / `Checked out.`                                                                                                                                       | Error codes include `CAMERA_PERMISSION_REQUIRED`, `OUTSIDE_GEOFENCE`, `WFH_QUOTA_EXCEEDED`                                             |
+
+:::
+
+## Attendance corrections (session-only) {#hiring-manager-screen-attendance-corrections}
+
+`/me/attendance/corrections` is reachable by direct URL and from the
+`Correction requests` button on `/me/attendance`. It is session-gated and
+submits a correction for the signed-in user's own employee record through
+`createCorrectionAction`. No manifest shot is committed for the same CLI
+reason as `/me/attendance`.
+::: table {#tbl-hm-screen-attendance-corrections caption="Attendance corrections fields, list and states"}
+
+| Element                | Content                                                                                                                                 | State notes                                                                                                    |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Page header            | `Attendance corrections` / `Submit a correction for a missing or incorrect punch and track its status.`; button `Back to my attendance` | Links to `/me/attendance`                                                                                      |
+| No employee            | `No employee record linked` / `Your account is not linked to an employee record. Contact HR to link it.`                                | Replaces the form when no employee is linked                                                                   |
+| Request card           | Title `Request a correction`; description `Tell us which punch needs fixing and when it should have been.`                              | Rendered when an employee is linked                                                                            |
+| Work date              | `Work date` date input                                                                                                                  | Valid date; no future date; within `ATTENDANCE.correction_window_days` (7)                                     |
+| Correction type        | `Correction type` select: `Missing check-in`, `Missing check-out`, `Wrong time`                                                         | Enum values `MISSING_IN`, `MISSING_OUT`, `WRONG_TIME`                                                          |
+| Proposed punch time    | `Proposed punch time` datetime-local input                                                                                              | Required                                                                                                       |
+| Reason                 | `Reason` textarea                                                                                                                       | Required, max 2000 characters                                                                                  |
+| Submit                 | `Submit correction` (`Submitting...` while pending)                                                                                     | Success toast `Correction request submitted.`; duplicate pending returns `CORRECTION_ALREADY_EXISTS`           |
+| My correction requests | Card `My correction requests` with columns `Work date`, `Type`, `Status`, `Reason`                                                      | Empty state `No correction requests yet.`; statuses `Pending`, `Approved`, `Rejected`, `Returned`, `Cancelled` |
+| Side effects           | Creates a PENDING correction, starts `ATTENDANCE_CORRECTION` workflow, writes audit `ATTENDANCE_CORRECTION_REQUESTED`                   | The Hiring Manager cannot decide it; `/approvals` redirects to `/403`                                          |
+
 :::
 
 ## Mobile layouts {#hiring-manager-screen-mobile}

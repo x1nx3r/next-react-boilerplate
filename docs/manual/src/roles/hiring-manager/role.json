@@ -7,8 +7,8 @@
     "id": "Manajer Perekrutan"
   },
   "summary": {
-    "en": "Operating manual for the Hiring Manager role (HRIS-ROLE-006): assigned requisitions, navigation and permission boundaries, pipeline stage moves, interview scorecards, offer visibility with masked salary, reports and saved views, notifications and self-service for STC HRIS.",
-    "id": "Panduan kerja peran Manajer Perekrutan (HRIS-ROLE-006): requisition yang ditugaskan, batas navigasi dan izin, perpindahan tahap pipeline, kartu penilaian wawancara, visibilitas penawaran dengan gaji disamarkan, laporan dan tampilan tersimpan, notifikasi, serta layanan mandiri untuk STC HRIS."
+    "en": "Operating manual for the Hiring Manager role (HRIS-ROLE-006): assigned requisitions, navigation and permission boundaries, pipeline stage moves, interview scorecards, offer visibility with masked salary, own attendance and correction self-service, reports and saved views, notifications and settings for STC HRIS.",
+    "id": "Panduan kerja peran Manajer Perekrutan (HRIS-ROLE-006): requisition yang ditugaskan, batas navigasi dan izin, perpindahan tahap pipeline, kartu penilaian wawancara, visibilitas penawaran dengan gaji disamarkan, layanan mandiri kehadiran dan koreksi sendiri, laporan dan tampilan tersimpan, notifikasi, serta pengaturan untuk STC HRIS."
   },
   "audience": {
     "en": "Hiring managers who own assigned requisitions in the seeded STC HRIS environment (tenant STC, company STC). Written for users of the Hiring Manager demo account hiring.manager@example.com linked to employee STC-00006.",

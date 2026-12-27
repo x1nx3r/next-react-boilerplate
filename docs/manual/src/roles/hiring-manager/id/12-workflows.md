@@ -314,14 +314,15 @@ dihilangkan: Rating` untuk `performance.rating_distribution`. Tabel
 distribution` memakai baris cakupan perusahaan hasil seed dan mengembalikan
    data untuk perusahaan `STC` (laporan jumlah karyawan hasil seed memiliki
    satu baris agregat untuk `2026-12`, unit organisasi `ENG` `Engineering`,
-   status `ACTIVE`, jenis kepegawaian `FULL_TIME`, jumlah formasi `12` pada
-   server tanpa jam beku; tinjauan kinerja tidak di-seed, sehingga distribusi
-   rating tidak menampilkan baris). Harness tangkapan layar jam beku tidak
-   dapat merender `employee.headcount` karena chunk server terbundel memanggil
-   `Date.UTC`, yang tidak diekspos oleh preload tanggal tetap di runtime itu;
-   halaman lalu menampilkan batas kesalahan server `Terjadi kesalahan` /
-   `Terjadi kesalahan tak terduga. Coba lagi.` dengan tombol `Coba lagi`.
-   Lihat [Status kesalahan Jumlah karyawan](#hiring-manager-screen-report-headcount-error).
+   status `ACTIVE`, jenis kepegawaian `FULL_TIME`, jumlah formasi `12`;
+   tinjauan kinerja tidak di-seed, sehingga distribusi rating tidak
+   menampilkan baris). Tidak ada tangkapan layar yang di-commit untuk
+   `employee.headcount`: preload jam beku bersama saat ini membuat rute itu
+   mengenai batas kesalahan server (`Date.UTC` tidak tersedia di runtime
+   preload), dan panduan tidak mengirim gambar batas kesalahan sebagai
+   tangkapan layar. Laporan itu sendiri merender normal seperti dijelaskan;
+   lihat [Status Jumlah karyawan dan batasan
+   tangkapan](#hiring-manager-screen-report-headcount-error).
 6. Tampilan tersimpan: tekan `Simpan tampilan` untuk membuka dialog `Simpan
 tampilan` / `Beri nama kombinasi filter ini untuk akses cepat.` Masukkan
    `Nama tampilan` (placeholder `mis. Staf Jakarta aktif`) dan perhatikan
@@ -414,12 +415,33 @@ tidak valid.`
    kunci terjemahan `Zona bahaya` ada, tetapi halaman hanya merender kartu
    dua faktor.
 
+## Mencatat kehadiran sendiri dan mengajukan koreksi {#hiring-manager-wf-attendance}
+
+Manajer Perekrutan memiliki permukaan layanan mandiri karyawan sendiri di luar grup **Saya** yang tersembunyi: kartu absen di `/me/attendance` dan formulir permintaan koreksi di `/me/attendance/corrections`. Keduanya dijaga sesi dan menyelesaikan data karyawan yang tertaut ke akun yang masuk (`STC-00006`); tidak ada token izin yang diperlukan.
+
+1. Buka `/me/attendance` secara langsung (atau ikuti `Permintaan koreksi` dari kartu absen). Header menampilkan `Kehadiran saya` dan `Lakukan check-in dan check-out, lihat riwayat kehadiran, dan ajukan koreksi.` Kartu `Hari ini` menampilkan tanggal dan zona waktu hari ini, lencana status (`Belum absen`, `Menunggu`, atau status hari seperti `Hadir`), empat nilai (`Check-in`, `Check-out`, `Kerja`, `Terlambat`; `—` dan `0 menit` sebelum absen) serta kontrol: `Mode kerja` (`Di kantor (WFO)` / `Dari rumah (WFH)`), `Foto absensi` bila tenant mewajibkan foto (`ATTENDANCE.photo_required` bernilai `true` pada seed), `Lintang` dan `Bujur` opsional untuk WFO, serta tombol `Check-in` / `Check-out`.
+2. Karena peran tidak memegang `hris.attendance.read` dan `hris.leave.read`, bagian `Riwayat kehadiran` dan `Kuota cuti` serta tombol `Cuti saya` tidak dirender; tautan `Permintaan koreksi` selalu tampil. Bila akun tidak memiliki karyawan tertaut, halaman menampilkan `Belum ada data karyawan tertaut` / `Akun Anda belum tertaut ke data karyawan. Hubungi HR untuk menautkannya.` Pada demo hasil seed karyawan tertaut `STC-00006` aktif, sehingga kartu absen dirender.
+3. `Check-in` dan `Check-out` memanggil `POST /api/v1/attendance/check-in` dan `POST /api/v1/attendance/check-out` dengan kunci idempotensi. `Check-out` tetap nonaktif sampai ada check-in yang terbuka. Toast sukses berbunyi `Check-in berhasil.` / `Check-out berhasil.`; kegagalan muncul di peringatan formulir dan memakai kode kesalahan kehadiran, misalnya `CAMERA_PERMISSION_REQUIRED` (`Foto kamera wajib untuk absen ini.`), `GEOFENCE_NOT_CONFIGURED`, `OUTSIDE_GEOFENCE`, `WFH_NOT_ELIGIBLE`, `WFH_QUOTA_EXCEEDED`, atau `NO_OPEN_CHECK_IN`.
+4. Buka `/me/attendance/corrections` (URL langsung atau tombol `Permintaan koreksi`). Header menampilkan `Koreksi kehadiran` / `Ajukan koreksi untuk absensi yang hilang atau salah dan pantau statusnya.` dan tombol `Kembali ke kehadiran saya`. Kartu `Ajukan koreksi` memiliki empat bidang: `Tanggal kerja` (input tanggal), `Jenis koreksi` (`Check-in hilang`, `Check-out hilang`, `Waktu salah`), `Waktu absensi yang diusulkan` (input datetime-local), dan `Alasan` (textarea). Tekan `Ajukan koreksi`; sukses menampilkan toast `Permintaan koreksi telah diajukan.`
+5. Validasi memerlukan tanggal kerja valid, jenis koreksi, waktu absensi yang diusulkan, dan alasan maksimal 2000 karakter (`validation.date`, `validation.required`, `validation.maxLength`). Di server tanggal kerja tidak boleh di masa depan (`VALIDATION_FAILED`), tidak boleh lebih lama dari `ATTENDANCE.correction_window_days` (nilai seed 7; `CORRECTION_WINDOW_EXPIRED`), dan hanya satu koreksi PENDING per karyawan, tanggal kerja, dan jenis koreksi yang diizinkan (`CORRECTION_ALREADY_EXISTS`). Pengiriman membuat koreksi PENDING, memulai alur kerja `ATTENDANCE_CORRECTION`, menulis audit `ATTENDANCE_CORRECTION_REQUESTED`, dan menampilkan baris di kartu `Permintaan koreksi saya` (`Tanggal kerja`, `Jenis`, `Status`, `Alasan`; status kosong `Belum ada permintaan koreksi.`). Manajer Perekrutan tidak dapat menyetujui koreksi; `/approvals` mengalihkan ke `/403`.
+
+::: table {#tbl-hm-wf-attendance caption="Aksi dan aturan layanan mandiri kehadiran sendiri"}
+
+| Aksi             | Titik masuk                                                                                            | Gate dan aturan utama                                                                                                                                  | Efek audit atau alur kerja                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Check-in         | Tombol `Check-in`; `POST /api/v1/attendance/check-in`                                                  | Sesi masuk + karyawan aktif sendiri (`resolveOwnEmployee`); kunci idempotensi; aturan foto, geofence, kuota WFH, dan shift berlaku                     | Mencatat event CLOCK_IN dan menghitung ulang hari kehadiran                                                    |
+| Check-out        | Tombol `Check-out`; `POST /api/v1/attendance/check-out`                                                | Memerlukan check-in terbuka (`NO_OPEN_CHECK_IN`); kunci idempotensi                                                                                    | Mencatat event CLOCK_OUT dan menghitung ulang hari kehadiran                                                   |
+| Ajukan koreksi   | Formulir `/me/attendance/corrections`; `createCorrectionAction`; `POST /api/v1/attendance/corrections` | Karyawan sendiri; tanggal, jenis, waktu usulan, dan alasan valid; tanpa tanggal masa depan; jendela 7 hari; satu koreksi PENDING per tanggal dan jenis | Membuat koreksi PENDING, memulai alur kerja `ATTENDANCE_CORRECTION`, menulis `ATTENDANCE_CORRECTION_REQUESTED` |
+| Putuskan koreksi | Tidak dapat dijangkau peran ini                                                                        | Memerlukan izin persetujuan; `/approvals` mengalihkan ke `/403`                                                                                        | Tidak ada                                                                                                      |
+
+:::
+
 ## Serah terima lintas modul {#hiring-manager-handoffs}
 
 Manajer Perekrutan adalah salah satu peserta dalam alur perekrutan. Tabel ini
 mencatat siapa yang membuat data yang dibaca Manajer Perekrutan dan siapa yang
-mengonsumsi hasil dua partisipasi tulisnya (perubahan tahap dan kartu
-penilaian).
+mengonsumsi hasil partisipasi tulisnya (perubahan tahap, kartu penilaian, dan layanan
+mandiri kehadiran sendiri).
 ::: table {#tbl-hm-wf-handoffs caption="Serah terima alur perekrutan di sekitar Manajer Perekrutan"}
 
 | Langkah                                            | Peran atau aktor pemilik                                   | Permukaan atau perintah                              | Keterlibatan Manajer Perekrutan                                                |
@@ -486,3 +508,6 @@ melacak suatu aksi atau pengiriman.
    pribadi bila kombinasi filter dipakai ulang. Ekspor tetap nonaktif.
 9. Jaga **Profil**, **Kata sandi**, **Tampilan**, dan **Keamanan** tetap
    mutakhir, terutama bahasa dan autentikasi dua faktor.
+10. Gunakan `/me/attendance` untuk check-in atau check-out saat bekerja, dan
+    `/me/attendance/corrections` untuk meminta perbaikan absensi yang hilang
+    atau salah dalam jendela koreksi 7 hari.

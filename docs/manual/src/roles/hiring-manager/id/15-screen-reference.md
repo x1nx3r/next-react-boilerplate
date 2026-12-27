@@ -212,12 +212,12 @@ tabel hasil atau status kosong. Bidang filter menerima nilai biasa di URL;
 server menormalkan, menolak kunci tak dikenal, dan memeriksa rentang tanggal.
 ::: table {#tbl-hm-screen-report-matrix caption="Matriks detail laporan untuk empat laporan dalam cakupan"}
 
-| Kunci laporan                     | Filter (label)                                                                                                                   | Kolom hasil (seperti dirender)                                                                                                                                                                         | Kolom tersamar dan catatan                                                                                                                  |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `employee.headcount`              | `ID unit organisasi`, `Status`, `ID jenis kepegawaian`, `Tanggal`, `Per tanggal`, `Dari`, `Sampai`, `Tahun`, `Tahun periode`     | `Month`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Status`, `Employment Type Id`, `Employment Type Code`, `Headcount`                                                                          | Tidak ada; cakupan perusahaan hasil seed mengembalikan satu baris agregat; tangkapan jam beku menampilkan kesalahan server (lihat di bawah) |
-| `hiring.pipeline`                 | `ID lowongan`, `Tahap`, `Sumber`, `Status`, `Dari`, `Sampai`, `Tanggal mulai`, `Tanggal akhir`, `Tanggal dari`, `Tanggal sampai` | `Vacancy Id`, `Vacancy Title`, `Company Id`, `Stage`, `Source`, `Count`                                                                                                                                | Tidak ada; dalam cakupan lowongan yang ditugaskan                                                                                           |
-| `hiring.candidates`               | Sepuluh filter yang sama ditambah `Cari` (`q`)                                                                                   | `Candidate Id`, `Full Name`, `Email`, `Phone`, `Status`, `Latest Vacancy Id`, `Latest Vacancy Title`, `Company Id`, `Current Stage`, `Application Status`, `Source`, `Applied At`, `Application Count` | Tidak ada: `email` dan `phone` memerlukan `candidate.read` (dipegang); dalam cakupan lowongan yang ditugaskan                               |
-| `performance.rating_distribution` | `ID siklus`, `Siklus`, `ID unit organisasi`, `ID perusahaan`                                                                     | `Cycle Id`, `Cycle Name`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Count`                                                                                                                     | `Rating` disamarkan (perlu `performance.cycle.read`); peringatan mencantumkan `Rating`; tidak ada tinjauan di seed sehingga 0 baris         |
+| Kunci laporan                     | Filter (label)                                                                                                                   | Kolom hasil (seperti dirender)                                                                                                                                                                         | Kolom tersamar dan catatan                                                                                                           |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `employee.headcount`              | `ID unit organisasi`, `Status`, `ID jenis kepegawaian`, `Tanggal`, `Per tanggal`, `Dari`, `Sampai`, `Tahun`, `Tahun periode`     | `Month`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Status`, `Employment Type Id`, `Employment Type Code`, `Headcount`                                                                          | Tidak ada; cakupan perusahaan hasil seed mengembalikan satu baris agregat; tidak ada tangkapan layar yang di-commit (lihat di bawah) |
+| `hiring.pipeline`                 | `ID lowongan`, `Tahap`, `Sumber`, `Status`, `Dari`, `Sampai`, `Tanggal mulai`, `Tanggal akhir`, `Tanggal dari`, `Tanggal sampai` | `Vacancy Id`, `Vacancy Title`, `Company Id`, `Stage`, `Source`, `Count`                                                                                                                                | Tidak ada; dalam cakupan lowongan yang ditugaskan                                                                                    |
+| `hiring.candidates`               | Sepuluh filter yang sama ditambah `Cari` (`q`)                                                                                   | `Candidate Id`, `Full Name`, `Email`, `Phone`, `Status`, `Latest Vacancy Id`, `Latest Vacancy Title`, `Company Id`, `Current Stage`, `Application Status`, `Source`, `Applied At`, `Application Count` | Tidak ada: `email` dan `phone` memerlukan `candidate.read` (dipegang); dalam cakupan lowongan yang ditugaskan                        |
+| `performance.rating_distribution` | `ID siklus`, `Siklus`, `ID unit organisasi`, `ID perusahaan`                                                                     | `Cycle Id`, `Cycle Name`, `Org Unit Id`, `Org Unit Code`, `Org Unit Name`, `Count`                                                                                                                     | `Rating` disamarkan (perlu `performance.cycle.read`); peringatan mencantumkan `Rating`; tidak ada tinjauan di seed sehingga 0 baris  |
 
 :::
 ::: table {#tbl-hm-screen-report-detail caption="Wilayah dan aksi detail Laporan"}
@@ -240,22 +240,20 @@ server menormalkan, menolak kunci tak dikenal, dan memeriksa rentang tanggal.
 ::: figure {#fig-hm-screen-report-rating src="assets/id/desktop/report-rating-distribution.webp" alt="Laporan Distribusi rating kinerja dengan empat filter, nol baris, peringatan tersamar yang mencantumkan Rating, status kosong tampilan tersimpan dan panel hasil kosong" caption="Laporan Distribusi rating kinerja dengan kolom Rating disamarkan"}
 :::
 
-## Status kesalahan Jumlah karyawan {#hiring-manager-screen-report-headcount-error}
+## Status Jumlah karyawan dan batasan tangkapan {#hiring-manager-screen-report-headcount-error}
 
-Tangkapan `report-employee-headcount` yang di-commit dihasilkan oleh harness
-jam beku dan menampilkan batas kesalahan server: header `Terjadi kesalahan`
-(`Something went wrong`), deskripsi `Terjadi kesalahan tak terduga. Coba
-lagi.` (`An unexpected error occurred. Try again.`) dan tombol `Coba lagi`
-(`Try again`). Penyebabnya adalah preload tanggal tetap: chunk server
-terbundel untuk laporan ini memanggil `Date.UTC`, yang tidak tersedia di
-runtime preload tersebut, sehingga rute melempar galat sebelum merender. Ini
-interaksi harness, bukan izin yang hilang: peran memegang `hris.report.view`.
-Pada server normal tanpa jam beku halaman yang sama merender header `Jumlah
-karyawan`, sembilan filter, `Per {time}`, dan satu baris agregat hasil seed:
-bulan `2026-12`, unit organisasi `ENG` `Engineering`, status `ACTIVE`, jenis
-kepegawaian `FULL_TIME`, jumlah formasi `12`.
-::: figure {#fig-hm-screen-report-headcount src="assets/id/desktop/report-employee-headcount.webp" alt="Rute Jumlah karyawan merender batas kesalahan server dengan judul Terjadi kesalahan, deskripsi Terjadi kesalahan tak terduga dan tombol Coba lagi di bawah harness tangkapan layar jam beku" caption="Rute Jumlah karyawan menampilkan batas kesalahan server di bawah harness tangkapan layar jam beku"}
-:::
+Laporan `employee.headcount` memerlukan `hris.report.view` (dipegang) dan
+merender normal di aplikasi: header `Jumlah karyawan`, sembilan filter,
+`Per {time}`, dan satu baris agregat hasil seed (`2026-12`, `ENG`
+`Engineering`, `ACTIVE`, `FULL_TIME`, jumlah formasi `12`). Tidak ada
+tangkapan layar yang di-commit untuk rute ini: pada preload jam beku bersama
+saat ini, chunk server terbundel memanggil `Date.UTC`, yang tidak tersedia di
+runtime preload, sehingga rute melempar galat dan merender batas kesalahan
+server (`Terjadi kesalahan` / `Terjadi kesalahan tak terduga. Coba lagi.`).
+Mengirim halaman kesalahan itu sebagai tangkapan layar akan menyesatkan
+tentang laporan tersebut, jadi rute didokumentasikan di sini dan pada [Detail
+laporan](#hiring-manager-screen-report-detail) tanpa gambar. Perbaikan tooling
+bersama akan memungkinkan tangkapan dipulihkan.
 
 ## Dialog tampilan tersimpan {#hiring-manager-screen-saved-views}
 
@@ -359,6 +357,57 @@ faktor. Tidak ada kartu penghapusan akun di halaman ini.
 
 :::
 ::: figure {#fig-hm-screen-settings-security src="assets/id/desktop/settings-security.webp" alt="Halaman pengaturan Keamanan dengan kartu Autentikasi dua faktor berstatus Nonaktif dan tombol Aktifkan 2FA" caption="Pengaturan Keamanan dengan autentikasi dua faktor nonaktif"}
+:::
+
+## Kehadiran saya (khusus sesi) {#hiring-manager-screen-my-attendance}
+
+`/me/attendance` dapat dijangkau lewat URL langsung meskipun item navigasi
+`Kehadiran saya` disembunyikan (memerlukan `hris.attendance.read`). Halaman
+dijaga sesi, menyelesaikan data karyawan yang tertaut ke akun yang masuk
+(`STC-00006`), dan merender kartu absen. Tidak ada bidikan manifes yang
+di-commit untuk rute ini karena CLI cakupan tidak mencantumkannya sebagai
+terjangkau dan validator manifes hanya menerima rute terjangkau/direct CLI;
+layar didokumentasikan bidang demi bidang di sini.
+::: table {#tbl-hm-screen-my-attendance caption="Bidang, kontrol, dan status Kehadiran saya"}
+
+| Elemen                | Konten                                                                                                                                                                                                   | Catatan status                                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Header halaman        | `Kehadiran saya` / `Lakukan check-in dan check-out, lihat riwayat kehadiran, dan ajukan koreksi.` (`My attendance` / `Check in and out, review your attendance history and submit correction requests.`) | Satu `h1`; tidak ada entri navigasi                                                                                                |
+| Tanpa karyawan        | `Belum ada data karyawan tertaut` / `Akun Anda belum tertaut ke data karyawan. Hubungi HR untuk menautkannya.`                                                                                           | Panel kosong bila sesi tidak memiliki karyawan tertaut; `STC-00006` tertaut pada seed                                              |
+| Kartu Hari ini        | Judul `Hari ini`; subjudul `{today} · {timezone}`; lencana status `Belum absen`, `Menunggu`, atau status hari (`Hadir`, `Terlambat`, `Tidak hadir`, `Cuti`, `Libur`, `Pengecualian`)                     | `Belum absen` pada baseline hasil seed sebelum absen                                                                               |
+| Nilai hari ini        | `Check-in`, `Check-out` (`—` sebelum absen), `Kerja`, `Terlambat` (`0 menit`)                                                                                                                            | Dirender sebagai daftar definisi empat kolom                                                                                       |
+| Mode kerja            | Select `Mode kerja` dengan `Di kantor (WFO)` dan `Dari rumah (WFH)`                                                                                                                                      | Opsi WFH nonaktif bila `ATTENDANCE.wfh_enabled` salah; seed benar                                                                  |
+| Foto                  | Input file `Foto absensi` dengan petunjuk `Foto diperlukan untuk absensi ini.`                                                                                                                           | Dirender bila `ATTENDANCE.photo_required` benar (seed)                                                                             |
+| Koordinat             | `Lintang (opsional)`, `Bujur (opsional)`, dan petunjuk mengosongkan untuk lokasi perangkat                                                                                                               | Tampil untuk WFO; koordinat manual bila browser memblokir lokasi                                                                   |
+| Tombol                | `Check-in`, `Check-out`                                                                                                                                                                                  | Check-in nonaktif saat menunggu atau ada check-in terbuka; Check-out nonaktif sampai ada check-in terbuka; memanggil API kehadiran |
+| Tautan koreksi        | Tombol `Permintaan koreksi` menaut ke `/me/attendance/corrections`                                                                                                                                       | Selalu tampil; tombol `Cuti saya` tersembunyi tanpa `hris.leave.read`                                                              |
+| Bagian tersembunyi    | `Riwayat kehadiran` dan `Kuota cuti`                                                                                                                                                                     | Tersembunyi untuk peran ini (memerlukan `hris.attendance.read` / `hris.leave.read`)                                                |
+| Error dan umpan balik | Peringatan formulir untuk kesalahan absen; toast `Check-in berhasil.` / `Check-out berhasil.`                                                                                                            | Kode kesalahan termasuk `CAMERA_PERMISSION_REQUIRED`, `OUTSIDE_GEOFENCE`, `WFH_QUOTA_EXCEEDED`                                     |
+
+:::
+
+## Koreksi kehadiran (khusus sesi) {#hiring-manager-screen-attendance-corrections}
+
+`/me/attendance/corrections` dapat dijangkau lewat URL langsung dan dari
+tombol `Permintaan koreksi` di `/me/attendance`. Halaman dijaga sesi dan
+mengirim koreksi untuk data karyawan pengguna yang masuk sendiri melalui
+`createCorrectionAction`. Tidak ada bidikan manifes yang di-commit untuk
+alasan CLI yang sama dengan `/me/attendance`.
+::: table {#tbl-hm-screen-attendance-corrections caption="Bidang, daftar, dan status Koreksi kehadiran"}
+
+| Elemen                       | Konten                                                                                                                                | Catatan status                                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Header halaman               | `Koreksi kehadiran` / `Ajukan koreksi untuk absensi yang hilang atau salah dan pantau statusnya.`; tombol `Kembali ke kehadiran saya` | Menaut ke `/me/attendance`                                                                                             |
+| Tanpa karyawan               | `Belum ada data karyawan tertaut` / `Akun Anda belum tertaut ke data karyawan. Hubungi HR untuk menautkannya.`                        | Menggantikan formulir bila tidak ada karyawan tertaut                                                                  |
+| Kartu permintaan             | Judul `Ajukan koreksi`; deskripsi `Sebutkan absensi yang perlu diperbaiki dan waktu yang seharusnya.`                                 | Dirender bila karyawan tertaut                                                                                         |
+| Tanggal kerja                | Input tanggal `Tanggal kerja`                                                                                                         | Tanggal valid; bukan masa depan; dalam `ATTENDANCE.correction_window_days` (7)                                         |
+| Jenis koreksi                | Select `Jenis koreksi`: `Check-in hilang`, `Check-out hilang`, `Waktu salah`                                                          | Nilai enum `MISSING_IN`, `MISSING_OUT`, `WRONG_TIME`                                                                   |
+| Waktu absensi yang diusulkan | Input datetime-local `Waktu absensi yang diusulkan`                                                                                   | Wajib                                                                                                                  |
+| Alasan                       | Textarea `Alasan`                                                                                                                     | Wajib, maks 2000 karakter                                                                                              |
+| Kirim                        | `Ajukan koreksi` (`Mengirim...` saat menunggu)                                                                                        | Toast sukses `Permintaan koreksi telah diajukan.`; duplikat menunggu mengembalikan `CORRECTION_ALREADY_EXISTS`         |
+| Permintaan koreksi saya      | Kartu `Permintaan koreksi saya` dengan kolom `Tanggal kerja`, `Jenis`, `Status`, `Alasan`                                             | Status kosong `Belum ada permintaan koreksi.`; status `Menunggu`, `Disetujui`, `Ditolak`, `Dikembalikan`, `Dibatalkan` |
+| Efek samping                 | Membuat koreksi PENDING, memulai alur kerja `ATTENDANCE_CORRECTION`, menulis audit `ATTENDANCE_CORRECTION_REQUESTED`                  | Manajer Perekrutan tidak dapat memutusnya; `/approvals` mengalihkan ke `/403`                                          |
+
 :::
 
 ## Tata letak seluler {#hiring-manager-screen-mobile}

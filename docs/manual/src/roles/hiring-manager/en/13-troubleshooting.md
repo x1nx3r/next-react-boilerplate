@@ -53,19 +53,21 @@ empty panel. The table pairs each empty state with the reason and the control
 that is hidden or disabled for this role.
 ::: table {#tbl-hm-ts-empty caption="Empty states and disabled controls on the seeded baseline"}
 
-| Screen                                    | Empty state (English / Indonesian)                                                                                                                                                                                                                | Hidden or disabled control and why                                                                                               |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `/hiring/vacancies`                       | `No vacancies yet` / `Create a vacancy, configure its pipeline and scorecard, then publish it to the career portal.` — `Belum ada lowongan` / `Buat lowongan, atur pipeline dan kartu penilaian, lalu terbitkan ke portal karier.`                | `New vacancy` is not rendered (needs `hris.hiring.vacancy.edit`)                                                                 |
-| `/hiring/pipeline`                        | `No vacancies to show` / `Create a vacancy first, then track its applications here.` — `Belum ada lowongan` / `Buat lowongan terlebih dahulu, lalu lacak lamarannya di sini.`                                                                     | `Go to vacancies` button opens `/hiring/vacancies`; no `Move` buttons exist without stages                                       |
-| `/hiring/candidates`                      | `No candidates found` / `Candidates appear here after they apply to a published vacancy.` — `Tidak ada kandidat` / `Kandidat muncul di sini setelah melamar ke lowongan yang diterbitkan.`                                                        | No `Convert` action anywhere (needs `hris.hiring.convert`)                                                                       |
-| `/hiring/interviews`                      | `No interviews found` / `Schedule an interview from an active application.` — `Tidak ada wawancara` / `Jadwalkan wawancara dari lamaran yang aktif.`                                                                                              | `Schedule interview` not rendered; row `Update`/`Cancel` hidden (need `application.manage`)                                      |
-| `/hiring/offers`                          | `No offers found` / `Move an application to the OFFER stage, then create an offer.` — `Tidak ada penawaran` / `Pindahkan lamaran ke tahap OFFER, lalu buat penawaran.`; templates card `No offer templates yet.` / `Belum ada templat penawaran.` | `New offer`, `Send offer`, `New template`, `Edit` are hidden (need `offer.manage`)                                               |
-| `/reports`                                | `No reports available` only if no report matches (not on seed; four reports render) — `Tidak ada laporan tersedia`                                                                                                                                | Four cards render; the other nine reports are filtered out                                                                       |
-| `/reports/[key]`                          | `No rows match these filters` / `Adjust the filters or clear them to see the scoped data again.` — `Tidak ada baris yang cocok` / `Sesuaikan filter atau hapus untuk melihat data sesuai cakupan lagi.`                                           | `Export` disabled (`You need permission to request exports.`); Saved views `No saved views yet` / `Belum ada tampilan tersimpan` |
-| `/notifications`                          | `No notifications` / `You're all caught up. New alerts will appear here.` — `Tidak ada notifikasi` / `Semua beres. Peringatan baru akan muncul di sini.`; unread-only `No unread notifications` / `You have read every notification.`             | `Mark all read` disabled while the unread count is zero                                                                          |
-| `/hiring/vacancies/[id]`                  | `No requirements listed.` when the optional field is empty; `No pipeline stages configured.`; `No scorecard criteria configured yet.`                                                                                                             | Edit/publish/hold/close/archive hidden                                                                                           |
-| `/hiring/candidates/[id]`                 | `No applications in scope` / `No stage changes recorded yet.` when there is nothing to show                                                                                                                                                       | `Move` only for assigned manager on an in-progress application; `Convert` hidden                                                 |
-| `/report performance.rating_distribution` | `Some fields are masked for your role` / `Values your role cannot read are omitted: Rating` when rows exist                                                                                                                                       | `Rating` column always omitted (`hris.performance.cycle.read` absent)                                                            |
+| Screen                                    | Empty state (English / Indonesian)                                                                                                                                                                                                                                                                    | Hidden or disabled control and why                                                                                                                           |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/hiring/vacancies`                       | `No vacancies yet` / `Create a vacancy, configure its pipeline and scorecard, then publish it to the career portal.` — `Belum ada lowongan` / `Buat lowongan, atur pipeline dan kartu penilaian, lalu terbitkan ke portal karier.`                                                                    | `New vacancy` is not rendered (needs `hris.hiring.vacancy.edit`)                                                                                             |
+| `/hiring/pipeline`                        | `No vacancies to show` / `Create a vacancy first, then track its applications here.` — `Belum ada lowongan` / `Buat lowongan terlebih dahulu, lalu lacak lamarannya di sini.`                                                                                                                         | `Go to vacancies` button opens `/hiring/vacancies`; no `Move` buttons exist without stages                                                                   |
+| `/hiring/candidates`                      | `No candidates found` / `Candidates appear here after they apply to a published vacancy.` — `Tidak ada kandidat` / `Kandidat muncul di sini setelah melamar ke lowongan yang diterbitkan.`                                                                                                            | No `Convert` action anywhere (needs `hris.hiring.convert`)                                                                                                   |
+| `/hiring/interviews`                      | `No interviews found` / `Schedule an interview from an active application.` — `Tidak ada wawancara` / `Jadwalkan wawancara dari lamaran yang aktif.`                                                                                                                                                  | `Schedule interview` not rendered; row `Update`/`Cancel` hidden (need `application.manage`)                                                                  |
+| `/hiring/offers`                          | `No offers found` / `Move an application to the OFFER stage, then create an offer.` — `Tidak ada penawaran` / `Pindahkan lamaran ke tahap OFFER, lalu buat penawaran.`; templates card `No offer templates yet.` / `Belum ada templat penawaran.`                                                     | `New offer`, `Send offer`, `New template`, `Edit` are hidden (need `offer.manage`)                                                                           |
+| `/reports`                                | `No reports available` only if no report matches (not on seed; four reports render) — `Tidak ada laporan tersedia`                                                                                                                                                                                    | Four cards render; the other nine reports are filtered out                                                                                                   |
+| `/reports/[key]`                          | `No rows match these filters` / `Adjust the filters or clear them to see the scoped data again.` — `Tidak ada baris yang cocok` / `Sesuaikan filter atau hapus untuk melihat data sesuai cakupan lagi.`                                                                                               | `Export` disabled (`You need permission to request exports.`); Saved views `No saved views yet` / `Belum ada tampilan tersimpan`                             |
+| `/notifications`                          | `No notifications` / `You're all caught up. New alerts will appear here.` — `Tidak ada notifikasi` / `Semua beres. Peringatan baru akan muncul di sini.`; unread-only `No unread notifications` / `You have read every notification.`                                                                 | `Mark all read` disabled while the unread count is zero                                                                                                      |
+| `/hiring/vacancies/[id]`                  | `No requirements listed.` when the optional field is empty; `No pipeline stages configured.`; `No scorecard criteria configured yet.`                                                                                                                                                                 | Edit/publish/hold/close/archive hidden                                                                                                                       |
+| `/hiring/candidates/[id]`                 | `No applications in scope` / `No stage changes recorded yet.` when there is nothing to show                                                                                                                                                                                                           | `Move` only for assigned manager on an in-progress application; `Convert` hidden                                                                             |
+| `/report performance.rating_distribution` | `Some fields are masked for your role` / `Values your role cannot read are omitted: Rating` when rows exist                                                                                                                                                                                           | `Rating` column always omitted (`hris.performance.cycle.read` absent)                                                                                        |
+| `/me/attendance`                          | `No employee record linked` / `Your account is not linked to an employee record. Contact HR to link it.` when no employee is linked (`Belum ada data karyawan tertaut` / `Akun Anda belum tertaut ke data karyawan. Hubungi HR untuk menautkannya.`); with the linked employee the punch card renders | Punch card always renders for a linked employee; `Attendance history`, `Leave quota` and `My leave` hidden (need `hris.attendance.read` / `hris.leave.read`) |
+| `/me/attendance/corrections`              | `No correction requests yet.` / `Belum ada permintaan koreksi.`; no-employee panel as above                                                                                                                                                                                                           | `Request a correction` form renders for a linked employee; list is empty on the seeded baseline                                                              |
 
 :::
 
@@ -117,11 +119,25 @@ observe.
 
 :::
 
+::: table {#tbl-hm-ts-validation-attendance caption="Attendance self-service validation"}
+
+| Form or action       | Field or rule                 | Rule and message key                                                                                                                                                                   | UI text (English / Indonesian)                                                                                                                                                                  |
+| -------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Correction request   | Work date                     | Date-only input must be a valid date (`validation.date`); server rejects future dates (`VALIDATION_FAILED`) and dates older than 7 days (`CORRECTION_WINDOW_EXPIRED`)                  | `Enter a valid date.` / `Masukkan tanggal yang valid.`; `The attendance correction window has expired.` / `Jendela koreksi absensi sudah berakhir.`                                             |
+| Correction request   | Correction type               | One of `MISSING_IN`, `MISSING_OUT`, `WRONG_TIME` (`validation.invalid`)                                                                                                                | Options: `Missing check-in`, `Missing check-out`, `Wrong time` / `Check-in hilang`, `Check-out hilang`, `Waktu salah`                                                                           |
+| Correction request   | Proposed punch time           | Required (`validation.required`)                                                                                                                                                       | `This field is required.` / `Kolom ini wajib diisi.`                                                                                                                                            |
+| Correction request   | Reason                        | Required, max 2000 characters (`validation.required`, `validation.maxLength`)                                                                                                          | `This field is required.` / `Kolom ini wajib diisi.`; `This value is too long.` / `Nilai ini terlalu panjang.`                                                                                  |
+| Correction request   | Duplicate pending             | One PENDING correction per employee, work date and type; `CORRECTION_ALREADY_EXISTS`                                                                                                   | `A correction already exists for this attendance record.` / `Koreksi sudah ada untuk catatan absensi ini.`                                                                                      |
+| Check-in / Check-out | Photo, location and WFH rules | Photo required when configured; geofence and WFH quota enforced; `CAMERA_PERMISSION_REQUIRED`, `GEOFENCE_NOT_CONFIGURED`, `OUTSIDE_GEOFENCE`, `WFH_NOT_ELIGIBLE`, `WFH_QUOTA_EXCEEDED` | `A camera photo is required for this attendance punch.` / `Foto kamera wajib untuk absen ini.`; `Punch location is outside the site geofence.` / `Lokasi absen berada di luar geofence lokasi.` |
+| Check-out            | Open check-in                 | Requires an open check-in; `NO_OPEN_CHECK_IN`                                                                                                                                          | `No open check-in was found.` / `Tidak ada check-in yang masih terbuka.`                                                                                                                        |
+
+:::
+
 ## Error code reference {#hiring-manager-error-codes}
 
 The table lists the codes that can surface on this role's screens or API
 calls, with the UI text from `src/messages/en.json` and `id.json`.
-::: table {#tbl-hm-ts-errors-1 caption="Error codes (1 of 2): access, state and validation"}
+::: table {#tbl-hm-ts-errors-1 caption="Error codes (1 of 3): access, state and validation"}
 
 | Code                     | UI text (English)                                                      | UI text (Indonesian)                                                            | When it appears                                                      |
 | ------------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -139,7 +155,7 @@ calls, with the UI text from `src/messages/en.json` and `id.json`.
 | `AUDIT_UNAVAILABLE`      | `Audit logging is unavailable.`                                        | `Pencatatan audit tidak tersedia.`                                              | Audit write cannot be recorded; mutation fails closed                |
 
 :::
-::: table {#tbl-hm-ts-errors-2 caption="Error codes (2 of 2): hiring and reporting"}
+::: table {#tbl-hm-ts-errors-2 caption="Error codes (2 of 3): hiring and reporting"}
 
 | Code                        | UI text (English)                                                    | UI text (Indonesian)                                                   | When it appears                                                                       |
 | --------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -168,6 +184,21 @@ to do that.`/`Anda tidak punya izin untuk melakukan itu.`),
 `VALIDATION_FAILED` and `CONFLICT_STATE` to their shorter UI keys, and any
 unknown code to `errors.unexpected` (`Something went wrong. Try again.` /
 `Terjadi kesalahan. Coba lagi.`).
+
+::: table {#tbl-hm-ts-errors-3 caption="Error codes (3 of 3): attendance self-service"}
+
+| Code                         | UI text (English)                                         | UI text (Indonesian)                                       | When it appears                                              |
+| ---------------------------- | --------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------ |
+| `CAMERA_PERMISSION_REQUIRED` | `A camera photo is required for this attendance punch.`   | `Foto kamera wajib untuk absen ini.`                       | Check-in/out with photo required and no photo                |
+| `GEOFENCE_NOT_CONFIGURED`    | `No geofence is configured for this site.`                | `Tidak ada geofence yang dikonfigurasi untuk lokasi ini.`  | Punch at a site without a geofence                           |
+| `OUTSIDE_GEOFENCE`           | `Punch location is outside the site geofence.`            | `Lokasi absen berada di luar geofence lokasi.`             | Punch coordinates outside the allowed radius                 |
+| `WFH_NOT_ELIGIBLE`           | `Employee is not eligible for work from home.`            | `Karyawan tidak memenuhi syarat untuk bekerja dari rumah.` | WFH mode selected but not eligible                           |
+| `WFH_QUOTA_EXCEEDED`         | `Monthly work-from-home quota is exhausted.`              | `Kuota bekerja dari rumah bulanan sudah habis.`            | WFH quota for the month is used up                           |
+| `NO_OPEN_CHECK_IN`           | `No open check-in was found.`                             | `Tidak ada check-in yang masih terbuka.`                   | Check-out without an open check-in                           |
+| `CORRECTION_ALREADY_EXISTS`  | `A correction already exists for this attendance record.` | `Koreksi sudah ada untuk catatan absensi ini.`             | Duplicate PENDING correction for the same date and type      |
+| `CORRECTION_WINDOW_EXPIRED`  | `The attendance correction window has expired.`           | `Jendela koreksi absensi sudah berakhir.`                  | Work date older than `ATTENDANCE.correction_window_days` (7) |
+
+:::
 
 ## Frequently asked questions {#hiring-manager-faq}
 
@@ -230,13 +261,26 @@ offer approval workflow or control on `/hiring/offers`. Offers are created and
 sent by Recruiter/HR Admin users; the candidate accepts or declines in the
 portal. Your involvement is read-only tracking and the accepted-offer check on
 the move to `HIRED`.
-**Why does `Employee headcount` show `Something went wrong` in a capture?**
-The frozen-clock capture harness preloads a fixed `Date` class; the bundled
-server chunk for this report calls `Date.UTC`, which is not available in that
-preloaded runtime, so the route renders the server error boundary. On a normal
-unfrozen server the report renders one seeded aggregate row for `2026-12`
-(Engineering, `ACTIVE`, `FULL_TIME`, headcount `12`). See
-[Employee headcount error state](#hiring-manager-screen-report-headcount-error).
+**Why is there no screenshot for `Employee headcount`?**
+The shared frozen-clock capture preload currently makes that route throw
+`Date.UTC is not a function` and render the server error boundary, so the
+manual deliberately ships no error-boundary image for it. In the app the
+report renders one seeded aggregate row for `2026-12` (Engineering, `ACTIVE`,
+`FULL_TIME`, headcount `12`); the report is documented field-by-field in
+[Employee headcount state and capture
+limitation](#hiring-manager-screen-report-headcount-error).
+**Why does `/me/attendance` open when My attendance is not in the sidebar?**
+The Me group is hidden because the navigation item requires
+`hris.attendance.read`, but the page itself has no redirect: it shows the punch
+card for a session with a linked employee. Attendance history and leave quota
+sections are hidden without their permissions. The two session-only pages are
+listed in [Reachable pages](#hiring-manager-pages-table).
+**What can I do on `/me/attendance/corrections`?**
+Submit a correction request for your own attendance (Work date, Correction
+type, Proposed punch time, Reason) and read your own `My correction requests`
+list. The action is `createCorrectionAction`; it requires a signed-in session
+and a linked active employee, not a permission token. You cannot approve a
+correction; `/approvals` redirects to `/403`.
 **Why are some report column names in English on the Indonesian UI?** The
 report column labels are English in both `en.json` and `id.json`; the product
 displays them as `Name`, `Email`, `Stage`, `Status` and so on. The Indonesian
@@ -261,3 +305,5 @@ the message files but not used by this build.
    real personal data) and the time, then report to an HR Admin or Recruiter.
 6. On the seeded baseline, confirm the empty state is expected before raising
    a defect.
+7. For own-attendance actions, remember the 7-day correction window and that
+   `/me/attendance` stays reachable even though the Me group is hidden.

@@ -44,12 +44,6 @@
       "locales": ["en", "id"]
     },
     {
-      "name": "report-employee-headcount",
-      "path": "/reports/employee.headcount",
-      "viewports": ["desktop", "mobile"],
-      "locales": ["en", "id"]
-    },
-    {
       "name": "report-hiring-pipeline",
       "path": "/reports/hiring.pipeline",
       "viewports": ["desktop", "mobile"],

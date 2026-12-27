@@ -2,11 +2,16 @@
 
 The Hiring Manager sees **4 sidebar groups**, **12 visible navigation items**
 (8 sidebar items and 4 settings items), reaches **16 pages** listed by the
-coverage CLI (12 navigation items plus 4 guard-only or dynamic routes), and
-can invoke **4 of 102 server actions** through a static permission match. One
-further server action (`moveApplicationStageAction`) is reachable through the
-assigned-hiring-manager domain rule, and five authenticated actions support
-notifications, profile updates, locale switching and password confirmation.
+coverage CLI (12 navigation items plus 4 guard-only or dynamic routes) and
+**2 additional session-only self-service pages** (`/me/attendance` and
+`/me/attendance/corrections`) that the static CLI does not list as reachable.
+The role can invoke **4 of 102 server actions** through a static permission
+match; **seven further exported actions** without a static permission token
+are reachable through domain rules, own-employee self-service or the
+signed-in session: `moveApplicationStageAction`, `createCorrectionAction`,
+`updateProfileAction`, `markNotificationReadAction`,
+`markAllNotificationsReadAction`, `setLocale` and `confirmPasswordAction` —
+**11 documented reachable exported actions** in total.
 `/exports` is listed by the static coverage CLI because its first guard token
 is `hris.report.view`, but the page then requires `hris.report.export` or
 `hris.audit.read` and redirects the Hiring Manager to `/403`. `/settings` is a
@@ -22,22 +27,23 @@ remaining sections of this chapter expand each row and reconcile the static
 output with the live seeded app.
 ::: table {#tbl-hm-coverage caption="Coverage CLI results for hiring-manager"}
 
-| Metric                                             | Value                                                                                                                          |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Role codes                                         | `HRIS-ROLE-006`                                                                                                                |
-| Demo account                                       | `hiring.manager@example.com` (present in `prisma/seed.ts`)                                                                     |
-| Permission tokens granted                          | 4 of 100                                                                                                                       |
-| Visible sidebar groups                             | 4: Home, Work, Hiring, Reports                                                                                                 |
-| Visible navigation items                           | 12: 8 sidebar items + 4 settings items                                                                                         |
-| Reachable pages (CLI)                              | 16: 12 navigation items + 4 guard-only/dynamic routes                                                                          |
-| Effective content screens                          | 15 (the CLI's `/exports` row redirects to `/403` for this role); 3 of the 15 need an existing record id                        |
-| Reachable server actions (static permission match) | 4 of 102 (`submitScorecardAction` and the three saved-view actions)                                                            |
-| Additional reachable action (domain override)      | 1: `moveApplicationStageAction` through the assigned hiring-manager rule                                                       |
-| Additional authenticated actions used by screens   | 5: `updateProfileAction`, `markNotificationReadAction`, `markAllNotificationsReadAction`, `setLocale`, `confirmPasswordAction` |
-| Missing role codes in registry                     | none                                                                                                                           |
-| Demo account missing from seed                     | no                                                                                                                             |
-| Navigation items without a page route              | none                                                                                                                           |
-| Unknown navigation, page-guard or action tokens    | none                                                                                                                           |
+| Metric                                                 | Value                                                                                                                                                                                                |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role codes                                             | `HRIS-ROLE-006`                                                                                                                                                                                      |
+| Demo account                                           | `hiring.manager@example.com` (present in `prisma/seed.ts`)                                                                                                                                           |
+| Permission tokens granted                              | 4 of 100                                                                                                                                                                                             |
+| Visible sidebar groups                                 | 4: Home, Work, Hiring, Reports                                                                                                                                                                       |
+| Visible navigation items                               | 12: 8 sidebar items + 4 settings items                                                                                                                                                               |
+| Reachable pages (CLI)                                  | 16: 12 navigation items + 4 guard-only/dynamic routes                                                                                                                                                |
+| Effective content screens                              | 17: 15 CLI-effective pages plus 2 session-only self-service pages (`/me/attendance`, `/me/attendance/corrections`); the CLI's `/exports` row redirects to `/403`; 3 pages need an existing record id |
+| Session-only pages not in CLI list                     | 2: `/me/attendance`, `/me/attendance/corrections`                                                                                                                                                    |
+| Reachable server actions (static permission match)     | 4 of 102 (`submitScorecardAction` and the three saved-view actions)                                                                                                                                  |
+| Additional reachable exported actions (domain/session) | 7: `moveApplicationStageAction`, `createCorrectionAction`, `updateProfileAction`, `markNotificationReadAction`, `markAllNotificationsReadAction`, `setLocale`, `confirmPasswordAction`               |
+| Total documented reachable exported actions            | 11: 4 static permission-matched + 7 domain/session actions                                                                                                                                           |
+| Missing role codes in registry                         | none                                                                                                                                                                                                 |
+| Demo account missing from seed                         | no                                                                                                                                                                                                   |
+| Navigation items without a page route                  | none                                                                                                                                                                                                 |
+| Unknown navigation, page-guard or action tokens        | none                                                                                                                                                                                                 |
 
 :::
 
@@ -125,16 +131,16 @@ definition permission: `employee.directory` (`hris.employee.read`),
 (`hris.identity.user.read`) and `audit.events` (`hris.audit.read`).
 ::: table {#tbl-hm-perm-unheld caption="Other capability tokens not held by the Hiring Manager"}
 
-| Token family                                                        | Effect of not holding it                                                                                 |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `hris.identity.*`                                                   | No user, role, access-scope, link or impersonation administration; dashboard shows the personal fallback |
-| `hris.employee.*`                                                   | No people directory, profile, creation, update or purge screens                                          |
-| `hris.self.read`, `hris.self.update`                                | Not needed for `/settings/*` (session-gated), but no `/me/*` self-service pages appear                   |
-| `hris.attendance.*`, `hris.leave.*`                                 | No attendance, correction, leave or approval screens                                                     |
-| `hris.payroll.*`                                                    | No payroll periods, runs, adjustments or payslips                                                        |
-| `hris.performance.*`, `hris.competency.*`, `hris.careerpath.manage` | No performance cycles, reviews, competency or development screens                                        |
-| `hris.report.export`, `hris.export`                                 | Export button disabled, `/exports` redirects to `/403`, no export artifacts                              |
-| `hris.audit.read`                                                   | No audit log screen, no audit export listing, no direct `/exports` access                                |
+| Token family                                                        | Effect of not holding it                                                                                                                            |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hris.identity.*`                                                   | No user, role, access-scope, link or impersonation administration; dashboard shows the personal fallback                                            |
+| `hris.employee.*`                                                   | No people directory, profile, creation, update or purge screens                                                                                     |
+| `hris.self.read`, `hris.self.update`                                | Not needed for `/settings/*` (session-gated), but no `/me/*` self-service pages appear                                                              |
+| `hris.attendance.*`, `hris.leave.*`                                 | No attendance administration, leave, correction-decision or approval screens; own attendance and correction-request pages stay reachable by session |
+| `hris.payroll.*`                                                    | No payroll periods, runs, adjustments or payslips                                                                                                   |
+| `hris.performance.*`, `hris.competency.*`, `hris.careerpath.manage` | No performance cycles, reviews, competency or development screens                                                                                   |
+| `hris.report.export`, `hris.export`                                 | Export button disabled, `/exports` redirects to `/403`, no export artifacts                                                                         |
+| `hris.audit.read`                                                   | No audit log screen, no audit export listing, no direct `/exports` access                                                                           |
 
 :::
 
@@ -180,20 +186,27 @@ session rather than a permission token.
 | `/settings/security`   | — (session)      | settings nav and account menu | Two-factor authentication enable/disable              |
 
 :::
-`/settings` itself has no content: it redirects to `/settings/profile`. The
-`/403` page is the guard destination and is documented under
-[Forbidden and out-of-scope list](#hiring-manager-boundaries); `/login` and
-the other auth routes are covered by the shared [Logging in](#login) chapter.
+::: table {#tbl-hm-pages-selfservice caption="Session-only self-service pages reachable by the Hiring Manager (not in the CLI reachable list)"}
+
+| Route                        | Guard permission | Reached via                                                  | Effective result for this role                                                                                                                                                                                                       |
+| ---------------------------- | ---------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/me/attendance`             | — (session)      | direct URL                                                   | Punch card with today status, clock-in/out controls, work mode, photo and optional coordinates; correction requests link; attendance history and leave quota hidden (no `hris.attendance.read` / `hris.leave.read`), My leave hidden |
+| `/me/attendance/corrections` | — (session)      | direct URL or Correction requests link from `/me/attendance` | Request a correction form (Work date, Correction type, Proposed punch time, Reason) plus My correction requests list                                                                                                                 |
+
+:::
+`/settings` itself has no content: it redirects to `/settings/profile`. The `/403` page is the guard destination and is documented under [Forbidden and out-of-scope list](#hiring-manager-boundaries); `/login` and the other auth routes are covered by the shared [Logging in](#login) chapter. The two session-only self-service pages complete the **17 effective pages** (15 CLI-effective + 2). The static CLI does not list them as reachable because `/me/attendance` calls `can(...)` only for conditional history/quota sections without redirecting, and `/me/attendance/corrections` appears only in the unguarded-app-pages note. Live probing confirms both return HTTP 200 for `hiring.manager@example.com` (page titles `My attendance` and `Attendance corrections`).
 
 ## Reachable server actions {#hiring-manager-actions}
 
 The coverage CLI matches **4 of 102 server actions** against the tokens held.
 `submitScorecardAction` is gated by `hris.hiring.scorecard.submit`; the three
-saved-view actions are gated by `hris.report.view`. Three more exported
-actions without a static permission token are reachable because they are
-authenticated and either domain-check or self-service; the table records each
-gate. The last table lists exported actions that are not reachable from the
-Hiring Manager's screens.
+saved-view actions are gated by `hris.report.view`. Seven more exported actions
+without a static permission token are reachable: `moveApplicationStageAction`
+(assigned hiring-manager domain rule), `createCorrectionAction` (own-employee
+correction request), `updateProfileAction`, `markNotificationReadAction`,
+`markAllNotificationsReadAction`, `setLocale` and `confirmPasswordAction`.
+The tables record each gate; the last table lists exported actions that are
+not reachable from the Hiring Manager's screens.
 ::: table {#tbl-hm-actions-static caption="Server actions matched by a held permission token"}
 
 | Action                  | File                              | Permission                     | Screen entry point                        |
@@ -206,14 +219,15 @@ Hiring Manager's screens.
 :::
 ::: table {#tbl-hm-actions-domain caption="Server actions reachable through domain rules or the signed-in session"}
 
-| Action                           | File                                       | Gate                                                                                                                           |
-| -------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `moveApplicationStageAction`     | `src/lib/hiring/ui-actions.ts`             | Authenticated client; `moveApplicationStage` allows `hris.hiring.application.manage` OR assigned hiring manager of the vacancy |
-| `updateProfileAction`            | `src/lib/settings/actions.ts`              | Authenticated client; updates only the signed-in user's own profile                                                            |
-| `markNotificationReadAction`     | `src/app/(app)/notifications/actions.ts`   | Authenticated client; only the actor's own notification row                                                                    |
-| `markAllNotificationsReadAction` | `src/app/(app)/notifications/actions.ts`   | Authenticated client; only the actor's own unread notifications                                                                |
-| `setLocale`                      | `src/lib/i18n/locale-actions.ts`           | Validates the locale and sets the `locale` cookie; reachable from the language switcher and Appearance                         |
-| `confirmPasswordAction`          | `src/lib/auth/confirm-password-actions.ts` | Signed-in session, rate limit 5 per minute, verifies the current password; used by `/confirm-password`                         |
+| Action                           | File                                       | Gate                                                                                                                                                                                                                     |
+| -------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `moveApplicationStageAction`     | `src/lib/hiring/ui-actions.ts`             | Authenticated client; `moveApplicationStage` allows `hris.hiring.application.manage` OR assigned hiring manager of the vacancy                                                                                           |
+| `createCorrectionAction`         | `src/lib/attendance/me-actions.ts`         | Authenticated client; `createCorrection` resolves the actor's own employee record (`resolveOwnEmployee`), requires active employment and tenant scope; reachable from the CorrectionForm on `/me/attendance/corrections` |
+| `updateProfileAction`            | `src/lib/settings/actions.ts`              | Authenticated client; updates only the signed-in user's own profile                                                                                                                                                      |
+| `markNotificationReadAction`     | `src/app/(app)/notifications/actions.ts`   | Authenticated client; only the actor's own notification row                                                                                                                                                              |
+| `markAllNotificationsReadAction` | `src/app/(app)/notifications/actions.ts`   | Authenticated client; only the actor's own unread notifications                                                                                                                                                          |
+| `setLocale`                      | `src/lib/i18n/locale-actions.ts`           | Validates the locale and sets the `locale` cookie; reachable from the language switcher and Appearance                                                                                                                   |
+| `confirmPasswordAction`          | `src/lib/auth/confirm-password-actions.ts` | Signed-in session, rate limit 5 per minute, verifies the current password; used by `/confirm-password`                                                                                                                   |
 
 :::
 ::: table {#tbl-hm-actions-unreachable caption="Exported server actions not reachable from this role's screens"}
@@ -225,7 +239,7 @@ Hiring Manager's screens.
 | `createOfferTemplateAction`, `updateOfferTemplateAction`, `createOfferAction`, `sendOfferAction`                                        | `src/lib/hiring/ui-actions.ts`        | Require `hris.hiring.offer.manage`                                                |
 | `convertApplicationAction`                                                                                                              | `src/lib/hiring/ui-actions.ts`        | Requires `hris.hiring.convert`                                                    |
 | `requestExportAction`, `createExportDownloadTokenAction`                                                                                | `src/lib/reporting/ui-actions.ts`     | Require `hris.report.export`; the Export button is disabled and `/exports` is 403 |
-| `createCorrectionAction`, `cancelLeaveAction`                                                                                           | `src/lib/attendance/me-actions.ts`    | Attendance self-service screens are not reachable for this role                   |
+| `cancelLeaveAction`                                                                                                                     | `src/lib/attendance/me-actions.ts`    | `/me/leave` redirects to `/403` for this role                                     |
 | `updateSelfProfileAction`                                                                                                               | `src/lib/people/ui-actions.ts`        | People self-service screens (`/me/profile`) are not reachable                     |
 | `completeOnboardingTaskAction`, `waiveOnboardingTaskAction`, `generateOnboardingTasksAction`                                            | `src/lib/people/ui-record-actions.ts` | HR onboarding screens require `hris.employee.update` / HRD permissions            |
 | `assignPeerReviewersAction`, `computeGapsAction`                                                                                        | `src/lib/performance/ui-actions.ts`   | Performance management screens require performance permissions                    |
@@ -279,6 +293,16 @@ vacancy list and detail are public reads, while registration, apply, profile,
 my-applications and offer response require a candidate session. An internal
 Hiring Manager session is not a candidate session and cannot use the
 candidate-area endpoints.
+::: table {#tbl-hm-api-selfservice caption="Self-service attendance endpoints callable by the Hiring Manager"}
+
+| Method and route                      | Gate                                                                                | Behaviour for this role                                                                                                                             |
+| ------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/attendance/check-in`    | Signed-in session + own active employee (`resolveOwnEmployee`); no permission token | Records a CLOCK_IN event for `STC-00006`; requires an idempotency key; enforces photo, geofence, WFH quota and shift rules                          |
+| `POST /api/v1/attendance/check-out`   | Signed-in session + own active employee                                             | Records CLOCK_OUT; requires an open check-in (`NO_OPEN_CHECK_IN`) and an idempotency key                                                            |
+| `POST /api/v1/attendance/corrections` | Signed-in session + own employee (others need `hris.attendance.correction.admin`)   | Creates a PENDING correction, starts the `ATTENDANCE_CORRECTION` workflow and writes `ATTENDANCE_CORRECTION_REQUESTED`; requires an idempotency key |
+| `GET /api/v1/attendance/corrections`  | `hris.attendance.read`                                                              | Not callable by this role (`FORBIDDEN_SCOPE`)                                                                                                       |
+
+:::
 
 ## Coverage summary {#hiring-manager-coverage}
 
@@ -289,20 +313,20 @@ app pages and actions without a static token); none of them leaves a route or
 action in this manual unexplained.
 ::: table {#tbl-hm-coverage-summary caption="Coverage summary and reconciliation for hiring-manager"}
 
-| Metric                                                   | Value                                                                                                                                                                                                                                                                        |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Permission tokens granted                                | 4                                                                                                                                                                                                                                                                            |
-| Visible navigation items                                 | 12 (8 sidebar + 4 settings)                                                                                                                                                                                                                                                  |
-| Coverage CLI reachable pages                             | 16                                                                                                                                                                                                                                                                           |
-| Pages reachable on the seeded baseline                   | 15 effective (includes `/reports/[key]` for 4 keys); `/exports` redirects to `/403`                                                                                                                                                                                          |
-| Coverage CLI reachable actions                           | 4 of 102 (static permission match)                                                                                                                                                                                                                                           |
-| Documented reachable exported actions                    | 10 (4 static + 1 domain override + 5 authenticated/auth-flow actions)                                                                                                                                                                                                        |
-| Unknown tokens in navigation, guards or actions          | none                                                                                                                                                                                                                                                                         |
-| Missing role codes or demo account in seed               | none                                                                                                                                                                                                                                                                         |
-| Navigation items without a page route                    | none                                                                                                                                                                                                                                                                         |
-| Unguarded app pages (product-wide)                       | `/approvals`, `/me/attendance/corrections`, `/notifications`, `/settings`, `/settings/appearance`, `/settings/password`, `/settings/profile`, `/settings/security`; only `/notifications` and the four settings pages are reachable for this role and they are session-gated |
-| Actions without a static permission check (product-wide) | 16 exported actions; 6 are reachable for this role through a domain check or session (see the action tables)                                                                                                                                                                 |
-| Reachable pages not linked from navigation               | `/exports` (effective 403), `/hiring/vacancies/[id]`, `/hiring/candidates/[id]`, `/reports/[key]`                                                                                                                                                                            |
+| Metric                                                   | Value                                                                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Permission tokens granted                                | 4                                                                                                                                                                                                                                                                                                                                                                   |
+| Visible navigation items                                 | 12 (8 sidebar + 4 settings)                                                                                                                                                                                                                                                                                                                                         |
+| Coverage CLI reachable pages                             | 16                                                                                                                                                                                                                                                                                                                                                                  |
+| Pages reachable on the seeded baseline                   | 17 effective: 15 CLI-effective pages (including `/reports/[key]` for 4 keys) plus 2 session-only self-service pages (`/me/attendance`, `/me/attendance/corrections`); `/exports` redirects to `/403`                                                                                                                                                                |
+| Coverage CLI reachable actions                           | 4 of 102 (static permission match)                                                                                                                                                                                                                                                                                                                                  |
+| Documented reachable exported actions                    | 11 (4 static + 7 domain/session actions)                                                                                                                                                                                                                                                                                                                            |
+| Unknown tokens in navigation, guards or actions          | none                                                                                                                                                                                                                                                                                                                                                                |
+| Missing role codes or demo account in seed               | none                                                                                                                                                                                                                                                                                                                                                                |
+| Navigation items without a page route                    | none                                                                                                                                                                                                                                                                                                                                                                |
+| Unguarded app pages (product-wide)                       | `/approvals`, `/me/attendance/corrections`, `/notifications`, `/settings`, `/settings/appearance`, `/settings/password`, `/settings/profile`, `/settings/security`; `/approvals` and `/settings` redirect for this role, while `/notifications`, the four settings pages and `/me/attendance/corrections` (plus `/me/attendance`) are reachable session-gated pages |
+| Actions without a static permission check (product-wide) | 16 exported actions; 7 are reachable for this role through a domain check or session (`moveApplicationStageAction`, `createCorrectionAction`, `updateProfileAction`, `markNotificationReadAction`, `markAllNotificationsReadAction`, `setLocale`, `confirmPasswordAction`)                                                                                          |
+| Reachable pages not linked from navigation               | `/exports` (effective 403), `/hiring/vacancies/[id]`, `/hiring/candidates/[id]`, `/reports/[key]`                                                                                                                                                                                                                                                                   |
 
 :::
 ::: callout {type="note" title="Why /exports is still documented"}
@@ -320,6 +344,9 @@ unreachable for this role, which is why no screenshot exists for it.
 The following routes and actions are outside the Hiring Manager's scope. A
 route guard redirects to `/403`; an API or server action returns the coded
 error shown in [Hiring Manager troubleshooting](#hiring-manager-troubleshooting).
+`/me/attendance` and `/me/attendance/corrections` are **not** forbidden: they
+are session-only self-service pages listed in
+[Session-only self-service pages](#tbl-hm-pages-selfservice).
 ::: table {#tbl-hm-boundaries-routes caption="Forbidden route areas and the observed boundary"}
 
 | Route area                                                                           | Guard or rule                                               | Result for the Hiring Manager                             |
@@ -328,7 +355,7 @@ error shown in [Hiring Manager troubleshooting](#hiring-manager-troubleshooting)
 | `/people`, `/people/new`, `/people/[id]`                                             | `hris.employee.read` / `hris.employee.create`               | Redirect to `/403`                                        |
 | `/organization`                                                                      | `hris.org.read`                                             | Redirect to `/403`                                        |
 | `/attendance`, `/attendance/*`, `/corrections/*`                                     | attendance permission tokens                                | Redirect to `/403`                                        |
-| `/me/profile`, `/me/attendance`, `/me/leave`, `/me/payslips`                         | self, attendance, leave and payslip tokens                  | Redirect to `/403`                                        |
+| `/me/profile`, `/me/leave`, `/me/payslips`                                           | self, leave and payslip tokens                              | Redirect to `/403`                                        |
 | `/approvals`, `/approvals/[id]`                                                      | approval tokens                                             | Redirect to `/403` (nav item hidden)                      |
 | `/payroll`, `/payroll/*`, `/payslips/[id]`                                           | payroll tokens                                              | Redirect to `/403`                                        |
 | `/performance`, `/performance/*`                                                     | performance, competency and career tokens                   | Redirect to `/403`                                        |

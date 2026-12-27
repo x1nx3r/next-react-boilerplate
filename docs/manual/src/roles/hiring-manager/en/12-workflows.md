@@ -308,14 +308,14 @@ for your role` and `Values your role cannot read are omitted: Rating` for
 distribution` use the seeded company scope row and return data for company
    `STC` (the seeded headcount report has one aggregate row for `2026-12`,
    organization unit `ENG` `Engineering`, status `ACTIVE`, employment type
-   `FULL_TIME`, headcount `12` on an unfrozen server; performance reviews are
-   not seeded, so the rating distribution shows no rows). The frozen-clock
-   capture harness cannot render `employee.headcount` because the bundled
-   server chunk calls `Date.UTC`, which the fixed-date preload does not expose
-   in that runtime; the page then shows the server error boundary
-   `Something went wrong` / `An unexpected error occurred. Try again.` with a
-   `Try again` button. See [Employee headcount error
-   state](#hiring-manager-screen-report-headcount-error).
+   `FULL_TIME`, headcount `12`; performance reviews are not seeded, so the
+   rating distribution shows no rows). No committed screenshot is included for
+   `employee.headcount`: the shared frozen-clock preload currently makes that
+   route hit the server error boundary (`Date.UTC` is unavailable in the
+   preloaded runtime), and the manual does not ship an error-boundary image as
+   a screen capture. The report itself renders normally as described; see
+   [Employee headcount state and capture
+   limitation](#hiring-manager-screen-report-headcount-error).
 6. Saved views: press `Save view` to open the dialog `Save view` /
    `Name this filter combination for quick access.` Enter `View name`
    (placeholder `e.g. Active Jakarta staff`) and note that `Visibility` offers
@@ -403,11 +403,32 @@ code`. Success shows `Two-factor authentication enabled.` Disabling asks
    the `Danger zone` translation keys exist but the page renders only the
    two-factor card.
 
+## Record own attendance and request a correction {#hiring-manager-wf-attendance}
+
+The Hiring Manager has an own-employee self-service surface outside the hidden **Me** group: the punch card at `/me/attendance` and the correction request form at `/me/attendance/corrections`. Both are session-gated and resolve the employee record linked to the signed-in account (`STC-00006`); no permission token is required.
+
+1. Open `/me/attendance` directly (or follow `Correction requests` from the punch card). The header shows `My attendance` and `Check in and out, review your attendance history and submit correction requests.` The `Today` card shows today's date and timezone, a status badge (`Not punched`, `Pending` or a day status such as `Present`), four values (`Check-in`, `Check-out`, `Worked`, `Late`; `—` and `0 min` before punching) and the controls: `Work mode` (`At office (WFO)` / `Work from home (WFH)`), `Attendance photo` when the tenant requires a photo (`ATTENDANCE.photo_required` is `true` in the seed), optional `Latitude` and `Longitude` for WFO, and the `Check-in` / `Check-out` buttons.
+2. Because the role lacks `hris.attendance.read` and `hris.leave.read`, the `Attendance history` and `Leave quota` sections and the `My leave` button are not rendered; the `Correction requests` link is always shown. If the account has no linked employee, the page shows `No employee record linked` / `Your account is not linked to an employee record. Contact HR to link it.` On the seeded demo the linked employee `STC-00006` is active, so the punch card renders.
+3. `Check-in` and `Check-out` call `POST /api/v1/attendance/check-in` and `POST /api/v1/attendance/check-out` with an idempotency key. `Check-out` stays disabled until an open check-in exists. Success toasts read `Checked in.` / `Checked out.`; failures appear in the form alert and use the attendance error codes, for example `CAMERA_PERMISSION_REQUIRED` (`A camera photo is required for this attendance punch.`), `GEOFENCE_NOT_CONFIGURED`, `OUTSIDE_GEOFENCE`, `WFH_NOT_ELIGIBLE`, `WFH_QUOTA_EXCEEDED` or `NO_OPEN_CHECK_IN`.
+4. Open `/me/attendance/corrections` (direct URL or the `Correction requests` button). The header shows `Attendance corrections` / `Submit a correction for a missing or incorrect punch and track its status.` and a `Back to my attendance` button. The `Request a correction` card has four fields: `Work date` (date input), `Correction type` (`Missing check-in`, `Missing check-out`, `Wrong time`), `Proposed punch time` (datetime-local input) and `Reason` (textarea). Press `Submit correction`; success shows the toast `Correction request submitted.`
+5. Validation requires a valid work date, a correction type, a proposed punch time and a reason of at most 2000 characters (`validation.date`, `validation.required`, `validation.maxLength`). On the server the work date cannot be in the future (`VALIDATION_FAILED`), cannot be older than `ATTENDANCE.correction_window_days` (seeded value 7; `CORRECTION_WINDOW_EXPIRED`) and only one PENDING correction per employee, work date and correction type is allowed (`CORRECTION_ALREADY_EXISTS`). Submission creates a PENDING correction, starts the `ATTENDANCE_CORRECTION` workflow, writes audit `ATTENDANCE_CORRECTION_REQUESTED` and shows the row in the `My correction requests` card (`Work date`, `Type`, `Status`, `Reason`; empty state `No correction requests yet.`). The Hiring Manager cannot approve the correction; `/approvals` redirects to `/403`.
+
+::: table {#tbl-hm-wf-attendance caption="Own attendance self-service actions and rules"}
+
+| Action            | Entry point                                                                                        | Gate and key rules                                                                                                                | Audit or workflow effect                                                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Check-in          | `Check-in` button; `POST /api/v1/attendance/check-in`                                              | Signed-in session + own active employee (`resolveOwnEmployee`); idempotency key; photo, geofence, WFH quota and shift rules apply | Records CLOCK_IN event and recomputes the attendance day                                                      |
+| Check-out         | `Check-out` button; `POST /api/v1/attendance/check-out`                                            | Requires an open check-in (`NO_OPEN_CHECK_IN`); idempotency key                                                                   | Records CLOCK_OUT event and recomputes the attendance day                                                     |
+| Submit correction | `/me/attendance/corrections` form; `createCorrectionAction`; `POST /api/v1/attendance/corrections` | Own employee; valid date, type, proposed time and reason; no future date; 7-day window; one PENDING correction per date and type  | Creates PENDING correction, starts `ATTENDANCE_CORRECTION` workflow, writes `ATTENDANCE_CORRECTION_REQUESTED` |
+| Decide correction | Not reachable for this role                                                                        | Requires an approval permission; `/approvals` redirects to `/403`                                                                 | None                                                                                                          |
+
+:::
+
 ## Cross-module handoffs {#hiring-manager-handoffs}
 
 The Hiring Manager is one participant in the hiring flow. The table records
 who creates the records the Hiring Manager reads and who consumes the results
-of the Hiring Manager's two write participations (stage moves and scorecards).
+of the Hiring Manager's write participations (stage moves, scorecards and own attendance self-service).
 ::: table {#tbl-hm-wf-handoffs caption="Hiring workflow handoffs around the Hiring Manager"}
 
 | Step                                    | Owner role or actor                           | Surface or command                                   | Hiring Manager involvement                                   |
@@ -472,3 +493,6 @@ ask an auditor or HR Admin to trace an action or a delivery.
    when a filter combination is reused. Export stays disabled.
 9. Keep **Profile**, **Password**, **Appearance** and **Security** current,
    especially language and two-factor authentication.
+10. Use `/me/attendance` to check in or out when working, and
+    `/me/attendance/corrections` to request a fix for a missing or wrong punch
+    within the 7-day correction window.

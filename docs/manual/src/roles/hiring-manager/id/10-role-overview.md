@@ -85,6 +85,7 @@ bawah mencatat bagaimana setiap permukaan menyelesaikan cakupan untuk
 | Penawaran                 | Daftar dan detail hanya-baca yang disaring ke lowongan yang terlihat; `offeredSalary` dan bidang `salary` penawaran disamarkan tanpa `hris.salary.view`               |
 | Laporan                   | Katalog dan detail memerlukan `hris.report.view` serta izin laporan; laporan rekrutmen disaring ke lowongan yang ditugaskan, laporan karyawan/kinerja memakai cakupan |
 | Notifikasi dan pengaturan | Pribadi untuk sesi yang masuk; tidak ada token izin tambahan                                                                                                          |
+| Layanan mandiri kehadiran | Dijaga sesi; aksi absen dan koreksi menyelesaikan data karyawan tertaut (`STC-00006`) dan tidak memerlukan token izin                                                 |
 
 :::
 ::: callout {type="warning" title="Baseline hasil seed tidak memiliki data perekrutan"}
@@ -109,17 +110,18 @@ mencantumkan setiap rute, aksi, dan token izin, sedangkan bab
 status.
 ::: table {#tbl-hm-capabilities caption="Area kemampuan Manajer Perekrutan"}
 
-| Area                     | Yang dilakukan peran                                                                                                       | Permukaan utama                                 |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Lowongan yang ditugaskan | Membaca lowongan yang ditugaskan, bidang ringkasan, deskripsi, persyaratan, tahap pipeline, dan aturan kartu penilaian     | `/hiring/vacancies`, `/hiring/vacancies/[id]`   |
-| Pelacakan pipeline       | Melihat papan tahap untuk lowongan yang ditugaskan dan memajukan lamaran berjalan atau memindahkannya ke status final      | `/hiring/pipeline`                              |
-| Peninjauan kandidat      | Menelusuri kandidat dan lamaran lowongan yang ditugaskan; membuka profil kandidat dan riwayat tahap                        | `/hiring/candidates`, `/hiring/candidates/[id]` |
-| Umpan balik wawancara    | Mengirim satu kartu penilaian per wawancara sebagai pewawancara atau manajer perekrutan; mengirim ulang sebagai versi baru | `/hiring/interviews`, dialog Kartu penilaian    |
-| Visibilitas penawaran    | Membaca penawaran lowongan yang ditugaskan, status dan tanggal penawaran; gaji disamarkan; membaca templat penawaran       | `/hiring/offers`                                |
-| Laporan dan tampilan     | Membuka empat laporan dalam cakupan, menerapkan filter yang didukung, menyimpan, mengubah, dan menghapus tampilan pribadi  | `/reports`, `/reports/[key]`                    |
-| Notifikasi               | Membaca notifikasi sendiri, menyaring belum dibaca, menandai satu atau semua notifikasi sudah dibaca                       | `/notifications`                                |
-| Layanan mandiri          | Memperbarui profil sendiri, mengubah kata sandi, memilih tampilan dan bahasa, mengaktifkan atau menonaktifkan 2FA          | `/settings/*`                                   |
-| Dasbor                   | Melihat kartu profil pribadi, status akun, status keamanan, dan pintasan pengaturan                                        | `/dashboard`                                    |
+| Area                      | Yang dilakukan peran                                                                                                                                                       | Permukaan utama                                 |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Lowongan yang ditugaskan  | Membaca lowongan yang ditugaskan, bidang ringkasan, deskripsi, persyaratan, tahap pipeline, dan aturan kartu penilaian                                                     | `/hiring/vacancies`, `/hiring/vacancies/[id]`   |
+| Pelacakan pipeline        | Melihat papan tahap untuk lowongan yang ditugaskan dan memajukan lamaran berjalan atau memindahkannya ke status final                                                      | `/hiring/pipeline`                              |
+| Peninjauan kandidat       | Menelusuri kandidat dan lamaran lowongan yang ditugaskan; membuka profil kandidat dan riwayat tahap                                                                        | `/hiring/candidates`, `/hiring/candidates/[id]` |
+| Umpan balik wawancara     | Mengirim satu kartu penilaian per wawancara sebagai pewawancara atau manajer perekrutan; mengirim ulang sebagai versi baru                                                 | `/hiring/interviews`, dialog Kartu penilaian    |
+| Visibilitas penawaran     | Membaca penawaran lowongan yang ditugaskan, status dan tanggal penawaran; gaji disamarkan; membaca templat penawaran                                                       | `/hiring/offers`                                |
+| Laporan dan tampilan      | Membuka empat laporan dalam cakupan, menerapkan filter yang didukung, menyimpan, mengubah, dan menghapus tampilan pribadi                                                  | `/reports`, `/reports/[key]`                    |
+| Notifikasi                | Membaca notifikasi sendiri, menyaring belum dibaca, menandai satu atau semua notifikasi sudah dibaca                                                                       | `/notifications`                                |
+| Layanan mandiri           | Memperbarui profil sendiri, mengubah kata sandi, memilih tampilan dan bahasa, mengaktifkan atau menonaktifkan 2FA                                                          | `/settings/*`                                   |
+| Layanan mandiri kehadiran | Melakukan check-in dan check-out dari kartu absen serta mengajukan koreksi kehadiran sendiri; riwayat kehadiran dan kuota cuti tetap tersembunyi tanpa izin kehadiran/cuti | `/me/attendance`, `/me/attendance/corrections`  |
+| Dasbor                    | Melihat kartu profil pribadi, status akun, status keamanan, dan pintasan pengaturan                                                                                        | `/dashboard`                                    |
 
 :::
 
@@ -130,22 +132,22 @@ disembunyikan atau ditolak meskipun layar dapat dijangkau; server memeriksa
 ulang setiap aturan di dekat data.
 ::: table {#tbl-hm-cannot caption="Aksi yang tidak dapat dilakukan Manajer Perekrutan"}
 
-| Tidak dapat melakukan                                                              | Alasan atau kode kesalahan                                                                                                          |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Membuat, mengubah, menerbitkan, menahan, menutup, atau mengarsipkan lowongan       | Memerlukan `hris.hiring.vacancy.edit`; kontrol Lowongan baru dan Ubah tidak dirender                                                |
-| Mengatur pipeline, kartu penilaian, sumber, atau portal karier                     | Memerlukan `hris.hiring.config.manage` atau `hris.hiring.vacancy.edit`                                                              |
-| Menjadwalkan, memperbarui, atau membatalkan wawancara                              | Memerlukan `hris.hiring.application.manage`; tidak ada tombol Jadwalkan wawancara atau kelola baris                                 |
-| Memindahkan lamaran di luar lowongan yang ditugaskan                               | `FORBIDDEN_SCOPE` dari `moveApplicationStage`                                                                                       |
-| Membuat, mengirim, atau mengedaluwarsakan penawaran; membuat atau mengubah templat | Memerlukan `hris.hiring.offer.manage`; hanya daftar hanya-baca dan kartu templat yang tampil                                        |
-| Mengonversi kandidat yang diterima menjadi karyawan                                | Memerlukan `hris.hiring.convert`; kontrol Konversi tidak dirender                                                                   |
-| Meminta ekspor atau mengunduh artefak ekspor                                       | Memerlukan `hris.report.export`; tombol Ekspor dinonaktifkan dan `/exports` mengalihkan ke `/403`                                   |
-| Membuka `/exports` untuk tujuan apa pun                                            | Halaman memerlukan `hris.report.export` atau `hris.audit.read` selain `hris.report.view`                                            |
-| Membaca gaji yang ditawarkan atau bidang gaji penawaran                            | `hris.salary.view` tidak dipegang; gaji ditawarkan tampil `••••` (`Disembunyikan karena peran Anda tidak dapat melihat bidang ini`) |
-| Membaca nilai Rating pada distribusi rating                                        | `hris.performance.cycle.read` tidak dipegang; kolom `rating` disamarkan (`Rating`)                                                  |
-| Membuka layar admin, karyawan, penggajian, kinerja, atau persetujuan               | Token izin halaman tidak ada; guard mengalihkan ke `/403`                                                                           |
-| Mengelola pengguna, peran, cakupan akses, atau menyamar                            | Token identitas dan audit tidak dipegang                                                                                            |
-| Memakai portal karier kandidat sebagai kandidat                                    | Endpoint lamaran/profil portal memerlukan sesi kandidat, bukan pengguna HRIS internal                                               |
-| Menyetujui cuti, koreksi kehadiran, rencana, atau proses penggajian                | Tidak ada token izin persetujuan; item navigasi Persetujuan disembunyikan                                                           |
+| Tidak dapat melakukan                                                                                            | Alasan atau kode kesalahan                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Membuat, mengubah, menerbitkan, menahan, menutup, atau mengarsipkan lowongan                                     | Memerlukan `hris.hiring.vacancy.edit`; kontrol Lowongan baru dan Ubah tidak dirender                                                |
+| Mengatur pipeline, kartu penilaian, sumber, atau portal karier                                                   | Memerlukan `hris.hiring.config.manage` atau `hris.hiring.vacancy.edit`                                                              |
+| Menjadwalkan, memperbarui, atau membatalkan wawancara                                                            | Memerlukan `hris.hiring.application.manage`; tidak ada tombol Jadwalkan wawancara atau kelola baris                                 |
+| Memindahkan lamaran di luar lowongan yang ditugaskan                                                             | `FORBIDDEN_SCOPE` dari `moveApplicationStage`                                                                                       |
+| Membuat, mengirim, atau mengedaluwarsakan penawaran; membuat atau mengubah templat                               | Memerlukan `hris.hiring.offer.manage`; hanya daftar hanya-baca dan kartu templat yang tampil                                        |
+| Mengonversi kandidat yang diterima menjadi karyawan                                                              | Memerlukan `hris.hiring.convert`; kontrol Konversi tidak dirender                                                                   |
+| Meminta ekspor atau mengunduh artefak ekspor                                                                     | Memerlukan `hris.report.export`; tombol Ekspor dinonaktifkan dan `/exports` mengalihkan ke `/403`                                   |
+| Membuka `/exports` untuk tujuan apa pun                                                                          | Halaman memerlukan `hris.report.export` atau `hris.audit.read` selain `hris.report.view`                                            |
+| Membaca gaji yang ditawarkan atau bidang gaji penawaran                                                          | `hris.salary.view` tidak dipegang; gaji ditawarkan tampil `••••` (`Disembunyikan karena peran Anda tidak dapat melihat bidang ini`) |
+| Membaca nilai Rating pada distribusi rating                                                                      | `hris.performance.cycle.read` tidak dipegang; kolom `rating` disamarkan (`Rating`)                                                  |
+| Membuka layar admin, karyawan, penggajian, kinerja, persetujuan, atau `/me/profile`, `/me/leave`, `/me/payslips` | Token izin halaman tidak ada; guard mengalihkan ke `/403` (halaman kehadiran sendiri tetap dapat dijangkau lewat sesi)              |
+| Mengelola pengguna, peran, cakupan akses, atau menyamar                                                          | Token identitas dan audit tidak dipegang                                                                                            |
+| Memakai portal karier kandidat sebagai kandidat                                                                  | Endpoint lamaran/profil portal memerlukan sesi kandidat, bukan pengguna HRIS internal                                               |
+| Menyetujui cuti, koreksi kehadiran, rencana, atau proses penggajian                                              | Tidak ada token izin persetujuan; item navigasi Persetujuan disembunyikan                                                           |
 
 :::
 

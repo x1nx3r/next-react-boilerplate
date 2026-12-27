@@ -29,26 +29,28 @@ Shared chapters: [How to use this manual](#how-to-use), [Logging in](#login),
 
 ::: table {#tbl-hm-index-routes caption="Route index with guard, effective access and documentation"}
 
-| Route                     | Guard or rule                                      | Effective result                              | Documented in                                                                                                     |
-| ------------------------- | -------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `/dashboard`              | `hris.identity.user.read` (not held)               | Personal fallback dashboard                   | [Dashboard](#hiring-manager-screen-dashboard), [Sign in and orient](#hiring-manager-wf-start)                     |
-| `/hiring/vacancies`       | `hris.hiring.vacancy.read`                         | Assigned vacancies list, read-only            | [Vacancies list](#hiring-manager-screen-vacancies), [Review assigned vacancies](#hiring-manager-wf-vacancies)     |
-| `/hiring/vacancies/[id]`  | `hris.hiring.vacancy.read` + assigned scope        | Read-only vacancy detail                      | [Vacancy detail](#hiring-manager-screen-vacancy-detail)                                                           |
-| `/hiring/pipeline`        | `hris.hiring.vacancy.read`                         | Stage board; move for assigned manager        | [Pipeline board](#hiring-manager-screen-pipeline), [Move an application](#hiring-manager-wf-pipeline)             |
-| `/hiring/candidates`      | `hris.hiring.candidate.read`                       | Candidate list in assigned scope              | [Candidates list](#hiring-manager-screen-candidates), [Review candidates](#hiring-manager-wf-candidates)          |
-| `/hiring/candidates/[id]` | `hris.hiring.candidate.read` + assigned scope      | Candidate profile and stage history           | [Candidate detail](#hiring-manager-screen-candidate-detail)                                                       |
-| `/hiring/interviews`      | `candidate.read` OR `application.manage`           | Interview list; scorecard action              | [Interviews](#hiring-manager-screen-interviews), [Interviews workflow](#hiring-manager-wf-interviews)             |
-| `/hiring/offers`          | `offer.manage` OR `candidate.read`                 | Read-only offers and templates; salary masked | [Offers](#hiring-manager-screen-offers), [Offers workflow](#hiring-manager-wf-offers)                             |
-| `/reports`                | `hris.report.view`                                 | Four report cards                             | [Reports catalog](#hiring-manager-screen-reports)                                                                 |
-| `/reports/[key]`          | `report.view` + report permission                  | Four report keys; others 403                  | [Report detail](#hiring-manager-screen-report-detail), [Run reports](#hiring-manager-wf-reports)                  |
-| `/exports`                | `report.view` then `report.export` OR `audit.read` | Redirect to `/403`                            | [Forbidden routes](#hiring-manager-boundaries)                                                                    |
-| `/notifications`          | session                                            | Own notifications                             | [Notifications](#hiring-manager-screen-notifications), [Notifications workflow](#hiring-manager-wf-notifications) |
-| `/settings/profile`       | session                                            | Own profile                                   | [Profile settings](#hiring-manager-screen-settings-profile)                                                       |
-| `/settings/password`      | session                                            | Change password                               | [Password settings](#hiring-manager-screen-settings-password)                                                     |
-| `/settings/appearance`    | session                                            | Theme, language, color theme                  | [Appearance settings](#hiring-manager-screen-settings-appearance)                                                 |
-| `/settings/security`      | session                                            | Two-factor authentication                     | [Security settings](#hiring-manager-screen-settings-security)                                                     |
-| `/settings`               | redirect                                           | Redirects to `/settings/profile`              | [Reachable pages](#tbl-hm-pages-settings)                                                                         |
-| `/403`                    | global guard destination                           | Access denied page                            | [403 and access boundaries](#hiring-manager-403)                                                                  |
+| Route                        | Guard or rule                                      | Effective result                                              | Documented in                                                                                                                 |
+| ---------------------------- | -------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `/dashboard`                 | `hris.identity.user.read` (not held)               | Personal fallback dashboard                                   | [Dashboard](#hiring-manager-screen-dashboard), [Sign in and orient](#hiring-manager-wf-start)                                 |
+| `/hiring/vacancies`          | `hris.hiring.vacancy.read`                         | Assigned vacancies list, read-only                            | [Vacancies list](#hiring-manager-screen-vacancies), [Review assigned vacancies](#hiring-manager-wf-vacancies)                 |
+| `/hiring/vacancies/[id]`     | `hris.hiring.vacancy.read` + assigned scope        | Read-only vacancy detail                                      | [Vacancy detail](#hiring-manager-screen-vacancy-detail)                                                                       |
+| `/hiring/pipeline`           | `hris.hiring.vacancy.read`                         | Stage board; move for assigned manager                        | [Pipeline board](#hiring-manager-screen-pipeline), [Move an application](#hiring-manager-wf-pipeline)                         |
+| `/hiring/candidates`         | `hris.hiring.candidate.read`                       | Candidate list in assigned scope                              | [Candidates list](#hiring-manager-screen-candidates), [Review candidates](#hiring-manager-wf-candidates)                      |
+| `/hiring/candidates/[id]`    | `hris.hiring.candidate.read` + assigned scope      | Candidate profile and stage history                           | [Candidate detail](#hiring-manager-screen-candidate-detail)                                                                   |
+| `/hiring/interviews`         | `candidate.read` OR `application.manage`           | Interview list; scorecard action                              | [Interviews](#hiring-manager-screen-interviews), [Interviews workflow](#hiring-manager-wf-interviews)                         |
+| `/hiring/offers`             | `offer.manage` OR `candidate.read`                 | Read-only offers and templates; salary masked                 | [Offers](#hiring-manager-screen-offers), [Offers workflow](#hiring-manager-wf-offers)                                         |
+| `/reports`                   | `hris.report.view`                                 | Four report cards                                             | [Reports catalog](#hiring-manager-screen-reports)                                                                             |
+| `/reports/[key]`             | `report.view` + report permission                  | Four report keys; others 403                                  | [Report detail](#hiring-manager-screen-report-detail), [Run reports](#hiring-manager-wf-reports)                              |
+| `/exports`                   | `report.view` then `report.export` OR `audit.read` | Redirect to `/403`                                            | [Forbidden routes](#hiring-manager-boundaries)                                                                                |
+| `/notifications`             | session                                            | Own notifications                                             | [Notifications](#hiring-manager-screen-notifications), [Notifications workflow](#hiring-manager-wf-notifications)             |
+| `/settings/profile`          | session                                            | Own profile                                                   | [Profile settings](#hiring-manager-screen-settings-profile)                                                                   |
+| `/settings/password`         | session                                            | Change password                                               | [Password settings](#hiring-manager-screen-settings-password)                                                                 |
+| `/settings/appearance`       | session                                            | Theme, language, color theme                                  | [Appearance settings](#hiring-manager-screen-settings-appearance)                                                             |
+| `/settings/security`         | session                                            | Two-factor authentication                                     | [Security settings](#hiring-manager-screen-settings-security)                                                                 |
+| `/me/attendance`             | — (session)                                        | Punch card for own attendance; history and leave quota hidden | [My attendance](#hiring-manager-screen-my-attendance), [Attendance workflow](#hiring-manager-wf-attendance)                   |
+| `/me/attendance/corrections` | — (session)                                        | Own correction request form and list                          | [Attendance corrections](#hiring-manager-screen-attendance-corrections), [Attendance workflow](#hiring-manager-wf-attendance) |
+| `/settings`                  | redirect                                           | Redirects to `/settings/profile`                              | [Reachable pages](#tbl-hm-pages-settings)                                                                                     |
+| `/403`                       | global guard destination                           | Access denied page                                            | [403 and access boundaries](#hiring-manager-403)                                                                              |
 
 :::
 
@@ -67,6 +69,7 @@ Shared chapters: [How to use this manual](#how-to-use), [Logging in](#login),
 | `updateSavedViewAction`          | server action | Edit saved view on `/reports/[key]`                                                                                                                                         |
 | `deleteSavedViewAction`          | server action | Delete saved view on `/reports/[key]`                                                                                                                                       |
 | `moveApplicationStageAction`     | server action | Stage move dialog on `/hiring/pipeline` and `/hiring/candidates/[id]` (assigned manager only)                                                                               |
+| `createCorrectionAction`         | server action | CorrectionForm on `/me/attendance/corrections`; own employee only                                                                                                           |
 | `updateProfileAction`            | server action | `/settings/profile`                                                                                                                                                         |
 | `markNotificationReadAction`     | server action | `Mark read` on `/notifications`                                                                                                                                             |
 | `markAllNotificationsReadAction` | server action | `Mark all read` on `/notifications`                                                                                                                                         |
@@ -79,22 +82,24 @@ Shared chapters: [How to use this manual](#how-to-use), [Logging in](#login),
 
 ::: table {#tbl-hm-index-errors caption="Error code and state quick index"}
 
-| Code or state               | Where it appears                                                         | Reference                                                                             |
-| --------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| `FORBIDDEN_SCOPE`           | Page redirects to `/403`, action and API refusals                        | [Error code reference](#hiring-manager-error-codes), [403 cases](#hiring-manager-403) |
-| `TENANT_SCOPE_VIOLATION`    | Page redirects to `/403`, API refusals, conversion                       | [Error code reference](#hiring-manager-error-codes)                                   |
-| `UNAUTHORIZED`              | Session expired on actions and API                                       | [Error code reference](#hiring-manager-error-codes)                                   |
-| `VALIDATION_FAILED`         | Report filter alert, form field validation, cursor invalid               | [Validation rules](#hiring-manager-validation)                                        |
-| `NOT_FOUND`                 | Unknown record id renders 404                                            | [Error code reference](#hiring-manager-error-codes)                                   |
-| `CONFLICT_STATE`            | Stale stage move, cancelled/no-show scorecard, notification already read | [Stage rules](#tbl-hm-wf-stage-rules)                                                 |
-| `STAGE_TRANSITION_INVALID`  | Stage move dialog and API                                                | [Stage rules](#tbl-hm-wf-stage-rules)                                                 |
-| `SCORECARD_INCOMPLETE`      | Scorecard dialog and API                                                 | [Scorecard validation](#tbl-hm-ts-validation-stage)                                   |
-| `REPORT_VIEW_CONFLICT`      | Saved view dialog                                                        | [Saved views](#hiring-manager-screen-saved-views)                                     |
-| `RANGE_TOO_LARGE`           | Report filter alert                                                      | [Validation rules](#hiring-manager-validation)                                        |
-| `FILTER_NOT_ALLOWED`        | Report filter alert                                                      | [Validation rules](#hiring-manager-validation)                                        |
-| `RATE_LIMITED`              | Login, confirm-password and API throttling                               | [Error code reference](#hiring-manager-error-codes)                                   |
-| Empty states                | All hiring lists and reports on the seeded baseline                      | [Empty states](#hiring-manager-empty)                                                 |
-| Frozen-clock error boundary | `/reports/employee.headcount` capture                                    | [Employee headcount error state](#hiring-manager-screen-report-headcount-error)       |
+| Code or state                   | Where it appears                                                                                 | Reference                                                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `FORBIDDEN_SCOPE`               | Page redirects to `/403`, action and API refusals                                                | [Error code reference](#hiring-manager-error-codes), [403 cases](#hiring-manager-403)            |
+| `TENANT_SCOPE_VIOLATION`        | Page redirects to `/403`, API refusals, conversion                                               | [Error code reference](#hiring-manager-error-codes)                                              |
+| `UNAUTHORIZED`                  | Session expired on actions and API                                                               | [Error code reference](#hiring-manager-error-codes)                                              |
+| `VALIDATION_FAILED`             | Report filter alert, form field validation, cursor invalid                                       | [Validation rules](#hiring-manager-validation)                                                   |
+| `NOT_FOUND`                     | Unknown record id renders 404                                                                    | [Error code reference](#hiring-manager-error-codes)                                              |
+| `CONFLICT_STATE`                | Stale stage move, cancelled/no-show scorecard, notification already read                         | [Stage rules](#tbl-hm-wf-stage-rules)                                                            |
+| `STAGE_TRANSITION_INVALID`      | Stage move dialog and API                                                                        | [Stage rules](#tbl-hm-wf-stage-rules)                                                            |
+| `SCORECARD_INCOMPLETE`          | Scorecard dialog and API                                                                         | [Scorecard validation](#tbl-hm-ts-validation-stage)                                              |
+| `REPORT_VIEW_CONFLICT`          | Saved view dialog                                                                                | [Saved views](#hiring-manager-screen-saved-views)                                                |
+| `RANGE_TOO_LARGE`               | Report filter alert                                                                              | [Validation rules](#hiring-manager-validation)                                                   |
+| `FILTER_NOT_ALLOWED`            | Report filter alert                                                                              | [Validation rules](#hiring-manager-validation)                                                   |
+| `RATE_LIMITED`                  | Login, confirm-password and API throttling                                                       | [Error code reference](#hiring-manager-error-codes)                                              |
+| Empty states                    | All hiring lists and reports on the seeded baseline                                              | [Empty states](#hiring-manager-empty)                                                            |
+| Session-only pages              | `/me/attendance` and `/me/attendance/corrections` reachable by session                           | [Session-only pages](#tbl-hm-pages-selfservice)                                                  |
+| Frozen-clock capture limitation | `/reports/employee.headcount` has no committed capture while the shared preload lacks `Date.UTC` | [Employee headcount state and capture limitation](#hiring-manager-screen-report-headcount-error) |
+| Attendance self-service errors  | Check-in/out and correction form alerts                                                          | [Attendance error codes](#tbl-hm-ts-errors-3)                                                    |
 
 :::
 
@@ -119,7 +124,6 @@ Shared chapters: [How to use this manual](#how-to-use), [Logging in](#login),
 | `#fig-hm-screen-report-hiring-pipeline`      | Hiring pipeline report filters, empty saved views and empty result                                            | 15      |
 | `#fig-hm-screen-report-candidates-annotated` | Annotated hiring candidates report: 1 disabled Export, 2 filter panel                                         | 15      |
 | `#fig-hm-screen-report-rating`               | Performance rating distribution report with the Rating column masked                                          | 15      |
-| `#fig-hm-screen-report-headcount`            | Employee headcount route showing the server error boundary under the frozen-clock capture harness             | 15      |
 | `#fig-hm-screen-settings-profile`            | Profile settings form                                                                                         | 15      |
 | `#fig-hm-screen-settings-password`           | Password settings form                                                                                        | 15      |
 | `#fig-hm-screen-settings-appearance`         | Appearance settings with theme, language and color theme controls                                             | 15      |
@@ -134,9 +138,9 @@ Shared chapters: [How to use this manual](#how-to-use), [Logging in](#login),
 ## Screenshot manifest {#hiring-manager-index-shots}
 
 The manifest at `docs/manual/src/roles/hiring-manager/screenshots.json`
-defines **20 shots**: 16 base shots captured at desktop and mobile in EN and
-ID, plus 4 annotated desktop shots in EN and ID. All resulting WebP files are
-committed under
+defines **19 shots**: 15 base shots captured at desktop and mobile in EN and
+ID, plus 4 annotated desktop shots in EN and ID. All resulting 76 WebP files
+are committed under
 `docs/manual/src/roles/hiring-manager/assets/<locale>/<viewport>/`.
 ::: table {#tbl-hm-index-shots-1 caption="Screenshot manifest (1 of 2): base shots"}
 
@@ -149,7 +153,6 @@ committed under
 | `interviews`                 | `/hiring/interviews`                       | desktop, mobile | en, id  |
 | `offers`                     | `/hiring/offers`                           | desktop, mobile | en, id  |
 | `reports-catalog`            | `/reports`                                 | desktop, mobile | en, id  |
-| `report-employee-headcount`  | `/reports/employee.headcount`              | desktop, mobile | en, id  |
 | `report-hiring-pipeline`     | `/reports/hiring.pipeline`                 | desktop, mobile | en, id  |
 | `report-hiring-candidates`   | `/reports/hiring.candidates`               | desktop, mobile | en, id  |
 | `report-rating-distribution` | `/reports/performance.rating_distribution` | desktop, mobile | en, id  |
@@ -170,6 +173,7 @@ committed under
 | `report-candidates-annotated` | `/reports/hiring.candidates` | desktop   | en, id  | 2 boxes (export action, filters)  |
 
 :::
+The `report-employee-headcount` shot is intentionally not in the manifest while the shared frozen-clock preload makes that route render an error boundary; the report is documented textually in [Employee headcount state and capture limitation](#hiring-manager-screen-report-headcount-error). The session-only pages `/me/attendance` and `/me/attendance/corrections` are also documented textually; the manifest validator accepts only CLI reachable/direct routes.
 The annotated shots are referenced only by the screen reference's annotated
 figures; the base `report-candidates-annotated.annotated.webp` variant shows
 the disabled Export action and the filter panel, while

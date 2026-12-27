@@ -28,4 +28,11 @@ Public stage label :: The candidate-facing label for a stage or status from `HIR
 Candidate portal :: The public career portal (`/careers/[tenant]`) and candidate session APIs where candidates apply, update their profile and respond to offers. Internal HRIS sessions cannot use candidate-area endpoints.
 Conversion :: The `hris.hiring.convert` command that turns a `HIRED` application into a `Person` and `Employee` record with a new employee code. The Hiring Manager cannot run it.
 Employee link :: The matching of the signed-in user's email to `persons.personal_email` that resolves `resolveActorEmployeeId`; without it the assigned scope cannot resolve and scorecards require an employee record.
+Own attendance self-service :: Session-only pages `/me/attendance` (punch card) and `/me/attendance/corrections` (correction request form) that resolve the signed-in user's own employee record (`STC-00006`) without an attendance permission token; history and leave quota need `hris.attendance.read` and `hris.leave.read`.
+Punch card :: The `Today` card on `/me/attendance` showing today's date, timezone, day status, Check-in/Check-out/Worked/Late values, work mode, photo, optional coordinates and the Check-in/Check-out buttons.
+Check-in / Check-out :: Own attendance punch actions calling `POST /api/v1/attendance/check-in` or `check-out`; both require a signed-in session, an active linked employee and an idempotency key, and enforce photo, geofence, WFH quota and shift rules.
+Attendance correction :: A PENDING request to fix a missing or wrong punch for the employee's own attendance, created by `createCorrectionAction` or `POST /api/v1/attendance/corrections`; it starts the `ATTENDANCE_CORRECTION` workflow and awaits an approver who is not the requester.
+Correction window :: The number of days after a work date during which a correction request is accepted, read from `ATTENDANCE.correction_window_days` (seeded value 7); older dates fail with `CORRECTION_WINDOW_EXPIRED`.
+Geofence :: The site boundary checked during a WFO punch; missing configuration fails with `GEOFENCE_NOT_CONFIGURED` and a punch outside the radius fails with `OUTSIDE_GEOFENCE`.
+WFH quota :: The monthly work-from-home allowance; selecting WFH when ineligible or over quota fails with `WFH_NOT_ELIGIBLE` or `WFH_QUOTA_EXCEEDED`.
 :::

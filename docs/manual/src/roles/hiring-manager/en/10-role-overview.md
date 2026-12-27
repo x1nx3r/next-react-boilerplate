@@ -69,18 +69,19 @@ company scope. The table below records how each surface resolves scope for
 `hiring.manager@example.com`.
 ::: table {#tbl-hm-scope caption="How hiring and report scope resolve for hiring.manager@example.com"}
 
-| Dimension                  | Resolution                                                                                                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home tenant                | `STC` (company `STC`)                                                                                                                                         |
-| Linked employee            | `STC-00006` — matched through `persons.personal_email = hiring.manager@example.com`                                                                           |
-| Hiring list scope          | Assigned-only: vacancies where `hiringManagerEmployeeId = STC-00006`; no hiring management token means the company scope row does not widen hiring lists      |
-| Vacancy detail             | Visiting another vacancy id or a vacancy outside the assigned set redirects to `/403` (`FORBIDDEN_SCOPE`)                                                     |
-| Candidate and application  | Visible only through applications on visible vacancies; another candidate id redirects to `/403`                                                              |
-| Stage movement             | Allowed on an in-progress application when the actor is the assigned hiring manager of the vacancy, even without `hris.hiring.application.manage`             |
-| Interview scorecard        | Allowed with `hris.hiring.scorecard.submit` when the actor is an assigned interviewer on the interview or the hiring manager of the vacancy                   |
-| Offers                     | Read-only list and detail filtered to visible vacancies; `offeredSalary` and the `salary` offer field are masked without `hris.salary.view`                   |
-| Reports                    | Catalog and detail require `hris.report.view` plus the report permission; hiring reports filter by assigned vacancies, employee/performance reports use scope |
-| Notifications and settings | Personal to the signed-in session; no extra permission token                                                                                                  |
+| Dimension                   | Resolution                                                                                                                                                    |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home tenant                 | `STC` (company `STC`)                                                                                                                                         |
+| Linked employee             | `STC-00006` — matched through `persons.personal_email = hiring.manager@example.com`                                                                           |
+| Hiring list scope           | Assigned-only: vacancies where `hiringManagerEmployeeId = STC-00006`; no hiring management token means the company scope row does not widen hiring lists      |
+| Vacancy detail              | Visiting another vacancy id or a vacancy outside the assigned set redirects to `/403` (`FORBIDDEN_SCOPE`)                                                     |
+| Candidate and application   | Visible only through applications on visible vacancies; another candidate id redirects to `/403`                                                              |
+| Stage movement              | Allowed on an in-progress application when the actor is the assigned hiring manager of the vacancy, even without `hris.hiring.application.manage`             |
+| Interview scorecard         | Allowed with `hris.hiring.scorecard.submit` when the actor is an assigned interviewer on the interview or the hiring manager of the vacancy                   |
+| Offers                      | Read-only list and detail filtered to visible vacancies; `offeredSalary` and the `salary` offer field are masked without `hris.salary.view`                   |
+| Reports                     | Catalog and detail require `hris.report.view` plus the report permission; hiring reports filter by assigned vacancies, employee/performance reports use scope |
+| Notifications and settings  | Personal to the signed-in session; no extra permission token                                                                                                  |
+| Own attendance self-service | Session-gated; punch and correction actions resolve the linked employee record (`STC-00006`) and need no permission token                                     |
 
 :::
 ::: callout {type="warning" title="The seeded baseline has no hiring records"}
@@ -104,17 +105,18 @@ route, action and permission token, and chapter
 [Screen reference](#hiring-manager-screens) documents each field and state.
 ::: table {#tbl-hm-capabilities caption="Hiring Manager capability areas"}
 
-| Area               | What the role does                                                                                               | Main surfaces                                   |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Assigned vacancies | Read assigned vacancies, their summary fields, description, requirements, pipeline stages and scorecard rules    | `/hiring/vacancies`, `/hiring/vacancies/[id]`   |
-| Pipeline tracking  | View the stage board for an assigned vacancy and move in-progress applications forward or to a terminal status   | `/hiring/pipeline`                              |
-| Candidate review   | Browse candidates and applications of assigned vacancies; open a candidate profile and stage history             | `/hiring/candidates`, `/hiring/candidates/[id]` |
-| Interview feedback | Submit one scorecard per interview as assigned interviewer or vacancy hiring manager; resubmit as a new version  | `/hiring/interviews`, Scorecard dialog          |
-| Offer visibility   | Read offers for assigned vacancies, offer status and dates; salary is masked; read offer templates               | `/hiring/offers`                                |
-| Reports and views  | Open the four reports in scope, apply supported filters, save, edit and delete own private saved views           | `/reports`, `/reports/[key]`                    |
-| Notifications      | Read own notifications, filter unread, mark one or all notifications read                                        | `/notifications`                                |
-| Self-service       | Update own profile, change password, choose appearance and language, enable or disable two-factor authentication | `/settings/*`                                   |
-| Dashboard          | See the personal profile card, account status, security state and settings shortcuts                             | `/dashboard`                                    |
+| Area                        | What the role does                                                                                                                                            | Main surfaces                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Assigned vacancies          | Read assigned vacancies, their summary fields, description, requirements, pipeline stages and scorecard rules                                                 | `/hiring/vacancies`, `/hiring/vacancies/[id]`   |
+| Pipeline tracking           | View the stage board for an assigned vacancy and move in-progress applications forward or to a terminal status                                                | `/hiring/pipeline`                              |
+| Candidate review            | Browse candidates and applications of assigned vacancies; open a candidate profile and stage history                                                          | `/hiring/candidates`, `/hiring/candidates/[id]` |
+| Interview feedback          | Submit one scorecard per interview as assigned interviewer or vacancy hiring manager; resubmit as a new version                                               | `/hiring/interviews`, Scorecard dialog          |
+| Offer visibility            | Read offers for assigned vacancies, offer status and dates; salary is masked; read offer templates                                                            | `/hiring/offers`                                |
+| Reports and views           | Open the four reports in scope, apply supported filters, save, edit and delete own private saved views                                                        | `/reports`, `/reports/[key]`                    |
+| Notifications               | Read own notifications, filter unread, mark one or all notifications read                                                                                     | `/notifications`                                |
+| Self-service                | Update own profile, change password, choose appearance and language, enable or disable two-factor authentication                                              | `/settings/*`                                   |
+| Own attendance self-service | Check in and out from the punch card and request corrections for own attendance; attendance history and leave quota stay hidden without attendance/leave read | `/me/attendance`, `/me/attendance/corrections`  |
+| Dashboard                   | See the personal profile card, account status, security state and settings shortcuts                                                                          | `/dashboard`                                    |
 
 :::
 
@@ -125,22 +127,22 @@ are hidden or refused even when a screen is reachable; the server re-checks
 each rule close to the data.
 ::: table {#tbl-hm-cannot caption="Actions the Hiring Manager cannot perform"}
 
-| Cannot do                                                     | Reason or error code                                                                                                 |
-| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Create, edit, publish, hold, close or archive a vacancy       | Requires `hris.hiring.vacancy.edit`; the New vacancy and Edit controls are not rendered                              |
-| Configure pipeline, scorecard, sources or career portal       | Requires `hris.hiring.config.manage` or `hris.hiring.vacancy.edit`                                                   |
-| Schedule, update or cancel an interview                       | Requires `hris.hiring.application.manage`; no Schedule interview or row manage buttons                               |
-| Move an application outside an assigned vacancy               | `FORBIDDEN_SCOPE` from `moveApplicationStage`                                                                        |
-| Create, send or expire offers; create or edit offer templates | Requires `hris.hiring.offer.manage`; only the read-only list and templates card appear                               |
-| Convert a hired candidate to an employee                      | Requires `hris.hiring.convert`; the Convert control is not rendered                                                  |
-| Request an export or download an export artifact              | Requires `hris.report.export`; the Export button is disabled and `/exports` redirects to `/403`                      |
-| Open `/exports` for any purpose                               | The page requires `hris.report.export` or `hris.audit.read` in addition to `hris.report.view`                        |
-| Read offered salary or offer salary fields                    | `hris.salary.view` is not held; offered salary renders as `••••` (`Hidden because your role cannot view this field`) |
-| Read the Performance rating value in the rating distribution  | `hris.performance.cycle.read` is not held; the `rating` column is masked (`Rating`)                                  |
-| Open admin, people, payroll, performance or approvals screens | Missing page permission tokens; guards redirect to `/403`                                                            |
-| Manage users, roles, access scopes or impersonate             | Identity and audit tokens are not held                                                                               |
-| Use the candidate career portal as a candidate                | Portal apply/profile endpoints require a candidate session, not an internal HRIS user                                |
-| Approve leave, attendance corrections, plans or payroll runs  | No approval permission token; the Approvals navigation item is hidden                                                |
+| Cannot do                                                                                                 | Reason or error code                                                                                                 |
+| --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Create, edit, publish, hold, close or archive a vacancy                                                   | Requires `hris.hiring.vacancy.edit`; the New vacancy and Edit controls are not rendered                              |
+| Configure pipeline, scorecard, sources or career portal                                                   | Requires `hris.hiring.config.manage` or `hris.hiring.vacancy.edit`                                                   |
+| Schedule, update or cancel an interview                                                                   | Requires `hris.hiring.application.manage`; no Schedule interview or row manage buttons                               |
+| Move an application outside an assigned vacancy                                                           | `FORBIDDEN_SCOPE` from `moveApplicationStage`                                                                        |
+| Create, send or expire offers; create or edit offer templates                                             | Requires `hris.hiring.offer.manage`; only the read-only list and templates card appear                               |
+| Convert a hired candidate to an employee                                                                  | Requires `hris.hiring.convert`; the Convert control is not rendered                                                  |
+| Request an export or download an export artifact                                                          | Requires `hris.report.export`; the Export button is disabled and `/exports` redirects to `/403`                      |
+| Open `/exports` for any purpose                                                                           | The page requires `hris.report.export` or `hris.audit.read` in addition to `hris.report.view`                        |
+| Read offered salary or offer salary fields                                                                | `hris.salary.view` is not held; offered salary renders as `••••` (`Hidden because your role cannot view this field`) |
+| Read the Performance rating value in the rating distribution                                              | `hris.performance.cycle.read` is not held; the `rating` column is masked (`Rating`)                                  |
+| Open admin, people, payroll, performance, approvals or `/me/profile`, `/me/leave`, `/me/payslips` screens | Missing page permission tokens; guards redirect to `/403` (own attendance pages stay reachable by session)           |
+| Manage users, roles, access scopes or impersonate                                                         | Identity and audit tokens are not held                                                                               |
+| Use the candidate career portal as a candidate                                                            | Portal apply/profile endpoints require a candidate session, not an internal HRIS user                                |
+| Approve leave, attendance corrections, plans or payroll runs                                              | No approval permission token; the Approvals navigation item is hidden                                                |
 
 :::
 

@@ -3,11 +3,15 @@
 Manajer Perekrutan melihat **4 grup sidebar**, **12 item navigasi terlihat**
 (8 item sidebar dan 4 item pengaturan), menjangkau **16 halaman** yang
 tercantum pada CLI cakupan (12 item navigasi ditambah 4 rute khusus guard atau
-dinamis), dan dapat memanggil **4 dari 102 server action** melalui pencocokan
-izin statis. Satu server action lain (`moveApplicationStageAction`) dapat
-dijangkau melalui aturan domain manajer perekrutan yang ditugaskan, dan lima
-aksi terautentikasi mendukung notifikasi, pembaruan profil, penggantian
-bahasa, serta konfirmasi kata sandi. `/exports` tercantum pada CLI cakupan
+dinamis) serta **2 halaman layanan mandiri khusus sesi** (`/me/attendance` dan
+`/me/attendance/corrections`) yang tidak dicantumkan CLI statis sebagai
+terjangkau. Peran dapat memanggil **4 dari 102 server action** melalui
+pencocokan izin statis; **tujuh aksi ter-ekspor lain** tanpa token izin statis
+dapat dijangkau melalui aturan domain, layanan mandiri karyawan sendiri, atau
+sesi masuk: `moveApplicationStageAction`, `createCorrectionAction`,
+`updateProfileAction`, `markNotificationReadAction`,
+`markAllNotificationsReadAction`, `setLocale`, dan `confirmPasswordAction` —
+**11 aksi ter-ekspor terjangkau yang terdokumentasi** secara total. `/exports` tercantum pada CLI cakupan
 statis karena token guard pertamanya `hris.report.view`, tetapi halaman itu
 kemudian memerlukan `hris.report.export` atau `hris.audit.read` dan mengalihkan
 Manajer Perekrutan ke `/403`. `/settings` adalah pengalihan ke
@@ -23,22 +27,23 @@ selanjutnya bab ini menjabarkan setiap baris dan menyelaraskan keluaran statis
 dengan aplikasi hasil seed secara langsung.
 ::: table {#tbl-hm-coverage caption="Hasil CLI cakupan untuk hiring-manager"}
 
-| Metrik                                               | Nilai                                                                                                                          |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Kode peran                                           | `HRIS-ROLE-006`                                                                                                                |
-| Akun demo                                            | `hiring.manager@example.com` (ada di `prisma/seed.ts`)                                                                         |
-| Token izin yang diberikan                            | 4 dari 100                                                                                                                     |
-| Grup sidebar terlihat                                | 4: Beranda, Pekerjaan, Rekrutmen, Laporan                                                                                      |
-| Item navigasi terlihat                               | 12: 8 item sidebar + 4 item pengaturan                                                                                         |
-| Halaman terjangkau (CLI)                             | 16: 12 item navigasi + 4 rute khusus guard/dinamis                                                                             |
-| Layar konten efektif                                 | 15 (baris `/exports` dari CLI mengalihkan ke `/403` untuk peran ini); 3 dari 15 memerlukan ID data                             |
-| Server action terjangkau (cocok izin statis)         | 4 dari 102 (`submitScorecardAction` dan tiga aksi tampilan tersimpan)                                                          |
-| Aksi terjangkau tambahan (override domain)           | 1: `moveApplicationStageAction` melalui aturan manajer perekrutan yang ditugaskan                                              |
-| Aksi terautentikasi tambahan yang dipakai layar      | 5: `updateProfileAction`, `markNotificationReadAction`, `markAllNotificationsReadAction`, `setLocale`, `confirmPasswordAction` |
-| Kode peran hilang di registry                        | tidak ada                                                                                                                      |
-| Akun demo hilang dari seed                           | tidak                                                                                                                          |
-| Item navigasi tanpa rute halaman                     | tidak ada                                                                                                                      |
-| Token navigasi, guard halaman, atau aksi tak dikenal | tidak ada                                                                                                                      |
+| Metrik                                               | Nilai                                                                                                                                                                                                     |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kode peran                                           | `HRIS-ROLE-006`                                                                                                                                                                                           |
+| Akun demo                                            | `hiring.manager@example.com` (ada di `prisma/seed.ts`)                                                                                                                                                    |
+| Token izin yang diberikan                            | 4 dari 100                                                                                                                                                                                                |
+| Grup sidebar terlihat                                | 4: Beranda, Pekerjaan, Rekrutmen, Laporan                                                                                                                                                                 |
+| Item navigasi terlihat                               | 12: 8 item sidebar + 4 item pengaturan                                                                                                                                                                    |
+| Halaman terjangkau (CLI)                             | 16: 12 item navigasi + 4 rute khusus guard/dinamis                                                                                                                                                        |
+| Layar konten efektif                                 | 17: 15 halaman efektif CLI ditambah 2 halaman layanan mandiri khusus sesi (`/me/attendance`, `/me/attendance/corrections`); baris `/exports` dari CLI mengalihkan ke `/403`; 3 halaman memerlukan ID data |
+| Halaman khusus sesi di luar daftar CLI               | 2: `/me/attendance`, `/me/attendance/corrections`                                                                                                                                                         |
+| Server action terjangkau (cocok izin statis)         | 4 dari 102 (`submitScorecardAction` dan tiga aksi tampilan tersimpan)                                                                                                                                     |
+| Aksi ter-ekspor terjangkau tambahan (domain/sesi)    | 7: `moveApplicationStageAction`, `createCorrectionAction`, `updateProfileAction`, `markNotificationReadAction`, `markAllNotificationsReadAction`, `setLocale`, `confirmPasswordAction`                    |
+| Total aksi ter-ekspor terjangkau yang terdokumentasi | 11: 4 cocok izin statis + 7 aksi domain/sesi                                                                                                                                                              |
+| Kode peran hilang di registry                        | tidak ada                                                                                                                                                                                                 |
+| Akun demo hilang dari seed                           | tidak                                                                                                                                                                                                     |
+| Item navigasi tanpa rute halaman                     | tidak ada                                                                                                                                                                                                 |
+| Token navigasi, guard halaman, atau aksi tak dikenal | tidak ada                                                                                                                                                                                                 |
 
 :::
 
@@ -127,16 +132,16 @@ izin definisinya: `employee.directory` (`hris.employee.read`),
 (`hris.identity.user.read`), dan `audit.events` (`hris.audit.read`).
 ::: table {#tbl-hm-perm-unheld caption="Keluarga token lain yang tidak dipegang Manajer Perekrutan"}
 
-| Keluarga token                                                      | Efek bila tidak dipegang                                                                                            |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `hris.identity.*`                                                   | Tidak ada administrasi pengguna, peran, cakupan akses, tautan, atau penyamaran; dasbor menampilkan cadangan pribadi |
-| `hris.employee.*`                                                   | Tidak ada layar direktori, profil, pembuatan, pembaruan, atau pembersihan karyawan                                  |
-| `hris.self.read`, `hris.self.update`                                | Tidak diperlukan untuk `/settings/*` (dijaga sesi), tetapi tidak ada halaman `/me/*` yang tampil                    |
-| `hris.attendance.*`, `hris.leave.*`                                 | Tidak ada layar kehadiran, koreksi, cuti, atau persetujuan                                                          |
-| `hris.payroll.*`                                                    | Tidak ada layar periode, proses, penyesuaian, atau slip gaji penggajian                                             |
-| `hris.performance.*`, `hris.competency.*`, `hris.careerpath.manage` | Tidak ada layar siklus kinerja, tinjauan, kompetensi, atau pengembangan                                             |
-| `hris.report.export`, `hris.export`                                 | Tombol Ekspor nonaktif, `/exports` mengalihkan ke `/403`, tidak ada artefak ekspor                                  |
-| `hris.audit.read`                                                   | Tidak ada layar log audit, tidak ada daftar ekspor audit, tidak ada akses langsung ke `/exports`                    |
+| Keluarga token                                                      | Efek bila tidak dipegang                                                                                                                                             |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hris.identity.*`                                                   | Tidak ada administrasi pengguna, peran, cakupan akses, tautan, atau penyamaran; dasbor menampilkan cadangan pribadi                                                  |
+| `hris.employee.*`                                                   | Tidak ada layar direktori, profil, pembuatan, pembaruan, atau pembersihan karyawan                                                                                   |
+| `hris.self.read`, `hris.self.update`                                | Tidak diperlukan untuk `/settings/*` (dijaga sesi), tetapi tidak ada halaman `/me/*` yang tampil                                                                     |
+| `hris.attendance.*`, `hris.leave.*`                                 | Tidak ada layar administrasi kehadiran, cuti, keputusan koreksi, atau persetujuan; halaman kehadiran dan permintaan koreksi sendiri tetap dapat dijangkau lewat sesi |
+| `hris.payroll.*`                                                    | Tidak ada layar periode, proses, penyesuaian, atau slip gaji penggajian                                                                                              |
+| `hris.performance.*`, `hris.competency.*`, `hris.careerpath.manage` | Tidak ada layar siklus kinerja, tinjauan, kompetensi, atau pengembangan                                                                                              |
+| `hris.report.export`, `hris.export`                                 | Tombol Ekspor nonaktif, `/exports` mengalihkan ke `/403`, tidak ada artefak ekspor                                                                                   |
+| `hris.audit.read`                                                   | Tidak ada layar log audit, tidak ada daftar ekspor audit, tidak ada akses langsung ke `/exports`                                                                     |
 
 :::
 
@@ -182,21 +187,27 @@ bukan token izin.
 | `/settings/security`   | — (sesi)   | navigasi pengaturan dan menu akun | Pengaktifan/penonaktifan autentikasi dua faktor                 |
 
 :::
-`/settings` sendiri tidak memiliki konten: halaman itu mengalihkan ke
-`/settings/profile`. Halaman `/403` adalah tujuan guard dan didokumentasikan
-pada [Daftar terlarang dan di luar cakupan](#hiring-manager-boundaries);
-`/login` dan rute autentikasi lain dibahas pada bab
-[Masuk ke aplikasi](#login) bersama.
+::: table {#tbl-hm-pages-selfservice caption="Halaman layanan mandiri khusus sesi yang dapat dijangkau Manajer Perekrutan (tidak ada di daftar terjangkau CLI)"}
+
+| Rute                         | Izin guard | Dijangkau lewat                                                   | Hasil efektif untuk peran ini                                                                                                                                                                                                                         |
+| ---------------------------- | ---------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/me/attendance`             | — (sesi)   | URL langsung                                                      | Kartu absen dengan status hari ini, kontrol check-in/out, mode kerja, foto, dan koordinat opsional; tautan permintaan koreksi; riwayat kehadiran dan kuota cuti tersembunyi (tanpa `hris.attendance.read` / `hris.leave.read`), Cuti saya tersembunyi |
+| `/me/attendance/corrections` | — (sesi)   | URL langsung atau tautan Permintaan koreksi dari `/me/attendance` | Formulir Ajukan koreksi (Tanggal kerja, Jenis koreksi, Waktu absensi yang diusulkan, Alasan) plus daftar Permintaan koreksi saya                                                                                                                      |
+
+:::
+`/settings` sendiri tidak memiliki konten: halaman itu mengalihkan ke `/settings/profile`. Halaman `/403` adalah tujuan guard dan didokumentasikan pada [Daftar terlarang dan di luar cakupan](#hiring-manager-boundaries); `/login` dan rute autentikasi lain dibahas pada bab [Masuk ke aplikasi](#login) bersama. Dua halaman layanan mandiri khusus sesi melengkapi **17 halaman efektif** (15 efektif CLI + 2). CLI statis tidak mencantumkannya sebagai terjangkau karena `/me/attendance` memanggil `can(...)` hanya untuk bagian riwayat/kuota bersyarat tanpa mengalihkan, dan `/me/attendance/corrections` hanya muncul di catatan halaman tanpa guard. Probing langsung memastikan keduanya mengembalikan HTTP 200 untuk `hiring.manager@example.com` (judul halaman `Kehadiran saya` dan `Koreksi kehadiran`).
 
 ## Server action yang dapat dijangkau {#hiring-manager-actions}
 
 CLI cakupan mencocokkan **4 dari 102 server action** dengan token yang
 dipegang. `submitScorecardAction` dijaga `hris.hiring.scorecard.submit`; tiga
-aksi tampilan tersimpan dijaga `hris.report.view`. Tiga aksi ter-ekspor lain
-tanpa token izin statis dapat dijangkau karena terautentikasi dan memeriksa
-domain atau layanan mandiri; tabel mencatat setiap gate. Tabel terakhir
-mencantumkan aksi ter-ekspor yang tidak dapat dijangkau dari layar Manajer
-Perekrutan.
+aksi tampilan tersimpan dijaga `hris.report.view`. Tujuh aksi ter-ekspor lain
+tanpa token izin statis dapat dijangkau: `moveApplicationStageAction` (aturan
+domain manajer perekrutan yang ditugaskan), `createCorrectionAction` (permintaan
+koreksi karyawan sendiri), `updateProfileAction`, `markNotificationReadAction`,
+`markAllNotificationsReadAction`, `setLocale`, dan `confirmPasswordAction`.
+Tabel mencatat setiap gate; tabel terakhir mencantumkan aksi ter-ekspor yang
+tidak dapat dijangkau dari layar Manajer Perekrutan.
 ::: table {#tbl-hm-actions-static caption="Server action yang cocok dengan token izin yang dipegang"}
 
 | Aksi                    | File                              | Izin                           | Titik masuk layar                                      |
@@ -209,14 +220,15 @@ Perekrutan.
 :::
 ::: table {#tbl-hm-actions-domain caption="Server action yang dapat dijangkau lewat aturan domain atau sesi masuk"}
 
-| Aksi                             | File                                       | Gate                                                                                                                                      |
-| -------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `moveApplicationStageAction`     | `src/lib/hiring/ui-actions.ts`             | Klien terautentikasi; `moveApplicationStage` mengizinkan `hris.hiring.application.manage` ATAU manajer perekrutan vakansi yang ditugaskan |
-| `updateProfileAction`            | `src/lib/settings/actions.ts`              | Klien terautentikasi; hanya memperbarui profil pengguna yang masuk sendiri                                                                |
-| `markNotificationReadAction`     | `src/app/(app)/notifications/actions.ts`   | Klien terautentikasi; hanya baris notifikasi milik aktor                                                                                  |
-| `markAllNotificationsReadAction` | `src/app/(app)/notifications/actions.ts`   | Klien terautentikasi; hanya notifikasi belum dibaca milik aktor                                                                           |
-| `setLocale`                      | `src/lib/i18n/locale-actions.ts`           | Memvalidasi locale dan mengatur cookie `locale`; dapat dijangkau dari pengalih bahasa dan Tampilan                                        |
-| `confirmPasswordAction`          | `src/lib/auth/confirm-password-actions.ts` | Sesi masuk, batas laju 5 per menit, memverifikasi kata sandi saat ini; dipakai `/confirm-password`                                        |
+| Aksi                             | File                                       | Gate                                                                                                                                                                                                                            |
+| -------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `moveApplicationStageAction`     | `src/lib/hiring/ui-actions.ts`             | Klien terautentikasi; `moveApplicationStage` mengizinkan `hris.hiring.application.manage` ATAU manajer perekrutan vakansi yang ditugaskan                                                                                       |
+| `createCorrectionAction`         | `src/lib/attendance/me-actions.ts`         | Klien terautentikasi; `createCorrection` menyelesaikan data karyawan aktor sendiri (`resolveOwnEmployee`), memerlukan kepegawaian aktif dan cakupan tenant; dapat dijangkau dari CorrectionForm di `/me/attendance/corrections` |
+| `updateProfileAction`            | `src/lib/settings/actions.ts`              | Klien terautentikasi; hanya memperbarui profil pengguna yang masuk sendiri                                                                                                                                                      |
+| `markNotificationReadAction`     | `src/app/(app)/notifications/actions.ts`   | Klien terautentikasi; hanya baris notifikasi milik aktor                                                                                                                                                                        |
+| `markAllNotificationsReadAction` | `src/app/(app)/notifications/actions.ts`   | Klien terautentikasi; hanya notifikasi belum dibaca milik aktor                                                                                                                                                                 |
+| `setLocale`                      | `src/lib/i18n/locale-actions.ts`           | Memvalidasi locale dan mengatur cookie `locale`; dapat dijangkau dari pengalih bahasa dan Tampilan                                                                                                                              |
+| `confirmPasswordAction`          | `src/lib/auth/confirm-password-actions.ts` | Sesi masuk, batas laju 5 per menit, memverifikasi kata sandi saat ini; dipakai `/confirm-password`                                                                                                                              |
 
 :::
 ::: table {#tbl-hm-actions-unreachable caption="Server action ter-ekspor yang tidak dapat dijangkau dari layar peran ini"}
@@ -228,7 +240,7 @@ Perekrutan.
 | `createOfferTemplateAction`, `updateOfferTemplateAction`, `createOfferAction`, `sendOfferAction`                                        | `src/lib/hiring/ui-actions.ts`        | Memerlukan `hris.hiring.offer.manage`                                      |
 | `convertApplicationAction`                                                                                                              | `src/lib/hiring/ui-actions.ts`        | Memerlukan `hris.hiring.convert`                                           |
 | `requestExportAction`, `createExportDownloadTokenAction`                                                                                | `src/lib/reporting/ui-actions.ts`     | Memerlukan `hris.report.export`; tombol Ekspor nonaktif dan `/exports` 403 |
-| `createCorrectionAction`, `cancelLeaveAction`                                                                                           | `src/lib/attendance/me-actions.ts`    | Layar layanan mandiri kehadiran tidak dapat dijangkau peran ini            |
+| `cancelLeaveAction`                                                                                                                     | `src/lib/attendance/me-actions.ts`    | `/me/leave` mengalihkan ke `/403` untuk peran ini                          |
 | `updateSelfProfileAction`                                                                                                               | `src/lib/people/ui-actions.ts`        | Layar layanan mandiri karyawan (`/me/profile`) tidak dapat dijangkau       |
 | `completeOnboardingTaskAction`, `waiveOnboardingTaskAction`, `generateOnboardingTasksAction`                                            | `src/lib/people/ui-record-actions.ts` | Layar onboarding HR memerlukan `hris.employee.update` / izin HRD           |
 | `assignPeerReviewersAction`, `computeGapsAction`                                                                                        | `src/lib/performance/ui-actions.ts`   | Layar pengelolaan kinerja memerlukan izin kinerja                          |
@@ -282,6 +294,16 @@ daftar dan detail lowongan bersifat publik, sedangkan pendaftaran, lamaran,
 profil, lamaran saya, dan respons penawaran memerlukan sesi kandidat. Sesi
 Manajer Perekrutan internal bukan sesi kandidat dan tidak dapat memakai
 endpoint area kandidat.
+::: table {#tbl-hm-api-selfservice caption="Endpoint layanan mandiri kehadiran yang dapat dipanggil Manajer Perekrutan"}
+
+| Metode dan rute                       | Gate                                                                                     | Perilaku untuk peran ini                                                                                                                         |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /api/v1/attendance/check-in`    | Sesi masuk + karyawan aktif sendiri (`resolveOwnEmployee`); tanpa token izin             | Mencatat event CLOCK_IN untuk `STC-00006`; memerlukan kunci idempotensi; menegakkan aturan foto, geofence, kuota WFH, dan shift                  |
+| `POST /api/v1/attendance/check-out`   | Sesi masuk + karyawan aktif sendiri                                                      | Mencatat CLOCK_OUT; memerlukan check-in terbuka (`NO_OPEN_CHECK_IN`) dan kunci idempotensi                                                       |
+| `POST /api/v1/attendance/corrections` | Sesi masuk + karyawan sendiri (orang lain memerlukan `hris.attendance.correction.admin`) | Membuat koreksi PENDING, memulai alur kerja `ATTENDANCE_CORRECTION`, dan menulis `ATTENDANCE_CORRECTION_REQUESTED`; memerlukan kunci idempotensi |
+| `GET /api/v1/attendance/corrections`  | `hris.attendance.read`                                                                   | Tidak dapat dipanggil peran ini (`FORBIDDEN_SCOPE`)                                                                                              |
+
+:::
 
 ## Ringkasan cakupan {#hiring-manager-coverage}
 
@@ -292,20 +314,20 @@ dan pengamatan aplikasi hasil seed secara langsung. CLI statis menandai
 membuat rute atau aksi dalam panduan ini tidak terjelaskan.
 ::: table {#tbl-hm-coverage-summary caption="Ringkasan cakupan dan rekonsiliasi untuk hiring-manager"}
 
-| Metrik                                                | Nilai                                                                                                                                                                                                                                                             |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Token izin yang diberikan                             | 4                                                                                                                                                                                                                                                                 |
-| Item navigasi terlihat                                | 12 (8 sidebar + 4 pengaturan)                                                                                                                                                                                                                                     |
-| Halaman terjangkau CLI cakupan                        | 16                                                                                                                                                                                                                                                                |
-| Halaman terjangkau pada baseline hasil seed           | 15 efektif (termasuk `/reports/[key]` untuk 4 kunci); `/exports` mengalihkan ke `/403`                                                                                                                                                                            |
-| Aksi terjangkau CLI cakupan                           | 4 dari 102 (cocok izin statis)                                                                                                                                                                                                                                    |
-| Aksi ter-ekspor terjangkau yang terdokumentasi        | 10 (4 statis + 1 override domain + 5 aksi terautentikasi/alur autentikasi)                                                                                                                                                                                        |
-| Token tak dikenal di navigasi, guard, atau aksi       | tidak ada                                                                                                                                                                                                                                                         |
-| Kode peran atau akun demo hilang di seed              | tidak ada                                                                                                                                                                                                                                                         |
-| Item navigasi tanpa rute halaman                      | tidak ada                                                                                                                                                                                                                                                         |
-| Halaman aplikasi tanpa guard (seluruh produk)         | `/approvals`, `/me/attendance/corrections`, `/notifications`, `/settings`, `/settings/appearance`, `/settings/password`, `/settings/profile`, `/settings/security`; hanya `/notifications` dan empat halaman pengaturan yang terjangkau peran ini dan dijaga sesi |
-| Aksi tanpa pemeriksaan izin statis (seluruh produk)   | 16 aksi ter-ekspor; 6 terjangkau untuk peran ini lewat pemeriksaan domain atau sesi (lihat tabel aksi)                                                                                                                                                            |
-| Halaman terjangkau yang tidak ditautkan dari navigasi | `/exports` (efektif 403), `/hiring/vacancies/[id]`, `/hiring/candidates/[id]`, `/reports/[key]`                                                                                                                                                                   |
+| Metrik                                                | Nilai                                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Token izin yang diberikan                             | 4                                                                                                                                                                                                                                                                                                                                                                                        |
+| Item navigasi terlihat                                | 12 (8 sidebar + 4 pengaturan)                                                                                                                                                                                                                                                                                                                                                            |
+| Halaman terjangkau CLI cakupan                        | 16                                                                                                                                                                                                                                                                                                                                                                                       |
+| Halaman terjangkau pada baseline hasil seed           | 17 efektif: 15 halaman efektif CLI (termasuk `/reports/[key]` untuk 4 kunci) ditambah 2 halaman layanan mandiri khusus sesi (`/me/attendance`, `/me/attendance/corrections`); `/exports` mengalihkan ke `/403`                                                                                                                                                                           |
+| Aksi terjangkau CLI cakupan                           | 4 dari 102 (cocok izin statis)                                                                                                                                                                                                                                                                                                                                                           |
+| Aksi ter-ekspor terjangkau yang terdokumentasi        | 11 (4 statis + 7 aksi domain/sesi)                                                                                                                                                                                                                                                                                                                                                       |
+| Token tak dikenal di navigasi, guard, atau aksi       | tidak ada                                                                                                                                                                                                                                                                                                                                                                                |
+| Kode peran atau akun demo hilang di seed              | tidak ada                                                                                                                                                                                                                                                                                                                                                                                |
+| Item navigasi tanpa rute halaman                      | tidak ada                                                                                                                                                                                                                                                                                                                                                                                |
+| Halaman aplikasi tanpa guard (seluruh produk)         | `/approvals`, `/me/attendance/corrections`, `/notifications`, `/settings`, `/settings/appearance`, `/settings/password`, `/settings/profile`, `/settings/security`; `/approvals` dan `/settings` mengalihkan untuk peran ini, sedangkan `/notifications`, empat halaman pengaturan, dan `/me/attendance/corrections` (serta `/me/attendance`) adalah halaman terjangkau yang dijaga sesi |
+| Aksi tanpa pemeriksaan izin statis (seluruh produk)   | 16 aksi ter-ekspor; 7 terjangkau untuk peran ini lewat pemeriksaan domain atau sesi (`moveApplicationStageAction`, `createCorrectionAction`, `updateProfileAction`, `markNotificationReadAction`, `markAllNotificationsReadAction`, `setLocale`, `confirmPasswordAction`)                                                                                                                |
+| Halaman terjangkau yang tidak ditautkan dari navigasi | `/exports` (efektif 403), `/hiring/vacancies/[id]`, `/hiring/candidates/[id]`, `/reports/[key]`                                                                                                                                                                                                                                                                                          |
 
 :::
 ::: callout {type="note" title="Mengapa /exports tetap didokumentasikan"}
@@ -325,6 +347,9 @@ Rute dan aksi berikut berada di luar cakupan Manajer Perekrutan. Guard rute
 mengalihkan ke `/403`; API atau server action mengembalikan kesalahan berkode
 yang ditunjukkan pada
 [Penanganan masalah Manajer Perekrutan](#hiring-manager-troubleshooting).
+`/me/attendance` dan `/me/attendance/corrections` **bukan** terlarang: keduanya
+halaman layanan mandiri khusus sesi yang tercantum pada
+[Halaman layanan mandiri khusus sesi](#tbl-hm-pages-selfservice).
 ::: table {#tbl-hm-boundaries-routes caption="Area rute terlarang dan batas yang teramati"}
 
 | Area rute                                                                            | Guard atau aturan                                               | Hasil untuk Manajer Perekrutan                                  |
@@ -333,7 +358,7 @@ yang ditunjukkan pada
 | `/people`, `/people/new`, `/people/[id]`                                             | `hris.employee.read` / `hris.employee.create`                   | Pengalihan ke `/403`                                            |
 | `/organization`                                                                      | `hris.org.read`                                                 | Pengalihan ke `/403`                                            |
 | `/attendance`, `/attendance/*`, `/corrections/*`                                     | token izin kehadiran                                            | Pengalihan ke `/403`                                            |
-| `/me/profile`, `/me/attendance`, `/me/leave`, `/me/payslips`                         | token mandiri, kehadiran, cuti, dan slip gaji                   | Pengalihan ke `/403`                                            |
+| `/me/profile`, `/me/leave`, `/me/payslips`                                           | token mandiri, cuti, dan slip gaji                              | Pengalihan ke `/403`                                            |
 | `/approvals`, `/approvals/[id]`                                                      | token persetujuan                                               | Pengalihan ke `/403` (item navigasi disembunyikan)              |
 | `/payroll`, `/payroll/*`, `/payslips/[id]`                                           | token penggajian                                                | Pengalihan ke `/403`                                            |
 | `/performance`, `/performance/*`                                                     | token kinerja, kompetensi, dan karier                           | Pengalihan ke `/403`                                            |
