@@ -37,13 +37,19 @@ make db-reset     # destructive: drop and rebuild the dev database
   reachable server on that address.
 - Default databases: `next_boilerplate` (dev) and `next_boilerplate_test`
   (tests), created by `make db-create-postgres`.
-- The seed is re-runnable and creates 12 demo accounts (password `password`),
-  11 system roles plus tenant custom `LEAVE_HR_HEAD`, 100 permissions, the
-  three tenants/companies (`STC`, `TCN`, `TCL`) and demo org/attendance/payroll
-  data. See `docs/hris/01-domain-model.md` §12 for the full seed contents.
-- Migrations (5): `20261112031819_init`, `20261222220933_hris_foundation`,
+- The seed is re-runnable and creates 12 STC demo accounts (password
+  `password`), 11 system roles plus tenant custom `LEAVE_HR_HEAD`, 100
+  permissions, the three tenants/companies (`STC`, `TCN`, `TCL`) and demo
+  org/attendance/payroll data. Profiles: `SEED_PROFILE=extensive` (default,
+  ~460 employees with full module history), `standard` (~135 employees) and
+  `minimal` (demo accounts only). `SEED_ANCHOR=2026-06-15T00:00:00Z` fixes the
+  date anchor. The extensive seed also creates candidate portal accounts and
+  TCN/TCL admin/HRD demo accounts. See `docs/hris/01-domain-model.md` §12.
+- Migrations (7): `20261112031819_init`, `20261222220933_hris_foundation`,
   `20261224000000_hiring_w4b`, `20261225000000_reporting_html_format`,
-  `20261225000001_report_export_origin`.
+  `20261225000001_report_export_origin`,
+  `20261227000000_identity_link_person_employee`,
+  `20261228000000_person_purge_fields`.
 - Docker alternative: `docker compose up --build` runs Postgres, Mailpit,
   one-shot `prisma migrate deploy && prisma db seed`, and the app.
 

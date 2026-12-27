@@ -69,10 +69,18 @@ All demo accounts use the password `password` and belong to tenant/company
 | Auditor          | `auditor@example.com`        | `HRIS-ROLE-011`                        |
 | HR Head          | `hr.head@example.com`        | HRD + tenant `LEAVE_HR_HEAD`           |
 
-The seed also creates the three tenants/companies, org structure, masters,
-attendance sites/shifts, leave types/balances, payroll components/config,
-workflow definitions and notification templates. See
-[`docs/hris/01-domain-model.md`](docs/hris/01-domain-model.md) §12.
+The default seed profile is **extensive** (`SEED_PROFILE=extensive`): three
+tenants/companies, ~460 employees across STC/TCN/TCL, org structures, masters,
+attendance history/leave/payroll periods/runs/payslips, hiring pipeline,
+performance cycles/reviews/competencies, documents, notifications, workflow
+instances/delegations, audit events, saved report views and real XLSX/HTML
+export artifacts. Profiles: `minimal` (12 demo accounts only), `standard`
+(~135 employees), `extensive` (~460 employees, default). Set `SEED_ANCHOR`
+for deterministic dates. The extensive seed also creates portal accounts
+`candidate@example.com` / `candidate2@example.com`, and tenant admin/HRD
+accounts `tcn.admin@example.com`, `tcn.hrd@example.com`,
+`tcl.admin@example.com`, `tcl.hrd@example.com` (all password `password`).
+See [`docs/hris/01-domain-model.md`](docs/hris/01-domain-model.md) §12.
 
 ## Quick start
 
@@ -89,20 +97,22 @@ Postgres :5432 loopback).
 
 ## Commands
 
-| Command                   | Purpose                                                  |
-| ------------------------- | -------------------------------------------------------- |
-| `make dev`                | Start the development server                             |
-| `make lint`               | ESLint, i18n parity, Prettier and TypeScript checks      |
-| `make test`               | Vitest unit/DB tests                                     |
-| `make test-e2e`           | Playwright against `next_boilerplate_test` on port 3100  |
-| `make build`              | Production build                                         |
-| `make db-start`           | Start local Postgres in `.manus/postgres`                |
-| `make db-migrate`         | Apply pending migrations                                 |
-| `make db-seed`            | Idempotent seed                                          |
-| `make db-reset`           | Drop and rebuild the dev database (destructive)          |
-| `npm run check:i18n`      | Compare `en` and `id` message keys                       |
-| `npm run db:generate`     | Generate the Prisma client                               |
-| `npm run themes:generate` | Regenerate theme CSS/options from `opencode-themes.json` |
+| Command                     | Purpose                                                   |
+| --------------------------- | --------------------------------------------------------- |
+| `make dev`                  | Start the development server                              |
+| `make lint`                 | ESLint, i18n parity, Prettier and TypeScript checks       |
+| `make test`                 | Vitest unit/DB tests                                      |
+| `make test-e2e`             | Playwright against `next_boilerplate_test` on port 3100   |
+| `make build`                | Production build                                          |
+| `make db-start`             | Start local Postgres in `.manus/postgres`                 |
+| `make db-migrate`           | Apply pending migrations                                  |
+| `make db-seed`              | Idempotent seed (extensive; override with `SEED_PROFILE`) |
+| `npm run db:seed:minimal`   | Fast 12-demo-account seed                                 |
+| `npm run db:seed:extensive` | Full ~460-employee dataset (default)                      |
+| `make db-reset`             | Drop and rebuild the dev database (destructive)           |
+| `npm run check:i18n`        | Compare `en` and `id` message keys                        |
+| `npm run db:generate`       | Generate the Prisma client                                |
+| `npm run themes:generate`   | Regenerate theme CSS/options from `opencode-themes.json`  |
 
 ## Where things live
 

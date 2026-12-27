@@ -10,6 +10,7 @@ export default async function globalSetup() {
   const env = {
     ...process.env,
     DATABASE_URL: testDatabaseUrl,
+    SEED_PROFILE: process.env.SEED_PROFILE ?? "minimal",
   };
   execFileSync("npx", ["prisma", "migrate", "deploy"], {
     stdio: "inherit",

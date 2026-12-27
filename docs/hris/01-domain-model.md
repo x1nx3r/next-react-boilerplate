@@ -249,40 +249,52 @@ Global invariants:
 - Ledger/derived values (`LeaveBalance`, `AttendanceDay`, `Payslip`, run
   totals) are recomputed from their sources and never accepted from input.
 
-## 12. Seed data (demo, idempotent `prisma db seed`)
+## 12. Seed data (profiles, deterministic, idempotent `prisma db seed`)
 
-- Group `STC Group`; tenants `STC`, `TCN`, `TCL`; companies with the same codes
-  and timezone `Asia/Jakarta`, currency `IDR`.
-- 11 system roles (`HRIS-ROLE-001..011`) + permissions from the registry in
-  `02-identity-rbac.md`, role presets; `LEAVE_HR_HEAD` custom role for tenant
-  `STC`.
-- Demo users in tenant `STC` / company `STC`, password `password`:
-  `platform@example.com` (Platform Admin), `tenant.admin@example.com`,
-  `hrd@example.com`, `payroll@example.com` (Admin + Owner tokens),
-  `recruiter@example.com`, `hiring.manager@example.com`, `manager@example.com`,
-  `employee@example.com`, `finance@example.com`, `attendance@example.com`,
-  `auditor@example.com`, `hr.head@example.com`; `manager@example.com` is the
-  PRIMARY manager of `employee@example.com` via `ReportingAssignment`.
-- Organization for `STC`: Division `Engineering` with Departments `Platform`
-  and `Product`, Teams under each; positions `Software Engineer`,
-  `Senior Software Engineer`, `Engineering Manager`, `HR Generalist`,
-  `Payroll Specialist`. Masters: job families `Engineering`, `People`;
-  levels `L1..L4`; grades `G1..G4`; employment types `FULL_TIME`,
-  `CONTRACT`; statuses matching `EmploymentStatus`.
-- Employee code template `STC-` + 5 digits + year flag off, reset `NEVER`.
-- Attendance: site `STC HQ` (Karawang, `Asia/Jakarta`, radius 150 m), shifts
-  `DAY` (08:00–17:00, 60 min break) and `NIGHT` (20:00–05:00, cross-midnight),
-  schedule for `employee@example.com` `DAY` Monday–Friday.
-- Leave: types `ANNUAL` (12 days, monthly accrual, carry-forward 50%),
-  `SICK` (attachment required if over 2 days), `UNPAID` (payroll impact);
-  balances for current year for the demo employees.
-- Payroll: components `BASIC`, `ALLOWANCE_TRANSPORT`, `DEDUCTION_PPH21`,
-  `DEDUCTION_BPJS_KES`, `DEDUCTION_BPJS_JHT`, `DEDUCTION_BPJS_JP`,
-  `EMPLOYER_BPJS_KES`, `EMPLOYER_BPJS_JHT`, `EMPLOYER_BPJS_JP`; compensation
-  for demo employees; config entries for tax/BPJS defaults.
-- Workflow definitions: `LEAVE_REQUEST` (manager -> HRD sequential),
-  `ATTENDANCE_CORRECTION` (manager -> HRD), `EMPLOYMENT_EVENT` (HRD),
-  `PAYROLL_ADJUSTMENT` (Payroll Owner -> Finance), `DEVELOPMENT_PLAN`
-  (manager -> HRD).
-- Notification templates for the triggers listed in `03-platform.md`.
-- Seeds must be re-runnable without duplicate errors (upsert by natural key).
+- **Profiles** (`SEED_PROFILE`): `minimal` (12 STC demo accounts and their
+  employees; fast E2E/CI), `standard` (~100 STC / 30 TCN / 19 TCL employees),
+  `extensive` (default; 300 STC / 100 TCN / 60 TCL employees). `SEED_ANCHOR`
+  fixes the date anchor; dates are generated relative to it.
+- **Determinism & idempotence**: synthetic data uses deterministic ULID-like
+  ids and keyed pseudo-random selection; `upsert`/`createMany({ skipDuplicates
+})` keeps re-runs duplicate-free and stable in row counts. The seed validates
+  itself at the end (`prisma/seed/validate.ts`): demo identities, module
+  minimums, report sources, payroll run/payslip consistency, stored files and
+  absence of live PENDING/QUEUED work.
+- **Identity**: 100 permissions, 11 system roles + `LEAVE_HR_HEAD`, 2 custom
+  tenant roles per tenant in extensive profile; all 12 STC demo users with
+  password `password`; 80% of employees get provisioned `EMPLOYEE` accounts
+  (`IdentityLink` + PAM credential + OWN scope); managers get `DIRECT_REPORTS`
+  scope and `HRIS-ROLE-007`; TCN/TCL admin+HRD demo accounts
+  (`{tcn,tcl}.admin@example.com`, `{tcn,tcl}.hrd@example.com`); STC candidate
+  portal accounts `candidate@example.com` and `candidate2@example.com`.
+- **People & org**: 35 master values per tenant, 12–28 org units, 19–26
+  positions, rehire/legal-hold/anonymization-ready fixtures, effective-dated
+  reporting lines with history and secondary assignments, ~215 employment
+  events, onboarding templates + tasks across statuses, import job history and
+  numbering templates advanced past seeded codes.
+- **Attendance & leave**: 1–4 sites, 3–5 shifts, schedules with history; ~21k
+  attendance days and ~34k events over 60 days with WFH/geofence/late/missing
+  punch variants, exceptions and corrections across statuses; 7 leave types,
+  balances for current+previous year, ledgers, ~255 leave requests with
+  workflows across all statuses.
+- **Payroll**: 18 salary components, effective-dated compensation history with
+  raises, 10 closed+current periods per STC, runs across all states
+  (DRAFT→PAID), ~1,500 payslips with matching items/totals, population
+  snapshots, post-final adjustments with workflows and payment attempts.
+- **Hiring**: 4–22 vacancies across statuses, 15–120 candidates (with CV
+  profiles), 27–216 applications across stages/statuses, interviews with
+  interviewers and scorecards, offers across statuses and offer templates.
+- **Performance**: 2–4 cycles (closed/in-progress/calibration/draft), ~1,500
+  reviews across self/manager/peer with rating spread, goals+versions,
+  competency frameworks/competencies/mappings/gaps, development plans with
+  workflows, career paths and talent reviews.
+- **Documents & comms**: 25–220 seeded documents with 1–3 versions stored as
+  real files in `UPLOAD_DIR`, legal holds; ~420 notifications across
+  read/sent/skipped; ~1,000 audit events; workflow instances/tasks/actions and
+  delegations; historical job runs, domain events/deliveries and ended
+  impersonation sessions.
+- **Reporting**: saved views across all 13 report keys and export jobs with
+  real XLSX/HTML artifacts; every report source has data in every tenant.
+- Seeds are re-runnable without duplicate errors; changing profile upward on
+  an existing DB fills the remaining records idempotently.

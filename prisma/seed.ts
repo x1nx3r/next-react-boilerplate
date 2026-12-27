@@ -3,6 +3,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "better-auth/crypto";
 import { ulid } from "ulid";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { seedExtensive } from "./seed/index";
 import {
   ALL_PERMISSION_KEYS,
   LEAVE_HR_HEAD_ROLE,
@@ -1893,6 +1894,12 @@ async function main() {
   await seedWorkflows(tenantIds);
   await seedDocuments(tenantIds);
   await seedNotifications(tenantIds);
+
+  await seedExtensive(prisma, {
+    passwordHash: await hashPassword("password"),
+    profile: process.env.SEED_PROFILE,
+    anchor: process.env.SEED_ANCHOR,
+  });
 
   console.log(
     `Seed complete: ${PERMISSION_REGISTRY.length} permissions, ${SYSTEM_ROLE_SEEDS.length + 1} roles, ${demoUsers.length} demo users.`,

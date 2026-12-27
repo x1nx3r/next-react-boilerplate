@@ -1336,7 +1336,7 @@ describe("employment event application", () => {
           newEmployee?.events.some((row) => row.eventType === "JOIN"),
         ).toBe(true);
         const outbox = await tx.domainEvent.findMany({
-          where: { eventType: "employment.started" },
+          where: { tenantId, eventType: "employment.started" },
         });
         expect(outbox).toHaveLength(1);
         expect(outbox[0]?.aggregateId).toBe(newEmployee?.id);
