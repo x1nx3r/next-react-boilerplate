@@ -12,21 +12,21 @@ goes through exported command/query functions, workflow completion handlers or
 the transactional outbox (no message broker). See
 [`docs/adr/0011-modular-monolith-module-boundaries.md`](adr/0011-modular-monolith-module-boundaries.md).
 
-| Module        | Directory                | Scope                                                                                            |
-| ------------- | ------------------------ | ------------------------------------------------------------------------------------------------ |
-| Platform      | `src/lib/platform/`      | tenancy/config, numbering, idempotency, outbox, jobs, errors, redaction, security headers        |
-| Identity      | `src/lib/identity/`      | users, roles, 100 permission tokens, scopes, masking, impersonation, actor/session               |
-| Audit         | `src/lib/audit/`         | append-only `AuditEvent` writer/queries/redaction                                                |
-| Workflow      | `src/lib/workflow/`      | definitions, instances, tasks, actions, delegation, SLA, completion retry                        |
-| Documents     | `src/lib/documents/`     | registry, versions, local storage adapter, HMAC signed downloads                                 |
-| Notifications | `src/lib/notifications/` | templates, messages, in-app + email adapters                                                     |
-| People        | `src/lib/people/`        | MOD-001: org, positions, masters, person, employee, employment events, onboarding, import/export |
-| Onboarding    | `src/lib/onboarding/`    | `employee.created` consumer generating onboarding tasks                                          |
-| Attendance    | `src/lib/attendance/`    | MOD-005: sites, shifts, schedules, punches, days, corrections, leave                             |
-| Payroll       | `src/lib/payroll/`       | MOD-002: components, compensation, periods, runs, calc, payslips, adjustments                    |
-| Hiring        | `src/lib/hiring/`        | MOD-003: vacancies, career portal, candidates, applications, interviews, offers, conversion      |
-| Performance   | `src/lib/performance/`   | MOD-004: cycles, goals, reviews, competency, development plans, career                           |
-| Reporting     | `src/lib/reporting/`     | MOD-008: 13-key catalog, report queries, saved views, exports                                    |
+| Module        | Directory                | Scope                                                                                                                 |
+| ------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Platform      | `src/lib/platform/`      | tenancy/config, numbering, idempotency, outbox, jobs, errors, redaction, security headers                             |
+| Identity      | `src/lib/identity/`      | users, roles, 100 permission tokens, scopes, masking, impersonation, actor/session, provisioning/revocation consumers |
+| Audit         | `src/lib/audit/`         | append-only `AuditEvent` writer/queries/redaction                                                                     |
+| Workflow      | `src/lib/workflow/`      | definitions, instances, tasks, actions, delegation, SLA, completion retry                                             |
+| Documents     | `src/lib/documents/`     | registry, versions, local storage adapter, HMAC signed downloads                                                      |
+| Notifications | `src/lib/notifications/` | templates, messages, in-app + email adapters                                                                          |
+| People        | `src/lib/people/`        | MOD-001: org, positions, masters, person, employee, employment events, onboarding, import/export                      |
+| Onboarding    | `src/lib/onboarding/`    | `employee.created` consumer generating onboarding tasks                                                               |
+| Attendance    | `src/lib/attendance/`    | MOD-005: sites, shifts, schedules, punches, days, corrections, leave                                                  |
+| Payroll       | `src/lib/payroll/`       | MOD-002: components, compensation, periods, runs, calc, payslips, adjustments                                         |
+| Hiring        | `src/lib/hiring/`        | MOD-003: vacancies, career portal, candidates, applications, interviews, offers, conversion                           |
+| Performance   | `src/lib/performance/`   | MOD-004: cycles, goals, reviews, competency, development plans, career                                                |
+| Reporting     | `src/lib/reporting/`     | MOD-008: 13-key catalog, report queries, saved views, exports                                                         |
 
 ## Request lifecycle
 
@@ -61,7 +61,7 @@ the transactional outbox (no message broker). See
   check and `/api/auth/[...all]`. See
   [`docs/routes-reference.md`](routes-reference.md) for tables and counts.
 - 3008 i18n keys in each of `src/messages/en.json` and `id.json` (3,005 baseline keys plus 3 authorized landmark/page keys).
-- 13 report keys, 13 registered jobs, 5 migrations and 12 seeded roles
+- 13 report keys, 14 registered jobs, 5 migrations and 12 seeded roles
   (11 system + `LEAVE_HR_HEAD`). Current verified inventory:
   [`docs/hris/39-evidence-and-completion-index.md`](hris/39-evidence-and-completion-index.md).
 
@@ -102,7 +102,7 @@ prisma/
   schema.prisma
   seed.ts
 tests/
-  unit/                      # 126 Vitest test files
+  unit/                      # 128 Vitest test files
   e2e/                       # 3 Playwright specs
 docs/
   hris/                      # spec, module docs, evidence, runbook
@@ -150,7 +150,7 @@ Better Auth authenticates; the app owns HRIS RBAC (`src/lib/identity/`).
   decisions are recorded in ADRs 0012–0014.
 - `POST /api/internal/jobs/run` (header `x-internal-job-token` vs
   `INTERNAL_JOB_TOKEN` plus a required `Idempotency-Key`/`client_request_id`
-  under the W8.A hardening) runs all 13 registered jobs once and writes
+  under the W8.A hardening) runs all 14 registered jobs once and writes
   `JobRun` rows; schedule it from cron with a unique key per run. Jobs include
   outbox dispatch, idempotency cleanup, notification retry, import/export
   processing, export expiry, workflow SLA/retry, leave accrual, scheduled

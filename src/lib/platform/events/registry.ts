@@ -57,4 +57,35 @@ export function registerBuiltInConsumers(): void {
       await import("@/lib/onboarding/consumer");
     await handleEmployeeCreatedEvent(event);
   });
+  // Identity provisioning must run after onboarding on employee.created so the
+  // activation gate sees generated onboarding tasks.
+  registerConsumer("employee.created", "identity", async (event) => {
+    const { handleIdentityProvisioningEvent } =
+      await import("@/lib/identity/provisioning");
+    await handleIdentityProvisioningEvent(event);
+  });
+  registerConsumer("employment.started", "identity", async (event) => {
+    const { handleIdentityProvisioningEvent } =
+      await import("@/lib/identity/provisioning");
+    await handleIdentityProvisioningEvent(event);
+  });
+  registerConsumer(
+    "employment.assignment.changed",
+    "identity",
+    async (event) => {
+      const { handleIdentityAssignmentEvent } =
+        await import("@/lib/identity/provisioning");
+      await handleIdentityAssignmentEvent(event);
+    },
+  );
+  registerConsumer("employment.status.changed", "identity", async (event) => {
+    const { handleIdentityEmploymentStatusEvent } =
+      await import("@/lib/identity/provisioning");
+    await handleIdentityEmploymentStatusEvent(event);
+  });
+  registerConsumer("employee.terminated", "identity", async (event) => {
+    const { handleIdentityEmployeeTerminatedEvent } =
+      await import("@/lib/identity/provisioning");
+    await handleIdentityEmployeeTerminatedEvent(event);
+  });
 }

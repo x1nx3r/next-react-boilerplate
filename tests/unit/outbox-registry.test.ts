@@ -78,10 +78,20 @@ describe("consumer registry", () => {
     ).toThrow(/Consumer handler/);
   });
 
-  it("registers the onboarding employee.created consumer", () => {
+  it("registers the onboarding and identity consumers", () => {
     expect(() => registerBuiltInConsumers()).not.toThrow();
     expect(
       getConsumersForEvent("employee.created").map((c) => c.consumerName),
-    ).toEqual(["onboarding"]);
+    ).toEqual(["onboarding", "identity"]);
+    for (const eventType of [
+      "employment.started",
+      "employment.assignment.changed",
+      "employment.status.changed",
+      "employee.terminated",
+    ] as const) {
+      expect(
+        getConsumersForEvent(eventType).map((c) => c.consumerName),
+      ).toEqual(["identity"]);
+    }
   });
 });

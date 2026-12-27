@@ -106,9 +106,11 @@ onboarding tasks are open -> `ONBOARDING_INCOMPLETE` (409).
 10. Rehire for a former employee reuses the Person, creates a new Employee
     with a new code and a new Employment, and keeps old history visible.
 11. `TERMINATED` event emits `employment.status.changed` and
-    `employee.terminated`; no scheduled effective-date revocation job is
-    implemented in v1 (admin status changes away from `ACTIVE` delete sessions
-    immediately; see `02-identity-rbac.md` §7).
+    `employee.terminated`; the identity consumers revoke the linked user
+    (status `REVOKED`, sessions deleted, active roles/scopes closed with
+    history preserved) when effective now/past, and the
+    `identity.syncEmploymentStatus` job handles effective-dated rows. See
+    `02-identity-rbac.md` §7.
 12. Onboarding tasks generate from the template; completing all required tasks
     clears the activation gate; waiving a required task without
     `hris.onboarding.waive` -> `APPROVAL_REQUIRED`.

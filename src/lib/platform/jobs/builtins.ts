@@ -48,4 +48,9 @@ export function registerBuiltInJobs(): void {
   registerJob("hiring.interviewReminders", async (now) =>
     (await import("@/lib/hiring/interviews")).runInterviewReminders(now),
   );
+  registerJob("identity.syncEmploymentStatus", async (now) =>
+    (
+      await import("@/lib/identity/provisioning")
+    ).runIdentitySyncEmploymentStatusJob(now),
+  );
 }

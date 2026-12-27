@@ -26,6 +26,7 @@ export const DEFAULT_CONFIG: Partial<
       "photo",
     ],
     onboarding_gate_activation: false,
+    allowed_email_domains: [],
   },
   ATTENDANCE: {
     late_tolerance_minutes: 0,
