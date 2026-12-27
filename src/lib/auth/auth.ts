@@ -9,6 +9,10 @@ import { prisma } from "@/lib/db/prisma";
 import { env } from "@/lib/env";
 import { sessionDenialReason } from "@/lib/identity/actor-core";
 import { sendAuthEmail } from "@/lib/mail/send-auth-email";
+import {
+  buildSocialProviders,
+  validateExternalProvisioning,
+} from "@/lib/auth/google-oidc";
 
 // A session preview is served from p-<session>.<public-base>, not from the
 // local dev URL. Better Auth validates the request origin, so use the public
@@ -16,11 +20,18 @@ import { sendAuthEmail } from "@/lib/mail/send-auth-email";
 const authBaseURL =
   process.env.MANUS_PREVIEW_URL?.trim() || env.BETTER_AUTH_URL;
 
+const socialProviders = buildSocialProviders(env);
+const googleEnabled = socialProviders !== undefined;
+
 export const auth = betterAuth({
   appName: env.NEXT_PUBLIC_APP_NAME,
   baseURL: authBaseURL,
   secret: env.BETTER_AUTH_SECRET,
   trustedOrigins: [...new Set([authBaseURL, env.BETTER_AUTH_URL])],
+  socialProviders,
+  onAPIError: googleEnabled
+    ? { errorURL: `${authBaseURL.replace(/\/+$/, "")}/login` }
+    : undefined,
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
@@ -31,7 +42,21 @@ export const auth = betterAuth({
       generateId: () => ulid(),
     },
   },
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+      // Public self-registration is disabled and HR provisioning creates users
+      // directly in Prisma with emailVerified=false. A provisioned user who
+      // signs in with a verified Google email can link to that existing row.
+      requireLocalEmailVerified: false,
+    },
+  },
   user: {
+    // FR-127: Google (and future SSO) sign-in may only use a provisioned user.
+    // Better Auth calls this before create-user, link-account and sign-in; the
+    // guard refuses only external create-user so no account is created.
+    validateUserInfo: ({ source }) => validateExternalProvisioning(source),
     additionalFields: {
       status: {
         type: "string",

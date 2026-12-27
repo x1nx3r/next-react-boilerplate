@@ -125,7 +125,9 @@
       "noAccount": "No account yet?",
       "register": "Create an account",
       "forgot": "Forgot your password?",
-      "remember": "Remember me"
+      "remember": "Remember me",
+      "google": "Sign in with Google",
+      "or": "or"
     },
     "register": {
       "title": "Create an account",
@@ -183,6 +185,7 @@
       "backupCode": "Backup code"
     },
     "messages": {
+      "notProvisioned": "This Google account is not provisioned. Contact your HR administrator.",
       "pendingApproval": "Your account is waiting for approval. An administrator must verify it before you can sign in.",
       "suspended": "Your account is suspended. Contact an administrator.",
       "invalidCredentials": "Invalid email or password.",

@@ -13,6 +13,17 @@ masking rules are specified in
   `/admin/users`; candidate accounts are created by
   `POST /api/v1/public/[tenantCode]/candidate/register` with
   `accountType = CANDIDATE` and no HRIS roles/permissions.
+- Google OIDC is optional. When both `GOOGLE_CLIENT_ID` and
+  `GOOGLE_CLIENT_SECRET` are set, Better Auth configures the `google` social
+  provider and `/login` renders "Sign in with Google"
+  (`authClient.signIn.social` with `safeNextPath`). When either value is empty,
+  the provider is not registered and the email/password UI is unchanged.
+- Google sign-in requires a pre-provisioned account (FR-127). Better Auth's
+  `user.validateUserInfo` gate rejects external OAuth/SSO `create-user` with
+  `ACCOUNT_NOT_PROVISIONED`; an existing provisioned user with the same
+  verified Google email is linked and signed in. Session status checks still
+  apply, so only `ACTIVE` users get a session. OAuth callback errors redirect
+  to `/login?error=...`, where `authErrorMessage` translates the code.
 - Account statuses are `PENDING_ACTIVATION`, `ACTIVE`, `SUSPENDED`,
   `REVOKED`; only `ACTIVE` can hold a session. The `session.create.before`
   Better Auth hook rejects other statuses, and `getSession()` re-checks them.
