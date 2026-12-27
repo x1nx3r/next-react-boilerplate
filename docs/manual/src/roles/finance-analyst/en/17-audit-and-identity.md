@@ -47,14 +47,14 @@ the Finance Analyst's own screens and by related payroll flows. They appear in
 
 ::: table {#tbl-fin-audit-events caption="Audit events relevant to the Finance Analyst"}
 
-| Action                   | Entity type       | Written by                                 | Sensitive | Snapshot summary                                                                 |
-| ------------------------ | ----------------- | ------------------------------------------ | --------- | -------------------------------------------------------------------------------- |
-| `FINANCE_SIGN_OFF`       | `PayrollRun`      | `financeSignOff` / `financeSignOffAction`  | yes       | Before status `APPROVED`; after signer, timestamp and `totalNet`                 |
-| `PAYROLL_RUN_PAID`       | `PayrollRun`      | `recordPayout` with `SUCCEEDED`            | yes       | Payment attempt ID, reference, amount, total net, payslips updated               |
-| `PAYROLL_PAYMENT_FAILED` | `PayrollRun`      | `recordPayout` with `FAILED` or `RETURNED` | yes       | Payment attempt ID, status, reference, amount, optional reason                   |
-| `PAYSLIP_ACCESSED`       | `Payslip`         | `getPayslip` on detail or printable view   | yes       | Run ID, employee ID, own flag, masked flag                                       |
-| `EXPORT_REQUESTED`       | report export job | `requestExport` / `requestExportAction`    | yes       | Report key, format, redacted filter summary (the `q` value becomes `[REDACTED]`) |
-| `PAYROLL_RUN_FINALIZED`  | `PayrollRun`      | Payroll Officer finalize (not this role)   | yes       | Finalizer, payslip count, gross/net totals — visible to finance in the audit log |
+| Action                   | Entity type       | Written by                                 | Sensitive | Snapshot summary                                                                                                                                                                          |
+| ------------------------ | ----------------- | ------------------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FINANCE_SIGN_OFF`       | `PayrollRun`      | `financeSignOff` / `financeSignOffAction`  | yes       | Before status `APPROVED`; after signer, timestamp and `totalNet`                                                                                                                          |
+| `PAYROLL_RUN_PAID`       | `PayrollRun`      | `recordPayout` with `SUCCEEDED`            | yes       | Payment attempt ID, reference, amount, total net, payslips updated                                                                                                                        |
+| `PAYROLL_PAYMENT_FAILED` | `PayrollRun`      | `recordPayout` with `FAILED` or `RETURNED` | yes       | Payment attempt ID, status, reference, amount, optional reason                                                                                                                            |
+| `PAYSLIP_ACCESSED`       | `Payslip`         | `getPayslip` on detail or printable view   | yes       | Run ID, employee ID, own flag, masked flag                                                                                                                                                |
+| `EXPORT_REQUESTED`       | report export job | `requestExport` / `requestExportAction`    | no        | Report key, format, redacted filter summary (the `q` value becomes `[REDACTED]`); written with `sensitive: definition.sensitive ?? false`, false for the two reports this role can export |
+| `PAYROLL_RUN_FINALIZED`  | `PayrollRun`      | Payroll Officer finalize (not this role)   | yes       | Finalizer, payslip count, gross/net totals — visible to finance in the audit log                                                                                                          |
 
 :::
 

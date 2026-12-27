@@ -47,7 +47,7 @@ sehingga keadaan kosong dirender saat masuk pertama kali.
 | Tandai dibaca               | Tombol per item `Tandai dibaca` pada item belum dibaca; toast `Notifikasi ditandai sudah dibaca.`; konflik memunculkan `Notifikasi ini sudah tidak berstatus belum dibaca.`                                                                                 |
 | Keadaan kosong (semua)      | Ikon lonceng mati, `Tidak ada notifikasi`, `Semua beres. Peringatan baru akan muncul di sini.`, tombol **Kembali ke dasbor**                                                                                                                                |
 | Keadaan kosong belum dibaca | `Tidak ada notifikasi belum dibaca`, `Anda sudah membaca semua notifikasi.`, tombol **Tampilkan semua notifikasi**                                                                                                                                          |
-| Paginasi                    | `Menampilkan {count} notifikasi`, tautan nomor halaman dengan aria-label `Halaman {page}`, **Sebelumnya** dan **Berikutnya**; ukuran halaman `50` (`NOTIFICATIONS_PAGE_SIZE`)                                                                               |
+| Paginasi                    | `{count} notifikasi`, tautan nomor halaman dengan aria-label `Halaman {page}`, **Sebelumnya** dan **Berikutnya**; ukuran halaman `50` (`NOTIFICATIONS_PAGE_SIZE`)                                                                                           |
 
 :::
 
@@ -401,6 +401,9 @@ karena `hris.identity.role.manage` tidak dipegang. Peran memegang
 ::: figure {#fig-fin-roles-annotated src="assets/screenshots/id/desktop/admin-roles-annotated.annotated.webp" alt="Halaman Peran beranotasi dengan kotak bernomor di sekitar baris peran Finance dan kolom Aksi di sisi kanan yang hanya berisi Lihat peran" caption="Baris peran Finance dan kolom Aksi hanya baca" width="100%"}
 :::
 
+::: figure {#fig-fin-role-detail src="assets/screenshots/id/desktop/admin-role-detail.webp" alt="Halaman detail peran Finance menampilkan kode HRIS-ROLE-009, jenis Sistem, dua belas izin, satu penetapan pengguna, footer hanya baca peran sistem dan izin per modul" caption="Detail peran Finance dengan izin per modul" width="100%"}
+:::
+
 ## Log audit {#finance-analyst-screen-audit}
 
 `/admin/audit` adalah jejak audit hanya baca dalam cakupan perusahaan. Halaman
@@ -416,7 +419,7 @@ tidak memiliki kontrol tulis; rekaman bersifat append-only.
 | Tombol filter      | **Terapkan filter** dan **Hapus**                                                                                                                                                                                                                                                                |
 | Kolom tabel        | `Waktu` (tanggal-waktu locale), `Pelaku` (`Nama · email` atau ID pengguna atau `—`), `Aksi` (monospace), `Entitas` (tipe entitas plus ID entitas monospace), `Detail` dengan **Tampilkan detail** / **Sembunyikan detail**                                                                       |
 | Baris terbuka      | `Alasan`, `ID permintaan`, `Alamat IP`, `Sensitif` (`Ya`/`Tidak`), dan snapshot JSON `Sebelum` / `Sesudah` atau `Tidak ada snapshot`                                                                                                                                                             |
-| Paginasi           | `Menampilkan {count} peristiwa`, nomor halaman, **Sebelumnya** dan **Berikutnya**; `50` peristiwa per halaman, terbaru lebih dulu                                                                                                                                                                |
+| Paginasi           | `{count} peristiwa`, nomor halaman, **Sebelumnya** dan **Berikutnya**; `50` peristiwa per halaman, terbaru lebih dulu                                                                                                                                                                            |
 | Keadaan kosong     | `Tidak ada peristiwa audit yang cocok dengan filter.` / `Sesuaikan atau hapus filter.`                                                                                                                                                                                                           |
 | Alert kursor       | `Kursor halaman kedaluwarsa; menampilkan halaman pertama.`                                                                                                                                                                                                                                       |
 | Cakupan            | `companyId` dibatasi ke id perusahaan yang terselesaikan (`STC`); seluruh tenant hanya untuk cakupan TENANT/GROUP                                                                                                                                                                                |
@@ -516,20 +519,22 @@ tidak memiliki kontrol tulis; rekaman bersifat append-only.
 
 ## Halaman dinamis tanpa data hasil seed {#finance-analyst-screen-dynamic}
 
-Empat rute dinamis dapat dijangkau lewat penjaga tetapi tidak memiliki data
+Tiga rute dinamis dapat dijangkau lewat penjaga tetapi tidak memiliki data
 hasil seed yang cocok, sehingga didokumentasikan penuh di sini alih-alih
 diambil tangkapan layarnya. Basis hasil seed tidak memiliki periode, proses,
 slip gaji, atau artefak ekspor, dan tidak ada tangkapan layar yang menampilkan
-batas galat.
+batas galat. Rute detail peran `/admin/roles/[id]` diambil tangkapan layarnya
+dengan ID peran Finance hasil seed karena ID peran adalah ULID yang dibuat
+sekali dan dipertahankan oleh seed berikutnya (`ensureRole` memperbarui baris
+yang sudah ada).
 
 ::: table {#tbl-fin-screen-dynamic caption="Rute dinamis Analis Keuangan dan perilaku langsungnya pada basis hasil seed"}
 
-| Rute                     | Perilaku hasil seed                                                                                               | Didokumentasikan di                                            |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `/payroll/runs/[id]`     | ID tak dikenal merender halaman 404                                                                               | [Detail proses penggajian](#finance-analyst-screen-run-detail) |
-| `/payroll/payslips/[id]` | ID tak dikenal merender halaman 404                                                                               | [Detail slip gaji](#finance-analyst-screen-payslip-detail)     |
-| `/payslips/[id]`         | ID tak dikenal merender halaman 404                                                                               | [Slip gaji cetak](#finance-analyst-screen-payslip-print)       |
-| `/admin/roles/[id]`      | Terjangkau dengan ID peran valid; tangkapan dilewati karena ID peran adalah ULID acak yang dibuat ulang tiap seed | [Peran dan detail peran](#finance-analyst-screen-roles)        |
+| Rute                     | Perilaku hasil seed                 | Didokumentasikan di                                            |
+| ------------------------ | ----------------------------------- | -------------------------------------------------------------- |
+| `/payroll/runs/[id]`     | ID tak dikenal merender halaman 404 | [Detail proses penggajian](#finance-analyst-screen-run-detail) |
+| `/payroll/payslips/[id]` | ID tak dikenal merender halaman 404 | [Detail slip gaji](#finance-analyst-screen-payslip-detail)     |
+| `/payslips/[id]`         | ID tak dikenal merender halaman 404 | [Slip gaji cetak](#finance-analyst-screen-payslip-print)       |
 
 :::
 

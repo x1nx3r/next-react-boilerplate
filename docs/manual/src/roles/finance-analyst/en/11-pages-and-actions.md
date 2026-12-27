@@ -139,14 +139,14 @@ page guards.
 
 ::: table {#tbl-fin-direct-pages caption="Reachable pages that are not linked from the navigation"}
 
-| Route                    | Entry point for the user                                                   | Notes                                                                            |
-| ------------------------ | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `/admin/roles/[id]`      | Role name link and **View role** button on `/admin/roles`                  | Uses the role's UUID; system roles show the read-only footer                     |
-| `/payroll/payslips/[id]` | **View** button on a payslip row                                           | Requires `hris.payroll.payslip.read`; writes a `PAYSLIP_ACCESSED` audit event    |
-| `/payslips/[id]`         | **Print** button on a payslip row or **Printable view** on the detail page | Standalone printable layout; includes **Back to payslip** and **Print** controls |
-| `/payroll/runs/[id]`     | **View run** button on a run row                                           | Shows the workflow controls permitted for the role and run status                |
-| `/reports/[key]`         | **Open report** card button on `/reports`                                  | Six keys reachable; `employee.directory` redirects to `/403`                     |
-| `/me/payslips`           | No link (navigation item hidden behind `hris.self.read`)                   | Redirects to `/403` for the Finance Analyst because `hris.self.read` is not held |
+| Route                    | Entry point for the user                                                   | Notes                                                                              |
+| ------------------------ | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `/admin/roles/[id]`      | Role name link and **View role** button on `/admin/roles`                  | Uses the role id (ULID) of the seeded role; system roles show the read-only footer |
+| `/payroll/payslips/[id]` | **View** button on a payslip row                                           | Requires `hris.payroll.payslip.read`; writes a `PAYSLIP_ACCESSED` audit event      |
+| `/payslips/[id]`         | **Print** button on a payslip row or **Printable view** on the detail page | Standalone printable layout; includes **Back to payslip** and **Print** controls   |
+| `/payroll/runs/[id]`     | **View run** button on a run row                                           | Shows the workflow controls permitted for the role and run status                  |
+| `/reports/[key]`         | **Open report** card button on `/reports`                                  | Six keys reachable; `employee.directory` redirects to `/403`                       |
+| `/me/payslips`           | No link (navigation item hidden behind `hris.self.read`)                   | Redirects to `/403` for the Finance Analyst because `hris.self.read` is not held   |
 
 :::
 

@@ -47,7 +47,7 @@ first sign-in.
 | Mark read          | Per-item button `Mark read` on unread items; toasts `Notification marked as read.`; conflict surfaces `This notification is no longer unread.`                                                                                              |
 | Empty state (all)  | Bell-off icon, `No notifications`, `You're all caught up. New alerts will appear here.`, button **Back to dashboard**                                                                                                                       |
 | Empty state unread | `No unread notifications`, `You have read every notification.`, button **Show all notifications**                                                                                                                                           |
-| Pagination         | `Showing {count} notifications`, page number link with aria-label `Page {page}`, **Previous** and **Next**; page size is `50` (`NOTIFICATIONS_PAGE_SIZE`)                                                                                   |
+| Pagination         | `{count} notifications`, page number link with aria-label `Page {page}`, **Previous** and **Next**; page size is `50` (`NOTIFICATIONS_PAGE_SIZE`)                                                                                           |
 
 :::
 
@@ -397,6 +397,9 @@ Analyst because `hris.identity.role.manage` is not held. The role holds
 ::: figure {#fig-fin-roles-annotated src="assets/screenshots/en/desktop/admin-roles-annotated.annotated.webp" alt="Annotated Roles page with numbered boxes around the Finance role row and the right-hand Actions column containing only View role" caption="Finance role row and the read-only Actions column" width="100%"}
 :::
 
+::: figure {#fig-fin-role-detail src="assets/screenshots/en/desktop/admin-role-detail.webp" alt="Finance role detail page showing code HRIS-ROLE-009, kind System, twelve permissions, one user assignment, the system read-only footer and permissions grouped by module" caption="Finance role detail with permissions grouped by module" width="100%"}
+:::
+
 ## Audit log {#finance-analyst-screen-audit}
 
 `/admin/audit` is a read-only, company-scoped audit trail. The page has no
@@ -412,7 +415,7 @@ write controls; records are append-only.
 | Filter buttons       | **Apply filters** and **Clear**                                                                                                                                                                                                                                                |
 | Table columns        | `Occurred` (locale date-time), `Actor` (`Name · email` or user ID or `—`), `Action` (monospace), `Entity` (entity type plus monospace entity ID), `Details` with **Show details** / **Hide details**                                                                           |
 | Expanded row         | `Reason`, `Request ID`, `IP address`, `Sensitive` (`Yes`/`No`), and `Before` / `After` JSON snapshots or `No snapshot`                                                                                                                                                         |
-| Pagination           | `Showing {count} events`, page number, **Previous** and **Next**; `50` events per page, newest first                                                                                                                                                                           |
+| Pagination           | `{count} events`, page number, **Previous** and **Next**; `50` events per page, newest first                                                                                                                                                                                   |
 | Empty state          | `No audit events match these filters.` / `Adjust or clear the filters.`                                                                                                                                                                                                        |
 | Invalid cursor alert | `The pagination cursor expired; showing the first page.`                                                                                                                                                                                                                       |
 | Scope                | `companyId` restricted to the resolved company ids (`STC`); tenant-wide only for TENANT/GROUP scopes                                                                                                                                                                           |
@@ -513,19 +516,20 @@ Auth.
 
 ## Dynamic pages without seeded records {#finance-analyst-screen-dynamic}
 
-Four dynamic routes are reachable by guard but have no matching seeded record,
+Three dynamic routes are reachable by guard but have no matching seeded record,
 so they are documented here in full instead of being captured. The seeded
 baseline has no payroll periods, runs, payslips or export artifacts, and no
-screenshot shows an error boundary.
+screenshot shows an error boundary. The role detail route `/admin/roles/[id]`
+is captured with the seeded Finance role id because role ids are ULIDs created
+once and preserved by subsequent seeds (`ensureRole` updates the existing row).
 
 ::: table {#tbl-fin-screen-dynamic caption="Dynamic Finance Analyst routes and their live behaviour at the seeded baseline"}
 
-| Route                    | Seeded behaviour                                                                                             | Documented where                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
-| `/payroll/runs/[id]`     | Unknown ID renders the 404 page                                                                              | [Payroll run detail](#finance-analyst-screen-run-detail)   |
-| `/payroll/payslips/[id]` | Unknown ID renders the 404 page                                                                              | [Payslip detail](#finance-analyst-screen-payslip-detail)   |
-| `/payslips/[id]`         | Unknown ID renders the 404 page                                                                              | [Printable payslip](#finance-analyst-screen-payslip-print) |
-| `/admin/roles/[id]`      | Reachable with a valid role ID; captures omitted because role IDs are random ULIDs regenerated by every seed | [Roles and role detail](#finance-analyst-screen-roles)     |
+| Route                    | Seeded behaviour                | Documented where                                           |
+| ------------------------ | ------------------------------- | ---------------------------------------------------------- |
+| `/payroll/runs/[id]`     | Unknown ID renders the 404 page | [Payroll run detail](#finance-analyst-screen-run-detail)   |
+| `/payroll/payslips/[id]` | Unknown ID renders the 404 page | [Payslip detail](#finance-analyst-screen-payslip-detail)   |
+| `/payslips/[id]`         | Unknown ID renders the 404 page | [Printable payslip](#finance-analyst-screen-payslip-print) |
 
 :::
 

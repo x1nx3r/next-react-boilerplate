@@ -138,14 +138,14 @@ pada penjaga halaman.
 
 ::: table {#tbl-fin-direct-pages caption="Halaman yang dapat dijangkau tanpa tertaut dari navigasi"}
 
-| Rute                     | Titik masuk pengguna                                                       | Catatan                                                                            |
-| ------------------------ | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `/admin/roles/[id]`      | Tautan nama peran dan tombol **Lihat peran** di `/admin/roles`             | Memakai UUID peran; peran sistem menampilkan footer hanya baca                     |
-| `/payroll/payslips/[id]` | Tombol **Lihat** pada baris slip gaji                                      | Memerlukan `hris.payroll.payslip.read`; menulis peristiwa audit `PAYSLIP_ACCESSED` |
-| `/payslips/[id]`         | Tombol **Cetak** pada baris slip atau **Tampilan cetak** di halaman detail | Tata letak cetak mandiri; berisi **Kembali ke slip gaji** dan kontrol **Cetak**    |
-| `/payroll/runs/[id]`     | Tombol **Lihat proses** pada baris proses                                  | Menampilkan kontrol alur kerja yang diizinkan peran dan status proses              |
-| `/reports/[key]`         | Tombol kartu **Buka laporan** di `/reports`                                | Enam kunci terjangkau; `employee.directory` dialihkan ke `/403`                    |
-| `/me/payslips`           | Tanpa tautan (item navigasi tersembunyi karena `hris.self.read`)           | Dialihkan ke `/403` untuk Analis Keuangan karena `hris.self.read` tidak dipegang   |
+| Rute                     | Titik masuk pengguna                                                       | Catatan                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `/admin/roles/[id]`      | Tautan nama peran dan tombol **Lihat peran** di `/admin/roles`             | Memakai ID peran (ULID) dari peran hasil seed; peran sistem menampilkan footer hanya baca |
+| `/payroll/payslips/[id]` | Tombol **Lihat** pada baris slip gaji                                      | Memerlukan `hris.payroll.payslip.read`; menulis peristiwa audit `PAYSLIP_ACCESSED`        |
+| `/payslips/[id]`         | Tombol **Cetak** pada baris slip atau **Tampilan cetak** di halaman detail | Tata letak cetak mandiri; berisi **Kembali ke slip gaji** dan kontrol **Cetak**           |
+| `/payroll/runs/[id]`     | Tombol **Lihat proses** pada baris proses                                  | Menampilkan kontrol alur kerja yang diizinkan peran dan status proses                     |
+| `/reports/[key]`         | Tombol kartu **Buka laporan** di `/reports`                                | Enam kunci terjangkau; `employee.directory` dialihkan ke `/403`                           |
+| `/me/payslips`           | Tanpa tautan (item navigasi tersembunyi karena `hris.self.read`)           | Dialihkan ke `/403` untuk Analis Keuangan karena `hris.self.read` tidak dipegang          |
 
 :::
 
