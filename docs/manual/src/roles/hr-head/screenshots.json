@@ -1,0 +1,351 @@
+{
+  "role": "hr-head",
+  "shots": [
+    {
+      "name": "dashboard",
+      "path": "/dashboard",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "people-directory",
+      "path": "/people",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "people-new",
+      "path": "/people/new",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "people-profile",
+      "path": "/people/01MAVEZR463V0ENNAVV92SC3X1?tab=profile",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "people-timeline",
+      "path": "/people/01MAVEZR463V0ENNAVV92SC3X1?tab=timeline",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "people-documents",
+      "path": "/people/01MAVEZR463V0ENNAVV92SC3X1?tab=documents",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "people-onboarding",
+      "path": "/people/01MAVEZR463V0ENNAVV92SC3X1?tab=onboarding",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "organization-tree",
+      "path": "/organization",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "organization-positions",
+      "path": "/organization?tab=positions",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "organization-masters",
+      "path": "/organization?tab=masters",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-sites",
+      "path": "/attendance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-shifts",
+      "path": "/attendance?tab=shifts",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-schedules",
+      "path": "/attendance?tab=schedules",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-days",
+      "path": "/attendance/days",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-exceptions",
+      "path": "/attendance/exceptions",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-corrections",
+      "path": "/attendance/corrections",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "corrections-bulk",
+      "path": "/corrections/bulk",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "my-attendance",
+      "path": "/me/attendance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "my-leave",
+      "path": "/me/leave",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "my-profile",
+      "path": "/me/profile",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "my-payslips",
+      "path": "/me/payslips",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "approvals",
+      "path": "/approvals",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "notifications",
+      "path": "/notifications",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "payroll-payslips",
+      "path": "/payroll/payslips",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-cycles",
+      "path": "/performance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-my",
+      "path": "/performance/my",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-team",
+      "path": "/performance/team",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-competency-gaps",
+      "path": "/performance/competency",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-competency-frameworks",
+      "path": "/performance/competency?tab=frameworks",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-competency-mappings",
+      "path": "/performance/competency?tab=mappings",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-development",
+      "path": "/performance/development",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-career",
+      "path": "/performance/career",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "reports",
+      "path": "/reports",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "report-employee-directory",
+      "path": "/reports/employee.directory",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "report-leave-balances",
+      "path": "/reports/leave.balances",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "exports",
+      "path": "/exports",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "audit",
+      "path": "/admin/audit",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-profile",
+      "path": "/settings/profile",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-password",
+      "path": "/settings/password",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-appearance",
+      "path": "/settings/appearance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-security",
+      "path": "/settings/security",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "dashboard-annotated-desktop",
+      "path": "/dashboard",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 16,
+          "y": 16,
+          "w": 224,
+          "h": 868,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 288,
+          "y": 80,
+          "w": 1120,
+          "h": 220,
+          "label": "2"
+        },
+        {
+          "type": "label",
+          "x": 1050,
+          "y": 330,
+          "text": "Role and account summary"
+        }
+      ]
+    },
+    {
+      "name": "dashboard-annotated-mobile",
+      "path": "/dashboard",
+      "viewports": ["mobile"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 8,
+          "y": 60,
+          "w": 374,
+          "h": 120,
+          "label": "1"
+        },
+        {
+          "type": "label",
+          "x": 120,
+          "y": 196,
+          "text": "Collapsed navigation"
+        }
+      ]
+    },
+    {
+      "name": "people-directory-annotated-desktop",
+      "path": "/people",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 288,
+          "y": 150,
+          "w": 1120,
+          "h": 110,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 288,
+          "y": 290,
+          "w": 1120,
+          "h": 360,
+          "label": "2"
+        }
+      ]
+    },
+    {
+      "name": "attendance-sites-annotated-desktop",
+      "path": "/attendance",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 288,
+          "y": 80,
+          "w": 1120,
+          "h": 120,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 288,
+          "y": 240,
+          "w": 1120,
+          "h": 300,
+          "label": "2"
+        }
+      ]
+    }
+  ]
+}
