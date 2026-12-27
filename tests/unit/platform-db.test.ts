@@ -940,7 +940,7 @@ describe("outbox and dispatcher", () => {
       const now = new Date();
 
       const stats = await dispatchEvents(now);
-      expect(stats).toEqual({ processed: 1, delivered: 3, failed: 0 });
+      expect(stats).toEqual({ processed: 1, delivered: 4, failed: 0 });
       expect(seen.sort()).toEqual([`c1:${eventId}`, `c2:${eventId}`]);
 
       let event = await prisma.domainEvent.findUniqueOrThrow({
@@ -949,11 +949,17 @@ describe("outbox and dispatcher", () => {
       });
       expect(event.status).toBe("DONE");
       expect(event.processedAt?.getTime()).toBe(now.getTime());
-      expect(event.deliveries).toHaveLength(3);
+      expect(event.deliveries).toHaveLength(4);
       expect(
         event.deliveries.some(
           (delivery) =>
             delivery.consumer === "onboarding" && delivery.status === "DONE",
+        ),
+      ).toBe(true);
+      expect(
+        event.deliveries.some(
+          (delivery) =>
+            delivery.consumer === "identity" && delivery.status === "DONE",
         ),
       ).toBe(true);
       expect(
@@ -1115,7 +1121,7 @@ describe("outbox and dispatcher", () => {
       const firstDispatchAt = new Date(occurredAt.getTime() + 1_000);
 
       const stats = await dispatchEvents(firstDispatchAt);
-      expect(stats).toEqual({ processed: 1, delivered: 1, failed: 1 });
+      expect(stats).toEqual({ processed: 1, delivered: 2, failed: 1 });
       expect(goodCalls).toBe(1);
       expect(badCalls).toBe(1);
 

@@ -78,9 +78,11 @@ Event catalogue (types declared in `src/lib/platform/events/catalogue.ts`):
 | `competency.gap.generated`      | performance      | —                                              |
 | `identity.access.changed`       | identity         | — (catalogue only in v1; no producer call)     |
 
-Only `employee.created` has an in-process consumer registered in
-`registerBuiltInConsumers()`; other cross-module side effects run inside the
-owning command/workflow completion handlers and their module query helpers.
+`employee.created`, `employment.started`, `employment.assignment.changed`,
+`employment.status.changed` and `employee.terminated` have in-process
+consumers registered in `registerBuiltInConsumers()` (onboarding and identity
+provisioning); other cross-module side effects run inside the owning
+command/workflow completion handlers and their module query helpers.
 Every payload includes `eventId`, `occurredAt`, `producer`, `tenantId`,
 `entityId`, `schemaVersion`, `correlationId` and is JSON-serializable. No
 secrets or unmasked PII.
@@ -95,30 +97,31 @@ secrets or unmasked PII.
   `IDEMPOTENCY_CONFLICT`). Production calls it from cron with a fresh key per
   scheduled run; tests call the exported `runDueJobs(now)` function directly.
 - Each job writes a `JobRun` row with counts/errors.
-- Registered jobs (13, `src/lib/platform/jobs/builtins.ts`). `runDueJobs()`
+- Registered jobs (14, `src/lib/platform/jobs/builtins.ts`). `runDueJobs()`
   executes every registered job once per invocation; schedule the internal
   route from cron (for example every 1–5 minutes). Jobs are idempotent and
   safe to run repeatedly; each writes a `JobRun` row.
 
-| Job                               | What it does                                                                |
-| --------------------------------- | --------------------------------------------------------------------------- |
-| `outbox.dispatch`                 | drain pending `DomainEvent`s                                                |
-| `idempotency.cleanup`             | delete expired `IdempotencyKey`s                                            |
-| `notification.retry`              | retry `FAILED` email messages                                               |
-| `people.import`                   | execute queued `ImportJob` rows                                             |
-| `export.process`                  | pick `QUEUED` `ReportExportJob`s and generate XLSX/HTML artifacts           |
-| `export.expire`                   | delete expired export artifacts and mark rows                               |
-| `workflow.sla`                    | mark overdue tasks, send reminders/escalations per definition               |
-| `leave.accrual`                   | monthly accrual, carry-forward and expiry at period start                   |
-| `workflow.retryCompletions`       | retry failed workflow completion handlers                                   |
-| `employment.applyScheduledEvents` | apply `SCHEDULED` events whose `effectiveDate <= today`                     |
-| `attendance.missingPunch`         | create idempotent `AttendanceException(MISSING_IN/OUT)` for missing punches |
-| `hiring.expireOffers`             | expire stale `SENT` offers                                                  |
-| `hiring.interviewReminders`       | enqueue due interview reminders                                             |
+| Job                               | What it does                                                                                                                           |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `outbox.dispatch`                 | drain pending `DomainEvent`s                                                                                                           |
+| `idempotency.cleanup`             | delete expired `IdempotencyKey`s                                                                                                       |
+| `notification.retry`              | retry `FAILED` email messages                                                                                                          |
+| `people.import`                   | execute queued `ImportJob` rows                                                                                                        |
+| `export.process`                  | pick `QUEUED` `ReportExportJob`s and generate XLSX/HTML artifacts                                                                      |
+| `export.expire`                   | delete expired export artifacts and mark rows                                                                                          |
+| `workflow.sla`                    | mark overdue tasks, send reminders/escalations per definition                                                                          |
+| `leave.accrual`                   | monthly accrual, carry-forward and expiry at period start                                                                              |
+| `workflow.retryCompletions`       | retry failed workflow completion handlers                                                                                              |
+| `employment.applyScheduledEvents` | apply `SCHEDULED` events whose `effectiveDate <= today`                                                                                |
+| `attendance.missingPunch`         | create idempotent `AttendanceException(MISSING_IN/OUT)` for missing punches                                                            |
+| `hiring.expireOffers`             | expire stale `SENT` offers                                                                                                             |
+| `hiring.interviewReminders`       | enqueue due interview reminders                                                                                                        |
+| `identity.syncEmploymentStatus`   | revoke linked users terminated/archived with `statusEffectiveAt <= now` and activate pending linked users whose activation gate passes |
 
 Effective dates use the company/tenant timezone to decide "today". There are
-no separate registered handlers for contract alerts, probation alerts,
-attendance day recomputation or effective-date session revocation in v1.
+no separate registered handlers for contract alerts, probation alerts or
+attendance day recomputation in v1.
 
 ## 5. Numbering
 
@@ -159,6 +162,7 @@ createdBy, reason?)`. `getConfig(tenantId, companyId, area, key)` returns the
 | LEAVE        | `carry_forward_expiry`       | `03-31`                                                                          |
 | LEAVE        | `allow_backdated`            | true                                                                             |
 | EMPLOYMENT   | `onboarding_gate_activation` | false                                                                            |
+| EMPLOYMENT   | `allowed_email_domains`      | `[]` (unrestricted when empty; otherwise allowed email domains for activation)   |
 | PAYROLL      | `proration_method`           | `WORKING_DAYS`                                                                   |
 | PAYROLL      | `tax_method`                 | `TER_MONTHLY`                                                                    |
 | PAYROLL      | `ptkp_table`                 | seeded PTKP statuses TK/0..K/3                                                   |
