@@ -1,7 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
 export type FilterInput = Record<string, unknown>;
-export type ReportFormat = "CSV" | "HTML";
+export type ReportFormat = "XLSX" | "HTML";
 export type ReportColumn = {
   key: string;
   label: string;

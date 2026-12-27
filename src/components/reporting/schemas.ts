@@ -1,5 +1,5 @@
 import { z } from "zod";
-const REPORT_FORMAT_VALUES = ["CSV", "HTML"] as const;
+const REPORT_FORMAT_VALUES = ["XLSX", "HTML"] as const;
 const SAVED_VIEW_VISIBILITY_VALUES = ["PRIVATE", "SHARED"] as const;
 const PROTOTYPE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const clientRequestId = z

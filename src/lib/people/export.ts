@@ -7,6 +7,7 @@ import type {
 import { writeAudit } from "@/lib/audit/write";
 import { sanitizeFileName } from "@/lib/documents/documents";
 import { getStorage, type StorageAdapter } from "@/lib/documents/storage";
+import { XLSX_CONTENT_TYPE, createXlsxWorkbook } from "@/lib/export/xlsx";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import {
   can,
@@ -34,7 +35,6 @@ import { toJsonValue } from "@/lib/platform/json";
 import { employeeModuleError } from "@/lib/people/employee-errors";
 import { EMPLOYMENT_STATUS_VALUES } from "@/lib/people/employee-schemas";
 import { resolveRequesterActor } from "@/lib/people/import-actor";
-import { serializeCsvRow } from "@/lib/people/import-csv";
 import {
   isPersonManagerForRow,
   personDirectorySearchWhere,
@@ -42,7 +42,7 @@ import {
   type PersonDirectorySearchScope,
 } from "@/lib/people/report-queries";
 
-export type ExportFormatValue = "CSV" | "XLSX" | "PDF";
+export type ExportFormatValue = "XLSX" | "PDF";
 
 export type EmployeeExportFilters = {
   q?: string;
@@ -119,7 +119,7 @@ const FILTER_KEYS = [
 ] as const;
 
 function exportArtifactKey(tenantId: string, jobId: string): string {
-  return `tenants/${tenantId}/exports/${jobId}.csv`;
+  return `tenants/${tenantId}/exports/${jobId}.xlsx`;
 }
 
 function assertWritable(actor: ActorContext): void {
@@ -191,13 +191,13 @@ function runWithTransaction<T>(
 
 /**
  * Requests an asynchronous `employee.directory` export for the actor. Only
- * CSV is rendered in this slice (XLSX/PDF binaries are a documented
- * deviation); other formats return EXPORT_FORMAT_UNSUPPORTED (422).
+ * XLSX is rendered (PDF binaries are a documented deviation); other formats
+ * return EXPORT_FORMAT_UNSUPPORTED (422).
  */
 export async function requestEmployeeExport(
   actor: ActorContext,
   filters: EmployeeExportFilters | Record<string, unknown> = {},
-  format: ExportFormatValue | string = "CSV",
+  format: ExportFormatValue | string = "XLSX",
   options: RequestEmployeeExportOptions = {},
 ): Promise<string> {
   requirePermission(actor, "hris.bulk.export", {
@@ -207,13 +207,13 @@ export async function requestEmployeeExport(
   const normalizedFormat =
     typeof format === "string" && format.trim().length > 0
       ? format.trim().toUpperCase()
-      : "CSV";
-  if (normalizedFormat !== "CSV") {
+      : "XLSX";
+  if (normalizedFormat !== "XLSX") {
     throw employeeModuleError(
       "EXPORT_FORMAT_UNSUPPORTED",
       422,
       { format: "format_unsupported" },
-      "Only CSV exports are supported.",
+      "Only XLSX exports are supported.",
     );
   }
   const normalizedFilters = normalizeEmployeeExportFilters(filters);
@@ -231,7 +231,7 @@ export async function requestEmployeeExport(
         tenantId: actor.tenantId,
         requestedBy: actor.userId,
         reportKey: EMPLOYEE_DIRECTORY_REPORT_KEY,
-        format: "CSV",
+        format: "XLSX",
         filters: toJsonValue(
           withRequestedCompanyScope(normalizedFilters, actor.companyIds),
         ),
@@ -247,7 +247,7 @@ export async function requestEmployeeExport(
       after: {
         exportJobId: job.id,
         reportKey: EMPLOYEE_DIRECTORY_REPORT_KEY,
-        format: "CSV",
+        format: "XLSX",
         filters: normalizedFilters,
         rowCount: null,
       },
@@ -337,7 +337,7 @@ async function resolveRetentionHours(
     : DEFAULT_EXPORT_RETENTION_HOURS;
 }
 
-async function generateEmployeeDirectoryCsv(
+async function generateEmployeeDirectoryXlsx(
   db: DbClient,
   tx: Prisma.TransactionClient | undefined,
   job: {
@@ -467,8 +467,7 @@ async function generateEmployeeDirectoryCsv(
   }
   if (salaryVisible) columns.push("baseSalary");
 
-  const lines: string[] = [serializeCsvRow(columns)];
-  const rows: string[] = [];
+  const rows: string[][] = [columns];
   for (const employee of employees) {
     const source: Record<string, unknown> = {
       legalName: employee.person.legalName,
@@ -525,19 +524,22 @@ async function generateEmployeeDirectoryCsv(
       bankAccountHolder: toCell(data.bankAccountHolder),
       baseSalary: toCell(data.baseSalary),
     };
-    rows.push(serializeCsvRow(columns.map((column) => record[column] ?? "")));
+    rows.push(columns.map((column) => record[column] ?? ""));
   }
-  const metadata = {
-    report: EMPLOYEE_DIRECTORY_REPORT_KEY,
-    exportJobId: job.id,
-    generatedAt: now.toISOString(),
-    rowCount: employees.length,
-    filters,
-  };
-  lines.push(serializeCsvRow([`# ${JSON.stringify(metadata)}`]));
-  lines.push(...rows);
-  const content = `\uFEFF${lines.join("\n")}\n`;
-  const bytes = new Uint8Array(Buffer.from(content, "utf8"));
+  const metadata: Array<[string, string]> = [
+    ["report", EMPLOYEE_DIRECTORY_REPORT_KEY],
+    ["exportJobId", job.id],
+    ["generatedAt", now.toISOString()],
+    ["rowCount", String(employees.length)],
+    ["filters", JSON.stringify(filters)],
+  ];
+  const bytes = createXlsxWorkbook([
+    { name: "Report", rows },
+    {
+      name: "Metadata",
+      rows: [["field", "value"], ...metadata],
+    },
+  ]);
   const retentionHours = await resolveRetentionHours(job.tenantId, tx);
   const expiresAt = new Date(now.getTime() + retentionHours * 60 * 60 * 1000);
   return { bytes, rowCount: employees.length, expiresAt, actor };
@@ -591,7 +593,7 @@ async function processExportJob(
   let lastError: unknown = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const generated = await generateEmployeeDirectoryCsv(db, tx, job, now);
+      const generated = await generateEmployeeDirectoryXlsx(db, tx, job, now);
       const storageKey = exportArtifactKey(job.tenantId, job.id);
       await storage.put(storageKey, generated.bytes);
       await runWithTransaction(db, tx, async (client) => {
@@ -661,7 +663,7 @@ function isLegacyPeopleExportJob(job: {
 /**
  * `export.process` job: picks QUEUED employee directory exports, re-evaluates
  * the requester's current permissions and scope, applies field masking and
- * writes the CSV artifact. Failures are retried once before FAILED is stored.
+ * writes the XLSX artifact. Failures are retried once before FAILED is stored.
  * REPORTING-origin jobs stay on the reporting processor.
  */
 export async function runExportProcessJob(
@@ -931,7 +933,7 @@ export async function downloadExportJob(
   return {
     jobId: job.id,
     bytes: new Uint8Array(bytes),
-    fileName: sanitizeFileName(`employee-directory-${job.id}.csv`),
-    contentType: "text/csv; charset=utf-8",
+    fileName: sanitizeFileName(`employee-directory-${job.id}.xlsx`),
+    contentType: XLSX_CONTENT_TYPE,
   };
 }

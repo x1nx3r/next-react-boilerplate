@@ -229,7 +229,7 @@ export const ERROR_REGISTRY: Readonly<Record<string, ErrorDefinition>> = {
   EXPORT_EXPIRED: { status: 410, message: "Export artifact has expired." },
   EXPORT_FORMAT_UNSUPPORTED: {
     status: 422,
-    message: "Only CSV exports are supported.",
+    message: "Only XLSX exports are supported.",
   },
   // Reporting (docs/hris/15)
   REPORT_NOT_FOUND: { status: 404, message: "Report was not found." },

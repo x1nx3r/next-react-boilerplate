@@ -276,7 +276,7 @@ describe("reporting UI action error mapping", () => {
       mocks.services.requestExport.mockRejectedValueOnce(error);
       const caught = await runAction(requestExportAction, {
         reportKey: "employee.headcount",
-        format: "CSV",
+        format: "XLSX",
         filters: {},
         client_request_id: "req-error",
       }).catch((caughtError: unknown) => caughtError);
@@ -288,7 +288,7 @@ describe("reporting UI action error mapping", () => {
     await expect(
       runAction(requestExportAction, {
         reportKey: "employee.headcount",
-        format: "CSV",
+        format: "XLSX",
         filters: {},
       }),
     ).rejects.toThrow();
@@ -298,14 +298,16 @@ describe("reporting UI action error mapping", () => {
         viewId: "view-1",
       }),
     ).rejects.toThrow();
-    await expect(
-      runAction(requestExportAction, {
-        reportKey: "employee.headcount",
-        format: "PDF",
-        filters: {},
-        client_request_id: "req-1",
-      }),
-    ).rejects.toThrow();
+    for (const format of ["PDF", "CSV"]) {
+      await expect(
+        runAction(requestExportAction, {
+          reportKey: "employee.headcount",
+          format,
+          filters: {},
+          client_request_id: "req-1",
+        }),
+      ).rejects.toThrow();
+    }
     expect(mocks.services.requestExport).not.toHaveBeenCalled();
     expect(mocks.services.deleteSavedView).not.toHaveBeenCalled();
   });

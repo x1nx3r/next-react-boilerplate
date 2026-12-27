@@ -83,14 +83,14 @@ export function ExportRequestDialog({
     resolver: zodResolver(exportRequestFormSchema),
     defaultValues: {
       reportKey: defaultReportKey,
-      format: "CSV",
+      format: "XLSX",
     },
   });
   useEffect(() => {
     const options = JSON.parse(optionsKey) as ExportReportOption[];
     form.reset({
       reportKey: reportKey ?? options[0]?.value ?? "",
-      format: "CSV",
+      format: "XLSX",
     });
     reset();
   }, [reportKey, optionsKey, filtersKey, form, reset]);
@@ -223,8 +223,8 @@ export function ExportRequestDialog({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="CSV">
-                          {t("export.formatCsv")}
+                        <SelectItem value="XLSX">
+                          {t("export.formatXlsx")}
                         </SelectItem>
                         <SelectItem value="HTML">
                           {t("export.formatHtml")}

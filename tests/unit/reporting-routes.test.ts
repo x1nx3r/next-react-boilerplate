@@ -214,7 +214,7 @@ describe("W6.A reporting routes", () => {
         method: "POST",
         body: {
           reportKey: "employee.headcount",
-          format: "CSV",
+          format: "XLSX",
         },
       }),
     );
@@ -265,7 +265,7 @@ describe("W6.A reporting routes", () => {
           method: "POST",
           body: {
             reportKey: "employee.headcount",
-            format: "CSV",
+            format: "XLSX",
             filters: {},
             client_request_id: `route-export-${runMarker}`,
           },

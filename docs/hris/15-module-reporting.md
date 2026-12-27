@@ -24,7 +24,7 @@ type ReportDefinition = {
     sensitive?: boolean;
     permission?: string;
   }[];
-  formats: ("CSV" | "HTML")[]; // export formats (see 90-pack-deviations)
+  formats: ("XLSX" | "HTML")[]; // export formats (see 90-pack-deviations)
   exportPermission?: string; // default hris.report.export
   query(ctx: ActorContext, filters: FilterInput): Promise<ReportResult>;
 };
@@ -55,11 +55,11 @@ type ReportDefinition = {
 | `identity.access_review`          | identity    | `hris.identity.user.read` or `hris.audit.read` (`anyPermissions`) | Users with roles and scopes, users without roles, expiring access           | none                                                                                       |
 | `audit.events`                    | audit       | `hris.audit.read`                                                 | Audit rows by actor/action/entity/date                                      | masked snapshots                                                                           |
 
-Every report supports `format: CSV` and `HTML` export. Export permission is
+Every report supports `format: XLSX` and `HTML` export. Export permission is
 `hris.report.export` (sensitive reports also require `hris.export`). The
 catalog in `src/lib/reporting/catalog.ts` defines exactly these 13 keys; each
 key has `ownerModule`, `permission`, column-level masking permissions,
-`formats: ["CSV", "HTML"]` and `exportPermission: "hris.report.export"`.
+`formats: ["XLSX", "HTML"]` and `exportPermission: "hris.report.export"`.
 
 ## 3. Saved views
 
@@ -76,8 +76,9 @@ key has `ownerModule`, `permission`, column-level masking permissions,
 2. `export.process` job picks queued jobs, re-evaluates the requester's
    permission and scope at run time (scope changes between request and run are
    honoured), renders the artifact:
-   - `CSV`: RFC 4180, UTF-8 with BOM, header row + metadata comment row with
-     report key, generated time, filters.
+   - `XLSX`: minimal OOXML workbook with a `Report` sheet (header row and
+     data rows preserving column keys and order) and a `Metadata` sheet with
+     report key, generated time and filters.
    - `HTML`: print-friendly table with company header, title, period,
      generated timestamp and a "CONFIDENTIAL" banner for sensitive reports.
      Writes the artifact to the storage adapter, sets `rowCount`,

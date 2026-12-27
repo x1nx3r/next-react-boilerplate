@@ -106,7 +106,7 @@ secrets or unmasked PII.
 | `idempotency.cleanup`             | delete expired `IdempotencyKey`s                                            |
 | `notification.retry`              | retry `FAILED` email messages                                               |
 | `people.import`                   | execute queued `ImportJob` rows                                             |
-| `export.process`                  | pick `QUEUED` `ReportExportJob`s and generate CSV/HTML artifacts            |
+| `export.process`                  | pick `QUEUED` `ReportExportJob`s and generate XLSX/HTML artifacts           |
 | `export.expire`                   | delete expired export artifacts and mark rows                               |
 | `workflow.sla`                    | mark overdue tasks, send reminders/escalations per definition               |
 | `leave.accrual`                   | monthly accrual, carry-forward and expiry at period start                   |

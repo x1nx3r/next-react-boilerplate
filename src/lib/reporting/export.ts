@@ -1,3 +1,4 @@
+import { XLSX_CONTENT_TYPE } from "@/lib/export/xlsx";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
 import { sanitizeFileName } from "@/lib/documents/documents";
@@ -110,7 +111,7 @@ function filterSummaryForAudit(filters: FilterInput): FilterInput {
 function exportArtifactKey(
   tenantId: string,
   jobId: string,
-  extension: "csv" | "html",
+  extension: "xlsx" | "html",
 ): string {
   return `tenants/${tenantId}/exports/${jobId}.${extension}`;
 }
@@ -596,12 +597,10 @@ export async function completeAuthorizedExportDownload(
   const storage = options.storage ?? getStorage();
   const job = authorized.job;
   const bytes = await storage.get(job.artifactStorageKey);
-  const extension = job.format === "HTML" ? "html" : "csv";
+  const extension = job.format === "HTML" ? "html" : "xlsx";
   const safeReportKey = job.reportKey.replace(/[^a-zA-Z0-9._-]/g, "-");
   const contentType =
-    extension === "html"
-      ? "text/html; charset=utf-8"
-      : "text/csv; charset=utf-8";
+    extension === "html" ? "text/html; charset=utf-8" : XLSX_CONTENT_TYPE;
   await runWithTransaction(authorized.db, authorized.tx, async (tx) => {
     await writeExportDownloadedAudit(
       tx,
@@ -672,12 +671,10 @@ export async function downloadExportJob(
   }
   const storage = options.storage ?? getStorage();
   const bytes = await storage.get(job.artifactStorageKey);
-  const extension = job.format === "HTML" ? "html" : "csv";
+  const extension = job.format === "HTML" ? "html" : "xlsx";
   const safeReportKey = job.reportKey.replace(/[^a-zA-Z0-9._-]/g, "-");
   const contentType =
-    extension === "html"
-      ? "text/html; charset=utf-8"
-      : "text/csv; charset=utf-8";
+    extension === "html" ? "text/html; charset=utf-8" : XLSX_CONTENT_TYPE;
   const definition = getReportDefinition(job.reportKey);
   await runWithTransaction(db, options.tx, async (tx) => {
     await writeExportDownloadedAudit(
@@ -804,7 +801,7 @@ async function processExportJob(
         companyFilter,
         tx,
       );
-      const format = job.format === "HTML" ? "HTML" : "CSV";
+      const format = job.format === "HTML" ? "HTML" : "XLSX";
       const artifact = renderArtifactForFormat(
         {
           result,
@@ -919,7 +916,7 @@ function isLegacyPeopleExportJob(job: {
 }
 /**
  * export.process job: picks QUEUED ReportExportJobs, re-evaluates the
- * requester's current permission and scope, renders CSV/HTML artifacts, and
+ * requester's current permission and scope, renders XLSX/HTML artifacts, and
  * audits EXPORT_COMPLETED (or EXPORT_FAILED after one automatic retry).
  * Legacy employee.directory jobs created by people/export keep using the
  * people export processor so their filter allowlist and bulk-export token

@@ -215,7 +215,7 @@ describe("export request dialog runtime state", () => {
     expect(mocks.execute).toHaveBeenCalledWith(
       expect.objectContaining({
         reportKey: "employee.headcount",
-        format: "CSV",
+        format: "XLSX",
         filters: { status: "ACTIVE" },
         client_request_id: expect.any(String),
       }),
@@ -239,7 +239,7 @@ describe("export download button runtime state", () => {
   it("requests a signed token and downloads sessionlessly", async () => {
     mocks.downloadSignedExport.mockResolvedValue({
       ok: true,
-      fileName: "report.csv",
+      fileName: "report.xlsx",
     });
     render(
       createElement(ExportDownloadButton, {

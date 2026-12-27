@@ -115,16 +115,16 @@ export function normalizeReportFilters(
   }
   return normalized;
 }
-export function parseReportFormat(raw: unknown): "CSV" | "HTML" {
+export function parseReportFormat(raw: unknown): "XLSX" | "HTML" {
   const value =
     typeof raw === "string" && raw.trim().length > 0
       ? raw.trim().toUpperCase()
-      : "CSV";
-  if (value !== "CSV" && value !== "HTML") {
+      : "XLSX";
+  if (value !== "XLSX" && value !== "HTML") {
     throw domainError(
       "EXPORT_FORMAT_UNSUPPORTED",
       { format: "format_unsupported" },
-      "Only CSV and HTML exports are supported.",
+      "Only XLSX and HTML exports are supported.",
     );
   }
   return value;

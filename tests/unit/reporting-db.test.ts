@@ -13,7 +13,11 @@ import { getStorage } from "@/lib/documents/storage";
 import { invalidateConfigCache } from "@/lib/platform/config";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { DomainError } from "@/lib/platform/errors";
-import { parseCsv } from "@/lib/people/import-csv";
+import {
+  readXlsxMetadata,
+  readXlsxSheetRecords,
+  xlsxDocumentText,
+} from "./xlsx-test-helper";
 import {
   getReportDefinition,
   REPORT_CATALOG_KEYS,
@@ -51,6 +55,20 @@ const prisma = getPlatformPrisma();
 const runMarker = ulid();
 const PAST = new Date("2020-01-01T00:00:00.000Z");
 const NOW = new Date("2026-06-01T10:00:00.000Z");
+
+function parseXlsxTable(bytes: Uint8Array): {
+  header: string[];
+  records: Array<{ cells: string[]; values: Record<string, string> }>;
+} {
+  const parsed = readXlsxSheetRecords(bytes, "Report");
+  return {
+    header: parsed.header,
+    records: parsed.records.map((values) => ({
+      cells: parsed.header.map((key) => values[key] ?? ""),
+      values,
+    })),
+  };
+}
 let groupId: string;
 let tenantId: string;
 let companyId: string;
@@ -955,22 +973,22 @@ describe("W6.A reporting catalog and scoped queries", () => {
 });
 describe("W6.A export pipeline", () => {
   it(
-    "requests, processes, signs and expires CSV/HTML artifacts with redacted audits",
+    "requests, processes, signs and expires XLSX/HTML artifacts with redacted audits",
     async () => {
       await withRollback(async (tx) => {
         const fixture = await seedReportingFixture(tx);
         const storage = getStorage();
-        const csvJob = await requestExport(
+        const xlsxJob = await requestExport(
           fixture.limitedActor,
           {
             reportKey: "employee.directory",
-            format: "CSV",
+            format: "XLSX",
             filters: { q: "Report Employee" },
-            clientRequestId: `csv-${runMarker}`,
+            clientRequestId: `xlsx-${runMarker}`,
           },
           { tx, now: NOW },
         );
-        expect(csvJob.status).toBe("QUEUED");
+        expect(xlsxJob.status).toBe("QUEUED");
         const htmlJob = await requestExport(
           fixture.limitedActor,
           {
@@ -984,28 +1002,39 @@ describe("W6.A export pipeline", () => {
         const processed = await runExportProcessJob(NOW, { tx, storage });
         expect(processed.processed).toBeGreaterThanOrEqual(2);
         expect(processed.failed).toBe(0);
-        const storedCsv = await tx.reportExportJob.findUniqueOrThrow({
-          where: { id: csvJob.id },
+        const storedXlsx = await tx.reportExportJob.findUniqueOrThrow({
+          where: { id: xlsxJob.id },
         });
-        expect(storedCsv.status).toBe("DONE");
-        expect(storedCsv.rowCount).toBeGreaterThan(0);
-        expect(storedCsv.artifactStorageKey).toBeTruthy();
-        expect(storedCsv.artifactExpiresAt?.toISOString()).toBe(
+        expect(storedXlsx.status).toBe("DONE");
+        expect(storedXlsx.rowCount).toBeGreaterThan(0);
+        expect(storedXlsx.artifactStorageKey).toBeTruthy();
+        expect(storedXlsx.artifactExpiresAt?.toISOString()).toBe(
           new Date(NOW.getTime() + 24 * 60 * 60 * 1000).toISOString(),
         );
         const download = await downloadExportJob(
           fixture.limitedActor,
-          csvJob.id,
+          xlsxJob.id,
           { tx, now: NOW, storage },
         );
-        const csvText = Buffer.from(download.bytes).toString("utf8");
-        expect(csvText.charCodeAt(0)).toBe(0xfeff);
-        expect(csvText).toContain("employeeCode,legalName");
-        expect(csvText).toContain("Report Employee");
-        expect(csvText).not.toContain("baseSalary");
-        expect(csvText).not.toContain("15000000");
-        expect(csvText).not.toContain("11223344");
-        expect(csvText).not.toContain("3273010101");
+        expect(download.contentType).toBe(
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        );
+        const xlsxText = xlsxDocumentText(download.bytes);
+        const workbookSheet = readXlsxSheetRecords(download.bytes, "Report");
+        expect(workbookSheet.header).toContain("employeeCode");
+        expect(workbookSheet.header).toContain("legalName");
+        expect(
+          workbookSheet.records.some(
+            (row) => row.legalName === "Report Employee",
+          ),
+        ).toBe(true);
+        const metadata = readXlsxMetadata(download.bytes);
+        expect(metadata.report).toBe("employee.directory");
+        expect(xlsxText).toContain("Report Employee");
+        expect(xlsxText).not.toContain("baseSalary");
+        expect(xlsxText).not.toContain("15000000");
+        expect(xlsxText).not.toContain("11223344");
+        expect(xlsxText).not.toContain("3273010101");
 
         const htmlDownload = await downloadExportJob(
           fixture.limitedActor,
@@ -1020,33 +1049,33 @@ describe("W6.A export pipeline", () => {
 
         const issued = await createExportDownloadToken(
           fixture.limitedActor,
-          csvJob.id,
+          xlsxJob.id,
           { tx, now: NOW },
         );
         expect(issued.url).toMatch(/^\/api\/v1\/files\//);
         const token = issued.url.split("/").pop()!;
         expect(verifyExportDownloadToken(token, NOW).exportJobId).toBe(
-          csvJob.id,
+          xlsxJob.id,
         );
         const tokenDownload = await downloadExportArtifactByToken(token, {
           tx,
           now: NOW,
           storage,
         });
-        expect(Buffer.from(tokenDownload.bytes).toString("utf8")).toContain(
+        expect(xlsxDocumentText(tokenDownload.bytes)).toContain(
           "Report Employee",
         );
-        const csvDownloadAudits = await tx.auditEvent.findMany({
+        const xlsxDownloadAudits = await tx.auditEvent.findMany({
           where: {
             tenantId,
             entityType: "ReportExportJob",
-            entityId: csvJob.id,
+            entityId: xlsxJob.id,
             action: "EXPORT_DOWNLOADED",
           },
         });
-        expect(csvDownloadAudits).toHaveLength(2);
+        expect(xlsxDownloadAudits).toHaveLength(2);
         const expired = await captureDomainError(
-          createExportDownloadToken(fixture.limitedActor, csvJob.id, {
+          createExportDownloadToken(fixture.limitedActor, xlsxJob.id, {
             tx,
             now: new Date(NOW.getTime() + 25 * 60 * 60 * 1000),
           }),
@@ -1058,7 +1087,7 @@ describe("W6.A export pipeline", () => {
           where: {
             tenantId,
             entityType: "ReportExportJob",
-            entityId: csvJob.id,
+            entityId: xlsxJob.id,
           },
           orderBy: { occurredAt: "asc" },
         });
@@ -1082,7 +1111,7 @@ describe("W6.A export pipeline", () => {
         });
         expect(expireResult.cleared).toBeGreaterThanOrEqual(2);
         const afterExpire = await tx.reportExportJob.findUniqueOrThrow({
-          where: { id: csvJob.id },
+          where: { id: xlsxJob.id },
         });
         expect(afterExpire.artifactStorageKey).toBeNull();
       });
@@ -1103,7 +1132,7 @@ describe("W6.A export pipeline", () => {
           actor,
           {
             reportKey: "employee.headcount",
-            format: "CSV",
+            format: "XLSX",
             filters: {},
             clientRequestId: `revoke-${runMarker}`,
           },
@@ -1148,7 +1177,7 @@ describe("W6.A export pipeline", () => {
         const jobId = await requestEmployeeExport(
           legacyActor,
           { contractExpiringBefore: "2030-01-01" },
-          "CSV",
+          "XLSX",
           { tx },
         );
         const result = await runExportProcessJob(NOW, { tx, storage });
@@ -1201,12 +1230,12 @@ describe("W6.A export pipeline", () => {
             tenantId,
             requestedBy: otherUser.id,
             reportKey: "employee.directory",
-            format: "CSV",
+            format: "XLSX",
             filters: {},
             origin: "REPORTING",
             status: "DONE",
             rowCount: 0,
-            artifactStorageKey: `tenants/${tenantId}/exports/${runMarker}.csv`,
+            artifactStorageKey: `tenants/${tenantId}/exports/${runMarker}.xlsx`,
             artifactExpiresAt: new Date(NOW.getTime() + 60 * 60 * 1000),
           },
         });
@@ -1246,12 +1275,12 @@ describe("W6.A export pipeline", () => {
             tenantId,
             requestedBy: unboundUser.id,
             reportKey: "employee.directory",
-            format: "CSV",
+            format: "XLSX",
             filters: {},
             origin: "REPORTING",
             status: "DONE",
             rowCount: 0,
-            artifactStorageKey: `tenants/${tenantId}/exports/unbound-${runMarker}.csv`,
+            artifactStorageKey: `tenants/${tenantId}/exports/unbound-${runMarker}.xlsx`,
             artifactExpiresAt: new Date(NOW.getTime() + 60 * 60 * 1000),
           },
         });
@@ -1305,7 +1334,7 @@ describe("W6.A export pipeline", () => {
     DB_TEST_TIMEOUT,
   );
   it(
-    "fails a revoked reporting HTML job instead of delegating it as a legacy CSV job",
+    "fails a revoked reporting HTML job instead of delegating it as a legacy XLSX job",
     async () => {
       await withRollback(async (tx) => {
         await seedReportingFixture(tx);
@@ -1375,7 +1404,7 @@ describe("W6.A export pipeline", () => {
           ],
           scopeType: "COMPANY",
         });
-        const jobId = await requestEmployeeExport(actor, { q: "x" }, "CSV", {
+        const jobId = await requestEmployeeExport(actor, { q: "x" }, "XLSX", {
           tx,
         });
         const result = await runExportProcessJob(NOW, { tx, storage });
@@ -1386,17 +1415,19 @@ describe("W6.A export pipeline", () => {
         expect(stored.origin).toBe("PEOPLE_EXPORT");
         expect(stored.status).toBe("DONE");
         expect(stored.error).toBeNull();
-        expect(stored.artifactStorageKey?.endsWith(".csv")).toBe(true);
+        expect(stored.artifactStorageKey?.endsWith(".xlsx")).toBe(true);
         const download = await downloadExportJob(actor, jobId, {
           tx,
           now: NOW,
           storage,
         });
-        const text = Buffer.from(download.bytes).toString("utf8");
-        expect(download.contentType).toContain("text/csv");
-        expect(text.charCodeAt(0)).toBe(0xfeff);
-        expect(text).toContain("employeeCode,legalName");
-        expect(text.slice(1)).not.toMatch(/^employeeId,/);
+        expect(download.contentType).toBe(
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        );
+        const parsed = readXlsxSheetRecords(download.bytes, "Report");
+        expect(parsed.header).toContain("employeeCode");
+        expect(parsed.header).toContain("legalName");
+        expect(parsed.header).not.toContain("employeeId");
       });
     },
     DB_TEST_TIMEOUT,
@@ -1419,7 +1450,7 @@ describe("W6.A export pipeline", () => {
             noReportExport,
             {
               reportKey: "employee.headcount",
-              format: "CSV",
+              format: "XLSX",
               filters: {},
               clientRequestId: `no-export-${runMarker}`,
             },
@@ -1440,7 +1471,7 @@ describe("W6.A export pipeline", () => {
             noSensitiveExport,
             {
               reportKey: "employee.directory",
-              format: "CSV",
+              format: "XLSX",
               filters: {},
               clientRequestId: `no-sensitive-${runMarker}`,
             },
@@ -1452,7 +1483,7 @@ describe("W6.A export pipeline", () => {
           noSensitiveExport,
           {
             reportKey: "employee.headcount",
-            format: "CSV",
+            format: "XLSX",
             filters: {},
             clientRequestId: `allowed-${runMarker}`,
           },
@@ -1481,7 +1512,7 @@ describe("W6.A export pipeline", () => {
           fixture.limitedActor,
           {
             reportKey: "employee.headcount",
-            format: "CSV",
+            format: "XLSX",
             filters: {},
             clientRequestId: `scope-report-${runMarker}`,
           },
@@ -1537,7 +1568,7 @@ describe("W6.A export pipeline", () => {
           fixture.limitedActor,
           {
             reportKey: "employee.headcount",
-            format: "CSV",
+            format: "XLSX",
             filters: {},
             clientRequestId: `scope-queued-${runMarker}`,
           },
@@ -1565,7 +1596,7 @@ describe("W6.A export pipeline", () => {
         const legacyJobId = await requestEmployeeExport(
           legacyActor,
           {},
-          "CSV",
+          "XLSX",
           {
             tx,
           },
@@ -1586,9 +1617,9 @@ describe("W6.A export pipeline", () => {
           legacyJobId,
           { tx, now: NOW, storage },
         );
-        expect(Buffer.from(legacyDownload.bytes).toString("utf8")).toContain(
-          "employeeCode",
-        );
+        expect(
+          readXlsxSheetRecords(legacyDownload.bytes, "Report").header,
+        ).toContain("employeeCode");
         const legacyScope = await tx.accessScope.findFirstOrThrow({
           where: { userId: legacyActor.userId },
         });
@@ -1617,12 +1648,12 @@ describe("W6.A export pipeline", () => {
             tenantId,
             requestedBy: legacyActor.userId,
             reportKey: "employee.directory",
-            format: "CSV",
+            format: "XLSX",
             filters: {},
             origin: "PEOPLE_EXPORT",
             status: "DONE",
             rowCount: 0,
-            artifactStorageKey: `tenants/${tenantId}/exports/legacy-null-${runMarker}.csv`,
+            artifactStorageKey: `tenants/${tenantId}/exports/legacy-null-${runMarker}.xlsx`,
             artifactExpiresAt: new Date(NOW.getTime() + 60 * 60 * 1000),
           },
         });
@@ -1959,13 +1990,13 @@ async function w8b2SeedEmployee(
   });
   return { employee, person, email: input.email, phone: input.phone };
 }
-async function w8b2LegacyCsvRows(
+async function w8b2LegacyXlsxRows(
   actor: ActorContext,
   tx: PrismaTypes.TransactionClient,
   storage: ReturnType<typeof getStorage>,
   filters: Record<string, unknown> = {},
 ): Promise<Array<Record<string, string>>> {
-  const jobId = await requestEmployeeExport(actor, filters, "CSV", { tx });
+  const jobId = await requestEmployeeExport(actor, filters, "XLSX", { tx });
   const processed = await runPeopleExportProcessJob(NOW, { tx, storage });
   expect(processed.failed).toBe(0);
   const download = await downloadPeopleExportJob(actor, jobId, {
@@ -1973,7 +2004,7 @@ async function w8b2LegacyCsvRows(
     now: NOW,
     storage,
   });
-  const parsed = parseCsv(download.bytes);
+  const parsed = parseXlsxTable(download.bytes);
   return parsed.records
     .filter(
       (record) =>
@@ -1982,19 +2013,19 @@ async function w8b2LegacyCsvRows(
     )
     .map((record) => record.values);
 }
-async function w8b2LegacyCsvRow(
+async function w8b2LegacyXlsxRow(
   actor: ActorContext,
   tx: PrismaTypes.TransactionClient,
   storage: ReturnType<typeof getStorage>,
   filters: Record<string, unknown> = {},
 ): Promise<Record<string, string>> {
-  const rows = await w8b2LegacyCsvRows(actor, tx, storage, filters);
+  const rows = await w8b2LegacyXlsxRows(actor, tx, storage, filters);
   expect(rows).toHaveLength(1);
   return rows[0];
 }
 describe("W8.B2 reporting privacy parity", () => {
   it(
-    "hides contact and administrative fields and search matches for a restricted actor in report and legacy CSV",
+    "hides contact and administrative fields and search matches for a restricted actor in report and legacy XLSX",
     async () => {
       await withRollback(async (tx) => {
         const world = await seedW8B2World(tx);
@@ -2076,7 +2107,7 @@ describe("W8.B2 reporting privacy parity", () => {
             definition?.columns.some((column) => column.key === field),
           ),
         ).toBe(true);
-        const csvRow = await w8b2LegacyCsvRow(actor, tx, storage);
+        const xlsxRow = await w8b2LegacyXlsxRow(actor, tx, storage);
         for (const field of [
           "employeeCode",
           "legalName",
@@ -2090,7 +2121,7 @@ describe("W8.B2 reporting privacy parity", () => {
           "employmentTypeCode",
           "startDate",
         ]) {
-          expect(csvRow[field], field).toBe("");
+          expect(xlsxRow[field], field).toBe("");
         }
         const reportByEmail = await runReport(
           actor,
@@ -2109,7 +2140,7 @@ describe("W8.B2 reporting privacy parity", () => {
         const jobId = await requestEmployeeExport(
           actor,
           { q: seeded.email },
-          "CSV",
+          "XLSX",
           { tx },
         );
         await runPeopleExportProcessJob(NOW, { tx, storage });
@@ -2118,7 +2149,7 @@ describe("W8.B2 reporting privacy parity", () => {
           now: NOW,
           storage,
         });
-        const queryParsed = parseCsv(queryDownload.bytes);
+        const queryParsed = parseXlsxTable(queryDownload.bytes);
         const queryRows = queryParsed.records.filter(
           (record) =>
             record.cells.length === queryParsed.header.length &&
@@ -2193,12 +2224,12 @@ describe("W8.B2 reporting privacy parity", () => {
         expect(report.maskedFields).toContain("personalEmail");
         expect(report.maskedFields).toContain("phone");
         expect(report.maskedFields).not.toContain("employeeCode");
-        const csvRow = await w8b2LegacyCsvRow(manager, tx, storage);
-        expect(csvRow.employeeCode).toBe("EMP-REPORT-1");
-        expect(csvRow.legalName).toBe("Direct Report");
-        expect(csvRow.orgUnitCode).toBe(world.orgUnitCode);
-        expect(csvRow.personalEmail).toBe("");
-        expect(csvRow.phone).toBe("");
+        const xlsxRow = await w8b2LegacyXlsxRow(manager, tx, storage);
+        expect(xlsxRow.employeeCode).toBe("EMP-REPORT-1");
+        expect(xlsxRow.legalName).toBe("Direct Report");
+        expect(xlsxRow.orgUnitCode).toBe(world.orgUnitCode);
+        expect(xlsxRow.personalEmail).toBe("");
+        expect(xlsxRow.phone).toBe("");
         const hiddenContact = await runReport(
           manager,
           "employee.directory",
@@ -2216,7 +2247,7 @@ describe("W8.B2 reporting privacy parity", () => {
         const jobId = await requestEmployeeExport(
           manager,
           { q: reportEmployee.email },
-          "CSV",
+          "XLSX",
           { tx },
         );
         await runPeopleExportProcessJob(NOW, { tx, storage });
@@ -2225,7 +2256,7 @@ describe("W8.B2 reporting privacy parity", () => {
           now: NOW,
           storage,
         });
-        const parsed = parseCsv(download.bytes);
+        const parsed = parseXlsxTable(download.bytes);
         const rows = parsed.records.filter(
           (record) =>
             record.cells.length === parsed.header.length &&
@@ -2237,7 +2268,7 @@ describe("W8.B2 reporting privacy parity", () => {
     DB_TEST_TIMEOUT,
   );
   it(
-    "returns identical field values for an authorized HR actor in report and legacy CSV",
+    "returns identical field values for an authorized HR actor in report and legacy XLSX",
     async () => {
       await withRollback(async (tx) => {
         const world = await seedW8B2World(tx);
@@ -2265,7 +2296,7 @@ describe("W8.B2 reporting privacy parity", () => {
         );
         expect(row).toBeTruthy();
         expect(report.maskedFields).toEqual([]);
-        const csvRow = await w8b2LegacyCsvRow(actor, tx, storage);
+        const xlsxRow = await w8b2LegacyXlsxRow(actor, tx, storage);
         const fields = [
           "employeeCode",
           "legalName",
@@ -2288,7 +2319,7 @@ describe("W8.B2 reporting privacy parity", () => {
           "baseSalary",
         ];
         for (const field of fields) {
-          expect(String(row?.[field] ?? ""), field).toBe(csvRow[field]);
+          expect(String(row?.[field] ?? ""), field).toBe(xlsxRow[field]);
         }
         const byEmailReport = await runReport(
           actor,
@@ -2300,7 +2331,7 @@ describe("W8.B2 reporting privacy parity", () => {
         const jobId = await requestEmployeeExport(
           actor,
           { q: seeded.email },
-          "CSV",
+          "XLSX",
           { tx },
         );
         await runPeopleExportProcessJob(NOW, { tx, storage });
@@ -2309,7 +2340,7 @@ describe("W8.B2 reporting privacy parity", () => {
           now: NOW,
           storage,
         });
-        const parsed = parseCsv(download.bytes);
+        const parsed = parseXlsxTable(download.bytes);
         const rows = parsed.records.filter(
           (record) =>
             record.cells.length === parsed.header.length &&
@@ -2423,8 +2454,8 @@ describe("W8.B2 reporting privacy parity", () => {
         const legacyActor = await w8b2SeedActor(tx, world, {
           permissions: ["hris.bulk.export"],
         });
-        const reportingKey = `tenants/${world.tenantId}/exports/reporting-${ulid()}.csv`;
-        const legacyKey = `tenants/${world.tenantId}/exports/legacy-${ulid()}.csv`;
+        const reportingKey = `tenants/${world.tenantId}/exports/reporting-${ulid()}.xlsx`;
+        const legacyKey = `tenants/${world.tenantId}/exports/legacy-${ulid()}.xlsx`;
         await storage.put(
           reportingKey,
           new Uint8Array(Buffer.from("reporting-artifact", "utf8")),
@@ -2439,7 +2470,7 @@ describe("W8.B2 reporting privacy parity", () => {
             tenantId: world.tenantId,
             requestedBy: actor.userId,
             reportKey: "employee.directory",
-            format: "CSV",
+            format: "XLSX",
             filters,
             origin: "REPORTING",
             status: "DONE",
@@ -2461,7 +2492,7 @@ describe("W8.B2 reporting privacy parity", () => {
             tenantId: world.tenantId,
             requestedBy: baselessActor.userId,
             reportKey: "employee.directory",
-            format: "CSV",
+            format: "XLSX",
             filters,
             origin: "REPORTING",
             status: "DONE",
@@ -2483,7 +2514,7 @@ describe("W8.B2 reporting privacy parity", () => {
             tenantId: world.tenantId,
             requestedBy: legacyActor.userId,
             reportKey: "employee.directory",
-            format: "CSV",
+            format: "XLSX",
             filters,
             origin: "PEOPLE_EXPORT",
             status: "DONE",
@@ -2505,7 +2536,7 @@ describe("W8.B2 reporting privacy parity", () => {
             tenantId: world.tenantId,
             requestedBy: actor.userId,
             reportKey: "employee.directory",
-            format: "CSV",
+            format: "XLSX",
             filters,
             origin: "REPORTING",
             status: "QUEUED",
@@ -2526,7 +2557,7 @@ describe("W8.B2 reporting privacy parity", () => {
     DB_TEST_TIMEOUT,
   );
   it(
-    "applies identical default and explicit status filtering in report and legacy CSV",
+    "applies identical default and explicit status filtering in report and legacy XLSX",
     async () => {
       await withRollback(async (tx) => {
         const world = await seedW8B2World(tx);
@@ -2566,7 +2597,7 @@ describe("W8.B2 reporting privacy parity", () => {
         const reportCodes = (result: {
           rows: Array<Record<string, unknown>>;
         }) => result.rows.map((row) => row.employeeCode);
-        const csvCodes = (rows: Array<Record<string, string>>) =>
+        const xlsxCodes = (rows: Array<Record<string, string>>) =>
           rows.map((row) => row.employeeCode);
         const defaultReport = await runReport(
           actor,
@@ -2580,7 +2611,7 @@ describe("W8.B2 reporting privacy parity", () => {
           "EMP-STATUS-T",
         ]);
         expect(
-          csvCodes(await w8b2LegacyCsvRows(actor, tx, storage, {})),
+          xlsxCodes(await w8b2LegacyXlsxRows(actor, tx, storage, {})),
         ).toEqual(reportCodes(defaultReport));
         const terminatedReport = await runReport(
           actor,
@@ -2590,8 +2621,8 @@ describe("W8.B2 reporting privacy parity", () => {
         );
         expect(reportCodes(terminatedReport)).toEqual(["EMP-STATUS-T"]);
         expect(
-          csvCodes(
-            await w8b2LegacyCsvRows(actor, tx, storage, {
+          xlsxCodes(
+            await w8b2LegacyXlsxRows(actor, tx, storage, {
               status: "TERMINATED",
             }),
           ),
@@ -2604,8 +2635,10 @@ describe("W8.B2 reporting privacy parity", () => {
         );
         expect(reportCodes(archivedReport)).toEqual(["EMP-STATUS-AR"]);
         expect(
-          csvCodes(
-            await w8b2LegacyCsvRows(actor, tx, storage, { status: "ARCHIVED" }),
+          xlsxCodes(
+            await w8b2LegacyXlsxRows(actor, tx, storage, {
+              status: "ARCHIVED",
+            }),
           ),
         ).toEqual(["EMP-STATUS-AR"]);
         const activeReport = await runReport(
@@ -2616,8 +2649,8 @@ describe("W8.B2 reporting privacy parity", () => {
         );
         expect(reportCodes(activeReport)).toEqual(["EMP-STATUS-A"]);
         expect(
-          csvCodes(
-            await w8b2LegacyCsvRows(actor, tx, storage, { status: "ACTIVE" }),
+          xlsxCodes(
+            await w8b2LegacyXlsxRows(actor, tx, storage, { status: "ACTIVE" }),
           ),
         ).toEqual(["EMP-STATUS-A"]);
       });
@@ -2714,25 +2747,25 @@ describe("W8.B2 reporting privacy parity", () => {
             "personalEmail",
           ]),
         );
-        const csvRows = await w8b2LegacyCsvRows(manager, tx, storage, {});
-        expect(csvRows).toHaveLength(3);
-        const csvDirect = csvRows.find(
+        const xlsxRows = await w8b2LegacyXlsxRows(manager, tx, storage, {});
+        expect(xlsxRows).toHaveLength(3);
+        const xlsxDirect = xlsxRows.find(
           (row) => row.employeeCode === "EMP-MGR-DR",
         );
-        const csvSelf = csvRows.find(
+        const xlsxSelf = xlsxRows.find(
           (row) => row.employeeCode === "EMP-MGR-OWN",
         );
-        const csvHidden = csvRows.find((row) => row.employeeCode === "");
-        expect(csvDirect?.legalName).toBe("Direct Report");
-        expect(csvDirect?.orgUnitCode).toBe(world.orgUnitCode);
-        expect(csvDirect?.personalEmail).toBe("");
-        expect(csvDirect?.phone).toBe("");
-        expect(csvSelf?.legalName).toBe("Manager Person");
-        expect(csvSelf?.personalEmail).toBe(selfEmployee.email);
-        expect(csvHidden?.legalName).toBe("");
-        expect(csvHidden?.personalEmail).toBe("");
-        expect(csvHidden?.phone).toBe("");
-        expect(csvHidden?.orgUnitCode).toBe("");
+        const xlsxHidden = xlsxRows.find((row) => row.employeeCode === "");
+        expect(xlsxDirect?.legalName).toBe("Direct Report");
+        expect(xlsxDirect?.orgUnitCode).toBe(world.orgUnitCode);
+        expect(xlsxDirect?.personalEmail).toBe("");
+        expect(xlsxDirect?.phone).toBe("");
+        expect(xlsxSelf?.legalName).toBe("Manager Person");
+        expect(xlsxSelf?.personalEmail).toBe(selfEmployee.email);
+        expect(xlsxHidden?.legalName).toBe("");
+        expect(xlsxHidden?.personalEmail).toBe("");
+        expect(xlsxHidden?.phone).toBe("");
+        expect(xlsxHidden?.orgUnitCode).toBe("");
         expect(
           (
             await runReport(
@@ -2744,7 +2777,7 @@ describe("W8.B2 reporting privacy parity", () => {
           ).rows,
         ).toHaveLength(0);
         expect(
-          await w8b2LegacyCsvRows(manager, tx, storage, {
+          await w8b2LegacyXlsxRows(manager, tx, storage, {
             q: "Hidden Colleague",
           }),
         ).toHaveLength(0);
@@ -2759,7 +2792,7 @@ describe("W8.B2 reporting privacy parity", () => {
           ).rows,
         ).toHaveLength(0);
         expect(
-          await w8b2LegacyCsvRows(manager, tx, storage, {
+          await w8b2LegacyXlsxRows(manager, tx, storage, {
             q: "EMP-HIDDEN-COL",
           }),
         ).toHaveLength(0);
@@ -2774,7 +2807,7 @@ describe("W8.B2 reporting privacy parity", () => {
           ).rows,
         ).toHaveLength(0);
         expect(
-          await w8b2LegacyCsvRows(manager, tx, storage, {
+          await w8b2LegacyXlsxRows(manager, tx, storage, {
             q: hiddenColleague.email,
           }),
         ).toHaveLength(0);
@@ -2786,11 +2819,11 @@ describe("W8.B2 reporting privacy parity", () => {
         );
         expect(visibleSearch.rows).toHaveLength(1);
         expect(visibleSearch.rows[0]?.employeeCode).toBe("EMP-MGR-DR");
-        const visibleCsv = await w8b2LegacyCsvRows(manager, tx, storage, {
+        const visibleXlsx = await w8b2LegacyXlsxRows(manager, tx, storage, {
           q: "Direct Report",
         });
-        expect(visibleCsv).toHaveLength(1);
-        expect(visibleCsv[0]?.employeeCode).toBe("EMP-MGR-DR");
+        expect(visibleXlsx).toHaveLength(1);
+        expect(visibleXlsx[0]?.employeeCode).toBe("EMP-MGR-DR");
         const restricted = await w8b2SeedActor(tx, world, {
           permissions: [
             "hris.employee.read",
@@ -2810,7 +2843,7 @@ describe("W8.B2 reporting privacy parity", () => {
           ).rows,
         ).toHaveLength(0);
         expect(
-          await w8b2LegacyCsvRows(restricted, tx, storage, {
+          await w8b2LegacyXlsxRows(restricted, tx, storage, {
             q: "Hidden Colleague",
           }),
         ).toHaveLength(0);
@@ -2831,11 +2864,16 @@ describe("W8.B2 reporting privacy parity", () => {
         );
         expect(authorizedReport.rows).toHaveLength(1);
         expect(authorizedReport.rows[0]?.legalName).toBe("Hidden Colleague");
-        const authorizedCsv = await w8b2LegacyCsvRows(authorized, tx, storage, {
-          q: "Hidden Colleague",
-        });
-        expect(authorizedCsv).toHaveLength(1);
-        expect(authorizedCsv[0]?.legalName).toBe("Hidden Colleague");
+        const authorizedXlsx = await w8b2LegacyXlsxRows(
+          authorized,
+          tx,
+          storage,
+          {
+            q: "Hidden Colleague",
+          },
+        );
+        expect(authorizedXlsx).toHaveLength(1);
+        expect(authorizedXlsx[0]?.legalName).toBe("Hidden Colleague");
       });
     },
     DB_TEST_TIMEOUT,
@@ -2907,22 +2945,22 @@ describe("W8.B2 reporting privacy parity", () => {
             "personalEmail",
           ]),
         );
-        const csvRows = await w8b2LegacyCsvRows(
+        const xlsxRows = await w8b2LegacyXlsxRows(
           departmentActor,
           tx,
           storage,
           {},
         );
-        expect(csvRows).toHaveLength(2);
-        const csvColleague = csvRows.find((row) => row.employeeCode === "");
-        const csvSelf = csvRows.find(
+        expect(xlsxRows).toHaveLength(2);
+        const xlsxColleague = xlsxRows.find((row) => row.employeeCode === "");
+        const xlsxSelf = xlsxRows.find(
           (row) => row.employeeCode === "EMP-DEPT-MGR",
         );
-        expect(csvColleague?.legalName).toBe("");
-        expect(csvColleague?.orgUnitCode).toBe("");
-        expect(csvColleague?.status).toBe("");
-        expect(csvColleague?.personalEmail).toBe("");
-        expect(csvSelf?.legalName).toBe("Department Manager");
+        expect(xlsxColleague?.legalName).toBe("");
+        expect(xlsxColleague?.orgUnitCode).toBe("");
+        expect(xlsxColleague?.status).toBe("");
+        expect(xlsxColleague?.personalEmail).toBe("");
+        expect(xlsxSelf?.legalName).toBe("Department Manager");
         expect(
           (
             await runReport(
@@ -2934,7 +2972,7 @@ describe("W8.B2 reporting privacy parity", () => {
           ).rows,
         ).toHaveLength(0);
         expect(
-          await w8b2LegacyCsvRows(departmentActor, tx, storage, {
+          await w8b2LegacyXlsxRows(departmentActor, tx, storage, {
             q: "Department Colleague",
           }),
         ).toHaveLength(0);
@@ -2949,7 +2987,7 @@ describe("W8.B2 reporting privacy parity", () => {
           ).rows,
         ).toHaveLength(0);
         expect(
-          await w8b2LegacyCsvRows(departmentActor, tx, storage, {
+          await w8b2LegacyXlsxRows(departmentActor, tx, storage, {
             q: colleague.email,
           }),
         ).toHaveLength(0);

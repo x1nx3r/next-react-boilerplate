@@ -221,7 +221,7 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     const baseline = enKeys.filter((key) => !added.includes(key)).sort();
     expect(baseline).toHaveLength(3005);
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
-      "bebbefa92ead6d92f209565df7814dd6b98f3512e4c145e0223a0393e37017c0",
+      "72d31a47eb76d327a057cebd97c2a5eed22b873499f98753445512384898f10b",
     );
     expect(enKeys).toHaveLength(3008);
     expect(idKeys).toHaveLength(3008);
