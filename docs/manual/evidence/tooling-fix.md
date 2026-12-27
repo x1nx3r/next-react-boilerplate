@@ -287,3 +287,5 @@ make test-e2e
   and after were identical: `tables=87 rowsum=1012 digest=b591e7fd87f94918`.
 - `make test-e2e`: exit 0 in 46 s — 10 passed (44.3 s) on the test database.
 - Full verification chain (gate → preload smoke → capture self-test → `verify.mjs --role sample-role` → `make test-e2e`) re-run verbatim under `/bin/sh` with the quoted `NODE_OPTIONS` value: exit 0 in 268 s.
+- Blocked-findings rerun with no leftover server (port 3000 free): `node scripts/manual/capture.mjs --self-test --role sample-role` exited 0 in 29 s after starting its own fresh preloaded server — 12/12 identical SHA-256 hashes, DB baseline `tables=87 rowsum=1021 digest=57dfdf87d866f5a2` unchanged before/after and across runs.
+- Second `make test` rerun on the idle workspace: exit 0 in 107 s (126 files / 1116 tests); snapshots before and after identical (`tables=87 rowsum=1021 digest=57dfdf87d866f5a2`).
