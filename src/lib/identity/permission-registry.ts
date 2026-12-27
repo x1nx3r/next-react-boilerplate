@@ -748,6 +748,7 @@ export const SYSTEM_ROLE_SEEDS: readonly SystemRoleSeed[] = [
       "hris.identity.link.manage",
       "hris.config.manage",
       "hris.workflow.config",
+      "hris.workflow.force_close",
       "hris.org.read",
       "hris.org.manage",
       "hris.master.read",
