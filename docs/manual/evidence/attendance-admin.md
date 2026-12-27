@@ -6,6 +6,14 @@ outside this file. Slice W9.10 owns only
 `docs/manual/src/roles/attendance-admin/**`,
 `docs/manual/dist/attendance-admin/**` and this evidence file.
 
+**Evidence boundary.** W9.10's own commits touch only
+`docs/manual/src/roles/attendance-admin/**`,
+`docs/manual/dist/attendance-admin/**` and
+`docs/manual/evidence/attendance-admin.md`. On the integrated chain, the full
+diff versus base `8a9cb5d9` also contains prior stacked role manuals (W9.12
+hr-head, W9.6 hiring-manager, W9.2 tenant-admin); this report does **not** claim
+the full diff against base is attendance-admin only.
+
 ## Environment
 
 | Item                   | Value                                                                                    |
@@ -100,8 +108,15 @@ documented as having no guarded screen or API in this build.
 Manifest `screenshots.json` contains 30 entries: 22 plain shots captured in
 desktop 1440×900 and mobile 390×844 for EN and ID, and 8 annotated desktop
 shots for EN and ID. All manifest paths match coverage-reachable routes
-(`/people/[id]` uses the two fixed-baseline seeded employee ULIDs; `/attendance`
-tabs use the `tab` query). Coverage-omitted pages are not in the manifest.
+(`/people/[id]` uses two fixed-baseline seeded employee ULIDs —
+`01MAVFCS8Q8AE9P72PW6D4KY7D` for `people-profile-self` and
+`01MAVFCS7945XZC6JV303FKENF` for `people-profile-masked` — while `/attendance`
+tabs use the `tab` query). Those two `/people/[id]` paths are **pinned to the
+recorded fixed baseline** (`tables=87 rowsum=1010 digest=d38ae86703673ade`) and
+**would 404 on a different or fresh seed**; the harness only performs static
+GET navigations, so the dynamic route cannot be expressed without a concrete
+id and the pinning is documented instead. Coverage-omitted pages are not in the
+manifest.
 
 Capture sequence on the fixed seeded baseline:
 
@@ -133,8 +148,9 @@ digest=d38ae86703673ade`); one auth session row created by capture was
 - Determinism scope is the **fixed seeded database baseline** above. A later
   `make db-seed` rewrites seed timestamps/password hashes (dev DB digest after
   the gate re-seed was `445f4b8758c398a9`, same 87 tables and rowsum 1010), so
-  cross-reseed byte equality is not claimed; the `/people/[id]` screenshot
-  paths embed seed-generated ULIDs and are pinned to this baseline.
+  cross-reseed byte equality is not claimed; the two `/people/[id]` screenshot
+  paths embed seed-generated ULIDs pinned to this baseline and would 404 on a
+  different/fresh seed (fixed-baseline determinism only).
 
 ## PDFs, tables and figures
 
@@ -154,13 +170,14 @@ the PII checks in `verify.mjs`.
 | `Table 19` / `Tabel 19` caption                | 403 and not-found cases            | Kasus 403 dan tidak ditemukan      |
 | `Table 32` / `Tabel 32` caption                | Error code index                   | Indeks kode kesalahan              |
 | `Tables 33–34` / `Tabel 33–34` captions        | Screenshot manifest pair           | Manifes tangkapan layar pair       |
-| Markdown table cell-count audit (role files)   | 60 tables / 0 bad rows             | 60 tables / 0 bad rows             |
+| Markdown table cell-count audit (role files)   | 30 tables / 0 malformed rows       | 30 tables / 0 malformed rows       |
 | Leaked `\| ::: \|` closer rows                 | none                               | none                               |
 | Literal `:::` in PDF                           | 2, shared conventions page 13 only | 2, shared conventions page 13 only |
 | Leaked `{#anchor}` text                        | none                               | none                               |
 
-Heading anchors match across locales (76 headings in each) and every internal
-link resolves. Three additional fresh EN builds (`TZ=UTC`, `TZ=Asia/Jakarta`
+The markdown table audit covers 30 role markdown tables per locale (60
+combined), each with 0 malformed rows. Heading anchors match across locales (76
+headings in each) and every internal link resolves. Three additional fresh EN builds (`TZ=UTC`, `TZ=Asia/Jakarta`
 and `TZ=America/New_York`) produced the committed sha256
 `b7c92ce986e77d7f38a6d7fdf772c9be0b5959ea7b8899f495812579ad8a93c6`, matching
 the `verify.mjs` rebuild (`b7c92ce986e7…` EN; `ddd15086b52e…` ID), confirming
@@ -174,8 +191,11 @@ chapter.
 - `node scripts/manual/verify.mjs --role attendance-admin`: **exit 0 — 1631
   checks passed, 0 failed**, including deterministic rebuild byte-identical
   for EN (`b7c92ce986e7…`) and ID (`ddd15086b52e…`).
-- `node scripts/manual/verify.mjs` (all roles, default): **exit 0** on this
-  tree (11932 checks passed, 0 failed).
+- `node scripts/manual/verify.mjs` (all roles, default): **exit 0** — 11932
+  checks passed, 0 failed, measured on **base `8a9cb5d9` + W9.10 only** (base
+  10383 + attendance-admin 1549). Counts on the integrated chain include the
+  stacked sibling role manuals (actual on the integrated chain was 16984 at
+  audit time); 11932 is therefore not claimed for the integrated tree.
 - Coverage command: `node scripts/manual/coverage.mjs --role attendance-admin`
   (no unexplained gaps beyond the documented product-wide lists).
 
@@ -197,7 +217,8 @@ make lint && make test && npm run build && node scripts/manual/verify.mjs
 --role attendance-admin && node scripts/manual/verify.mjs && make test-e2e`):
   **exit 0 in 332 s** (includes verify + E2E; earlier identical run 249 s) —
   role verify 1631/0 (deterministic rebuild byte-identical both locales),
-  all-role verify 11932/0, E2E 10/10 passed (33.0 s).
+  all-role verify 11932/0 measured on base `8a9cb5d9` + W9.10 only (integrated
+  chain 16984 includes stacked sibling manuals), E2E 10/10 passed (33.0 s).
 - Second `make test` after the gate: exit 0 in 174 s (126 test files, 1116
   tests passed); dev database counts identical before and after
   (**87 tables, rowsum 1010**, digest `445f4b8758c398a9` unchanged).
