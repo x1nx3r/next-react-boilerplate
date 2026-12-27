@@ -54,9 +54,9 @@ vi.mock("@/lib/reporting/export", () => ({
         tenantId: "tenant-1",
         requestedBy: "user-1",
         reportKey: "employee.headcount",
-        format: "CSV",
+        format: "XLSX",
         rowCount: 1,
-        artifactStorageKey: "tenants/tenant-1/exports/job-1.csv",
+        artifactStorageKey: "tenants/tenant-1/exports/job-1.xlsx",
         artifactExpiresAt: null,
         origin: "REPORTING",
         filters: {},
@@ -80,8 +80,9 @@ vi.mock("@/lib/reporting/export", () => ({
   }) => ({
     jobId: authorized.job.id,
     bytes: new Uint8Array([1, 2, 3]),
-    fileName: `report-${authorized.job.id}.csv`,
-    contentType: "text/csv; charset=utf-8",
+    fileName: `report-${authorized.job.id}.xlsx`,
+    contentType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   }),
   createExportDownloadToken: async () => ({
     url: "/api/v1/files/token",
@@ -90,8 +91,9 @@ vi.mock("@/lib/reporting/export", () => ({
   downloadExportJob: async () => ({
     jobId: "job-1",
     bytes: new Uint8Array([1]),
-    fileName: "report.csv",
-    contentType: "text/csv; charset=utf-8",
+    fileName: "report.xlsx",
+    contentType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   }),
 }));
 import * as filesRoute from "@/app/api/v1/files/[token]/route";

@@ -18,7 +18,11 @@ import {
   runExportExpireJob,
   runExportProcessJob,
 } from "@/lib/people/export";
-import { parseCsv } from "@/lib/people/import-csv";
+import {
+  readXlsxMetadata,
+  readXlsxSheetRecords,
+  xlsxDocumentText,
+} from "./xlsx-test-helper";
 
 process.env.DATABASE_URL ??=
   "postgresql://postgres:postgres@127.0.0.1:5432/next_boilerplate?schema=public";
@@ -268,8 +272,22 @@ async function seedEmployee(
   };
 }
 
+function parseXlsxTable(bytes: Uint8Array): {
+  header: string[];
+  records: Array<{ cells: string[]; values: Record<string, string> }>;
+} {
+  const parsed = readXlsxSheetRecords(bytes, "Report");
+  return {
+    header: parsed.header,
+    records: parsed.records.map((values) => ({
+      cells: parsed.header.map((key) => values[key] ?? ""),
+      values,
+    })),
+  };
+}
+
 function exportText(bytes: Uint8Array): string {
-  return Buffer.from(bytes).toString("utf8");
+  return xlsxDocumentText(bytes);
 }
 
 beforeAll(async () => {
@@ -411,14 +429,14 @@ describe("employee export", () => {
         const jobId = await requestEmployeeExport(
           actor,
           { orgUnitId, ignoredFilter: "dropped" },
-          "CSV",
+          "XLSX",
           { tx },
         );
         const stored = await tx.reportExportJob.findUniqueOrThrow({
           where: { id: jobId },
         });
         expect(stored.reportKey).toBe("employee.directory");
-        expect(stored.format).toBe("CSV");
+        expect(stored.format).toBe("XLSX");
         expect(stored.status).toBe("QUEUED");
         expect(stored.filters).toEqual({
           orgUnitId,
@@ -433,10 +451,11 @@ describe("employee export", () => {
           now: NOW,
         });
         const text = exportText(download.bytes);
-        expect(text.charCodeAt(0)).toBe(0xfeff);
-        expect(text).toContain("# ");
+        const metadata = readXlsxMetadata(download.bytes);
+        expect(metadata.report).toBe("employee.directory");
+        expect(Number(metadata.rowCount)).toBeGreaterThanOrEqual(1);
         expect(text).toContain("employee.directory");
-        const parsed = parseCsv(new Uint8Array(download.bytes));
+        const parsed = parseXlsxTable(new Uint8Array(download.bytes));
         for (const hidden of [
           "nik",
           "npwp",
@@ -501,13 +520,13 @@ describe("employee export", () => {
           bankAccountHolder: "Full Holder",
           baseSalary: 22500000,
         });
-        const jobId = await requestEmployeeExport(actor, {}, "CSV", { tx });
+        const jobId = await requestEmployeeExport(actor, {}, "XLSX", { tx });
         await runExportProcessJob(NOW, { tx });
         const download = await downloadExportJob(actor, jobId, {
           tx,
           now: NOW,
         });
-        const parsed = parseCsv(new Uint8Array(download.bytes));
+        const parsed = parseXlsxTable(new Uint8Array(download.bytes));
         for (const visible of [
           "nik",
           "npwp",
@@ -589,14 +608,14 @@ describe("employee export", () => {
           legalName: "Other Tenant Person",
           personalEmail: `other-${ulid()}@example.com`,
         });
-        const jobId = await requestEmployeeExport(actor, {}, "CSV", { tx });
+        const jobId = await requestEmployeeExport(actor, {}, "XLSX", { tx });
         await runExportProcessJob(NOW, { tx });
         const download = await downloadExportJob(actor, jobId, {
           tx,
           now: NOW,
         });
         const text = exportText(download.bytes);
-        const parsed = parseCsv(new Uint8Array(download.bytes));
+        const parsed = parseXlsxTable(new Uint8Array(download.bytes));
         const dataRows = parsed.records.filter(
           (record) =>
             record.cells.length === parsed.header.length &&
@@ -629,14 +648,14 @@ describe("employee export", () => {
           bankAccountHolder: "Hidden Holder",
           baseSalary: 17500000,
         });
-        const jobId = await requestEmployeeExport(actor, {}, "CSV", { tx });
+        const jobId = await requestEmployeeExport(actor, {}, "XLSX", { tx });
         await runExportProcessJob(NOW, { tx });
         const download = await downloadExportJob(actor, jobId, {
           tx,
           now: NOW,
         });
         const text = exportText(download.bytes);
-        const parsed = parseCsv(new Uint8Array(download.bytes));
+        const parsed = parseXlsxTable(new Uint8Array(download.bytes));
         expect(parsed.header).not.toContain("nik");
         expect(parsed.header).not.toContain("bankAccountNumber");
         expect(parsed.header).not.toContain("baseSalary");
@@ -693,7 +712,7 @@ describe("employee export", () => {
           permissions: ["hris.bulk.export"],
         });
         await seedEmployee(tx);
-        const jobId = await requestEmployeeExport(actor, {}, "CSV", { tx });
+        const jobId = await requestEmployeeExport(actor, {}, "XLSX", { tx });
         await tx.userRole.delete({ where: { id: userRoleId } });
         const result = await runExportProcessJob(NOW, { tx });
         expect(result.jobs.find((job) => job.jobId === jobId)?.status).toBe(
@@ -721,15 +740,20 @@ describe("employee export", () => {
           permissions: ["hris.bulk.export"],
         });
         const unsupported = await captureDomainError(
-          requestEmployeeExport(first.actor, {}, "XLSX", { tx }),
+          requestEmployeeExport(first.actor, {}, "CSV", { tx }),
         );
         expect(unsupported.code).toBe("EXPORT_FORMAT_UNSUPPORTED");
         expect(unsupported.httpStatus).toBe(422);
+        const pdfUnsupported = await captureDomainError(
+          requestEmployeeExport(first.actor, {}, "PDF", { tx }),
+        );
+        expect(pdfUnsupported.code).toBe("EXPORT_FORMAT_UNSUPPORTED");
+        expect(pdfUnsupported.httpStatus).toBe(422);
 
-        const jobOne = await requestEmployeeExport(first.actor, {}, "CSV", {
+        const jobOne = await requestEmployeeExport(first.actor, {}, "XLSX", {
           tx,
         });
-        const jobTwo = await requestEmployeeExport(second.actor, {}, "CSV", {
+        const jobTwo = await requestEmployeeExport(second.actor, {}, "XLSX", {
           tx,
         });
         const firstList = await listExportJobs(first.actor, { tx });
@@ -771,14 +795,14 @@ describe("employee export", () => {
           permissions: ["hris.bulk.export", "hris.employee.read"],
         });
         await seedEmployee(tx);
-        const firstJob = await requestEmployeeExport(actor, {}, "CSV", { tx });
+        const firstJob = await requestEmployeeExport(actor, {}, "XLSX", { tx });
         await runExportProcessJob(NOW, { tx });
         const storedFirst = await tx.reportExportJob.findUniqueOrThrow({
           where: { id: firstJob },
         });
         expect(storedFirst.status).toBe("DONE");
         expect(storedFirst.artifactStorageKey).toBe(
-          `tenants/${tenantId}/exports/${firstJob}.csv`,
+          `tenants/${tenantId}/exports/${firstJob}.xlsx`,
         );
         expect(storedFirst.artifactExpiresAt?.toISOString()).toBe(
           new Date(NOW.getTime() + 24 * 60 * 60 * 1000).toISOString(),
@@ -788,8 +812,10 @@ describe("employee export", () => {
           tx,
           now: new Date(NOW.getTime() + 60 * 60 * 1000),
         });
-        expect(ok.fileName).toBe(`employee-directory-${firstJob}.csv`);
-        expect(ok.contentType).toContain("text/csv");
+        expect(ok.fileName).toBe(`employee-directory-${firstJob}.xlsx`);
+        expect(ok.contentType).toBe(
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        );
 
         const expiredAt = new Date(NOW.getTime() + 25 * 60 * 60 * 1000);
         const expired = await captureDomainError(
@@ -798,7 +824,9 @@ describe("employee export", () => {
         expect(expired.code).toBe("EXPORT_EXPIRED");
         expect(expired.httpStatus).toBe(410);
 
-        const secondJob = await requestEmployeeExport(actor, {}, "CSV", { tx });
+        const secondJob = await requestEmployeeExport(actor, {}, "XLSX", {
+          tx,
+        });
         const laterNow = new Date(NOW.getTime() + 2 * 60 * 60 * 1000);
         await runExportProcessJob(laterNow, { tx });
         const storedSecond = await tx.reportExportJob.findUniqueOrThrow({

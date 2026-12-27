@@ -1,4 +1,4 @@
-import { serializeCsvRow } from "@/lib/people/import-csv";
+import { XLSX_CONTENT_TYPE, createXlsxWorkbook } from "@/lib/export/xlsx";
 import type { ReportResult } from "@/lib/reporting/types";
 export type RenderArtifactInput = {
   result: ReportResult;
@@ -25,24 +25,29 @@ export function formatCellValue(value: unknown): string {
   }
   return String(value);
 }
-/** RFC 4180 CSV, UTF-8 BOM, header row and metadata comment row. */
-export function renderReportCsv(input: RenderArtifactInput): string {
+/** XLSX workbook with a data sheet and a metadata sheet. */
+export function renderReportXlsx(input: RenderArtifactInput): Uint8Array {
   const { result, jobId, generatedAt, filters } = input;
   const header = result.columns.map((column) => column.key);
-  const metadata = {
-    report: result.key,
-    reportKey: result.key,
-    exportJobId: jobId,
-    generatedAt: generatedAt.toISOString(),
-    rowCount: result.rows.length,
-    filters,
-  };
-  const lines: string[] = [serializeCsvRow(header)];
-  lines.push(serializeCsvRow([`# ${JSON.stringify(metadata)}`]));
+  const rows: Array<Array<string>> = [header];
   for (const row of result.rows) {
-    lines.push(serializeCsvRow(header.map((key) => formatCellValue(row[key]))));
+    rows.push(header.map((key) => formatCellValue(row[key])));
   }
-  return `\uFEFF${lines.join("\n")}\n`;
+  const metadata: Array<[string, string]> = [
+    ["report", result.key],
+    ["reportKey", result.key],
+    ["exportJobId", jobId],
+    ["generatedAt", generatedAt.toISOString()],
+    ["rowCount", String(result.rows.length)],
+    ["filters", JSON.stringify(filters)],
+  ];
+  return createXlsxWorkbook([
+    { name: "Report", rows },
+    {
+      name: "Metadata",
+      rows: [["field", "value"], ...metadata],
+    },
+  ]);
 }
 export function escapeHtml(value: string): string {
   return value
@@ -131,11 +136,11 @@ ${sensitive ? '<div class="banner confidential">CONFIDENTIAL</div>' : ""}
 }
 export function renderArtifactForFormat(
   input: RenderArtifactInput,
-  format: "CSV" | "HTML",
+  format: "XLSX" | "HTML",
 ): {
   bytes: Uint8Array;
   contentType: string;
-  extension: "csv" | "html";
+  extension: "xlsx" | "html";
   text: string;
 } {
   if (format === "HTML") {
@@ -147,11 +152,11 @@ export function renderArtifactForFormat(
       text,
     };
   }
-  const text = renderReportCsv(input);
+  const bytes = renderReportXlsx(input);
   return {
-    bytes: new Uint8Array(Buffer.from(text, "utf8")),
-    contentType: "text/csv; charset=utf-8",
-    extension: "csv",
-    text,
+    bytes,
+    contentType: XLSX_CONTENT_TYPE,
+    extension: "xlsx",
+    text: "",
   };
 }

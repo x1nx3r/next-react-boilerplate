@@ -26,7 +26,7 @@ import type {
   ReportDefinition,
   ReportFormat,
 } from "@/lib/reporting/types";
-const FORMATS: ReportFormat[] = ["CSV", "HTML"];
+const FORMATS: ReportFormat[] = ["XLSX", "HTML"];
 const STATUTORY_VIEW = "hris.statutory.view";
 const SALARY_VIEW = "hris.salary.view";
 const CYCLE_READ = "hris.performance.cycle.read";

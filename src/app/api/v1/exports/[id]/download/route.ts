@@ -51,7 +51,9 @@ export async function GET(
     const accept = request.headers.get("accept") ?? "";
     const wantsRaw =
       url.searchParams.get("download") === "1" ||
-      accept.includes("text/csv") ||
+      accept.includes(
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      ) ||
       accept.includes("text/html");
     if (wantsRaw) {
       const download = await downloadExportJob(actor, id);

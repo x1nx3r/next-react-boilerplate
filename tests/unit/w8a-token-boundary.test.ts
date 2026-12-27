@@ -103,12 +103,12 @@ function exportDb(options: {
       tenantId: "tenant-1",
       requestedBy: "user-1",
       reportKey: "employee.headcount",
-      format: "CSV",
+      format: "XLSX",
       filters: storedFilters,
       origin: "REPORTING",
       status: "DONE",
       rowCount: 1,
-      artifactStorageKey: "tenants/tenant-1/exports/job-1.csv",
+      artifactStorageKey: "tenants/tenant-1/exports/job-1.xlsx",
       artifactExpiresAt: new Date(NOW.getTime() + 60 * 60 * 1000),
       error: null,
       createdAt: NOW,
@@ -146,7 +146,7 @@ describe("W8.A token and session principal checks", () => {
         }),
         now: NOW,
         storage: {
-          get: async () => Buffer.from("csv"),
+          get: async () => Buffer.from("xlsx"),
         } as unknown as StorageAdapter,
         expectedJobId: "job-other",
       }),
@@ -158,7 +158,7 @@ describe("W8.A token and session principal checks", () => {
         tx: exportDb({ permissions: ["hris.report.view"] }),
         now: NOW,
         storage: {
-          get: async () => Buffer.from("csv"),
+          get: async () => Buffer.from("xlsx"),
         } as unknown as StorageAdapter,
       }),
     ).rejects.toMatchObject({ code: "FORBIDDEN_SCOPE" });

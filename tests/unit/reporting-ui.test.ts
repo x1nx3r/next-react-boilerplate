@@ -311,18 +311,18 @@ describe("reporting UI Zod schemas", () => {
         filters: {},
         client_request_id: "req-export",
       }).success,
-    ).toBe(false);
+    ).toBe(true);
     expect(
       requestExportActionSchema.safeParse({
         reportKey: "payroll.summary",
         format: "CSV",
         client_request_id: "req-export",
       }).success,
-    ).toBe(true);
+    ).toBe(false);
     expect(
       exportRequestFormSchema.safeParse({
         reportKey: "",
-        format: "CSV",
+        format: "XLSX",
       }).success,
     ).toBe(false);
     expect(
@@ -356,12 +356,12 @@ describe("reporting signed download helpers", () => {
   it("parses filename headers and error envelopes", () => {
     expect(
       parseContentDispositionFilename(
-        "attachment; filename=\"report-a.csv\"; filename*=UTF-8''report-b.csv",
+        "attachment; filename=\"report-a.xlsx\"; filename*=UTF-8''report-b.xlsx",
       ),
-    ).toBe("report-b.csv");
+    ).toBe("report-b.xlsx");
     expect(
-      parseContentDispositionFilename('attachment; filename="report a.csv"'),
-    ).toBe("report a.csv");
+      parseContentDispositionFilename('attachment; filename="report a.xlsx"'),
+    ).toBe("report a.xlsx");
     expect(parseContentDispositionFilename("inline")).toBeNull();
     expect(parseContentDispositionFilename(null)).toBeNull();
     expect(extractErrorCode({ error: { code: "EXPORT_EXPIRED" } })).toBe(

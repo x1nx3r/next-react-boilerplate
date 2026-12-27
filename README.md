@@ -26,7 +26,7 @@ and delivered module documentation live in [`docs/hris/`](docs/hris/README.md).
 - **Performance**: cycles, goals, self/manager/peer assessments, calibration,
   competency frameworks/gaps, development plans, career paths and readiness.
 - **Reporting**: 13 code-defined report keys, scoped queries with masking,
-  saved views, CSV/HTML exports and export job center.
+  saved views, XLSX/HTML exports and export job center.
 - **i18n**: Indonesian default + English, 3008 keys in each catalogue,
   cookie-based with no URL prefix.
 - **UI**: App Router, React Server Components, Server Actions, Tailwind CSS 4,

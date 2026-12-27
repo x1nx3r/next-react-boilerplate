@@ -61,7 +61,7 @@ export async function POST(request: Request) {
         format: "must_be_a_string",
       });
     }
-    const format = typeof input.format === "string" ? input.format : "CSV";
+    const format = typeof input.format === "string" ? input.format : "XLSX";
     const jobId = await requestEmployeeExport(actor, filters, format, {
       idempotencyKey,
       scopeKey: "POST /api/v1/employees/exports",

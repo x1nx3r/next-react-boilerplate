@@ -45,7 +45,7 @@ All demo accounts use the password `password` and belong to tenant/company
    `/performance/development` and `/performance/career` cover competency and
    career features.
 8. **Reporting**: open `/reports` (13 report keys), `/reports/[key]` and
-   `/exports`; request a CSV/HTML export and download it from the export
+   `/exports`; request an XLSX/HTML export and download it from the export
    center.
 9. **Forbidden route**: sign in as a limited role and open an out-of-scope page
    such as `/admin/users`; it redirects to `/403`.

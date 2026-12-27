@@ -12,9 +12,14 @@ import {
 } from "@/lib/reporting/filters";
 import {
   renderArtifactForFormat,
-  renderReportCsv,
   renderReportHtml,
+  renderReportXlsx,
 } from "@/lib/reporting/render";
+import {
+  readXlsxMetadata,
+  readXlsxSheetStrings,
+  readZipEntries,
+} from "./xlsx-test-helper";
 const previousSecret = process.env.BETTER_AUTH_SECRET;
 function restoreSecret() {
   if (previousSecret === undefined) {
@@ -50,7 +55,7 @@ afterEach(() => {
   restoreSecret();
 });
 describe("W6.A report catalog", () => {
-  it("defines every v1 report key with CSV and HTML formats", () => {
+  it("defines every v1 report key with XLSX and HTML formats", () => {
     expect(REPORT_CATALOG.map((definition) => definition.key).sort()).toEqual(
       [...EXPECTED_KEYS].sort(),
     );
@@ -58,7 +63,7 @@ describe("W6.A report catalog", () => {
       expect(definition.title.length).toBeGreaterThan(0);
       expect(definition.ownerModule.length).toBeGreaterThan(0);
       expect(definition.permission.length).toBeGreaterThan(0);
-      expect(definition.formats).toEqual(["CSV", "HTML"]);
+      expect(definition.formats).toEqual(["XLSX", "HTML"]);
       expect(definition.columns.length).toBeGreaterThan(0);
       const keys = definition.columns.map((column) => column.key);
       expect(new Set(keys).size).toBe(keys.length);
@@ -111,14 +116,18 @@ describe("W6.A report catalog", () => {
     );
     expect((badYear as DomainError).code).toBe("VALIDATION_FAILED");
   });
-  it("parses CSV/HTML formats and rejects binary formats", async () => {
-    expect(parseReportFormat(undefined)).toBe("CSV");
+  it("parses XLSX/HTML formats and rejects CSV and other formats", async () => {
+    expect(parseReportFormat(undefined)).toBe("XLSX");
     expect(parseReportFormat("html")).toBe("HTML");
-    expect(parseReportFormat(" CSV ")).toBe("CSV");
-    const unsupported = await capture(() => parseReportFormat("PDF"));
-    expect(unsupported).toBeInstanceOf(DomainError);
-    expect((unsupported as DomainError).code).toBe("EXPORT_FORMAT_UNSUPPORTED");
-    expect((unsupported as DomainError).httpStatus).toBe(422);
+    expect(parseReportFormat(" xlsx ")).toBe("XLSX");
+    for (const rejected of ["CSV", "PDF"]) {
+      const unsupported = await capture(() => parseReportFormat(rejected));
+      expect(unsupported).toBeInstanceOf(DomainError);
+      expect((unsupported as DomainError).code).toBe(
+        "EXPORT_FORMAT_UNSUPPORTED",
+      );
+      expect((unsupported as DomainError).httpStatus).toBe(422);
+    }
   });
 });
 describe("W6.A report artifact rendering", () => {
@@ -139,30 +148,37 @@ describe("W6.A report artifact rendering", () => {
     filters: { orgUnitId: "org-1" },
   };
   const generatedAt = new Date("2026-06-01T10:00:00.000Z");
-  it("renders RFC 4180 CSV with UTF-8 BOM and metadata row", () => {
-    const text = renderReportCsv({
+  it("renders an XLSX workbook with data rows and metadata sheet", () => {
+    const bytes = renderReportXlsx({
       result,
       jobId: "job-1",
       generatedAt,
       filters: result.filters,
     });
-    expect(text.charCodeAt(0)).toBe(0xfeff);
-    const lines = text.slice(1).trimEnd().split("\n");
-    expect(lines[0]).toBe("employeeCode,legalName");
-    expect(lines[1]).toContain("# {");
-    const metadataText = lines[1]!
-      .replace(/^"/, "")
-      .replace(/"$/, "")
-      .replace(/""/g, '"');
-    const metadata = JSON.parse(metadataText.slice(2)) as Record<
-      string,
-      unknown
-    >;
+    const entries = readZipEntries(bytes);
+    for (const required of [
+      "[Content_Types].xml",
+      "_rels/.rels",
+      "xl/workbook.xml",
+      "xl/_rels/workbook.xml.rels",
+      "xl/worksheets/sheet1.xml",
+      "xl/worksheets/sheet2.xml",
+    ]) {
+      expect(entries.has(required), required).toBe(true);
+    }
+    const rows = readXlsxSheetStrings(bytes, "Report");
+    expect(rows[0]).toEqual(["employeeCode", "legalName"]);
+    expect(rows[1]).toEqual(["EMP-1", 'A, "B" <script>']);
+    expect(rows[2]).toEqual(["EMP-2", ""]);
+    const metadata = readXlsxMetadata(bytes);
     expect(metadata.report).toBe("employee.directory");
+    expect(metadata.reportKey).toBe("employee.directory");
+    expect(metadata.exportJobId).toBe("job-1");
     expect(metadata.generatedAt).toBe(generatedAt.toISOString());
-    expect(metadata.filters).toEqual({ orgUnitId: "org-1" });
-    expect(lines[2]).toBe('EMP-1,"A, ""B"" <script>"');
-    expect(lines[3]).toBe("EMP-2,");
+    expect(metadata.rowCount).toBe("2");
+    expect(JSON.parse(metadata.filters ?? "{}")).toEqual({
+      orgUnitId: "org-1",
+    });
   });
   it("renders print-friendly HTML with company, title, period, timestamp and CONFIDENTIAL banner", () => {
     const html = renderReportHtml({
@@ -192,12 +208,18 @@ describe("W6.A report artifact rendering", () => {
     expect(nonSensitive).not.toContain("CONFIDENTIAL");
   });
   it("renders both formats through the artifact helper", () => {
-    const csv = renderArtifactForFormat(
+    const xlsx = renderArtifactForFormat(
       { result, jobId: "j", generatedAt, filters: {} },
-      "CSV",
+      "XLSX",
     );
-    expect(csv.extension).toBe("csv");
-    expect(csv.contentType).toContain("text/csv");
+    expect(xlsx.extension).toBe("xlsx");
+    expect(xlsx.contentType).toBe(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    expect(readXlsxSheetStrings(xlsx.bytes, "Report")[0]).toEqual([
+      "employeeCode",
+      "legalName",
+    ]);
     const html = renderArtifactForFormat(
       { result, jobId: "j", generatedAt, filters: {} },
       "HTML",
