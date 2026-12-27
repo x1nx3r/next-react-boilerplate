@@ -2,7 +2,7 @@
 
 - Date: 2026-12-26
 - Branch: `w9-11-manual-auditor`
-- Base: `main` @ `4b7c861b4e4bfb330d985320960c7f1f15a594ea` (rebased onto W9.0b tooling)
+- Base: `main` @ `1dbf8df3c1f2cb514e0e7105a7fa5bef0b257cf5` (stable integration base with W9.0b tooling)
 - Actor: `auditor@example.com` (`HRIS-ROLE-011`, TENANT scope, account type `AUDITOR`)
 - Base version: `W9.0`
 - Ownership: `docs/manual/src/roles/auditor/**`, `docs/manual/dist/auditor/**`, `docs/manual/evidence/auditor.md` only.
@@ -97,11 +97,16 @@ one by one: reachable self-service actions above versus
 ## Facts verified against runtime/source
 
 - `HRIS-ROLE-011` grants 28 permissions across **18 modules** (`attendance`,
-  `audit`, `competency`, `document`, `employee`, `export`, `hiring`, `identity`,
-  `leave`, `master`, `onboarding`, `org`, `payroll`, `performance`, `position`,
-  `report`, `self`, `timeline`).
+  `audit`, `competency`, `document`, `employee`, `hiring`, `identity`, `leave`,
+  `master`, `onboarding`, `org`, `payroll`, `performance`, `platform`
+  (including `hris.export`), `position`, `report`, `self`, `timeline`).
 - `TENANT` scope covers the **STC company** inside the STC tenant (one seeded
   company; `TCN` and `TCL` are separate tenants).
+- API write calls: syntactically valid requests outside self-service return
+  `FORBIDDEN_SCOPE` (403); malformed requests missing the required
+  `Idempotency-Key`/`client_request_id` fail `VALIDATION_FAILED` (422) before
+  permission checks. `/me/attendance` uses `requireActor` only; its history
+  block needs `hris.attendance.read` and leave quota needs `hris.leave.read`.
 - Seeded demo data: 12 users, 12 roles, 12 employees, 5 org units, 5 positions,
   1 site, 2 shifts, 1 schedule, 36 leave balances, 9 salary components,
   12 compensations; transactional audit/export/payroll/hiring/performance
@@ -113,23 +118,23 @@ one by one: reachable self-service actions above versus
 
 ```sh
 node scripts/manual/build.mjs --role auditor
-# built docs/manual/dist/auditor/manual-auditor-en.pdf — 84 pages, 11673 KB, 102 bookmarks, 10044 ms
-# built docs/manual/dist/auditor/manual-auditor-id.pdf — 83 pages, 11880 KB, 102 bookmarks, 10100 ms
+# built docs/manual/dist/auditor/manual-auditor-en.pdf — 85 pages, 11691 KB, 102 bookmarks, 13781 ms
+# built docs/manual/dist/auditor/manual-auditor-id.pdf — 83 pages, 11886 KB, 102 bookmarks, 13557 ms
 ```
 
 ### Shared verifier (generic W9.0b tooling)
 
 ```sh
 node scripts/manual/verify.mjs --role auditor
-# exit 0 — verify: 1622 checks passed, 0 failed (24.34 s incl. deterministic rebuild)
+# exit 0 — verify: 1623 checks passed, 0 failed (29.24 s incl. deterministic rebuild)
 node scripts/manual/verify.mjs
-# exit 0 — verify: 2333 checks passed, 0 failed (5.17 s)
+# exit 0 — verify: 4125 checks passed, 0 failed (10.74 s)
 ```
 
 - The explicit `--role auditor` run rebuilt both PDFs into a temp directory and
   confirmed byte-identical determinism:
-  - EN `7a4db65b53a6737ab807a21be7555a085332ca45e6ed52f91c028efe27eed87b`
-  - ID `1b6ec1da6becd2f0e08a96148532ac4c70aa780e0b7aac43be53d2c2c6f3630f`
+  - EN `60ab235ca8581d15a451e73d10a933171e1bd4779306e7bae1c467eed18b6162`
+  - ID `0b71894ab9177fb9c1802cb691700fe954b6487d62cd72c158078fdb99614308`
 
 ### Deterministic capture (two runs, frozen clock)
 
@@ -214,7 +219,7 @@ committed assets.
 | Property                    | EN                                                                 | ID                                                                 |
 | --------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | File                        | `docs/manual/dist/auditor/manual-auditor-en.pdf`                   | `docs/manual/dist/auditor/manual-auditor-id.pdf`                   |
-| Pages                       | 84                                                                 | 83                                                                 |
+| Pages                       | 85                                                                 | 83                                                                 |
 | Page size                   | A4 595.28 × 841.89 pt                                              | A4                                                                 |
 | Outline bookmarks           | 102                                                                | 102                                                                |
 | Embedded images / alt texts | 37 / 37                                                            | 37 / 37                                                            |
@@ -223,7 +228,7 @@ committed assets.
 | Tagged structure / language | yes / `en`                                                         | yes / `id`                                                         |
 | Metadata Title              | Auditor Role Manual (EN)                                           | Panduan Peran Auditor (ID)                                         |
 | Author / dates              | STC HRIS · D:20260101000000+00'00'                                 | STC HRIS · D:20260101000000+00'00'                                 |
-| SHA-256                     | `7a4db65b53a6737ab807a21be7555a085332ca45e6ed52f91c028efe27eed87b` | `1b6ec1da6becd2f0e08a96148532ac4c70aa780e0b7aac43be53d2c2c6f3630f` |
+| SHA-256                     | `60ab235ca8581d15a451e73d10a933171e1bd4779306e7bae1c467eed18b6162` | `0b71894ab9177fb9c1802cb691700fe954b6487d62cd72c158078fdb99614308` |
 
 ## Contract gate and regression checks
 
@@ -235,20 +240,18 @@ Command (run verbatim from repository root):
 make db-start && make db-migrate && make db-seed && make lint && make test && npm run build
 ```
 
-Result: exit `0` in **202 s** (< 300 s). `make db-migrate` reported no pending
+Result: exit `0` in **103 s** (< 300 s). `make db-migrate` reported no pending
 migrations; `make db-seed` reported `Seed complete: 100 permissions, 12 roles,
 12 demo users`; `make lint` passed ESLint, i18n (`3008 keys across en, id`),
 Prettier and `tsc --noEmit`; `make test` passed `126` files / `1116` tests in
-`82.19 s`; `npm run build` compiled in `45 s` with TypeScript in `4.9 s`.
+`46.41 s`; `npm run build` compiled in `22.5 s` with TypeScript in `5.5 s`.
 
 ### Database table counts
 
 - After migrations: **87 public tables** (`information_schema.tables where
 table_schema='public'`).
 - Second `make test`: exit `0`, tables before `87`, tables after `87`,
-  `126` files / `1116` tests passed in `61.27 s` (one transient outbox timing
-  failure on a first retry disappeared on the clean rerun; schema and tests
-  unchanged).
+  `126` files / `1116` tests passed in `47.60 s` (identical 87-table schema).
 - No product schema, migration, seed, route, shared script or test file was
   modified; the diff is confined to `docs/manual/src/roles/auditor/**`,
   `docs/manual/dist/auditor/**` and `docs/manual/evidence/auditor.md`.
@@ -259,7 +262,7 @@ table_schema='public'`).
 make test-e2e
 ```
 
-Result: exit `0`, `10 passed (30.9s)` across `tests/e2e/auth.spec.ts`,
+Result: exit `0`, `10 passed (28.2 s)` across `tests/e2e/auth.spec.ts`,
 `landing.spec.ts` and `settings.spec.ts`.
 
 ### Known limitations / notes
@@ -269,13 +272,15 @@ Result: exit `0`, `10 passed (30.9s)` across `tests/e2e/auth.spec.ts`,
   manual documents both these seeded empty states and the populated-screen
   fields/actions from source. All screenshots are truthful frozen-clock seeded
   states.
-- Shared tooling was rebased onto W9.0b (`4b7c861b`); `scripts/manual/**` was
-  not edited by this slice. No custom verifier script is committed.
+- Shared tooling was rebased onto stable base `main`
+  (`1dbf8df3c1f2cb514e0e7105a7fa5bef0b257cf5`, which includes W9.0b);
+  `scripts/manual/**` was not edited by this slice. No custom verifier script is
+  committed.
 
 ## Final branch state
 
 - Committed artifacts include sources, manifest, 164 screenshot assets, PDFs and
   this evidence file.
-- Verified artifact commit: `7fdd6a73b676211d8b83381792e876f5e918e3bb`.
-- Handoff tip: branch head of `w9-11-manual-auditor` after the evidence-only
-  commit that records the artifact SHA (reported in the completion reply).
+- Stable base main: `1dbf8df3c1f2cb514e0e7105a7fa5bef0b257cf5`.
+- Final branch tip: reported in the handoff reply; no branch/artifact commit SHA
+  is recorded in this evidence file.

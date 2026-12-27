@@ -168,19 +168,19 @@ and Access scopes (`hris.identity.access.manage`).
 
 ::: table {#tbl-pages-people-attendance caption="Reachable pages: people, organization and attendance"}
 
-| Route                        | Guard / condition                         | Runtime         | Notes                                          |
-| ---------------------------- | ----------------------------------------- | --------------- | ---------------------------------------------- |
-| `/people`                    | `hris.employee.read`                      | 200             | Masked employee directory, 12 seeded rows      |
-| `/people/[id]`               | `hris.employee.read` + scope              | 200 / 403 / 404 | Own record partly visible; others fully masked |
-| `/organization`              | `hris.org.read`                           | 200             | Tree, Positions and Master data tabs           |
-| `/attendance`                | `hris.attendance.read`                    | 200             | Sites, Shifts, Schedules tabs                  |
-| `/attendance/days`           | `hris.attendance.read`                    | 200             | Seeded empty list                              |
-| `/attendance/corrections`    | `hris.attendance.read`                    | 200             | Tenant correction list + own request form      |
-| `/attendance/exceptions`     | `hris.attendance.read`                    | 200             | Seeded empty list                              |
-| `/me/attendance`             | `hris.attendance.read` + `hris.self.read` | 200             | Own punch card, history and leave quota        |
-| `/me/attendance/corrections` | session (no token)                        | 200             | Own correction form and requests               |
-| `/me/leave`                  | `hris.leave.read`                         | 200             | Leave balances and own requests                |
-| `/me/profile`                | `hris.self.read`                          | 200             | Read-only own employee summary                 |
+| Route                        | Guard / condition                                                                         | Runtime         | Notes                                          |
+| ---------------------------- | ----------------------------------------------------------------------------------------- | --------------- | ---------------------------------------------- |
+| `/people`                    | `hris.employee.read`                                                                      | 200             | Masked employee directory, 12 seeded rows      |
+| `/people/[id]`               | `hris.employee.read` + scope                                                              | 200 / 403 / 404 | Own record partly visible; others fully masked |
+| `/organization`              | `hris.org.read`                                                                           | 200             | Tree, Positions and Master data tabs           |
+| `/attendance`                | `hris.attendance.read`                                                                    | 200             | Sites, Shifts, Schedules tabs                  |
+| `/attendance/days`           | `hris.attendance.read`                                                                    | 200             | Seeded empty list                              |
+| `/attendance/corrections`    | `hris.attendance.read`                                                                    | 200             | Tenant correction list + own request form      |
+| `/attendance/exceptions`     | `hris.attendance.read`                                                                    | 200             | Seeded empty list                              |
+| `/me/attendance`             | `requireActor` only (history needs `hris.attendance.read`; quota needs `hris.leave.read`) | 200             | Own punch card, history and leave quota        |
+| `/me/attendance/corrections` | session (no token)                                                                        | 200             | Own correction form and requests               |
+| `/me/leave`                  | `hris.leave.read`                                                                         | 200             | Leave balances and own requests                |
+| `/me/profile`                | `hris.self.read`                                                                          | 200             | Read-only own employee summary                 |
 
 :::
 
@@ -341,13 +341,14 @@ results in the 404 page. A clean 403 response for API calls uses
   import/export.** Required tokens: `hris.config.manage`,
   `hris.workflow.config`, `hris.notification.template.manage`,
   `hris.bulk.import`, `hris.bulk.export`. Hand off to Tenant Admin or HR Admin.
-  :::
 
 ## API surfaces reachable by the Auditor {#auditor-api-surfaces}
 
 The browser UI calls the same services as the versioned API. The Auditor's
-session can read and use the following API families; every write endpoint
-outside self-service returns 403.
+session can read and use the following API families. Syntactically valid
+write requests outside self-service return `FORBIDDEN_SCOPE` (403); malformed
+write requests that omit the required `Idempotency-Key`/`client_request_id`
+fail `VALIDATION_FAILED` (422) before the permission check runs.
 
 ::: table {#tbl-api-surfaces caption="API families the Auditor may use"}
 

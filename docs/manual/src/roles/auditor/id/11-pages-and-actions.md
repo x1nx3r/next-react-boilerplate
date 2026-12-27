@@ -159,19 +159,19 @@ tim, Pengembangan dan Cakupan akses.
 
 ::: table {#tbl-pages-people-attendance caption="Halaman terjangkau: orang, organisasi dan kehadiran"}
 
-| Rute                         | Guard / kondisi                           | Runtime         | Catatan                                                    |
-| ---------------------------- | ----------------------------------------- | --------------- | ---------------------------------------------------------- |
-| `/people`                    | `hris.employee.read`                      | 200             | Direktori bermasker, 12 baris seed                         |
-| `/people/[id]`               | `hris.employee.read` + cakupan            | 200 / 403 / 404 | Data sendiri sebagian terlihat; orang lain bermasker penuh |
-| `/organization`              | `hris.org.read`                           | 200             | Tab Pohon, Posisi, Master data                             |
-| `/attendance`                | `hris.attendance.read`                    | 200             | Tab Situs, Shift, Jadwal                                   |
-| `/attendance/days`           | `hris.attendance.read`                    | 200             | Daftar seed kosong                                         |
-| `/attendance/corrections`    | `hris.attendance.read`                    | 200             | Daftar koreksi tenant + form permintaan sendiri            |
-| `/attendance/exceptions`     | `hris.attendance.read`                    | 200             | Daftar seed kosong                                         |
-| `/me/attendance`             | `hris.attendance.read` + `hris.self.read` | 200             | Kartu punch, riwayat, kuota cuti sendiri                   |
-| `/me/attendance/corrections` | sesi (tanpa token)                        | 200             | Form koreksi dan permintaan sendiri                        |
-| `/me/leave`                  | `hris.leave.read`                         | 200             | Saldo cuti dan permintaan sendiri                          |
-| `/me/profile`                | `hris.self.read`                          | 200             | Ringkasan karyawan sendiri read-only                       |
+| Rute                         | Guard / kondisi                                                                           | Runtime         | Catatan                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------- |
+| `/people`                    | `hris.employee.read`                                                                      | 200             | Direktori bermasker, 12 baris seed                         |
+| `/people/[id]`               | `hris.employee.read` + cakupan                                                            | 200 / 403 / 404 | Data sendiri sebagian terlihat; orang lain bermasker penuh |
+| `/organization`              | `hris.org.read`                                                                           | 200             | Tab Pohon, Posisi, Master data                             |
+| `/attendance`                | `hris.attendance.read`                                                                    | 200             | Tab Situs, Shift, Jadwal                                   |
+| `/attendance/days`           | `hris.attendance.read`                                                                    | 200             | Daftar seed kosong                                         |
+| `/attendance/corrections`    | `hris.attendance.read`                                                                    | 200             | Daftar koreksi tenant + form permintaan sendiri            |
+| `/attendance/exceptions`     | `hris.attendance.read`                                                                    | 200             | Daftar seed kosong                                         |
+| `/me/attendance`             | `requireActor` saja (riwayat butuh `hris.attendance.read`; kuota butuh `hris.leave.read`) | 200             | Kartu punch, riwayat, kuota cuti sendiri                   |
+| `/me/attendance/corrections` | sesi (tanpa token)                                                                        | 200             | Form koreksi dan permintaan sendiri                        |
+| `/me/leave`                  | `hris.leave.read`                                                                         | 200             | Saldo cuti dan permintaan sendiri                          |
+| `/me/profile`                | `hris.self.read`                                                                          | 200             | Ringkasan karyawan sendiri read-only                       |
 
 :::
 
@@ -331,8 +331,10 @@ Respons 403 API memakai `FORBIDDEN_SCOPE` (403) atau `TENANT_SCOPE_VIOLATION`
 ## Permukaan API yang dapat dijangkau Auditor {#auditor-api-surfaces}
 
 Antarmuka memakai layanan yang sama dengan API berversi. Sesi Auditor dapat
-membaca dan memakai keluarga API berikut; semua endpoint tulis di luar
-swalayan mengembalikan 403.
+membaca dan memakai keluarga API berikut. Permintaan tulis valid di luar
+swalayan mengembalikan `FORBIDDEN_SCOPE` (403); permintaan tulis malformed
+yang tidak menyertakan `Idempotency-Key`/`client_request_id` gagal
+`VALIDATION_FAILED` (422) sebelum pemeriksaan izin.
 
 ::: table {#tbl-api-surfaces caption="Keluarga API yang boleh dipakai Auditor"}
 
