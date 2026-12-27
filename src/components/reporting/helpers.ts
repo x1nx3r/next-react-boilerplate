@@ -76,6 +76,7 @@ export function parseReportFiltersFromSearchParams(
       viewId = trimmed.length > 0 ? trimmed : null;
       continue;
     }
+    if (key === "page") continue;
     if (isPrototypeKey(key)) {
       error = "VALIDATION_FAILED";
       continue;
@@ -157,6 +158,42 @@ export function reportHref(reportKey: string): string {
 }
 export function reportViewHref(reportKey: string, viewId: string): string {
   return `${reportHref(reportKey)}?view=${encodeURIComponent(viewId)}`;
+}
+export function parseReportPageFromSearchParams(
+  params: Record<string, SearchParamValue>,
+): { page: number; error: string | null } {
+  const raw = readFirst(params.page);
+  if (raw === undefined || raw.trim().length === 0) {
+    return { page: 1, error: null };
+  }
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return { page: 1, error: "VALIDATION_FAILED" };
+  }
+  const page = Number(trimmed);
+  if (!Number.isSafeInteger(page) || page < 1) {
+    return { page: 1, error: "VALIDATION_FAILED" };
+  }
+  return { page, error: null };
+}
+export function reportPageHref(
+  reportKey: string,
+  filters: Record<string, string | number | boolean>,
+  viewId?: string | null,
+  page = 1,
+): string {
+  const search = new URLSearchParams();
+  if (viewId) search.set("view", viewId);
+  for (const key of Object.keys(filters).sort()) {
+    if (isPrototypeKey(key) || key === "view" || key === "page") continue;
+    const value = filters[key];
+    if (value === undefined || value === null) continue;
+    if (typeof value === "string" && value.trim().length === 0) continue;
+    search.set(key, String(value));
+  }
+  if (page > 1) search.set("page", String(page));
+  const query = search.toString();
+  return query ? `${reportHref(reportKey)}?${query}` : reportHref(reportKey);
 }
 export function groupCatalogByModule(
   entries: readonly ReportCatalogEntry[],

@@ -7,6 +7,12 @@ import {
   listReportDefinitions,
 } from "@/lib/reporting/catalog";
 import { normalizeReportFilters } from "@/lib/reporting/filters";
+import {
+  REPORT_DEFAULT_PAGE_SIZE,
+  REPORT_MAX_PAGE_SIZE,
+  resolveReportPage,
+  type ReportPageRequest,
+} from "@/lib/reporting/pagination";
 import type {
   ReportCatalogEntry,
   ReportColumn,
@@ -54,7 +60,10 @@ export async function runReport(
   actor: ActorContext,
   reportKey: string,
   rawFilters: unknown = {},
-  options: { tx?: Prisma.TransactionClient } = {},
+  options: {
+    tx?: Prisma.TransactionClient;
+    pagination?: Partial<ReportPageRequest>;
+  } = {},
 ): Promise<ReportResult> {
   if (!actor?.tenantId) throw domainError("UNAUTHORIZED");
   if (typeof reportKey !== "string" || reportKey.trim().length === 0) {
@@ -69,7 +78,8 @@ export async function runReport(
     );
   }
   const filters = normalizeReportFilters(definition, rawFilters);
-  const queryResult = await definition.query(actor, filters, options.tx);
+  const page = resolveReportPage(options.pagination);
+  const queryResult = await definition.query(actor, filters, options.tx, page);
   const { columns, maskedFields: columnMasked } = visibleReportColumns(
     actor,
     definition,
@@ -88,14 +98,60 @@ export async function runReport(
   const rawAsOf = queryResult.asOf ?? new Date();
   const asOf =
     rawAsOf instanceof Date ? rawAsOf.toISOString() : String(rawAsOf);
+  const total = Math.max(
+    queryResult.total ?? rows.length,
+    page.offset + rows.length,
+  );
+  const nextOffset =
+    rows.length > 0 && page.offset + rows.length < total
+      ? page.offset + rows.length
+      : null;
   return {
     key: definition.key,
     title: definition.title,
     columns,
     rows,
-    total: queryResult.total ?? rows.length,
+    total,
     asOf,
     maskedFields,
     filters,
+    limit: page.limit,
+    offset: page.offset,
+    nextOffset,
+  };
+}
+export { REPORT_DEFAULT_PAGE_SIZE, REPORT_MAX_PAGE_SIZE };
+export type { ReportPageRequest };
+export async function runReportAllRows(
+  actor: ActorContext,
+  reportKey: string,
+  rawFilters: unknown = {},
+  options: { tx?: Prisma.TransactionClient } = {},
+): Promise<ReportResult> {
+  const rows: ReportResult["rows"] = [];
+  let offset = 0;
+  let result: ReportResult | null = null;
+  for (;;) {
+    const page = await runReport(actor, reportKey, rawFilters, {
+      tx: options.tx,
+      pagination: { limit: REPORT_MAX_PAGE_SIZE, offset },
+    });
+    result = page;
+    rows.push(...page.rows);
+    if (page.nextOffset === null || page.nextOffset === undefined) break;
+    offset = page.nextOffset;
+    if (offset <= (page.offset ?? 0)) break;
+  }
+  if (!result) {
+    return runReport(actor, reportKey, rawFilters, {
+      tx: options.tx,
+      pagination: { limit: REPORT_MAX_PAGE_SIZE, offset: 0 },
+    });
+  }
+  return {
+    ...result,
+    rows,
+    total: Math.max(result.total ?? rows.length, rows.length),
+    nextOffset: null,
   };
 }

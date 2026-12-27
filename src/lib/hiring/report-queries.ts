@@ -1,8 +1,12 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
-import { can, requirePermission } from "@/lib/identity/authorize";
+import { requirePermission } from "@/lib/identity/authorize";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
+import {
+  sliceReportPage,
+  type ReportPageRequest,
+} from "@/lib/reporting/pagination";
 import {
   assertVacancyInScope,
   loadVacancyForActor,
@@ -100,6 +104,7 @@ export async function hiringPipelineReport(
   actor: ActorContext,
   filters: FilterInput = {},
   tx?: DbClient,
+  page?: ReportPageRequest,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -135,56 +140,55 @@ export async function hiringPipelineReport(
       ...(parsed.to ? { lte: parsed.to } : {}),
     };
   }
-  const applications = await db.application.findMany({
+  const applicationGroups = await db.application.groupBy({
+    by: ["vacancyId", "currentStage", "source"],
     where,
-    include: {
-      vacancy: { select: { id: true, title: true, companyId: true } },
-    },
-    orderBy: [{ appliedAt: "asc" }, { id: "asc" }],
+    _count: { _all: true },
   });
-  const groups = new Map<
-    string,
-    {
-      vacancyId: string;
-      vacancyTitle: string;
-      companyId: string;
-      stage: string;
-      source: string | null;
-      count: number;
-    }
-  >();
-  for (const application of applications) {
-    const key = [
-      application.vacancyId,
-      application.currentStage,
-      application.source ?? "",
-    ].join("\u0000");
-    const existing = groups.get(key);
-    if (existing) {
-      existing.count += 1;
-    } else {
-      groups.set(key, {
-        vacancyId: application.vacancyId,
-        vacancyTitle: application.vacancy.title,
-        companyId: application.vacancy.companyId,
-        stage: application.currentStage,
-        source: application.source,
-        count: 1,
-      });
-    }
+  const vacancyIds = [
+    ...new Set(applicationGroups.map((group) => group.vacancyId)),
+  ];
+  const vacancies =
+    vacancyIds.length > 0
+      ? await db.vacancy.findMany({
+          where: { tenantId: actor.tenantId, id: { in: vacancyIds } },
+          select: { id: true, title: true, companyId: true },
+        })
+      : [];
+  const vacancyMap = new Map(vacancies.map((vacancy) => [vacancy.id, vacancy]));
+  const rows = applicationGroups
+    .map((group) => {
+      const vacancy = vacancyMap.get(group.vacancyId);
+      return {
+        vacancyId: group.vacancyId,
+        vacancyTitle: vacancy?.title ?? null,
+        companyId: vacancy?.companyId ?? null,
+        stage: group.currentStage,
+        source: group.source,
+        count: group._count._all,
+      };
+    })
+    .sort(
+      (left, right) =>
+        left.vacancyId.localeCompare(right.vacancyId) ||
+        left.stage.localeCompare(right.stage) ||
+        String(left.source ?? "").localeCompare(String(right.source ?? "")),
+    );
+  if (!page) {
+    return { rows, total: rows.length, asOf: new Date().toISOString() };
   }
-  const rows = [...groups.values()].sort(
-    (left, right) =>
-      left.vacancyId.localeCompare(right.vacancyId) ||
-      left.stage.localeCompare(right.stage) ||
-      String(left.source ?? "").localeCompare(String(right.source ?? "")),
-  );
-  return { rows, total: rows.length, asOf: new Date().toISOString() };
+  const sliced = sliceReportPage(rows, page);
+  return {
+    rows: sliced.rows,
+    total: sliced.total,
+    asOf: new Date().toISOString(),
+  };
 }
 export async function hiringCandidatesReport(
   actor: ActorContext,
   filters: FilterInput = {},
   tx?: DbClient,
+  page?: ReportPageRequest,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -231,42 +235,79 @@ export async function hiringCandidatesReport(
     };
   }
   const q = filterString(filters, "q");
-  const candidates = await db.candidate.findMany({
-    where: {
-      tenantId: actor.tenantId,
-      ...(candidateStatus ? { status: candidateStatus } : {}),
-      ...(q
-        ? {
-            OR: [
-              { fullName: { contains: q, mode: "insensitive" } },
-              { email: { contains: q, mode: "insensitive" } },
-              { phone: { contains: q, mode: "insensitive" } },
-            ],
-          }
-        : {}),
-      applications: { some: applicationWhere },
-    },
-    include: {
-      applications: {
-        where: applicationWhere,
-        include: {
-          vacancy: { select: { id: true, title: true, companyId: true } },
-        },
-        orderBy: [{ appliedAt: "desc" }, { id: "desc" }],
-      },
-    },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-  });
-  const contactVisible = can(actor, "hris.hiring.candidate.read", {
+  const candidateWhere: Prisma.CandidateWhereInput = {
     tenantId: actor.tenantId,
-  });
+    ...(candidateStatus ? { status: candidateStatus } : {}),
+    ...(q
+      ? {
+          OR: [
+            { fullName: { contains: q, mode: "insensitive" } },
+            { email: { contains: q, mode: "insensitive" } },
+            { phone: { contains: q, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+    applications: { some: applicationWhere },
+  };
+  const [total, candidates] = await Promise.all([
+    db.candidate.count({ where: candidateWhere }),
+    db.candidate.findMany({
+      where: candidateWhere,
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        phone: true,
+        status: true,
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      ...(page ? { skip: page.offset, take: page.limit } : {}),
+    }),
+  ]);
+  const candidateIds = candidates.map((candidate) => candidate.id);
+  const [applicationCounts, latestApplications] =
+    candidateIds.length > 0
+      ? await Promise.all([
+          db.application.groupBy({
+            by: ["candidateId"],
+            where: { ...applicationWhere, candidateId: { in: candidateIds } },
+            _count: { _all: true },
+          }),
+          db.application.findMany({
+            where: { ...applicationWhere, candidateId: { in: candidateIds } },
+            select: {
+              candidateId: true,
+              currentStage: true,
+              status: true,
+              source: true,
+              appliedAt: true,
+              vacancy: {
+                select: { id: true, title: true, companyId: true },
+              },
+            },
+            orderBy: [{ appliedAt: "desc" }, { id: "desc" }],
+          }),
+        ])
+      : [[], []];
+  const applicationCountMap = new Map(
+    applicationCounts.map((group) => [group.candidateId, group._count._all]),
+  );
+  const latestApplicationMap = new Map<
+    string,
+    (typeof latestApplications)[number]
+  >();
+  for (const application of latestApplications) {
+    if (!latestApplicationMap.has(application.candidateId)) {
+      latestApplicationMap.set(application.candidateId, application);
+    }
+  }
   const rows = candidates.map((candidate) => {
-    const latest = candidate.applications[0];
+    const latest = latestApplicationMap.get(candidate.id);
     return {
       candidateId: candidate.id,
-      fullName: contactVisible ? candidate.fullName : null,
-      email: contactVisible ? candidate.email : null,
-      phone: contactVisible ? candidate.phone : null,
+      fullName: candidate.fullName,
+      email: candidate.email,
+      phone: candidate.phone,
       status: candidate.status,
       latestVacancyId: latest?.vacancy.id ?? null,
       latestVacancyTitle: latest?.vacancy.title ?? null,
@@ -275,8 +316,12 @@ export async function hiringCandidatesReport(
       applicationStatus: latest?.status ?? null,
       source: latest?.source ?? null,
       appliedAt: latest?.appliedAt ? latest.appliedAt.toISOString() : null,
-      applicationCount: candidate.applications.length,
+      applicationCount: applicationCountMap.get(candidate.id) ?? 0,
     };
   });
-  return { rows, total: rows.length, asOf: new Date().toISOString() };
+  return {
+    rows,
+    total: page ? total : rows.length,
+    asOf: new Date().toISOString(),
+  };
 }

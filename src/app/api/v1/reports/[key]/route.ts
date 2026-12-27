@@ -2,6 +2,7 @@ import { getActor } from "@/lib/identity/actor";
 import { getRequestId } from "@/lib/platform/errors";
 import {
   parseReportFiltersFromQuery,
+  parseReportPaginationFromQuery,
   reportingErrorResponse,
   reportingJsonResponse,
   requireReportingRouteActor,
@@ -17,7 +18,8 @@ export async function GET(
     const actor = requireReportingRouteActor(await getActor(), requestId);
     const { key } = await context.params;
     const filters = parseReportFiltersFromQuery(request);
-    const result = await runReport(actor, key, filters);
+    const pagination = parseReportPaginationFromQuery(request);
+    const result = await runReport(actor, key, filters, { pagination });
     return reportingJsonResponse({ data: result }, requestId);
   } catch (error) {
     return reportingErrorResponse(error, requestId);

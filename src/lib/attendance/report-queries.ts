@@ -9,7 +9,12 @@ import {
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
 import { listLeaveBalances } from "@/lib/attendance/leave-balances";
-import { listLeaveRequests } from "@/lib/attendance/leave-requests";
+import {
+  formatCalendarDate,
+  parseCalendarDate,
+} from "@/lib/attendance/leave-request-policy";
+import { roundLeaveAmount, toLeaveNumber } from "@/lib/attendance/leave-calc";
+import type { ReportPageRequest } from "@/lib/reporting/pagination";
 type DbClient = Prisma.TransactionClient;
 type FilterInput = Record<string, unknown>;
 const DAY_STATUSES = [
@@ -98,6 +103,7 @@ export async function attendanceRecapReport(
   actor: ActorContext,
   filters: FilterInput = {},
   tx?: DbClient,
+  page?: ReportPageRequest,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -125,12 +131,17 @@ export async function attendanceRecapReport(
   if (from && to && from.getTime() > to.getTime()) {
     throw domainError("VALIDATION_FAILED", { to: "must_be_on_or_after_from" });
   }
-  const scopeWhere = await employeeScopeWhere(actor, db as unknown as ScopeDb);
   const where: Prisma.AttendanceDayWhereInput = {
     tenantId: actor.tenantId,
   };
   if (employeeId) where.employeeId = employeeId;
-  else where.employee = { is: scopeWhere };
+  else {
+    const scopeWhere = await employeeScopeWhere(
+      actor,
+      db as unknown as ScopeDb,
+    );
+    where.employee = { is: scopeWhere };
+  }
   if (from || to) {
     where.workDate = {
       ...(from ? { gte: from } : {}),
@@ -138,30 +149,102 @@ export async function attendanceRecapReport(
     };
   }
   if (status) where.dayStatus = status;
-  const days = await db.attendanceDay.findMany({
+
+  const summaryGroups = await db.attendanceDay.groupBy({
+    by: ["employeeId"],
     where,
-    include: {
-      employee: {
-        select: {
-          employeeCode: true,
-          person: { select: { legalName: true, preferredName: true } },
-        },
-      },
-    },
-    orderBy: [{ workDate: "asc" }, { employeeId: "asc" }, { id: "asc" }],
+    _count: { _all: true },
+    _sum: { workedMinutes: true, lateMinutes: true },
   });
-  const rows: Array<Record<string, unknown>> = [];
-  const summaries = new Map<
-    string,
-    {
-      employeeId: string;
-      employeeCode: string;
-      employeeName: string | null;
-      days: number;
-      workedMinutes: number;
-      lateMinutes: number;
+  const summaries = summaryGroups
+    .map((group) => ({
+      employeeId: group.employeeId,
+      days: group._count._all,
+      workedMinutes: group._sum.workedMinutes ?? 0,
+      lateMinutes: group._sum.lateMinutes ?? 0,
+    }))
+    .sort((left, right) => left.employeeId.localeCompare(right.employeeId));
+  const totalDays = summaries.reduce((sum, item) => sum + item.days, 0);
+  const total = totalDays + summaries.length;
+
+  let dailySkip = 0;
+  let dailyTake: number | undefined;
+  let summaryOffset = 0;
+  let summaryTake: number | undefined;
+  if (page) {
+    if (page.offset < totalDays) {
+      dailySkip = page.offset;
+      dailyTake = Math.min(page.limit, totalDays - page.offset);
+      const remaining = page.limit - dailyTake;
+      summaryOffset = 0;
+      summaryTake = remaining;
+    } else {
+      dailySkip = 0;
+      dailyTake = 0;
+      summaryOffset = page.offset - totalDays;
+      summaryTake = page.limit;
     }
-  >();
+  }
+  const days =
+    dailyTake === 0
+      ? []
+      : await db.attendanceDay.findMany({
+          where,
+          select: {
+            id: true,
+            employeeId: true,
+            workDate: true,
+            dayStatus: true,
+            clockInAt: true,
+            clockOutAt: true,
+            workedMinutes: true,
+            lateMinutes: true,
+            workMode: true,
+            geofenceResult: true,
+            employee: {
+              select: {
+                employeeCode: true,
+                person: { select: { legalName: true, preferredName: true } },
+              },
+            },
+          },
+          orderBy: [{ workDate: "asc" }, { employeeId: "asc" }, { id: "asc" }],
+          ...(page && dailyTake !== undefined
+            ? { skip: dailySkip, take: dailyTake }
+            : {}),
+        });
+  const summarySlice = page
+    ? summaries.slice(
+        summaryOffset,
+        summaryOffset + (summaryTake ?? page.limit),
+      )
+    : summaries;
+  const summaryEmployeeIds = summarySlice.map((item) => item.employeeId);
+  const summaryEmployees =
+    summaryEmployeeIds.length > 0
+      ? await db.employee.findMany({
+          where: {
+            tenantId: actor.tenantId,
+            id: { in: summaryEmployeeIds },
+          },
+          select: {
+            id: true,
+            employeeCode: true,
+            person: { select: { legalName: true, preferredName: true } },
+          },
+        })
+      : [];
+  const summaryEmployeeMap = new Map(
+    summaryEmployees.map((employee) => [
+      employee.id,
+      {
+        employeeCode: employee.employeeCode,
+        employeeName:
+          employee.person.preferredName ?? employee.person.legalName,
+      },
+    ]),
+  );
+  const rows: Array<Record<string, unknown>> = [];
   for (const day of days) {
     const employeeName =
       day.employee.person.preferredName ?? day.employee.person.legalName;
@@ -180,28 +263,14 @@ export async function attendanceRecapReport(
       geofenceResult: day.geofenceResult,
       days: 1,
     });
-    const summary = summaries.get(day.employeeId);
-    if (summary) {
-      summary.days += 1;
-      summary.workedMinutes += day.workedMinutes;
-      summary.lateMinutes += day.lateMinutes;
-    } else {
-      summaries.set(day.employeeId, {
-        employeeId: day.employeeId,
-        employeeCode: day.employee.employeeCode,
-        employeeName,
-        days: 1,
-        workedMinutes: day.workedMinutes,
-        lateMinutes: day.lateMinutes,
-      });
-    }
   }
-  for (const summary of summaries.values()) {
+  for (const summary of summarySlice) {
+    const employee = summaryEmployeeMap.get(summary.employeeId);
     rows.push({
       recordType: "SUMMARY",
       employeeId: summary.employeeId,
-      employeeCode: summary.employeeCode,
-      employeeName: summary.employeeName,
+      employeeCode: employee?.employeeCode ?? null,
+      employeeName: employee?.employeeName ?? null,
       workDate: null,
       dayStatus: "SUMMARY",
       clockInAt: null,
@@ -213,12 +282,18 @@ export async function attendanceRecapReport(
       days: summary.days,
     });
   }
-  return { rows, total: rows.length, asOf: new Date().toISOString() };
+  return {
+    rows,
+    total: page ? total : rows.length,
+    asOf: new Date().toISOString(),
+  };
 }
+
 export async function leaveBalancesReport(
   actor: ActorContext,
   filters: FilterInput = {},
   tx?: DbClient,
+  page?: ReportPageRequest,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -237,7 +312,12 @@ export async function leaveBalancesReport(
   }
   const result = await listLeaveBalances(
     actor,
-    { employeeId, leaveTypeId, periodYear },
+    {
+      employeeId,
+      leaveTypeId,
+      periodYear,
+      ...(page ? { limit: page.limit, offset: page.offset } : {}),
+    },
     tx,
   );
   const rows = result.data.map((balance) => ({
@@ -254,12 +334,29 @@ export async function leaveBalancesReport(
     expired: balance.expired,
     available: balance.available,
   }));
-  return { rows, total: rows.length, asOf: result.asOf };
+  return {
+    rows,
+    total: page ? result.total : rows.length,
+    asOf: result.asOf,
+  };
 }
+
+const LEAVE_REQUEST_STATUSES = [
+  "DRAFT",
+  "SUBMITTED",
+  "IN_REVIEW",
+  "APPROVED",
+  "REJECTED",
+  "RETURNED",
+  "COMPLETED",
+  "CANCELLED",
+] as const;
+
 export async function leaveRecapReport(
   actor: ActorContext,
   filters: FilterInput = {},
   tx?: DbClient,
+  page?: ReportPageRequest,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -273,7 +370,14 @@ export async function leaveRecapReport(
   const employeeId = filterString(filters, "employeeId", "employee");
   const leaveTypeId = filterString(filters, "leaveTypeId", "type");
   if (leaveTypeId) await assertLeaveTypeFilter(db, actor, leaveTypeId);
-  const status = filterString(filters, "status");
+  const statusRaw = filterString(filters, "status");
+  let status: (typeof LEAVE_REQUEST_STATUSES)[number] | undefined;
+  if (statusRaw) {
+    if (!(LEAVE_REQUEST_STATUSES as readonly string[]).includes(statusRaw)) {
+      throw domainError("VALIDATION_FAILED", { status: "invalid_status" });
+    }
+    status = statusRaw as (typeof LEAVE_REQUEST_STATUSES)[number];
+  }
   let from = filterString(filters, "from", "startDate", "dateFrom");
   let to = filterString(filters, "to", "endDate", "dateTo");
   const year = filterInteger(filters, "year");
@@ -284,75 +388,82 @@ export async function leaveRecapReport(
     if (!from) from = `${year}-01-01`;
     if (!to) to = `${year}-12-31`;
   }
-  const collected: Array<Record<string, unknown>> = [];
-  let cursor: string | undefined;
-  for (let page = 0; page < 10; page += 1) {
-    const result = await listLeaveRequests(
-      actor,
-      {
-        employeeId,
-        leaveTypeId,
-        status,
-        from,
-        to,
-        limit: 200,
-        cursor,
-      },
-      tx,
-    );
-    collected.push(...(result.data as Array<Record<string, unknown>>));
-    if (!result.nextCursor) break;
-    cursor = result.nextCursor;
+  const fromDate = from ? parseCalendarDate(from) : null;
+  if (from && !fromDate) {
+    throw domainError("VALIDATION_FAILED", { from: "invalid_date" });
   }
-  const employeeIds = [
-    ...new Set(
-      collected
-        .map((row) => row.employeeId)
-        .filter((id): id is string => typeof id === "string"),
-    ),
-  ];
-  const employeeMap = new Map<
-    string,
-    { employeeCode: string; employeeName: string | null }
-  >();
-  if (employeeIds.length > 0) {
-    const employees = await db.employee.findMany({
-      where: { tenantId: actor.tenantId, id: { in: employeeIds } },
+  const toDate = to ? parseCalendarDate(to) : null;
+  if (to && !toDate) {
+    throw domainError("VALIDATION_FAILED", { to: "invalid_date" });
+  }
+  if (fromDate && toDate && fromDate.getTime() > toDate.getTime()) {
+    throw domainError("VALIDATION_FAILED", {
+      to: "must_be_on_or_after_from",
+    });
+  }
+  const where: Prisma.LeaveRequestWhereInput = { tenantId: actor.tenantId };
+  if (employeeId) {
+    await assertEmployeeFilter(db, actor, employeeId);
+    where.employeeId = employeeId;
+  } else {
+    const scopeWhere = await employeeScopeWhere(
+      actor,
+      db as unknown as ScopeDb,
+    );
+    where.OR = [
+      { employee: { is: scopeWhere } },
+      { requestedBy: actor.userId },
+    ];
+  }
+  if (leaveTypeId) where.leaveTypeId = leaveTypeId;
+  if (status) where.status = status;
+  if (fromDate) where.endDate = { gte: fromDate };
+  if (toDate) where.startDate = { lte: toDate };
+  const [total, requests] = await Promise.all([
+    db.leaveRequest.count({ where }),
+    db.leaveRequest.findMany({
+      where,
       select: {
         id: true,
-        employeeCode: true,
-        person: { select: { legalName: true, preferredName: true } },
+        employeeId: true,
+        leaveTypeId: true,
+        startDate: true,
+        endDate: true,
+        daysRequested: true,
+        status: true,
+        decidedAt: true,
+        createdAt: true,
+        leaveType: { select: { code: true, name: true } },
+        employee: {
+          select: {
+            employeeCode: true,
+            person: { select: { legalName: true, preferredName: true } },
+          },
+        },
       },
-    });
-    for (const employee of employees) {
-      employeeMap.set(employee.id, {
-        employeeCode: employee.employeeCode,
-        employeeName:
-          employee.person.preferredName ?? employee.person.legalName,
-      });
-    }
-  }
-  const rows = collected.map((row) => {
-    const leaveType = row.leaveType as
-      { code?: string; name?: string } | undefined;
-    const id = String(row.id);
-    const empId = String(row.employeeId);
-    const info = employeeMap.get(empId);
-    return {
-      requestId: id,
-      employeeId: empId,
-      employeeCode: info?.employeeCode ?? null,
-      employeeName: info?.employeeName ?? null,
-      leaveTypeId: row.leaveTypeId,
-      leaveTypeCode: leaveType?.code ?? null,
-      leaveTypeName: leaveType?.name ?? null,
-      startDate: row.startDate,
-      endDate: row.endDate,
-      daysRequested: row.daysRequested,
-      status: row.status,
-      decidedAt: row.decidedAt ?? null,
-      createdAt: row.createdAt ?? null,
-    };
-  });
-  return { rows, total: rows.length, asOf: new Date().toISOString() };
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      ...(page ? { skip: page.offset, take: page.limit } : {}),
+    }),
+  ]);
+  const rows = requests.map((row) => ({
+    requestId: row.id,
+    employeeId: row.employeeId,
+    employeeCode: row.employee.employeeCode,
+    employeeName:
+      row.employee.person.preferredName ?? row.employee.person.legalName,
+    leaveTypeId: row.leaveTypeId,
+    leaveTypeCode: row.leaveType.code,
+    leaveTypeName: row.leaveType.name,
+    startDate: formatCalendarDate(row.startDate),
+    endDate: formatCalendarDate(row.endDate),
+    daysRequested: roundLeaveAmount(toLeaveNumber(row.daysRequested)),
+    status: row.status,
+    decidedAt: row.decidedAt ? row.decidedAt.toISOString() : null,
+    createdAt: row.createdAt.toISOString(),
+  }));
+  return {
+    rows,
+    total: page ? total : rows.length,
+    asOf: new Date().toISOString(),
+  };
 }

@@ -9,6 +9,10 @@ import {
 } from "@/lib/identity/scope";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
+import {
+  sliceReportPage,
+  type ReportPageRequest,
+} from "@/lib/reporting/pagination";
 type DbClient = Prisma.TransactionClient;
 type FilterInput = Record<string, unknown>;
 const GAP_STATUSES = ["OPEN", "ACKNOWLEDGED", "RESOLVED"] as const;
@@ -86,6 +90,7 @@ export async function performanceRatingDistributionReport(
   actor: ActorContext,
   filters: FilterInput = {},
   tx?: DbClient,
+  page?: ReportPageRequest,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -131,22 +136,6 @@ export async function performanceRatingDistributionReport(
     employee: { is: employeeWhere },
   };
   if (cycleId) where.cycleId = cycleId;
-  const reviews = await db.performanceReview.findMany({
-    where,
-    include: {
-      cycle: { select: { id: true, name: true } },
-      employee: {
-        select: {
-          employment: {
-            select: {
-              orgUnitId: true,
-              orgUnit: { select: { code: true, name: true } },
-            },
-          },
-        },
-      },
-    },
-  });
   const cycleRead = can(actor, "hris.performance.cycle.read", {
     tenantId: actor.tenantId,
   });
@@ -162,33 +151,63 @@ export async function performanceRatingDistributionReport(
       count: number;
     }
   >();
-  for (const review of reviews) {
-    const ratingValue = review.calibratedRating ?? review.overallRating;
-    const rating =
-      ratingValue === null
-        ? "UNRATED"
-        : Number(ratingValue.toDecimalPlaces(2).toString());
-    const orgUnit = review.employee.employment?.orgUnit ?? null;
-    const orgUnitKey = review.employee.employment?.orgUnitId ?? "";
-    const key = [
-      review.cycleId,
-      orgUnitKey,
-      rating === null ? "" : String(rating),
-    ].join("\u0000");
-    const existing = groups.get(key);
-    if (existing) {
-      existing.count += 1;
-    } else {
-      groups.set(key, {
-        cycleId: review.cycleId,
-        cycleName: review.cycle.name,
-        orgUnitId: review.employee.employment?.orgUnitId ?? null,
-        orgUnitCode: orgUnit?.code ?? null,
-        orgUnitName: orgUnit?.name ?? null,
-        rating: cycleRead ? rating : null,
-        count: 1,
-      });
+  const batchSize = 500;
+  let cursor: string | undefined;
+  for (;;) {
+    const reviews = await db.performanceReview.findMany({
+      where,
+      select: {
+        id: true,
+        cycleId: true,
+        calibratedRating: true,
+        overallRating: true,
+        cycle: { select: { id: true, name: true } },
+        employee: {
+          select: {
+            employment: {
+              select: {
+                orgUnitId: true,
+                orgUnit: { select: { code: true, name: true } },
+              },
+            },
+          },
+        },
+      },
+      orderBy: { id: "asc" },
+      take: batchSize,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+    for (const review of reviews) {
+      const ratingValue = review.calibratedRating ?? review.overallRating;
+      const rating =
+        ratingValue === null
+          ? "UNRATED"
+          : Number(ratingValue.toDecimalPlaces(2).toString());
+      const orgUnit = review.employee.employment?.orgUnit ?? null;
+      const orgUnitKey = review.employee.employment?.orgUnitId ?? "";
+      const key = [
+        review.cycleId,
+        orgUnitKey,
+        rating === null ? "" : String(rating),
+      ].join("\u0000");
+      const existing = groups.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        groups.set(key, {
+          cycleId: review.cycleId,
+          cycleName: review.cycle.name,
+          orgUnitId: review.employee.employment?.orgUnitId ?? null,
+          orgUnitCode: orgUnit?.code ?? null,
+          orgUnitName: orgUnit?.name ?? null,
+          rating: cycleRead ? rating : null,
+          count: 1,
+        });
+      }
     }
+    if (reviews.length < batchSize) break;
+    cursor = reviews[reviews.length - 1]?.id;
+    if (!cursor) break;
   }
   const rows = [...groups.values()].sort(
     (left, right) =>
@@ -198,12 +217,21 @@ export async function performanceRatingDistributionReport(
       ) ||
       String(left.rating ?? "").localeCompare(String(right.rating ?? "")),
   );
-  return { rows, total: rows.length, asOf: new Date().toISOString() };
+  if (!page) {
+    return { rows, total: rows.length, asOf: new Date().toISOString() };
+  }
+  const sliced = sliceReportPage(rows, page);
+  return {
+    rows: sliced.rows,
+    total: sliced.total,
+    asOf: new Date().toISOString(),
+  };
 }
 export async function performanceCompetencyGapReport(
   actor: ActorContext,
   filters: FilterInput = {},
   tx?: DbClient,
+  page?: ReportPageRequest,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -267,25 +295,29 @@ export async function performanceCompetencyGapReport(
   if (cycleId) where.cycleId = cycleId;
   if (competencyId) where.competencyId = competencyId;
   if (status) where.status = status;
-  const gaps = await db.competencyGap.findMany({
-    where,
-    include: {
-      employee: {
-        select: {
-          employeeCode: true,
-          person: { select: { legalName: true, preferredName: true } },
-          employment: {
-            select: {
-              orgUnitId: true,
-              orgUnit: { select: { code: true, name: true } },
+  const [total, gaps] = await Promise.all([
+    page ? db.competencyGap.count({ where }) : Promise.resolve(0),
+    db.competencyGap.findMany({
+      where,
+      include: {
+        employee: {
+          select: {
+            employeeCode: true,
+            person: { select: { legalName: true, preferredName: true } },
+            employment: {
+              select: {
+                orgUnitId: true,
+                orgUnit: { select: { code: true, name: true } },
+              },
             },
           },
         },
+        competency: { select: { code: true, name: true } },
       },
-      competency: { select: { code: true, name: true } },
-    },
-    orderBy: [{ id: "asc" }],
-  });
+      orderBy: [{ id: "asc" }],
+      ...(page ? { skip: page.offset, take: page.limit } : {}),
+    }),
+  ]);
   const rows = gaps.map((gap) => ({
     gapId: gap.id,
     employeeId: gap.employeeId,
@@ -305,5 +337,9 @@ export async function performanceCompetencyGapReport(
     status: gap.status,
     computedAt: gap.computedAt.toISOString(),
   }));
-  return { rows, total: rows.length, asOf: new Date().toISOString() };
+  return {
+    rows,
+    total: page ? total : rows.length,
+    asOf: new Date().toISOString(),
+  };
 }

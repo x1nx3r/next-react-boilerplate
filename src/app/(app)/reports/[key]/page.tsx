@@ -19,13 +19,23 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { PageHeader } from "@/components/common/page-header";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { ExportRequestDialog } from "@/components/reporting/export-request-dialog";
 import {
   coerceFilterRecord,
   collectMaskedFieldLabels,
   formatDateTime,
   parseReportFiltersFromSearchParams,
+  parseReportPageFromSearchParams,
   reportHref,
+  reportPageHref,
   reportViewHref,
   resolveReportingActionError,
   sanitizeFiltersForClient,
@@ -44,6 +54,7 @@ import { PermissionError, can } from "@/lib/identity/authorize";
 import { requireActor } from "@/lib/identity/actor";
 import { DomainError } from "@/lib/platform/errors";
 import { getReportDefinition } from "@/lib/reporting/catalog";
+import { REPORT_DEFAULT_PAGE_SIZE } from "@/lib/reporting/pagination";
 import { canViewReport, runReport } from "@/lib/reporting/queries";
 import { listSavedViews } from "@/lib/reporting/saved-views";
 import type { ReportResult } from "@/lib/reporting/types";
@@ -69,6 +80,9 @@ export default async function ReportDetailPage({
     redirect("/403");
   }
   const parsed = parseReportFiltersFromSearchParams(rawSearch);
+  const pageParsed = parseReportPageFromSearchParams(rawSearch);
+  const requestedPage = pageParsed.page;
+  const requestedOffset = (requestedPage - 1) * REPORT_DEFAULT_PAGE_SIZE;
   const [tRaw, tAllRaw, locale, timezone, views] = await Promise.all([
     getTranslations("reports"),
     getTranslations(),
@@ -87,10 +101,18 @@ export default async function ReportDetailPage({
     ? { ...coerceFilterRecord(appliedView.filters), ...parsed.filters }
     : parsed.filters;
   let result: ReportResult | null = null;
-  let errorCode: string | null = parsed.error;
+  let errorCode: string | null = parsed.error ?? pageParsed.error;
   if (!errorCode) {
     try {
-      result = await runReport(actor, definition.key, mergedFilters);
+      result =
+        requestedOffset > 0
+          ? await runReport(actor, definition.key, mergedFilters, {
+              pagination: {
+                limit: REPORT_DEFAULT_PAGE_SIZE,
+                offset: requestedOffset,
+              },
+            })
+          : await runReport(actor, definition.key, mergedFilters);
     } catch (error) {
       const code =
         error instanceof DomainError
@@ -137,6 +159,41 @@ export default async function ReportDetailPage({
     result ? result.filters : mergedFilters,
   );
   const hasActiveFilters = Object.keys(mergedFilters).length > 0;
+  const pageSize = result?.limit ?? REPORT_DEFAULT_PAGE_SIZE;
+  const pageOffset = result?.offset ?? requestedOffset;
+  const currentPage = Math.floor(pageOffset / pageSize) + 1;
+  const nextOffset =
+    result?.nextOffset !== undefined
+      ? result.nextOffset
+      : result && pageOffset + result.rows.length < result.total
+        ? pageOffset + result.rows.length
+        : null;
+  const hasNextPage = nextOffset !== null;
+  const showingFrom = result && result.rows.length > 0 ? pageOffset + 1 : 0;
+  const showingTo = result ? pageOffset + result.rows.length : 0;
+  const previousHref =
+    currentPage > 1
+      ? (reportPageHref(
+          definition.key,
+          mergedFilters,
+          parsed.viewId,
+          currentPage - 1,
+        ) as Route)
+      : null;
+  const nextHref = hasNextPage
+    ? (reportPageHref(
+        definition.key,
+        mergedFilters,
+        parsed.viewId,
+        currentPage + 1,
+      ) as Route)
+    : null;
+  const currentHref = reportPageHref(
+    definition.key,
+    mergedFilters,
+    parsed.viewId,
+    currentPage,
+  ) as Route;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -193,6 +250,15 @@ export default async function ReportDetailPage({
       {result ? (
         <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
           <span>{t("detail.totalRows", { count: result.total })}</span>
+          {result.rows.length > 0 ? (
+            <span>
+              {tAll("common.showing", {
+                from: showingFrom,
+                to: showingTo,
+                total: result.total,
+              })}
+            </span>
+          ) : null}
           <span>
             {t("detail.asOf", {
               time: formatDateTime(result.asOf, locale, timezone),
@@ -318,14 +384,56 @@ export default async function ReportDetailPage({
         </CardContent>
       </Card>
       {result && result.rows.length > 0 ? (
-        <ReportTable
-          columns={result.columns}
-          rows={result.rows}
-          maskedFields={result.maskedFields}
-          columnLabels={columnLabels}
-          caption={t("detail.tableCaption", { report: reportTitle })}
-          emptyValue={t("common.dash")}
-        />
+        <>
+          <ReportTable
+            columns={result.columns}
+            rows={result.rows}
+            maskedFields={result.maskedFields}
+            columnLabels={columnLabels}
+            caption={t("detail.tableCaption", { report: reportTitle })}
+            emptyValue={t("common.dash")}
+          />
+          {currentPage > 1 || hasNextPage ? (
+            <Pagination
+              className="mx-0 w-auto justify-start sm:justify-end"
+              aria-label={tAll("common.pagination")}
+            >
+              <PaginationContent>
+                {previousHref ? (
+                  <PaginationItem>
+                    <PaginationPrevious
+                      href={previousHref}
+                      text={tAll("common.previous")}
+                      variant="ghost"
+                      size="sm"
+                    />
+                  </PaginationItem>
+                ) : null}
+                <PaginationItem>
+                  <PaginationLink
+                    href={currentHref}
+                    isActive
+                    aria-label={tAll("common.pageNumber", {
+                      page: currentPage,
+                    })}
+                  >
+                    {currentPage}
+                  </PaginationLink>
+                </PaginationItem>
+                {nextHref ? (
+                  <PaginationItem>
+                    <PaginationNext
+                      href={nextHref}
+                      text={tAll("common.next")}
+                      variant="ghost"
+                      size="sm"
+                    />
+                  </PaginationItem>
+                ) : null}
+              </PaginationContent>
+            </Pagination>
+          ) : null}
+        </>
       ) : null}
       {result && result.rows.length === 0 ? (
         <Empty className="border border-dashed">

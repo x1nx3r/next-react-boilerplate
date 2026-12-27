@@ -162,10 +162,40 @@ async function findPreviousFinalizedRun(
     select: { id: true },
   });
 }
+async function loadVarianceItems(
+  db: PrismaTypes.TransactionClient,
+  tenantId: string,
+  runId: string,
+  includeAmounts: boolean,
+): Promise<VarianceItemInput[]> {
+  if (!includeAmounts) {
+    const rows = await db.payrollItem.findMany({
+      where: { tenantId, runId },
+      select: { employeeId: true, componentCode: true },
+      distinct: ["employeeId", "componentCode"],
+    });
+    return rows.map((row) => ({
+      employeeId: row.employeeId,
+      componentCode: row.componentCode,
+      amount: 0,
+    }));
+  }
+  const groups = await db.payrollItem.groupBy({
+    by: ["employeeId", "componentCode"],
+    where: { tenantId, runId },
+    _sum: { amount: true },
+  });
+  return groups.map((group) => ({
+    employeeId: group.employeeId,
+    componentCode: group.componentCode,
+    amount: group._sum.amount ?? 0,
+  }));
+}
 export async function getRunVariance(
   actor: ActorContext,
   runId: string,
   tx?: PrismaTypes.TransactionClient,
+  options?: { limit?: number; offset?: number },
 ) {
   requirePermission(actor, "hris.payroll.run.read", {
     tenantId: actor.tenantId,
@@ -173,16 +203,11 @@ export async function getRunVariance(
   const db = tx ?? getPlatformPrisma();
   const run = await loadRunForActor(db, actor, runId);
   const previousRun = await findPreviousFinalizedRun(db, run);
+  const salaryVisible = canViewSalary(actor);
   const [currentItems, previousItems, thresholdRaw] = await Promise.all([
-    db.payrollItem.findMany({
-      where: { tenantId: actor.tenantId, runId: run.id },
-      select: { employeeId: true, componentCode: true, amount: true },
-    }),
+    loadVarianceItems(db, actor.tenantId, run.id, salaryVisible),
     previousRun
-      ? db.payrollItem.findMany({
-          where: { tenantId: actor.tenantId, runId: previousRun.id },
-          select: { employeeId: true, componentCode: true, amount: true },
-        })
+      ? loadVarianceItems(db, actor.tenantId, previousRun.id, salaryVisible)
       : Promise.resolve([]),
     getConfig<unknown>(
       actor.tenantId,
@@ -196,8 +221,15 @@ export async function getRunVariance(
   const rows = previousRun
     ? computeRunVarianceRows(currentItems, previousItems, threshold)
     : [];
-  if (!canViewSalary(actor)) {
-    const masked: MaskedVarianceRow[] = rows.map((row) => ({
+  const total = rows.length;
+  const offset = Math.max(0, Math.trunc(options?.offset ?? 0));
+  const limit = options?.limit;
+  const pageRows =
+    limit !== undefined
+      ? rows.slice(offset, offset + Math.max(0, Math.trunc(limit)))
+      : rows;
+  if (!salaryVisible) {
+    const masked: MaskedVarianceRow[] = pageRows.map((row) => ({
       employeeId: row.employeeId,
       componentCode: row.componentCode,
       current: null,
@@ -212,6 +244,7 @@ export async function getRunVariance(
         currentRunId: run.id,
         previousRunId: previousRun?.id ?? null,
         threshold: threshold.toFixed(4),
+        total,
         rows: masked,
         maskedFields: [
           "rows.current",
@@ -229,7 +262,8 @@ export async function getRunVariance(
       currentRunId: run.id,
       previousRunId: previousRun?.id ?? null,
       threshold: threshold.toFixed(4),
-      rows,
+      total,
+      rows: pageRows,
     },
   };
 }

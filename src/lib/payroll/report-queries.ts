@@ -10,6 +10,10 @@ import {
   companyWideIds,
 } from "@/lib/payroll/access";
 import { getRunVariance } from "@/lib/payroll/variance";
+import {
+  sliceReportPage,
+  type ReportPageRequest,
+} from "@/lib/reporting/pagination";
 type DbClient = PrismaTypes.TransactionClient;
 type FilterInput = Record<string, unknown>;
 function filterString(
@@ -47,6 +51,7 @@ export async function payrollSummaryReport(
   actor: ActorContext,
   filters: FilterInput = {},
   tx?: DbClient,
+  page?: ReportPageRequest,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -142,80 +147,91 @@ export async function payrollSummaryReport(
   });
   const salaryVisible = canViewSalary(actor);
   const runIds = runs.map((run) => run.id);
-  const [items, payslips] = await Promise.all([
-    db.payrollItem.findMany({
+  if (runIds.length === 0) {
+    return { rows: [], total: 0, asOf: new Date().toISOString() };
+  }
+  const missingEmployeeCountRunIds = runs
+    .filter((run) => run.employeeCount === null)
+    .map((run) => run.id);
+  const [itemGroups, payslipGroups, itemEmployeeRows] = await Promise.all([
+    db.payrollItem.groupBy({
+      by: ["runId", "type"],
       where: {
         tenantId: actor.tenantId,
         runId: { in: runIds },
       },
-      select: {
-        runId: true,
-        employeeId: true,
-        type: true,
-        amount: true,
-      },
+      _sum: { amount: true },
     }),
-    db.payslip.findMany({
+    db.payslip.groupBy({
+      by: ["runId"],
       where: {
         tenantId: actor.tenantId,
         runId: { in: runIds },
       },
-      select: { runId: true, employeeId: true, gross: true, net: true },
+      _sum: { gross: true, net: true },
+      _count: { _all: true },
     }),
+    missingEmployeeCountRunIds.length > 0
+      ? db.payrollItem.findMany({
+          where: {
+            tenantId: actor.tenantId,
+            runId: { in: missingEmployeeCountRunIds },
+          },
+          select: { runId: true, employeeId: true },
+          distinct: ["runId", "employeeId"],
+        })
+      : Promise.resolve([]),
   ]);
+  const itemEmployeeSets = new Map<string, Set<string>>();
+  for (const row of itemEmployeeRows) {
+    const employees = itemEmployeeSets.get(row.runId) ?? new Set<string>();
+    employees.add(row.employeeId);
+    itemEmployeeSets.set(row.runId, employees);
+  }
   const itemStats = new Map<
     string,
     {
-      employees: Set<string>;
       gross: Prisma.Decimal;
       deductions: Prisma.Decimal;
     }
   >();
-  for (const item of items) {
-    let stats = itemStats.get(item.runId);
+  for (const group of itemGroups) {
+    let stats = itemStats.get(group.runId);
     if (!stats) {
       stats = {
-        employees: new Set<string>(),
         gross: new Prisma.Decimal(0),
         deductions: new Prisma.Decimal(0),
       };
-      itemStats.set(item.runId, stats);
+      itemStats.set(group.runId, stats);
     }
-    stats.employees.add(item.employeeId);
-    if (item.type === "EARNING") stats.gross = stats.gross.plus(item.amount);
-    if (item.type === "DEDUCTION") {
-      stats.deductions = stats.deductions.plus(item.amount);
+    const amount = new Prisma.Decimal(group._sum.amount ?? 0);
+    if (group.type === "EARNING") stats.gross = stats.gross.plus(amount);
+    if (group.type === "DEDUCTION") {
+      stats.deductions = stats.deductions.plus(amount);
     }
   }
   const payslipStats = new Map<
     string,
     {
-      employees: Set<string>;
+      employees: number;
       gross: Prisma.Decimal;
       net: Prisma.Decimal;
     }
   >();
-  for (const payslip of payslips) {
-    let stats = payslipStats.get(payslip.runId);
-    if (!stats) {
-      stats = {
-        employees: new Set<string>(),
-        gross: new Prisma.Decimal(0),
-        net: new Prisma.Decimal(0),
-      };
-      payslipStats.set(payslip.runId, stats);
-    }
-    stats.employees.add(payslip.employeeId);
-    stats.gross = stats.gross.plus(payslip.gross);
-    stats.net = stats.net.plus(payslip.net);
+  for (const group of payslipGroups) {
+    payslipStats.set(group.runId, {
+      employees: group._count._all,
+      gross: new Prisma.Decimal(group._sum.gross ?? 0),
+      net: new Prisma.Decimal(group._sum.net ?? 0),
+    });
   }
   const rows = runs.map((run) => {
     const stats = itemStats.get(run.id);
     const slipStats = payslipStats.get(run.id);
     const employeeCount =
       run.employeeCount ??
-      stats?.employees.size ??
-      slipStats?.employees.size ??
+      itemEmployeeSets.get(run.id)?.size ??
+      slipStats?.employees ??
       0;
     let gross: Prisma.Decimal | null = run.totalGross;
     let net: Prisma.Decimal | null = run.totalNet;
@@ -247,12 +263,21 @@ export async function payrollSummaryReport(
       net: salaryVisible && net ? net.toFixed(2) : null,
     };
   });
-  return { rows, total: rows.length, asOf: new Date().toISOString() };
+  if (!page) {
+    return { rows, total: rows.length, asOf: new Date().toISOString() };
+  }
+  const sliced = sliceReportPage(rows, page);
+  return {
+    rows: sliced.rows,
+    total: sliced.total,
+    asOf: new Date().toISOString(),
+  };
 }
 export async function payrollVarianceReport(
   actor: ActorContext,
   filters: FilterInput = {},
   tx?: DbClient,
+  page?: ReportPageRequest,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -293,10 +318,12 @@ export async function payrollVarianceReport(
     actor,
     runId,
     tx as PrismaTypes.TransactionClient,
+    page ? { limit: page.limit, offset: page.offset } : undefined,
   );
   const body = result.body as {
     currentRunId: string;
     previousRunId: string | null;
+    total?: number;
     rows: Array<{
       employeeId: string;
       componentCode: string;
@@ -318,5 +345,9 @@ export async function payrollVarianceReport(
     deltaPct: row.deltaPct,
     flagged: row.flagged,
   }));
-  return { rows, total: rows.length, asOf: new Date().toISOString() };
+  return {
+    rows,
+    total: body.total ?? rows.length,
+    asOf: new Date().toISOString(),
+  };
 }

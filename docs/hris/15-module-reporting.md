@@ -26,7 +26,12 @@ type ReportDefinition = {
   }[];
   formats: ("XLSX" | "HTML")[]; // export formats (see 90-pack-deviations)
   exportPermission?: string; // default hris.report.export
-  query(ctx: ActorContext, filters: FilterInput): Promise<ReportResult>;
+  query(
+    ctx: ActorContext,
+    filters: FilterInput,
+    tx?: Prisma.TransactionClient,
+    page?: { limit: number; offset: number },
+  ): Promise<ReportQueryResult>;
 };
 ```
 
@@ -36,6 +41,15 @@ type ReportDefinition = {
 - Filter values outside the whitelist return `FILTER_NOT_ALLOWED` (422);
   unknown report `REPORT_NOT_FOUND` (404); oversized ranges
   `RANGE_TOO_LARGE` (422).
+- `runReport` uses a shared page contract (`limit` default 50, max 200,
+  `offset` default 0) and returns `total`, `limit`, `offset` and `nextOffset`.
+  Row-level reports push `skip`/`take` into SQL; aggregate reports keep their
+  SQL aggregation bounded (for example `groupBy` for payroll/hiring, latest
+  compensation per employee, and chunked review scans). The report page renders
+  one server-paginated page (`?page=N`) with links that preserve filters and
+  the applied view. The API accepts `page` and `pageSize`; the legacy audit
+  `limit` filter caps the total rows. Export jobs read all pages in bounded
+  batches only after the one-row request validation.
 
 ## 2. Report catalog (v1 — 13 report keys)
 
@@ -97,7 +111,8 @@ jobs (admins with `hris.audit.read` see all in scope).
 ## 5. Screens
 
 - `/reports`: catalog grouped by module, only reports the user may view.
-- `/reports/[key]`: filters, table, saved views, export buttons.
+- `/reports/[key]`: filters, table with server pagination, saved views, export
+  buttons.
 - `/exports`: export job center with status, download button, expiry.
 
 ## 6. Acceptance checks

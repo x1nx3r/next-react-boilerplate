@@ -51,6 +51,8 @@ export type ListAuditEventsFilters = {
   to?: Date | string;
   cursor?: string;
   limit?: number;
+  offset?: number;
+  withTotal?: boolean;
 };
 
 const DEFAULT_LIMIT = 50;
@@ -88,7 +90,11 @@ export async function listAuditEvents(
   actor: AuditQueryActor,
   filters: ListAuditEventsFilters = {},
   client?: Prisma.TransactionClient,
-): Promise<{ data: AuditEvent[]; nextCursor: string | null }> {
+): Promise<{
+  data: AuditEvent[];
+  nextCursor: string | null;
+  total?: number;
+}> {
   const prisma: Prisma.TransactionClient = client ?? getPlatformPrisma();
   if (!actor.permissions.has("hris.audit.read")) {
     throw domainError(
@@ -99,6 +105,12 @@ export async function listAuditEvents(
   }
 
   const limit = resolveLimit(filters.limit);
+  const offset = filters.offset ?? 0;
+  if (!Number.isInteger(offset) || offset < 0) {
+    throw domainError("VALIDATION_FAILED", {
+      offset: "must_be_non_negative_integer",
+    });
+  }
   const companyFilter = resolveAuditCompanyFilter(actor, new Date());
   const where: Prisma.AuditEventWhereInput = { tenantId: actor.tenantId };
   if (companyFilter !== null) where.companyId = { in: companyFilter };
@@ -117,6 +129,7 @@ export async function listAuditEvents(
     };
   }
 
+  const countWhere: Prisma.AuditEventWhereInput = { ...where };
   if (filters.cursor) {
     const cursorRow = await prisma.auditEvent.findFirst({
       where: {
@@ -135,14 +148,24 @@ export async function listAuditEvents(
     ];
   }
 
-  const rows = await prisma.auditEvent.findMany({
-    where,
-    orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
-    take: limit + 1,
-  });
+  const [rows, total] = await Promise.all([
+    prisma.auditEvent.findMany({
+      where,
+      orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+      skip: offset,
+      take: limit + 1,
+    }),
+    filters.withTotal
+      ? prisma.auditEvent.count({ where: countWhere })
+      : Promise.resolve(undefined),
+  ]);
 
   const hasMore = rows.length > limit;
   const data = hasMore ? rows.slice(0, limit) : rows;
   const nextCursor = hasMore ? data[data.length - 1].id : null;
-  return { data, nextCursor };
+  return {
+    data,
+    nextCursor,
+    ...(total !== undefined ? { total } : {}),
+  };
 }

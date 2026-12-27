@@ -88,6 +88,7 @@ export function parseReportFiltersFromQuery(
   const url = new URL(request.url);
   const filters: Record<string, unknown> = {};
   for (const [key, value] of url.searchParams.entries()) {
+    if (key === "page" || key === "pageSize") continue;
     if (key === "filters") {
       let parsed: unknown;
       try {
@@ -110,6 +111,40 @@ export function parseReportFiltersFromQuery(
     filters[key] = value;
   }
   return filters;
+}
+export function parseReportPaginationFromQuery(request: Request): {
+  limit?: number;
+  offset?: number;
+} {
+  const url = new URL(request.url);
+  const pageRaw = url.searchParams.get("page");
+  const pageSizeRaw = url.searchParams.get("pageSize");
+  let page = 1;
+  if (pageRaw !== null && pageRaw.trim().length > 0) {
+    if (!/^\d+$/.test(pageRaw.trim())) {
+      throw domainError("VALIDATION_FAILED", { page: "invalid_integer" });
+    }
+    page = Number(pageRaw.trim());
+    if (!Number.isSafeInteger(page) || page < 1) {
+      throw domainError("VALIDATION_FAILED", { page: "invalid_page" });
+    }
+  }
+  let limit: number | undefined;
+  if (pageSizeRaw !== null && pageSizeRaw.trim().length > 0) {
+    if (!/^\d+$/.test(pageSizeRaw.trim())) {
+      throw domainError("VALIDATION_FAILED", { pageSize: "invalid_integer" });
+    }
+    limit = Number(pageSizeRaw.trim());
+    if (!Number.isSafeInteger(limit) || limit < 1) {
+      throw domainError("VALIDATION_FAILED", { pageSize: "invalid_page" });
+    }
+  }
+  if (!limit && page === 1) return {};
+  const effectiveLimit = limit ?? 50;
+  return {
+    ...(limit ? { limit } : {}),
+    offset: (page - 1) * effectiveLimit,
+  };
 }
 export function parseLimitQuery(value: string | null): number | undefined {
   if (!value || !/^\d+$/.test(value)) return undefined;

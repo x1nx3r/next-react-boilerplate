@@ -5,6 +5,7 @@ import { hasAny } from "@/lib/identity/authorize";
 import { getAllowedTenantIds, type ScopeDb } from "@/lib/identity/scope";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
+import type { ReportPageRequest } from "@/lib/reporting/pagination";
 type DbClient = Prisma.TransactionClient;
 type FilterInput = Record<string, unknown>;
 const VIEW_VALUES = [
@@ -66,6 +67,7 @@ export async function identityAccessReviewReport(
   actor: ActorContext,
   filters: FilterInput = {},
   tx?: DbClient,
+  page?: ReportPageRequest,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -119,32 +121,95 @@ export async function identityAccessReviewReport(
       isEffective(scope, now) &&
       (scope.scopeType === "TENANT" || scope.scopeType === "GROUP"),
   );
-  const allowedCompanies = new Set(actor.companyIds ?? []);
-  const users = await db.user.findMany({
-    where: { tenantId: { in: allowedTenantIds } },
-    include: {
-      userRoles: { include: { role: true } },
-      accessScopes: true,
-    },
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-  });
+  const allowedCompanies = [...new Set(actor.companyIds ?? [])];
   const expiryLimit = now.getTime() + expiringWithinDays * 24 * 60 * 60 * 1000;
+  const expiryDate = new Date(expiryLimit);
+  const activeWindow = {
+    effectiveFrom: { lte: now },
+    OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }],
+  };
+  const userWhere: Prisma.UserWhereInput = {
+    tenantId: { in: allowedTenantIds },
+  };
+  const andClauses: Prisma.UserWhereInput[] = [];
+  if (companyFilter) {
+    andClauses.push({
+      OR: [
+        { userRoles: { some: { companyId: companyFilter } } },
+        { accessScopes: { some: { companyId: companyFilter } } },
+      ],
+    });
+  } else if (!tenantWide) {
+    if (allowedCompanies.length === 0) {
+      return { rows: [], total: 0, asOf: now.toISOString() };
+    }
+    andClauses.push({
+      OR: [
+        { userRoles: { some: { companyId: { in: allowedCompanies } } } },
+        { accessScopes: { some: { companyId: { in: allowedCompanies } } } },
+      ],
+    });
+  }
+  if (view === "users_with_roles") {
+    andClauses.push({ userRoles: { some: activeWindow } });
+  } else if (view === "users_without_roles") {
+    andClauses.push({ userRoles: { none: activeWindow } });
+  } else if (view === "expiring_access") {
+    andClauses.push({
+      OR: [
+        {
+          userRoles: {
+            some: { effectiveTo: { gt: now, lte: expiryDate } },
+          },
+        },
+        {
+          accessScopes: {
+            some: { effectiveTo: { gt: now, lte: expiryDate } },
+          },
+        },
+      ],
+    });
+  }
+  if (andClauses.length > 0) userWhere.AND = andClauses;
+  const userSelect = {
+    id: true,
+    name: true,
+    email: true,
+    status: true,
+    accountType: true,
+    userRoles: {
+      select: {
+        companyId: true,
+        effectiveFrom: true,
+        effectiveTo: true,
+        role: { select: { code: true } },
+      },
+    },
+    accessScopes: {
+      select: {
+        scopeType: true,
+        companyId: true,
+        orgUnitId: true,
+        effectiveFrom: true,
+        effectiveTo: true,
+      },
+    },
+  } satisfies Prisma.UserSelect;
+  const [total, users] = await Promise.all([
+    db.user.count({ where: userWhere }),
+    db.user.findMany({
+      where: userWhere,
+      select: userSelect,
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      ...(page ? { skip: page.offset, take: page.limit } : {}),
+    }),
+  ]);
   const rows: Array<Record<string, unknown>> = [];
   for (const user of users) {
     const companyBindings = [
       ...user.userRoles.map((role) => role.companyId),
       ...user.accessScopes.map((scope) => scope.companyId),
     ].filter((id): id is string => typeof id === "string" && id.length > 0);
-    if (companyFilter) {
-      if (!companyBindings.includes(companyFilter)) continue;
-    } else if (!tenantWide) {
-      if (
-        companyBindings.length === 0 ||
-        !companyBindings.some((companyId) => allowedCompanies.has(companyId))
-      ) {
-        continue;
-      }
-    }
     const activeRoles = user.userRoles.filter((role) => isEffective(role, now));
     const activeScopes = user.accessScopes.filter((scope) =>
       isEffective(scope, now),
@@ -164,9 +229,6 @@ export async function identityAccessReviewReport(
     const expiring = futureExpiries.length > 0;
     const recordType =
       activeRoles.length === 0 ? "USER_WITHOUT_ROLES" : "USER_WITH_ROLES";
-    if (view === "users_with_roles" && activeRoles.length === 0) continue;
-    if (view === "users_without_roles" && activeRoles.length > 0) continue;
-    if (view === "expiring_access" && !expiring) continue;
     rows.push({
       recordType,
       userId: user.id,
@@ -193,7 +255,11 @@ export async function identityAccessReviewReport(
       expiresAt: futureExpiries[0] ? futureExpiries[0].toISOString() : null,
     });
   }
-  return { rows, total: rows.length, asOf: now.toISOString() };
+  return {
+    rows,
+    total: page ? total : rows.length,
+    asOf: now.toISOString(),
+  };
 }
 /**
  * User ids in the actor's company scope for tenant resources without a
@@ -212,30 +278,20 @@ export async function listUserIdsInActorScope(
       (scope.scopeType === "TENANT" || scope.scopeType === "GROUP"),
   );
   if (tenantWide) return null;
-  const allowedCompanies = new Set(actor.companyIds ?? []);
+  const allowedCompanies = [...new Set(actor.companyIds ?? [])];
+  if (allowedCompanies.length === 0) return [];
   const db = tx ?? getPlatformPrisma();
   const users = await db.user.findMany({
-    where: { tenantId: actor.tenantId },
-    select: {
-      id: true,
-      userRoles: { select: { companyId: true } },
-      accessScopes: { select: { companyId: true } },
+    where: {
+      tenantId: actor.tenantId,
+      OR: [
+        { userRoles: { some: { companyId: { in: allowedCompanies } } } },
+        { accessScopes: { some: { companyId: { in: allowedCompanies } } } },
+      ],
     },
+    select: { id: true },
   });
-  const visible: string[] = [];
-  for (const user of users) {
-    const bindings = [
-      ...user.userRoles.map((role) => role.companyId),
-      ...user.accessScopes.map((scope) => scope.companyId),
-    ].filter((id): id is string => typeof id === "string" && id.length > 0);
-    if (
-      bindings.length > 0 &&
-      bindings.some((companyId) => allowedCompanies.has(companyId))
-    ) {
-      visible.push(user.id);
-    }
-  }
-  return visible;
+  return users.map((user) => user.id);
 }
 export async function resolveReportCompanyHeader(
   actor: ActorContext,

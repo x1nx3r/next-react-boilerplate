@@ -971,6 +971,79 @@ describe("W6.A reporting catalog and scoped queries", () => {
     DB_TEST_TIMEOUT,
   );
 });
+describe("W6.A report pagination", () => {
+  it(
+    "paginates row reports with totals and page metadata",
+    async () => {
+      await withRollback(async (tx) => {
+        const fixture = await seedReportingFixture(tx);
+        const first = await runReport(
+          fixture.fullActor,
+          "employee.directory",
+          {},
+          { tx, pagination: { limit: 1, offset: 0 } },
+        );
+        expect(first.rows).toHaveLength(1);
+        expect(first.total).toBeGreaterThan(1);
+        expect(first.limit).toBe(1);
+        expect(first.offset).toBe(0);
+        expect(first.nextOffset).toBe(1);
+        const second = await runReport(
+          fixture.fullActor,
+          "employee.directory",
+          {},
+          { tx, pagination: { limit: 1, offset: 1 } },
+        );
+        expect(second.rows).toHaveLength(1);
+        expect(second.rows[0]?.employeeId).not.toBe(first.rows[0]?.employeeId);
+        expect(second.offset).toBe(1);
+        expect(second.total).toBe(first.total);
+        expect(second.nextOffset).toBe(2);
+        await expect(
+          runReport(
+            fixture.fullActor,
+            "employee.directory",
+            {},
+            {
+              tx,
+              pagination: { limit: 0, offset: 0 },
+            },
+          ),
+        ).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+
+        const attendanceFilters = {
+          from: "2026-06-01",
+          to: "2026-06-30",
+        };
+        const allAttendance = await runReport(
+          fixture.fullActor,
+          "attendance.recap",
+          attendanceFilters,
+          { tx, pagination: { limit: 200, offset: 0 } },
+        );
+        expect(allAttendance.rows.length).toBeGreaterThan(1);
+        const attendancePage1 = await runReport(
+          fixture.fullActor,
+          "attendance.recap",
+          attendanceFilters,
+          { tx, pagination: { limit: 1, offset: 0 } },
+        );
+        const attendancePage2 = await runReport(
+          fixture.fullActor,
+          "attendance.recap",
+          attendanceFilters,
+          { tx, pagination: { limit: 1, offset: 1 } },
+        );
+        expect(attendancePage1.total).toBe(allAttendance.total);
+        expect(attendancePage2.total).toBe(allAttendance.total);
+        expect([...attendancePage1.rows, ...attendancePage2.rows]).toEqual(
+          allAttendance.rows.slice(0, 2),
+        );
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+});
 describe("W6.A export pipeline", () => {
   it(
     "requests, processes, signs and expires XLSX/HTML artifacts with redacted audits",

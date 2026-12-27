@@ -85,6 +85,8 @@ type ListLeaveBalancesFilter = {
   employeeId?: string;
   leaveTypeId?: string;
   periodYear?: number;
+  limit?: number;
+  offset?: number;
 };
 function balanceAmounts(balance: LeaveBalanceLike): LeaveBalanceAmounts {
   return {
@@ -515,6 +517,7 @@ export async function listLeaveBalances(
 ): Promise<{
   data: Array<ReturnType<typeof formatLeaveBalance>>;
   asOf: string;
+  total: number;
 }> {
   requireLeavePermission(actor, ["hris.leave.read"], {
     tenantId: actor?.tenantId ?? undefined,
@@ -544,19 +547,34 @@ export async function listLeaveBalances(
     }
     where.periodYear = filter.periodYear;
   }
-  const rows = await db.leaveBalance.findMany({
-    where,
-    include: { leaveType: true },
-    orderBy: [
-      { periodYear: "desc" },
-      { leaveType: { code: "asc" } },
-      { employeeId: "asc" },
-    ],
-  });
+  const limit = filter.limit;
+  const offset = filter.offset;
+  if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
+    throw domainError("VALIDATION_FAILED", { limit: "invalid_limit" });
+  }
+  if (offset !== undefined && (!Number.isInteger(offset) || offset < 0)) {
+    throw domainError("VALIDATION_FAILED", { offset: "invalid_offset" });
+  }
+  const paginated = limit !== undefined || offset !== undefined;
+  const [rows, total] = await Promise.all([
+    db.leaveBalance.findMany({
+      where,
+      include: { leaveType: true },
+      orderBy: [
+        { periodYear: "desc" },
+        { leaveType: { code: "asc" } },
+        { employeeId: "asc" },
+      ],
+      ...(limit !== undefined ? { take: limit } : {}),
+      ...(offset !== undefined && offset > 0 ? { skip: offset } : {}),
+    }),
+    paginated ? db.leaveBalance.count({ where }) : Promise.resolve(0),
+  ]);
   const asOf = new Date();
   return {
     data: rows.map((row) => formatLeaveBalance(row, row.leaveType, asOf)),
     asOf: asOf.toISOString(),
+    total: paginated ? total : rows.length,
   };
 }
 export async function listLeaveAdjustments(

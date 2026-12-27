@@ -126,6 +126,35 @@ export async function getDirectReportEmployeeIds(
   );
 }
 
+export type ResolvedEmployeeScope = {
+  actorEmployeeId: string | null;
+  directReportIds?: readonly string[];
+};
+
+/**
+ * Resolves the actor's employee link and direct reports once so callers can
+ * reuse them for both scope filtering and per-row masking without repeating
+ * the same queries.
+ */
+export async function resolveEmployeeScopeIdentity(
+  actor: Pick<ScopeActor, "userId" | "tenantId"> | null | undefined,
+  tx?: ScopeDb,
+): Promise<{ actorEmployeeId: string | null; directReportIds: string[] }> {
+  if (!actor?.tenantId) {
+    return { actorEmployeeId: null, directReportIds: [] };
+  }
+  const db = await getDb(tx);
+  const actorEmployeeId = await resolveActorEmployeeId(actor, db);
+  if (!actorEmployeeId) {
+    return { actorEmployeeId: null, directReportIds: [] };
+  }
+  const directReportIds = await directReportIdsFor(
+    { tenantId: actor.tenantId, managerEmployeeId: actorEmployeeId },
+    db,
+  );
+  return { actorEmployeeId, directReportIds };
+}
+
 /**
  * Pure subtree helper: walks parentId edges from rootId and returns the root
  * plus all descendants. Unknown roots return an empty array (fail-closed) and
@@ -269,6 +298,7 @@ export function buildEmployeeScopeWhere(input: {
 export async function employeeScopeWhere(
   actor: ScopeActor | null | undefined,
   tx?: ScopeDb,
+  preloaded?: ResolvedEmployeeScope,
 ): Promise<Prisma.EmployeeWhereInput> {
   if (!actor?.tenantId) return { id: { in: [] } };
   const now = new Date();
@@ -284,7 +314,11 @@ export async function employeeScopeWhere(
     return dbPromise;
   };
   const branches: EmployeeScopeBranch[] = [];
-  let actorEmployeeId: string | null | undefined;
+  let actorEmployeeId: string | null | undefined =
+    preloaded && "actorEmployeeId" in preloaded
+      ? preloaded.actorEmployeeId
+      : undefined;
+  const preloadedDirectReportIds = preloaded?.directReportIds;
 
   const getActorEmployeeId = async (): Promise<string | null> => {
     if (actorEmployeeId === undefined) {
@@ -303,11 +337,14 @@ export async function employeeScopeWhere(
       case "DIRECT_REPORTS": {
         const managerEmployeeId = await getActorEmployeeId();
         if (!managerEmployeeId) break;
-        const employeeIds = await directReportIdsFor(
-          { tenantId: actor.tenantId, managerEmployeeId },
-          await getLazyDb(),
-          now,
-        );
+        const employeeIds =
+          preloadedDirectReportIds !== undefined
+            ? [...preloadedDirectReportIds]
+            : await directReportIdsFor(
+                { tenantId: actor.tenantId, managerEmployeeId },
+                await getLazyDb(),
+                now,
+              );
         if (employeeIds.length > 0) {
           branches.push({ kind: "employees", employeeIds });
         }

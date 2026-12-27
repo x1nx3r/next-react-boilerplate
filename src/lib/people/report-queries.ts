@@ -1,4 +1,4 @@
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { can, requirePermission } from "@/lib/identity/authorize";
 import {
@@ -8,13 +8,16 @@ import {
 } from "@/lib/identity/mask";
 import {
   employeeScopeWhere,
-  getDirectReportEmployeeIds,
-  resolveActorEmployeeId,
+  resolveEmployeeScopeIdentity,
   type ScopeDb,
 } from "@/lib/identity/scope";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
 import { EMPLOYMENT_STATUS_VALUES } from "@/lib/people/employee-schemas";
+import {
+  sliceReportPage,
+  type ReportPageRequest,
+} from "@/lib/reporting/pagination";
 type DbClient = Prisma.TransactionClient;
 type FilterInput = Record<string, unknown>;
 function filterString(
@@ -214,6 +217,7 @@ export async function employeeDirectoryReport(
   actor: ActorContext,
   filters: FilterInput = {},
   tx?: DbClient,
+  page?: ReportPageRequest,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -226,11 +230,9 @@ export async function employeeDirectoryReport(
   if (!actor.tenantId) throw domainError("UNAUTHORIZED");
   const db = tx ?? getPlatformPrisma();
   const scopeDb = db as unknown as ScopeDb;
-  const scopeWhere = await employeeScopeWhere(actor, scopeDb);
-  const [actorEmployeeId, directReportIds] = await Promise.all([
-    resolveActorEmployeeId(actor, scopeDb),
-    getDirectReportEmployeeIds(actor, scopeDb),
-  ]);
+  const scopeIdentity = await resolveEmployeeScopeIdentity(actor, scopeDb);
+  const scopeWhere = await employeeScopeWhere(actor, scopeDb, scopeIdentity);
+  const { actorEmployeeId, directReportIds } = scopeIdentity;
   const isHr = can(actor, "hris.employee.update", {
     tenantId: actor.tenantId,
   });
@@ -258,61 +260,68 @@ export async function employeeDirectoryReport(
     await assertEmploymentTypeFilter(db, actor, employmentTypeId);
     and.push({ employment: { is: { employmentTypeId } } });
   }
-  const employees = await db.employee.findMany({
-    where: { AND: and },
-    orderBy: [{ employeeCode: "asc" }, { id: "asc" }],
-    select: {
-      id: true,
-      employeeCode: true,
-      status: true,
-      person: {
-        select: {
-          legalName: true,
-          preferredName: true,
-          personalEmail: true,
-          phone: true,
-          nik: true,
-          npwp: true,
-          bpjsKesehatanNo: true,
-          bpjsTkNo: true,
-          bankName: true,
-          bankAccountNumber: true,
-          bankAccountHolder: true,
+  const where: Prisma.EmployeeWhereInput = { AND: and };
+  const [total, employees] = await Promise.all([
+    db.employee.count({ where }),
+    db.employee.findMany({
+      where,
+      orderBy: [{ employeeCode: "asc" }, { id: "asc" }],
+      ...(page ? { skip: page.offset, take: page.limit } : {}),
+      select: {
+        id: true,
+        employeeCode: true,
+        status: true,
+        person: {
+          select: {
+            legalName: true,
+            preferredName: true,
+            personalEmail: true,
+            phone: true,
+            nik: true,
+            npwp: true,
+            bpjsKesehatanNo: true,
+            bpjsTkNo: true,
+            bankName: true,
+            bankAccountNumber: true,
+            bankAccountHolder: true,
+          },
+        },
+        employment: {
+          select: {
+            orgUnitId: true,
+            startDate: true,
+            orgUnit: { select: { code: true, name: true } },
+            position: { select: { title: true } },
+            employmentType: { select: { id: true, code: true } },
+          },
         },
       },
-      employment: {
-        select: {
-          orgUnitId: true,
-          startDate: true,
-          orgUnit: { select: { code: true, name: true } },
-          position: { select: { title: true } },
-          employmentType: { select: { id: true, code: true } },
-        },
-      },
-    },
-  });
+    }),
+  ]);
   const now = new Date();
   const salaryVisible = can(actor, "hris.salary.view", {
     tenantId: actor.tenantId,
   });
   const salaryByEmployee = new Map<string, string>();
   if (salaryVisible && employees.length > 0) {
-    const compensations = await db.compensation.findMany({
-      where: {
-        tenantId: actor.tenantId,
-        employeeId: { in: employees.map((employee) => employee.id) },
-        effectiveDate: { lte: now },
-      },
-      orderBy: [{ effectiveDate: "desc" }, { createdAt: "desc" }],
-      select: { employeeId: true, baseSalary: true },
-    });
+    const employeeIds = employees.map((employee) => employee.id);
+    const compensations = await db.$queryRaw<
+      Array<{ employeeId: string; baseSalary: string }>
+    >`
+      SELECT DISTINCT ON (c.employee_id)
+        c.employee_id AS "employeeId",
+        c.base_salary::text AS "baseSalary"
+      FROM compensations c
+      WHERE c.tenant_id = ${actor.tenantId}
+        AND c.employee_id IN (${Prisma.join(employeeIds)})
+        AND c.effective_date <= ${now}
+      ORDER BY c.employee_id, c.effective_date DESC, c.created_at DESC
+    `;
     for (const compensation of compensations) {
-      if (!salaryByEmployee.has(compensation.employeeId)) {
-        salaryByEmployee.set(
-          compensation.employeeId,
-          compensation.baseSalary.toString(),
-        );
-      }
+      salaryByEmployee.set(
+        compensation.employeeId,
+        new Prisma.Decimal(compensation.baseSalary).toString(),
+      );
     }
   }
   const allMaskedFields = new Set<string>();
@@ -391,7 +400,7 @@ export async function employeeDirectoryReport(
   });
   return {
     rows,
-    total: rows.length,
+    total: page ? total : rows.length,
     asOf: now.toISOString(),
     maskedFields: [...allMaskedFields],
   };
@@ -400,6 +409,7 @@ export async function employeeHeadcountReport(
   actor: ActorContext,
   filters: FilterInput = {},
   tx?: DbClient,
+  page?: ReportPageRequest,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -507,5 +517,7 @@ export async function employeeHeadcountReport(
       String(right.orgUnitId ?? ""),
     );
   });
-  return { rows, total: rows.length, asOf: now.toISOString() };
+  if (!page) return { rows, total: rows.length, asOf: now.toISOString() };
+  const sliced = sliceReportPage(rows, page);
+  return { rows: sliced.rows, total: sliced.total, asOf: now.toISOString() };
 }

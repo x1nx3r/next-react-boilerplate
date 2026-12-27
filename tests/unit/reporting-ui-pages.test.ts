@@ -348,6 +348,52 @@ describe("report detail page guards and error mapping", () => {
       { status: "ACTIVE" },
     );
   });
+  it("requests and renders server-paginated report results with filter links", async () => {
+    mocks.requireActor.mockResolvedValue(actor(["hris.report.view"]));
+    mocks.runReport.mockResolvedValueOnce({
+      ...result,
+      rows: [{ month: "2026-01", headcount: 12 }],
+      total: 120,
+      limit: 50,
+      offset: 0,
+      nextOffset: 50,
+    });
+    const firstElement = await ReportDetailPage({
+      params: Promise.resolve({ key: definition.key }),
+      searchParams: Promise.resolve({ status: "ACTIVE" }),
+    });
+    const firstHtml = renderToStaticMarkup(firstElement as ReactElement);
+    expect(firstHtml).toContain("Showing 1-1 of 120");
+    expect(firstHtml).toContain("status=ACTIVE&amp;page=2");
+    expect(firstHtml).toContain('aria-label="Page 1"');
+    expect(firstHtml).toMatch(/aria-current="page"[^>]*>1</);
+
+    mocks.runReport.mockResolvedValueOnce({
+      ...result,
+      rows: [{ month: "2026-02", headcount: 13 }],
+      total: 120,
+      limit: 50,
+      offset: 50,
+      nextOffset: 100,
+    });
+    const secondElement = await ReportDetailPage({
+      params: Promise.resolve({ key: definition.key }),
+      searchParams: Promise.resolve({ status: "ACTIVE", page: "2" }),
+    });
+    expect(mocks.runReport).toHaveBeenLastCalledWith(
+      expect.any(Object),
+      definition.key,
+      { status: "ACTIVE" },
+      { pagination: { limit: 50, offset: 50 } },
+    );
+    const secondHtml = renderToStaticMarkup(secondElement as ReactElement);
+    expect(secondHtml).toContain("Showing 51-51 of 120");
+    expect(secondHtml).toContain(
+      'href="/reports/employee.headcount?status=ACTIVE"',
+    );
+    expect(secondHtml).toContain("status=ACTIVE&amp;page=3");
+    expect(secondHtml).toMatch(/aria-current="page"[^>]*>2</);
+  });
 });
 describe("exports page guard and error mapping", () => {
   it("redirects /exports to /403 without report.view or export/audit permission", async () => {

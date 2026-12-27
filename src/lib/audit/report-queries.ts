@@ -4,6 +4,7 @@ import { requirePermission } from "@/lib/identity/authorize";
 import { listAuditEvents } from "@/lib/audit/queries";
 import { redactSensitiveFields } from "@/lib/audit/write";
 import { domainError } from "@/lib/platform/errors";
+import type { ReportPageRequest } from "@/lib/reporting/pagination";
 type DbClient = Prisma.TransactionClient;
 type FilterInput = Record<string, unknown>;
 function filterString(
@@ -26,6 +27,7 @@ export async function auditEventsReport(
   actor: ActorContext,
   filters: FilterInput = {},
   tx?: DbClient,
+  page?: ReportPageRequest,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -36,15 +38,28 @@ export async function auditEventsReport(
   });
   if (!actor.tenantId) throw domainError("UNAUTHORIZED");
   const rawLimit = filterString(filters, "limit");
-  let limit = 200;
+  let requestedLimit = 200;
   if (rawLimit !== undefined) {
     if (!/^\d+$/.test(rawLimit)) {
       throw domainError("VALIDATION_FAILED", { limit: "invalid_limit" });
     }
-    limit = Number(rawLimit);
-    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200) {
+    requestedLimit = Number(rawLimit);
+    if (
+      !Number.isSafeInteger(requestedLimit) ||
+      requestedLimit < 1 ||
+      requestedLimit > 200
+    ) {
       throw domainError("VALIDATION_FAILED", { limit: "invalid_limit" });
     }
+  }
+  const limit = page ? Math.min(requestedLimit, page.limit) : requestedLimit;
+  const rawLimitProvided = rawLimit !== undefined;
+  if (page && rawLimitProvided && page.offset >= requestedLimit) {
+    return {
+      rows: [],
+      total: requestedLimit,
+      asOf: new Date().toISOString(),
+    };
   }
   const result = await listAuditEvents(
     actor,
@@ -56,10 +71,15 @@ export async function auditEventsReport(
       from: filterString(filters, "from", "dateFrom"),
       to: filterString(filters, "to", "dateTo"),
       limit,
+      ...(page ? { offset: page.offset, withTotal: true } : {}),
     },
     tx,
   );
-  const rows = result.data.map((event) => ({
+  const limitedData =
+    page && rawLimitProvided
+      ? result.data.slice(0, Math.max(0, requestedLimit - page.offset))
+      : result.data;
+  const rows = limitedData.map((event) => ({
     auditEventId: event.id,
     occurredAt: event.occurredAt.toISOString(),
     action: event.action,
@@ -72,5 +92,15 @@ export async function auditEventsReport(
     before: redactSensitiveFields(event.before),
     after: redactSensitiveFields(event.after),
   }));
-  return { rows, total: rows.length, asOf: new Date().toISOString() };
+  const fullTotal = result.total ?? rows.length;
+  const total = page
+    ? rawLimitProvided
+      ? Math.min(fullTotal, requestedLimit)
+      : fullTotal
+    : rows.length;
+  return {
+    rows,
+    total,
+    asOf: new Date().toISOString(),
+  };
 }

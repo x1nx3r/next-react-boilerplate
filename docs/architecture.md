@@ -61,7 +61,7 @@ the transactional outbox (no message broker). See
   check and `/api/auth/[...all]`. See
   [`docs/routes-reference.md`](routes-reference.md) for tables and counts.
 - 3008 i18n keys in each of `src/messages/en.json` and `id.json` (3,005 baseline keys plus 3 authorized landmark/page keys).
-- 13 report keys, 14 registered jobs, 5 migrations and 12 seeded roles
+- 13 report keys, 14 registered jobs, 8 migrations and 12 seeded roles
   (11 system + `LEAVE_HR_HEAD`). Current verified inventory:
   [`docs/hris/39-evidence-and-completion-index.md`](hris/39-evidence-and-completion-index.md).
 
@@ -98,7 +98,7 @@ src/
   messages/                  # en.json, id.json
   proxy.ts                   # optimistic cookie redirects
 prisma/
-  migrations/                # 5 migrations
+  migrations/                # 8 migrations
   schema.prisma
   seed.ts
 tests/

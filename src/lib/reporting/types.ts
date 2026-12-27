@@ -1,5 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
+import type { ReportPageRequest } from "@/lib/reporting/pagination";
 export type FilterInput = Record<string, unknown>;
 export type ReportFormat = "XLSX" | "HTML";
 export type ReportColumn = {
@@ -29,6 +30,7 @@ export type ReportDefinition = {
     ctx: ActorContext,
     filters: FilterInput,
     tx?: Prisma.TransactionClient,
+    page?: ReportPageRequest,
   ) => Promise<ReportQueryResult>;
 };
 export type ReportResult = {
@@ -40,5 +42,8 @@ export type ReportResult = {
   asOf: string;
   maskedFields: string[];
   filters: FilterInput;
+  limit?: number;
+  offset?: number;
+  nextOffset?: number | null;
 };
 export type ReportCatalogEntry = Omit<ReportDefinition, "query">;

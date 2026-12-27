@@ -37,7 +37,11 @@ import {
   runReportingMutation,
   type ReportingMutationOptions,
 } from "@/lib/reporting/mutation";
-import { canViewReport, runReport } from "@/lib/reporting/queries";
+import {
+  canViewReport,
+  runReport,
+  runReportAllRows,
+} from "@/lib/reporting/queries";
 import { renderArtifactForFormat } from "@/lib/reporting/render";
 type DbClient = PrismaClient | Prisma.TransactionClient;
 type FilterInput = Record<string, unknown>;
@@ -242,8 +246,13 @@ export async function requestExport(
   const run = async (
     tx: Prisma.TransactionClient,
   ): Promise<ExportJobSummary> => {
-    // Re-validate filter scope (explicit out-of-scope ids throw) before queueing.
-    await runReport(actor, reportKey, normalizedFilters, { tx });
+    // Re-validate filter scope (explicit out-of-scope ids throw) before
+    // queueing. Read one page only so validation does not duplicate the full
+    // report work the background job will perform.
+    await runReport(actor, reportKey, normalizedFilters, {
+      tx,
+      pagination: { limit: 1, offset: 0 },
+    });
     const now = options.now ?? new Date();
     const job = await tx.reportExportJob.create({
       data: {
@@ -788,9 +797,12 @@ async function processExportJob(
       }
       requireExportPermissions(currentActor, job.reportKey);
       const filters = stripRequestedCompanyScope(job.filters);
-      const result = await runReport(currentActor, job.reportKey, filters, {
-        tx,
-      });
+      const result = await runReportAllRows(
+        currentActor,
+        job.reportKey,
+        filters,
+        { tx },
+      );
       const companyFilter =
         typeof result.filters.companyId === "string"
           ? result.filters.companyId

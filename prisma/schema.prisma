@@ -781,6 +781,7 @@ model AuditEvent {
   @@index([tenantId, entityType, entityId])
   @@index([tenantId, actorUserId, occurredAt])
   @@index([tenantId, action, occurredAt])
+  @@index([tenantId, occurredAt, id])
   @@map("audit_events")
 }
 
@@ -1908,6 +1909,7 @@ model LeaveRequest {
 
   @@index([employeeId, startDate, endDate])
   @@index([tenantId, status])
+  @@index([tenantId, createdAt, id])
   @@map("leave_requests")
 }
 
@@ -2040,6 +2042,8 @@ model PayrollItem {
 
   @@index([runId, employeeId])
   @@index([tenantId])
+  @@index([tenantId, runId, type])
+  @@index([tenantId, runId, employeeId, componentCode])
   @@map("payroll_items")
 }
 
@@ -2091,6 +2095,7 @@ model Payslip {
 
   @@unique([runId, employeeId])
   @@index([tenantId])
+  @@index([tenantId, runId])
   @@map("payslips")
 }
 
@@ -2606,5 +2611,6 @@ model SavedReportView {
 
   @@unique([userId, reportKey, name])
   @@index([tenantId])
+  @@index([tenantId, reportKey, updatedAt])
   @@map("saved_report_views")
 }

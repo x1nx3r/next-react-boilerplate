@@ -9,7 +9,10 @@ import {
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
 import { toJsonValue } from "@/lib/platform/json";
-import { getReportDefinition } from "@/lib/reporting/catalog";
+import {
+  getReportDefinition,
+  listReportDefinitions,
+} from "@/lib/reporting/catalog";
 import { normalizeReportFilters } from "@/lib/reporting/filters";
 import {
   runReportingMutation,
@@ -164,20 +167,6 @@ function requireSharedPermission(actor: ActorContext): void {
     tenantId: actor.tenantId,
   });
 }
-/**
- * A viewer may list a SHARED view only when the report catalog definition is
- * viewable by their current permissions/scope. Owners keep their own views and
- * tenant-level shared-view managers (hris.report.catalog.manage) retain their
- * existing visibility over shared views.
- */
-function canListSharedView(actor: ActorContext, reportKey: string): boolean {
-  const definition = getReportDefinition(reportKey);
-  if (!definition) return false;
-  if (canViewReport(actor, definition)) return true;
-  return can(actor, "hris.report.catalog.manage", {
-    tenantId: actor.tenantId,
-  });
-}
 async function acquireViewLock(
   tx: DbClient,
   actor: ActorContext,
@@ -206,25 +195,36 @@ export async function listSavedViews(
   }
   const db = options.tx ?? getPlatformPrisma();
   const includeShared = options.includeShared ?? true;
+  const canManageShared =
+    includeShared &&
+    can(actor, "hris.report.catalog.manage", {
+      tenantId: actor.tenantId,
+    });
+  const sharedReportKeys = includeShared
+    ? listReportDefinitions()
+        .filter((definition) => canViewReport(actor, definition))
+        .map((definition) => definition.key)
+    : [];
+  const visibilityFilter: Prisma.SavedReportViewWhereInput[] = [
+    { userId: actor.userId },
+  ];
+  if (canManageShared) {
+    visibilityFilter.push({ visibility: "SHARED" });
+  } else if (sharedReportKeys.length > 0) {
+    visibilityFilter.push({
+      visibility: "SHARED",
+      reportKey: { in: sharedReportKeys },
+    });
+  }
   const rows = await db.savedReportView.findMany({
     where: {
       tenantId: actor.tenantId,
       ...(options.reportKey ? { reportKey: options.reportKey } : {}),
-      ...(includeShared
-        ? {
-            OR: [{ userId: actor.userId }, { visibility: "SHARED" }],
-          }
-        : { userId: actor.userId }),
+      ...(includeShared ? { OR: visibilityFilter } : { userId: actor.userId }),
     },
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
   });
-  return rows
-    .filter((row) => {
-      if (row.userId === actor.userId) return true;
-      if (!includeShared || row.visibility !== "SHARED") return false;
-      return canListSharedView(actor, row.reportKey);
-    })
-    .map(serializeView);
+  return rows.map(serializeView);
 }
 export async function createSavedView(
   actor: ActorContext,

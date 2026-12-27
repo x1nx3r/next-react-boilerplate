@@ -14,7 +14,9 @@ import {
   isMaskedCellValue,
   isMaskedField,
   parseReportFiltersFromSearchParams,
+  parseReportPageFromSearchParams,
   reportHref,
+  reportPageHref,
   reportViewHref,
   resolveReportingActionError,
   sanitizeFiltersForClient,
@@ -79,8 +81,24 @@ describe("reporting UI filter and formatting helpers", () => {
     expect(Object.getPrototypeOf(pollutedKeys.filters)).toBe(Object.prototype);
     const arrayValued = parseReportFiltersFromSearchParams({
       status: ["ACTIVE", "PROBATION"],
+      page: "2",
     });
     expect(arrayValued.filters).toEqual({ status: "ACTIVE" });
+    expect(parseReportPageFromSearchParams({})).toEqual({
+      page: 1,
+      error: null,
+    });
+    expect(parseReportPageFromSearchParams({ page: "3" })).toEqual({
+      page: 3,
+      error: null,
+    });
+    expect(parseReportPageFromSearchParams({ page: "0" })).toEqual({
+      page: 1,
+      error: "VALIDATION_FAILED",
+    });
+    expect(parseReportPageFromSearchParams({ page: "abc" }).error).toBe(
+      "VALIDATION_FAILED",
+    );
   });
   it("coerces, sanitizes and serializes scalar filters only", () => {
     expect(
@@ -120,6 +138,19 @@ describe("reporting UI filter and formatting helpers", () => {
     );
     expect(reportViewHref("employee.directory", "v 1")).toBe(
       "/reports/employee.directory?view=v%201",
+    );
+    expect(
+      reportPageHref(
+        "employee.directory",
+        { status: "ACTIVE", year: 2026 },
+        "v 1",
+        2,
+      ),
+    ).toBe(
+      "/reports/employee.directory?view=v+1&status=ACTIVE&year=2026&page=2",
+    );
+    expect(reportPageHref("employee.directory", {}, null, 1)).toBe(
+      "/reports/employee.directory",
     );
   });
   it("maps filter input types, column labels and masked field labels", () => {
