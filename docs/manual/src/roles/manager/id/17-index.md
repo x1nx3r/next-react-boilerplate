@@ -131,4 +131,4 @@ Indeks ini mencantumkan istilah khusus peran, layar, token izin, dan kode kesala
 
 :::
 
-| Kembali ke [Sekilas peran Manajer](#manager-overview) atau [Cara menggunakan panduan ini](#how-to-use) bersama untuk urutan membaca. |
+Kembali ke [Sekilas peran Manajer](#manager-overview) atau [Cara menggunakan panduan ini](#how-to-use) bersama untuk urutan membaca.

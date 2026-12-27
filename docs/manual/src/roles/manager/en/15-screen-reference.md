@@ -238,8 +238,8 @@ This chapter documents every screen, dialog and state reachable by `HRIS-ROLE-00
 
 ## Settings: profile {#mgr-screen-settings-profile}
 
-**Route** `/settings/profile` · **Guard** authenticated session · **Navigation** Settings → Profile (also `/settings` redirects here).
-**Fields.** Header **Settings** with sidebar tabs **Profile**, **Password**, **Appearance**, **Security**. Card **Profile** (`Update your personal information.`): **Name** (`#profile-name`), **Email** (`#profile-email`) with hint **Changing your email may require verification.**, **Phone**, **Job title**, **Save profile**.
+**Route** `/settings/profile` · **Guard** authenticated session · **Navigation** Settings page navigation → Profile (from `SettingsNav`, not the main sidebar; `/settings` redirects here and dashboard shortcuts open Profile, Password and Security).
+**Fields.** Header **Settings** with page navigation tabs **Profile**, **Password**, **Appearance**, **Security**. Card **Profile** (`Update your personal information.`): **Name** (`#profile-name`), **Email** (`#profile-email`) with hint **Changing your email may require verification.**, **Phone**, **Job title**, **Save profile**.
 **States.** Validation **Name must be between 2 and 120 characters.**, **Enter a valid email address.**; server **emailInUse** error if another account owns the email; success toast **Profile updated.** Loading and error boundaries exist.
 **Actions.** `updateProfileAction` updates the account name, email, phone and job title; email changes clear verification and may send a verification email.
 
@@ -248,7 +248,7 @@ This chapter documents every screen, dialog and state reachable by `HRIS-ROLE-00
 
 ## Settings: password {#mgr-screen-settings-password}
 
-**Route** `/settings/password` · **Guard** authenticated session · **Navigation** Settings → Password.
+**Route** `/settings/password` · **Guard** authenticated session · **Navigation** Settings page navigation → Password (not the main sidebar).
 **Fields.** Header **Settings**; card **Password** (`Use a strong password you do not reuse.`): **Current password**, **New password**, **Confirm new password**, **Update password**.
 **States.** Validation **This field is required.**, **Password must be between 8 and 128 characters.**, **Passwords do not match.**; wrong current password shows **Wrong password.**; success toast **Password updated.** Loading and error boundaries exist.
 **Actions.** Submits to the Better Auth change-password endpoint; no audit event is written by this screen.
@@ -258,14 +258,14 @@ This chapter documents every screen, dialog and state reachable by `HRIS-ROLE-00
 
 ## Settings: appearance {#mgr-screen-settings-appearance}
 
-**Route** `/settings/appearance` · **Guard** authenticated session · **Navigation** Settings → Appearance.
+**Route** `/settings/appearance` · **Guard** authenticated session · **Navigation** Settings page navigation → Appearance (not the main sidebar).
 **Fields.** Header **Settings**; card **Appearance** (`Choose how the app looks.`): **Theme** toggle group **Light**, **Dark**, **System**; **Language** select (`English`, `Bahasa Indonesia`); **Color theme** grid (`Choose a palette for light and dark mode. The default is the Stripe-inspired palette.`) with options **Stripe default**, **AMOLED amoled**, **Aura aura**, **Ayu ayu**, **Carbonfox carbonfox**, **Catppuccin Frappe catppuccin-frappe**, **Catppuccin Macchiato catppuccin-macchiato**, **Catppuccin catppuccin**, **Cobalt2 cobalt2**, **Cursor cursor**, **Dracula dracula**, **Everforest everforest**, **Flexoki flexoki**, **GitHub github**, **Gruvbox gruvbox**, **Kanagawa kanagawa**, **Lucent Orng lucent-orng**, **Material material**, **Matrix matrix**, **Mercury mercury**, **Monokai monokai**, **Night Owl nightowl**, **Nord nord**, **OC-2 oc-2**, **One Dark one-dark**, **One Dark Pro onedarkpro**, **OpenCode opencode**, **Orng orng**, **Osaka Jade osaka-jade**, **Palenight palenight**, **Rose Pine rosepine**, **Shades of Purple shadesofpurple**, **Solarized solarized**, **Synthwave '84 synthwave84**, **Tokyonight tokyonight**, **Vercel vercel**, **Vesper vesper**, **Zenburn zenburn**.
 **States.** Language change calls `setLocale` and refreshes; selection is stored in the `locale` cookie. Theme and colour theme are stored in cookies; success message key `settings.appearance.saved`.
 **Actions.** `setLocale`; theme choices; no server-side permission.
 
 ## Settings: security {#mgr-screen-settings-security}
 
-**Route** `/settings/security` · **Guard** authenticated session · **Navigation** Settings → Security.
+**Route** `/settings/security` · **Guard** authenticated session · **Navigation** Settings page navigation → Security (not the main sidebar; also reachable from the dashboard Security shortcut).
 **Fields.** Header **Settings**; card **Security** (`Protect your account with two-factor authentication.`): **Two-factor authentication** badge **Disabled**, button **Enable 2FA**. Enable dialog title **Enable 2FA** with description **Protect your account with two-factor authentication.**, field **Confirm your password.**, **Cancel**, **Enable 2FA** (disabled until a password is entered). Verify step (after a valid password) shows **Scan this QR code with your authenticator app.**, **Or enter this secret manually.**, **6-digit code**, **Verify code**, then **Save these backup codes somewhere safe. Each code works once.** and **Confirm your password.**
 **States.** Incorrect password shows **Your password is incorrect.**; invalid code shows **That code is invalid.**; success toasts **Two-factor authentication enabled.** or **Two-factor authentication disabled.** When enabled the card shows badge **Enabled** and button **Disable 2FA** with a password confirmation dialog.
 **Actions.** Better Auth two-factor enable, verify and disable calls; no permission token required beyond the session.

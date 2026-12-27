@@ -7,7 +7,7 @@ This chapter walks through the tasks a Manager performs in the seeded STC HRIS e
 1. Open the application URL and sign in at `/login` with `manager@example.com` and password `password`.
 2. The app lands on `/dashboard`. Because the role does not hold `hris.identity.user.read`, the dashboard renders the personal fallback: profile card with avatar initials, **Engineering Manager**, `manager@example.com`, badges **Manager** and **Active**, **Job title** `Engineering Manager` and **Phone** `—`.
 3. Three summary cards show **Role** `Manager`, **Status** `Active` and **Security** `Disabled` (two-factor not enabled).
-4. Use the sidebar to reach **People → Directory** or **People → Attendance**, **Me** self-service, **Work → Approvals** and **Notifications**, **Payroll → Payslips**, **Performance** views, **Reports → Reports**, or **Settings**.
+4. Use the sidebar to reach **People → Directory** or **People → Attendance**, **Me** self-service, **Work → Approvals** and **Notifications**, **Payroll → Payslips**, **Performance** views and **Reports → Reports**. Settings pages are not in the main sidebar; open them from the **Profile**, **Password** and **Security** dashboard shortcuts or from the `/settings` page navigation.
 5. Shortcut buttons **Profile**, **Password** and **Security** open `/settings/profile`, `/settings/password` and `/settings/security`.
 
 ::: figure {#fig-mgr-workflow-mobile src="assets/screenshots/en/mobile/dashboard.webp" alt="Mobile dashboard at 390 by 844 pixels showing the collapsed navigation header, profile card with Engineering Manager, role and status cards and settings shortcut buttons" caption="Mobile dashboard with collapsed navigation and personal fallback cards"}

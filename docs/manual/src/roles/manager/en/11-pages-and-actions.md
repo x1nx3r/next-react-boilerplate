@@ -1,12 +1,12 @@
 # Pages, navigation and actions {#manager-pages-and-actions}
 
-This chapter is the coverage matrix for `HRIS-ROLE-007`. It was generated from `node scripts/manual/coverage.mjs --role manager` (15 granted permission tokens, 20 navigation items, 30 reachable pages of which 10 are direct-guard pages not linked from the sidebar, and 12 reachable token-guarded server actions) and verified against the live seeded application on 1 January 2026 (Asia/Jakarta).
+This chapter is the coverage matrix for `HRIS-ROLE-007`. It was generated from `node scripts/manual/coverage.mjs --role manager` (15 granted permission tokens, 20 navigation entries counted by coverage — 16 live main-sidebar items plus 4 settings-page links —, 30 reachable pages of which 10 are direct-guard pages not linked from the sidebar, and 12 reachable token-guarded server actions) and verified against the live seeded application on 1 January 2026 (Asia/Jakarta).
 
 ## Sidebar map {#manager-sidebar-map}
 
-The sidebar is filtered by `src/config/navigation.ts`. Manager sees eight groups and 20 items; the Hiring and Administration groups are absent because none of their items match a granted token.
+The main sidebar is rendered by `src/components/app-shell/app-sidebar.tsx` using `filterNavGroups(navGroups)` from `src/config/navigation.ts`. Manager sees **seven sidebar groups and 16 items**; the Hiring and Administration groups are absent because none of their items match a granted token. The four settings links are **not** part of the main sidebar: `src/components/settings/settings-nav.tsx` renders them as `SettingsNav` inside the `/settings` layout, and the dashboard offers **Profile**, **Password** and **Security** shortcuts. `coverage.mjs` reports 20 navigation entries because it also counts `settingsNavItems`.
 
-::: table {#tbl-manager-sidebar caption="Sidebar groups and items visible to Manager"}
+::: table {#tbl-manager-sidebar caption="Main sidebar groups and items visible to Manager"}
 
 | Group       | Item           | Href                       | Permission rule                                                                                                               |
 | ----------- | -------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -26,14 +26,10 @@ The sidebar is filtered by `src/config/navigation.ts`. Manager sees eight groups
 | Performance | Development    | `/performance/development` | `hris.developmentplan.manage`                                                                                                 |
 | Performance | Career         | `/performance/career`      | `hris.performance.cycle.read` OR `hris.careerpath.manage`                                                                     |
 | Reports     | Reports        | `/reports`                 | `hris.report.view`                                                                                                            |
-| Settings    | Profile        | `/settings/profile`        | session only                                                                                                                  |
-| Settings    | Password       | `/settings/password`       | session only                                                                                                                  |
-| Settings    | Appearance     | `/settings/appearance`     | session only                                                                                                                  |
-| Settings    | Security       | `/settings/security`       | session only                                                                                                                  |
 
 :::
 
-| The top bar also exposes the sidebar toggle, the notification bell and the language switcher; settings shortcuts from the dashboard point to `/settings/profile`, `/settings/password` and `/settings/security`. |
+The top bar also exposes the sidebar toggle, the notification bell and the language switcher. The four settings links (`/settings/profile`, `/settings/password`, `/settings/appearance`, `/settings/security`) are reached from the `SettingsNav` inside `/settings/*` and from the dashboard shortcuts, not from the main sidebar. The sidebar header shows the app name and the signed-in role label, and the sidebar footer holds the account menu.
 
 ## Permission matrix {#manager-permission-matrix}
 
@@ -61,7 +57,7 @@ The sidebar is filtered by `src/config/navigation.ts`. Manager sees eight groups
 
 :::
 
-| Tokens the role does **not** hold are equally important: no `hris.identity.*`, `hris.audit.read`, `hris.org.read`, `hris.employee.create/update`, `hris.document.*`, `hris.onboarding.*`, `hris.attendance.site.manage`, `hris.attendance.schedule.manage`, `hris.attendance.correction.admin`, `hris.leave.request`, `hris.leave.override`, `hris.salary.view`, `hris.statutory.view`, `hris.payroll.run.*`, `hris.performance.cycle.manage`, `hris.performance.assessment.self`, `hris.performance.assessment.peer`, `hris.performance.calibrate`, `hris.competency.framework.manage`, `hris.competency.mapping.manage`, `hris.careerpath.manage`, `hris.report.export`, `hris.export`, `hris.hiring.*` or `hris.identity.impersonate`. |
+Tokens the role does **not** hold are equally important: no `hris.identity.*`, `hris.audit.read`, `hris.org.read`, `hris.employee.create/update`, `hris.document.*`, `hris.onboarding.*`, `hris.attendance.site.manage`, `hris.attendance.schedule.manage`, `hris.attendance.correction.admin`, `hris.leave.request`, `hris.leave.override`, `hris.salary.view`, `hris.statutory.view`, `hris.payroll.run.*`, `hris.performance.cycle.manage`, `hris.performance.assessment.self`, `hris.performance.assessment.peer`, `hris.performance.calibrate`, `hris.competency.framework.manage`, `hris.competency.mapping.manage`, `hris.careerpath.manage`, `hris.report.export`, `hris.export`, `hris.hiring.*` or `hris.identity.impersonate`.
 
 ## Reachable pages {#manager-reachable-pages}
 
@@ -191,7 +187,7 @@ Coverage reports 16 exported actions without a permission-client wrapper. Nine a
 
 :::
 
-| The punches on **My attendance** are not server actions: the browser posts multipart requests to `/api/v1/attendance/check-in` and `/api/v1/attendance/check-out`, which enforce session, own employee, geofence, photo and WFH rules. Password change and two-factor enable/verify/disable call Better Auth endpoints directly from the settings forms. |
+The punches on **My attendance** are not server actions: the browser posts multipart requests to `/api/v1/attendance/check-in` and `/api/v1/attendance/check-out`, which enforce session, own employee, geofence, photo and WFH rules. Password change and two-factor enable/verify/disable call Better Auth endpoints directly from the settings forms.
 
 ## Reports accessible to Manager {#manager-reports-matrix}
 
@@ -211,7 +207,7 @@ Seven report definitions pass the permission check for Manager. All use `formats
 
 :::
 
-| Report detail column sets follow the catalog definition. In the seeded application only `employee.directory`, `employee.headcount` and `leave.balances` return rows; the remaining four render **No rows match these filters** with **Adjust the filters or clear them to see the scoped data again.** Other report keys (`payroll.summary`, `payroll.variance`, `hiring.pipeline`, `hiring.candidates`, `identity.access_review`, `audit.events`) redirect to `/403`; an unknown key renders the 404 page. |
+Report detail column sets follow the catalog definition. In the seeded application only `employee.directory`, `employee.headcount` and `leave.balances` return rows; the remaining four render **No rows match these filters** with **Adjust the filters or clear them to see the scoped data again.** Other report keys (`payroll.summary`, `payroll.variance`, `hiring.pipeline`, `hiring.candidates`, `identity.access_review`, `audit.events`) redirect to `/403`; an unknown key renders the 404 page.
 
 ## Coverage gaps and how to read them {#manager-coverage-gaps}
 
@@ -251,4 +247,4 @@ Seven report definitions pass the permission check for Manager. All use `formats
 
 :::
 
-| These boundaries are enforced server-side by `requirePermission`, `assertEmployeeInScope`, `employeeScopeWhere`, workflow task ownership and payslip scope checks; hiding a link is never the only control. |
+These boundaries are enforced server-side by `requirePermission`, `assertEmployeeInScope`, `employeeScopeWhere`, workflow task ownership and payslip scope checks; hiding a link is never the only control.

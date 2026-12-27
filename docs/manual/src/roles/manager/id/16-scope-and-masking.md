@@ -35,7 +35,7 @@ Izin menentukan _apa_ yang boleh dilakukan Manajer; cakupan akses `DIRECT_REPORT
 | Detail / cetak slip gaji                                  | Karyawan sendiri atau cakupan seluruh perusahaan; selain itu `FORBIDDEN_SCOPE`                     | Id slip gaji bawahan langsung akan dialihkan `/403`; id sendiri diizinkan            |
 | Profil saya / Kehadiran saya / Cuti saya / Slip gaji saya | Data karyawan sendiri                                                                              | Nilai `STC-00007` dan saldo cuti 2026 sendiri                                        |
 | Notifikasi                                                | Id pengguna sendiri                                                                                | 0 baris seed                                                                         |
-| Tampilan laporan tersimpan                                | Tampilan pribadi sendiri ditambah tampilan dibagikan; aplikasi mengevaluasi ulang cakupan penampil | 0 baris seed; dialog Buat hanya menawarkan Private                                   |
+| Tampilan laporan tersimpan                                | Tampilan pribadi sendiri ditambah tampilan dibagikan; aplikasi mengevaluasi ulang cakupan penampil | 0 baris seed; dialog Simpan tampilan hanya menawarkan Pribadi                        |
 
 :::
 
@@ -101,6 +101,7 @@ Kebijakan pencarian direktori berasal dari aturan grup yang sama: baris manajer 
 :::
 
 ::: callout {type="warning" title="Penyamaran ada di sisi server"}
-| Nilai tersamarkan dinolkan di lapisan kueri dengan `maskPersonFields` sebelum halaman dirender; menyembunyikan kolom di peramban bukan perlindungannya. Peringatan kolom tersamarkan bersifat informatif, sedangkan nilai sebenarnya tidak pernah mencapai muatan halaman untuk kolom tersembunyi. |
+
+Nilai tersamarkan dinolkan di lapisan kueri dengan `maskPersonFields` sebelum halaman dirender; menyembunyikan kolom di peramban bukan perlindungannya. Peringatan kolom tersamarkan bersifat informatif, sedangkan nilai sebenarnya tidak pernah mencapai muatan halaman untuk kolom tersembunyi.
 
 :::

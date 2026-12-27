@@ -80,7 +80,7 @@ Seed tidak membuat peristiwa kehadiran, permintaan cuti, koreksi, pengecualian, 
 | Kesenjangan kompetensi | Belum ada kesenjangan kompetensi / Hitung kesenjangan setelah memetakan kompetensi ke posisi.                                  | Tab Hasil kesenjangan dan Hitung kesenjangan              |
 | Rencana pengembangan   | Belum ada rencana pengembangan / Buat rencana pengembangan untuk melacak tindakan pertumbuhan.                                 | Rencana baru                                              |
 | Jalur karier           | Belum ada jalur karier / Buat jalur karier untuk menampilkan opsi pertumbuhan.                                                 | Kartu kesiapan untuk `STC-00007`                          |
-| Laporan tanpa baris    | Tidak ada baris yang cocok dengan filter ini / Sesuaikan filter atau bersihkan untuk melihat kembali data dalam cakupan.       | `attendance.recap`, `leave.recap` dan dua laporan kinerja |
+| Laporan tanpa baris    | Tidak ada baris yang cocok / Sesuaikan filter atau hapus untuk melihat data sesuai cakupan lagi.                               | `attendance.recap`, `leave.recap` dan dua laporan kinerja |
 | Tampilan tersimpan     | Belum ada tampilan tersimpan / Simpan filter saat ini untuk digunakan kembali nanti.                                           | Tombol Simpan tampilan                                    |
 | Linimasa karyawan      | Belum ada entri linimasa / Peristiwa kepegawaian akan muncul di sini setelah dibuat.                                           | Kartu profil                                              |
 

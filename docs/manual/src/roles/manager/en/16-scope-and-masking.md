@@ -101,6 +101,7 @@ The directory search policy derives from the same group rules: manager rows are 
 :::
 
 ::: callout {type="warning" title="Masking is server-side"}
-| Masked values are nulled in the query layer with `maskPersonFields` before a page renders; hiding a field in the browser is not the protection. The masked-fields alert is informational, while the actual values never reach the page payload for hidden fields. |
+
+Masked values are nulled in the query layer with `maskPersonFields` before a page renders; hiding a field in the browser is not the protection. The masked-fields alert is informational, while the actual values never reach the page payload for hidden fields.
 
 :::

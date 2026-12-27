@@ -131,4 +131,4 @@ This index lists the role-specific terms, screens, permission tokens and error c
 
 :::
 
-| Return to the [Manager role overview](#manager-overview) or the shared [How to use this manual](#how-to-use) for the reading order. |
+Return to the [Manager role overview](#manager-overview) or the shared [How to use this manual](#how-to-use) for the reading order.

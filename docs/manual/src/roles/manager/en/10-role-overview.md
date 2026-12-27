@@ -22,10 +22,11 @@ The **Manager** is the line-management role of STC HRIS. It holds system role `H
 
 :::
 
-| Sign in with `manager@example.com` and the shared demo password `password`. On success the application opens `/dashboard`. The account is active and holds one effective `DIRECT_REPORTS` scope row bound to the STC company. The scope resolves the manager's employee record from the sign-in email (`users.email` matched case-insensitively to `persons.personal_email` inside the tenant), then expands to every employee with an active PRIMARY `reporting_assignment` whose manager is that employee. In the seeded baseline that list contains exactly one person: `STC-00008` Software Engineer. |
+Sign in with `manager@example.com` and the shared demo password `password`. On success the application opens `/dashboard`. The account is active and holds one effective `DIRECT_REPORTS` scope row bound to the STC company. The scope resolves the manager's employee record from the sign-in email (`users.email` matched case-insensitively to `persons.personal_email` inside the tenant), then expands to every employee with an active PRIMARY `reporting_assignment` whose manager is that employee. In the seeded baseline that list contains exactly one person: `STC-00008` Software Engineer.
 
 ::: callout {type="note" title="Seeded demo data only"}
-| Every name, email, code, date and value in this manual comes from `prisma/seed.ts` and the fixed seeded dev database described in `docs/manual/README.md`. The seed creates 12 demo users, 12 roles, 100 permissions, 5 organisation units, 5 positions and 36 leave-balance rows, but no attendance events, leave requests, performance cycles, payslips or approvals. Empty lists in this manual are therefore the real seeded state, not missing documentation. |
+
+Every name, email, code, date and value in this manual comes from `prisma/seed.ts` and the fixed seeded dev database described in `docs/manual/README.md`. The seed creates 12 demo users, 12 roles, 100 permissions, 5 organisation units, 5 positions and 36 leave-balance rows, but no attendance events, leave requests, performance cycles, payslips or approvals. Empty lists in this manual are therefore the real seeded state, not missing documentation.
 
 :::
 
@@ -55,24 +56,24 @@ Permissions are still enforced for every action. The following operations are re
 
 ::: table {#tbl-manager-cannot caption="Actions and surfaces outside the Manager role"}
 
-| Cannot do                                                                                               | Reason, screen result or error code                                                                 |
-| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| See employees outside the direct-report scope (company directory, other teams, own record in `/people`) | `DIRECT_REPORTS` scope; detail requests redirect to `/403`                                          |
-| Edit an employee profile or create employees                                                            | No `hris.employee.update` or `hris.employee.create`; no edit or create button                       |
-| Open employee Documents or Onboarding tabs                                                              | No `hris.document.read` or `hris.onboarding.read`; tab URL redirects to `/403`                      |
-| Read unmasked identity, contact, statutory or bank fields of a report                                   | Manager sees names plus administrative fields; masked alert lists hidden fields                     |
-| Manage work sites, shifts or schedules                                                                  | No `hris.attendance.site.manage` or `hris.attendance.schedule.manage`; read-only tables             |
-| Submit or approve a correction for someone else                                                         | Correction form submits for the signed-in employee; approvals only for assigned tasks               |
-| Submit a leave request                                                                                  | No `hris.leave.request`; `/me/leave/new` redirects to `/403` and no Request leave link              |
-| Approve their own leave, correction, assessment or development plan                                     | `SELF_APPROVAL_FORBIDDEN` (403) and workflow `allowSelfApproval: false`                             |
-| Manage performance cycles, calibrate or read calibration data                                           | No `hris.performance.cycle.manage` or `hris.performance.calibrate`                                  |
-| Submit self or peer assessments                                                                         | No `hris.performance.assessment.self` or `hris.performance.assessment.peer`                         |
-| Manage competency frameworks, mappings or career paths                                                  | No `hris.competency.framework.manage`, `hris.competency.mapping.manage` or `hris.careerpath.manage` |
-| Read team or company payslips, or unmask salary                                                         | No `hris.salary.view`; payslip queries return own employee only; team payslip id is 403             |
-| Open Exports or request an export                                                                       | No `hris.report.export` or `hris.audit.read`; `/exports` redirects to `/403`, Export is disabled    |
-| View audit, users, roles, access scopes or impersonate                                                  | No identity/audit tokens; Administration and Hiring groups are absent from the sidebar              |
-| Use payroll periods, runs or adjustments                                                                | No payroll period/run/adjustment tokens; Payroll group shows Payslips only                          |
-| Run sensitive reports such as payroll, hiring, identity or audit                                        | Report definitions require tokens the role does not hold; `/reports/<key>` redirects to `/403`      |
+| Cannot do                                                                                               | Reason, screen result or error code                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| See employees outside the direct-report scope (company directory, other teams, own record in `/people`) | `DIRECT_REPORTS` scope; detail requests redirect to `/403`                                                                                                    |
+| Edit an employee profile or create employees                                                            | No `hris.employee.update` or `hris.employee.create`; no edit or create button                                                                                 |
+| Open employee Documents or Onboarding tabs                                                              | No `hris.document.read` or `hris.onboarding.read`; tab URL redirects to `/403`                                                                                |
+| Read unmasked identity, contact, statutory or bank fields of a report                                   | Manager sees names plus administrative fields; masked alert lists hidden fields                                                                               |
+| Manage work sites, shifts or schedules                                                                  | No `hris.attendance.site.manage` or `hris.attendance.schedule.manage`; read-only tables                                                                       |
+| Submit an attendance correction for someone else                                                        | Correction form always targets the signed-in employee; approving an assigned direct-report correction is allowed through `hris.attendance.correction.approve` |
+| Submit a leave request                                                                                  | No `hris.leave.request`; `/me/leave/new` redirects to `/403` and no Request leave link                                                                        |
+| Approve their own leave, correction, assessment or development plan                                     | `SELF_APPROVAL_FORBIDDEN` (403) and workflow `allowSelfApproval: false`                                                                                       |
+| Manage performance cycles, calibrate or read calibration data                                           | No `hris.performance.cycle.manage` or `hris.performance.calibrate`                                                                                            |
+| Submit self or peer assessments                                                                         | No `hris.performance.assessment.self` or `hris.performance.assessment.peer`                                                                                   |
+| Manage competency frameworks, mappings or career paths                                                  | No `hris.competency.framework.manage`, `hris.competency.mapping.manage` or `hris.careerpath.manage`                                                           |
+| Read team or company payslips, or unmask salary                                                         | No `hris.salary.view`; payslip queries return own employee only; team payslip id is 403                                                                       |
+| Open Exports or request an export                                                                       | No `hris.report.export` or `hris.audit.read`; `/exports` redirects to `/403`, Export is disabled                                                              |
+| View audit, users, roles, access scopes or impersonate                                                  | No identity/audit tokens; Administration and Hiring groups are absent from the sidebar                                                                        |
+| Use payroll periods, runs or adjustments                                                                | No payroll period/run/adjustment tokens; Payroll group shows Payslips only                                                                                    |
+| Run sensitive reports such as payroll, hiring, identity or audit                                        | Report definitions require tokens the role does not hold; `/reports/<key>` redirects to `/403`                                                                |
 
 :::
 

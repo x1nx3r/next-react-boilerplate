@@ -1,12 +1,12 @@
 # Halaman, navigasi, dan tindakan {#manager-pages-and-actions}
 
-Bab ini adalah matriks cakupan untuk `HRIS-ROLE-007`. Isinya dihasilkan dari `node scripts/manual/coverage.mjs --role manager` (15 token izin yang diberikan, 20 item navigasi, 30 halaman yang dapat dijangkau dengan 10 halaman guard langsung yang tidak tertaut di sidebar, dan 12 server action ber-guard token yang dapat dijangkau) dan diverifikasi terhadap aplikasi hasil seed langsung pada 1 Januari 2026 (Asia/Jakarta).
+Bab ini adalah matriks cakupan untuk `HRIS-ROLE-007`. Isinya dihasilkan dari `node scripts/manual/coverage.mjs --role manager` (15 token izin yang diberikan, 20 entri navigasi yang dihitung coverage — 16 item sidebar utama langsung ditambah 4 tautan halaman pengaturan —, 30 halaman yang dapat dijangkau dengan 10 halaman guard langsung yang tidak tertaut di sidebar, dan 12 server action ber-guard token yang dapat dijangkau) dan diverifikasi terhadap aplikasi hasil seed langsung pada 1 Januari 2026 (Asia/Jakarta).
 
 ## Peta sidebar {#manager-sidebar-map}
 
-Sidebar disaring oleh `src/config/navigation.ts`. Manajer melihat delapan grup dan 20 item; grup Rekrutmen dan Administrasi tidak ada karena tidak ada itemnya yang cocok dengan token yang diberikan.
+Sidebar utama dirender oleh `src/components/app-shell/app-sidebar.tsx` memakai `filterNavGroups(navGroups)` dari `src/config/navigation.ts`. Manajer melihat **tujuh grup sidebar dan 16 item**; grup Rekrutmen dan Administrasi tidak ada karena tidak ada itemnya yang cocok dengan token yang diberikan. Empat tautan pengaturan **bukan** bagian dari sidebar utama: `src/components/settings/settings-nav.tsx` merendernya sebagai `SettingsNav` di dalam tata letak `/settings`, dan dasbor menyediakan pintasan **Profil**, **Kata sandi**, dan **Keamanan**. `coverage.mjs` melaporkan 20 entri navigasi karena juga menghitung `settingsNavItems`.
 
-::: table {#tbl-manager-sidebar caption="Grup dan item sidebar yang terlihat oleh Manajer"}
+::: table {#tbl-manager-sidebar caption="Grup dan item sidebar utama yang terlihat oleh Manajer"}
 
 | Grup       | Item           | Href                       | Aturan izin                                                                                                                       |
 | ---------- | -------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -26,14 +26,10 @@ Sidebar disaring oleh `src/config/navigation.ts`. Manajer melihat delapan grup d
 | Kinerja    | Pengembangan   | `/performance/development` | `hris.developmentplan.manage`                                                                                                     |
 | Kinerja    | Karier         | `/performance/career`      | `hris.performance.cycle.read` ATAU `hris.careerpath.manage`                                                                       |
 | Laporan    | Laporan        | `/reports`                 | `hris.report.view`                                                                                                                |
-| Pengaturan | Profil         | `/settings/profile`        | hanya sesi                                                                                                                        |
-| Pengaturan | Kata sandi     | `/settings/password`       | hanya sesi                                                                                                                        |
-| Pengaturan | Tampilan       | `/settings/appearance`     | hanya sesi                                                                                                                        |
-| Pengaturan | Keamanan       | `/settings/security`       | hanya sesi                                                                                                                        |
 
 :::
 
-| Bilah atas juga menampilkan tombol buka/tutup sidebar, lonceng notifikasi, dan pengalih bahasa; pintasan pengaturan dari dasbor mengarah ke `/settings/profile`, `/settings/password`, dan `/settings/security`. |
+Bilah atas juga menampilkan tombol buka/tutup sidebar, lonceng notifikasi, dan pengalih bahasa. Empat tautan pengaturan (`/settings/profile`, `/settings/password`, `/settings/appearance`, `/settings/security`) dicapai dari `SettingsNav` di dalam `/settings/*` dan dari pintasan dasbor, bukan dari sidebar utama. Header sidebar menampilkan nama aplikasi dan label peran pengguna yang masuk, sedangkan footer sidebar berisi menu akun.
 
 ## Matriks izin {#manager-permission-matrix}
 
@@ -61,7 +57,7 @@ Sidebar disaring oleh `src/config/navigation.ts`. Manajer melihat delapan grup d
 
 :::
 
-| Token yang **tidak** dipegang peran sama pentingnya: tidak ada `hris.identity.*`, `hris.audit.read`, `hris.org.read`, `hris.employee.create/update`, `hris.document.*`, `hris.onboarding.*`, `hris.attendance.site.manage`, `hris.attendance.schedule.manage`, `hris.attendance.correction.admin`, `hris.leave.request`, `hris.leave.override`, `hris.salary.view`, `hris.statutory.view`, `hris.payroll.run.*`, `hris.performance.cycle.manage`, `hris.performance.assessment.self`, `hris.performance.assessment.peer`, `hris.performance.calibrate`, `hris.competency.framework.manage`, `hris.competency.mapping.manage`, `hris.careerpath.manage`, `hris.report.export`, `hris.export`, `hris.hiring.*`, atau `hris.identity.impersonate`. |
+Token yang **tidak** dipegang peran sama pentingnya: tidak ada `hris.identity.*`, `hris.audit.read`, `hris.org.read`, `hris.employee.create/update`, `hris.document.*`, `hris.onboarding.*`, `hris.attendance.site.manage`, `hris.attendance.schedule.manage`, `hris.attendance.correction.admin`, `hris.leave.request`, `hris.leave.override`, `hris.salary.view`, `hris.statutory.view`, `hris.payroll.run.*`, `hris.performance.cycle.manage`, `hris.performance.assessment.self`, `hris.performance.assessment.peer`, `hris.performance.calibrate`, `hris.competency.framework.manage`, `hris.competency.mapping.manage`, `hris.careerpath.manage`, `hris.report.export`, `hris.export`, `hris.hiring.*`, atau `hris.identity.impersonate`.
 
 ## Halaman yang dapat dijangkau {#manager-reachable-pages}
 
@@ -191,7 +187,7 @@ Coverage melaporkan 16 aksi ekspor tanpa pembungkus permission-client. Sembilan 
 
 :::
 
-| Pukulan di **Kehadiran saya** bukan server action: peramban mengirim permintaan multipart ke `/api/v1/attendance/check-in` dan `/api/v1/attendance/check-out`, yang menegakkan sesi, karyawan sendiri, geofence, foto, dan aturan WFH. Ubah kata sandi dan aktifkan/verifikasi/nonaktifkan dua faktor memanggil endpoint Better Auth langsung dari formulir pengaturan. |
+Pukulan di **Kehadiran saya** bukan server action: peramban mengirim permintaan multipart ke `/api/v1/attendance/check-in` dan `/api/v1/attendance/check-out`, yang menegakkan sesi, karyawan sendiri, geofence, foto, dan aturan WFH. Ubah kata sandi dan aktifkan/verifikasi/nonaktifkan dua faktor memanggil endpoint Better Auth langsung dari formulir pengaturan.
 
 ## Laporan yang dapat diakses Manajer {#manager-reports-matrix}
 
@@ -211,7 +207,7 @@ Tujuh definisi laporan lolos pemeriksaan izin untuk Manajer. Semuanya memakai `f
 
 :::
 
-| Himpunan kolom detail laporan mengikuti definisi katalog. Pada aplikasi hasil seed hanya `employee.directory`, `employee.headcount`, dan `leave.balances` yang mengembalikan baris; empat sisanya menampilkan **Tidak ada baris yang cocok dengan filter ini** dengan **Sesuaikan filter atau bersihkan untuk melihat kembali data dalam cakupan.** Kunci laporan lain (`payroll.summary`, `payroll.variance`, `hiring.pipeline`, `hiring.candidates`, `identity.access_review`, `audit.events`) dialihkan ke `/403`; kunci tidak dikenal menampilkan halaman 404. |
+Himpunan kolom detail laporan mengikuti definisi katalog. Pada aplikasi hasil seed hanya `employee.directory`, `employee.headcount`, dan `leave.balances` yang mengembalikan baris; empat sisanya menampilkan **Tidak ada baris yang cocok** dengan **Sesuaikan filter atau hapus untuk melihat data sesuai cakupan lagi.** Kunci laporan lain (`payroll.summary`, `payroll.variance`, `hiring.pipeline`, `hiring.candidates`, `identity.access_review`, `audit.events`) dialihkan ke `/403`; kunci tidak dikenal menampilkan halaman 404.
 
 ## Celah coverage dan cara membacanya {#manager-coverage-gaps}
 
@@ -251,4 +247,4 @@ Tujuh definisi laporan lolos pemeriksaan izin untuk Manajer. Semuanya memakai `f
 
 :::
 
-| Batas ini ditegakkan di sisi server oleh `requirePermission`, `assertEmployeeInScope`, `employeeScopeWhere`, kepemilikan tugas alur kerja, dan pemeriksaan cakupan slip gaji; menyembunyikan tautan tidak pernah menjadi satu-satunya kontrol. |
+Batas ini ditegakkan di sisi server oleh `requirePermission`, `assertEmployeeInScope`, `employeeScopeWhere`, kepemilikan tugas alur kerja, dan pemeriksaan cakupan slip gaji; menyembunyikan tautan tidak pernah menjadi satu-satunya kontrol.
