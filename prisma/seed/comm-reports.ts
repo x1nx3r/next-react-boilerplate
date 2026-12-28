@@ -201,6 +201,86 @@ export async function seedDocumentsExt(
   }
 }
 
+const SEED_NOTIFICATION_TASKS = [
+  "Sign contract",
+  "Submit ID documents",
+  "Complete tax form",
+  "Security induction",
+] as const;
+const SEED_NOTIFICATION_VACANCIES = [
+  "Senior Software Engineer",
+  "Payroll Specialist",
+  "Product Designer",
+] as const;
+const SEED_NOTIFICATION_STAGES = ["Interview", "Offer", "Screening"] as const;
+
+function renderSeedNotificationTemplate(
+  template: string,
+  variables: Record<string, string | number>,
+): string {
+  return template.replace(
+    /\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g,
+    (_match, rawKey: string) => {
+      const value = variables[rawKey];
+      return value === undefined || value === null ? "—" : String(value);
+    },
+  );
+}
+
+function seedNotificationVariables(input: {
+  code: string | null | undefined;
+  locale: string;
+  index: number;
+  anchor: Date;
+  employeeName: string;
+  employeeCode: string;
+}): Record<string, string | number> {
+  const { locale, index, anchor, employeeCode } = input;
+  const year = anchor.getUTCFullYear();
+  const dateLocale = locale === "id" ? "id-ID" : "en-US";
+  const anchorDate = anchor.toISOString().slice(0, 10);
+  const interviewDate = new Date(
+    anchor.getTime() +
+      (3 + (index % 12)) * 24 * 60 * 60 * 1000 +
+      ((8 + (index % 8)) * 60 + ((index * 7) % 60)) * 60 * 1000,
+  );
+  const endDate = new Date(
+    anchor.getTime() + (30 + (index % 30)) * 24 * 60 * 60 * 1000,
+  )
+    .toISOString()
+    .slice(0, 10);
+  const scheduledAt = new Intl.DateTimeFormat(dateLocale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Jakarta",
+  }).format(interviewDate);
+  return {
+    leave_request_id: `LR-${year}-${String(1000 + index).padStart(4, "0")}`,
+    work_date: anchorDate,
+    employee_name: input.employeeName,
+    end_date: endDate,
+    period: `${year}-${String(anchor.getUTCMonth() + 1).padStart(2, "0")}`,
+    workflow_type: "Leave request",
+    scheduled_at: scheduledAt,
+    vacancy_title:
+      SEED_NOTIFICATION_VACANCIES[index % SEED_NOTIFICATION_VACANCIES.length]!,
+    stage_label:
+      SEED_NOTIFICATION_STAGES[index % SEED_NOTIFICATION_STAGES.length]!,
+    task_title:
+      SEED_NOTIFICATION_TASKS[index % SEED_NOTIFICATION_TASKS.length]!,
+    cycle_name: `${year} Annual Performance Cycle`,
+    period_start: `${year}-01-01`,
+    period_end: `${year}-12-31`,
+    gap_count: 1 + (index % 4),
+    incomplete_count: index % 2,
+    plan_id: `DP-${year}-${String(100 + index).padStart(4, "0")}`,
+    employee_id: employeeCode,
+    offer_id: `OFF-${year}-${String(100 + index).padStart(4, "0")}`,
+    application_id: `APP-${year}-${String(1000 + index).padStart(4, "0")}`,
+    employee_code: employeeCode,
+  };
+}
+
 export async function seedNotificationsExt(
   ctx: SeedContext,
   org: Record<"STC" | "TCN" | "TCL", TenantOrgData>,
@@ -211,11 +291,20 @@ export async function seedNotificationsExt(
     const target = ctx.config.notifications[tenant.code];
     if (target <= 0) continue;
     const templates = await ctx.prisma.notificationTemplate.findMany({
-      where: { tenantId: tenant.tenantId, locale: "en", channel: "IN_APP" },
-      select: { code: true, subject: true, body: true },
+      where: {
+        tenantId: tenant.tenantId,
+        locale: { in: ["en", "id"] },
+        channel: "IN_APP",
+      },
+      select: { code: true, subject: true, body: true, locale: true },
+      orderBy: [{ code: "asc" }, { locale: "asc" }],
     });
+    const templatesByLocale = {
+      en: templates.filter((template) => template.locale === "en"),
+      id: templates.filter((template) => template.locale === "id"),
+    };
     const users = tenantOrg.employees
-      .filter((e) => e.userId && e.status !== "ARCHIVED")
+      .filter((employee) => employee.userId && employee.status !== "ARCHIVED")
       .slice(
         0,
         Math.max(
@@ -223,61 +312,80 @@ export async function seedNotificationsExt(
           Math.min(tenantOrg.employees.length, Math.ceil(target / 3)),
         ),
       );
-    const rows: Prisma.NotificationMessageCreateManyInput[] = [];
+    const rows: Array<
+      Prisma.NotificationMessageUncheckedCreateInput & { id: string }
+    > = [];
     for (let i = 0; i < target && users.length > 0; i += 1) {
-      const user = users[i % users.length]!;
-      if (!user.userId) continue;
+      const employee = users[i % users.length]!;
+      if (!employee.userId) continue;
+      const locale = i % 3 === 0 ? "id" : "en";
+      const localeTemplates =
+        templatesByLocale[locale].length > 0
+          ? templatesByLocale[locale]
+          : templatesByLocale.en;
       const template =
-        templates.length > 0
-          ? seedPick(`notif:${tenant.code}:${i}:tpl`, templates)
+        localeTemplates.length > 0
+          ? localeTemplates[i % localeTemplates.length]!
           : null;
-      const status = seedPick(`notif:${tenant.code}:${i}:status`, [
-        "READ",
-        "READ",
-        "READ",
-        "SENT",
-        "SENT",
-        "SENT",
-        "SENT",
-        "SKIPPED",
-      ]);
-      const channel = i % 4 === 0 ? "EMAIL" : "IN_APP";
-      const createdAt = addDays(
+      const variables = seedNotificationVariables({
+        code: template?.code,
+        locale,
+        index: i,
         anchor,
-        -seedInt(`notif:${tenant.code}:${i}:age`, 0, 60),
+        employeeName: employee.name,
+        employeeCode: employee.employeeCode,
+      });
+      const status = i % 3 === 0 ? "READ" : "SENT";
+      const baseDay = addDays(
+        anchor,
+        -seedInt(`notif:${tenant.code}:${i}:age`, 0, 45),
       );
+      const createdAt = new Date(
+        baseDay.getTime() +
+          seedInt(`notif:${tenant.code}:${i}:minute`, 0, 23 * 60 + 59) *
+            60 *
+            1000,
+      );
+      const readAt =
+        status === "READ"
+          ? new Date(createdAt.getTime() + 45 * 60 * 1000)
+          : null;
+      const subjectTemplate = template?.subject ?? `Notification ${i + 1}`;
+      const bodyTemplate =
+        template?.body ??
+        seedPick(`notif:${tenant.code}:${i}:body`, [
+          "You have a pending approval task.",
+          "Your leave request status has been updated.",
+          "Your payslip is now available.",
+          "An onboarding task needs your attention.",
+        ]);
       rows.push({
         id: sid(`seed:notification:${tenant.code}:${i}`),
         tenantId: tenant.tenantId,
-        userId: user.userId,
+        userId: employee.userId,
         templateCode: template?.code ?? null,
-        channel,
-        status: status as Prisma.NotificationMessageCreateManyInput["status"],
-        locale: i % 3 === 0 ? "id" : "en",
-        subject: template?.subject ?? `Notification ${i + 1}`,
-        body:
-          template?.body ??
-          seedPick(`notif:${tenant.code}:${i}:body`, [
-            "You have a pending approval task.",
-            "Your leave request status has been updated.",
-            "Your payslip is now available.",
-            "An onboarding task needs your attention.",
-          ]),
-        payload: { seeded: true, index: i },
-        attempts: status === "SENT" || status === "READ" ? 1 : 0,
-        sentAt: status === "SENT" || status === "READ" ? createdAt : null,
-        readAt: status === "READ" ? addDays(createdAt, 1) : null,
+        channel: "IN_APP",
+        status,
+        locale,
+        subject: renderSeedNotificationTemplate(subjectTemplate, variables),
+        body: renderSeedNotificationTemplate(bodyTemplate, variables),
+        payload: { seeded: true, index: i, variables },
+        attempts: 0,
+        sentAt: createdAt,
+        readAt,
         error: null,
         createdAt,
-        updatedAt: status === "READ" ? addDays(createdAt, 1) : createdAt,
+        updatedAt: readAt ?? createdAt,
       });
     }
-    await insertBatches(rows, (batch) =>
-      ctx.prisma.notificationMessage.createMany({
-        data: batch,
-        skipDuplicates: true,
-      }),
-    );
+    for (const row of rows) {
+      const { id, ...data } = row;
+      await ctx.prisma.notificationMessage.upsert({
+        where: { id },
+        update: data,
+        create: row,
+      });
+    }
     console.log(`[seed] ${tenant.code}: ${rows.length} notifications seeded`);
   }
 }

@@ -36,6 +36,7 @@ import type { AppIcon } from "@/types/icon";
 
 export type NavTitleKey =
   | "dashboard"
+  | "settings"
   | "directory"
   | "myProfile"
   | "myAttendance"

@@ -71,7 +71,7 @@ export async function listPerformanceCompanies(
 /** Employees inside the actor's scope, labelled for performance selects. */
 export async function listPerformanceEmployeeOptions(
   actor: ActorContext,
-  filters: { companyId?: string; excludeId?: string } = {},
+  filters: { companyId?: string; excludeId?: string; limit?: number } = {},
 ): Promise<EmployeeOption[]> {
   if (!hasAnyPerformanceToken(actor)) return [];
   if (filters.companyId && !companyIdsOf(actor).includes(filters.companyId)) {
@@ -88,6 +88,10 @@ export async function listPerformanceEmployeeOptions(
       scope,
     ],
   };
+  const requestedLimit = filters.limit ?? 200;
+  const take = Number.isFinite(requestedLimit)
+    ? Math.min(Math.max(Math.trunc(requestedLimit), 1), 2000)
+    : 200;
   const rows = await prisma.employee.findMany({
     where,
     select: {
@@ -96,7 +100,7 @@ export async function listPerformanceEmployeeOptions(
       person: { select: { legalName: true } },
     },
     orderBy: { employeeCode: "asc" },
-    take: 200,
+    take,
   });
   return rows.map((row) => ({ id: row.id, label: employeeLabel(row) }));
 }

@@ -1,11 +1,9 @@
-import Link from "next/link";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
 import { CareerPathDialog } from "@/components/performance/career-path-dialog";
+import { PerformanceEmployeePicker } from "@/components/performance/employee-picker";
 import {
-  buildPerformanceHref,
   careerPathSummary,
   criterionLabelKey,
   firstSearchParam,
@@ -26,7 +24,6 @@ import {
   listPositionLabels,
 } from "@/components/performance/queries";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -77,7 +74,7 @@ export default async function PerformanceCareerPage({
     getTranslations("performance"),
     getTranslations(),
     getPerformanceSelfEmployee(actor),
-    listPerformanceEmployeeOptions(actor).catch(() => []),
+    listPerformanceEmployeeOptions(actor, { limit: 1000 }).catch(() => []),
     listCareerPaths(actor, { limit: 100 }).catch(redirectPerformancePageError),
   ]);
   const t = tRaw as unknown as TranslateFn;
@@ -142,6 +139,14 @@ export default async function PerformanceCareerPage({
   const targetLabel = targetEmployeeId
     ? (employeeLabels.get(targetEmployeeId) ?? targetEmployeeId)
     : null;
+  const pickerEmployees =
+    targetEmployeeId &&
+    targetLabel &&
+    !employees.some((employee) => employee.id === targetEmployeeId)
+      ? [...employees, { id: targetEmployeeId, label: targetLabel }].sort(
+          (left, right) => left.label.localeCompare(right.label),
+        )
+      : employees;
   const criteriaEntries = readiness
     ? Object.entries(readiness.criteria).filter(
         ([, value]) => typeof value === "number",
@@ -162,33 +167,17 @@ export default async function PerformanceCareerPage({
           ) : null
         }
       />
-      {employees.length > 1 ? (
-        <div
-          role="group"
-          className="flex flex-wrap gap-2"
-          aria-label={t("career.employeeSelector")}
-        >
-          {employees.map((employee) => (
-            <Button
-              key={employee.id}
-              variant={employee.id === targetEmployeeId ? "outline" : "ghost"}
-              size="sm"
-              asChild
-            >
-              <Link
-                href={
-                  buildPerformanceHref("/performance/career", {
-                    employeeId: employee.id,
-                  }) as Route
-                }
-                aria-current={
-                  employee.id === targetEmployeeId ? "page" : undefined
-                }
-              >
-                {employee.label}
-              </Link>
-            </Button>
-          ))}
+      {pickerEmployees.length > 1 && targetEmployeeId ? (
+        <div role="group" aria-label={t("career.employeeSelector")}>
+          <PerformanceEmployeePicker
+            options={pickerEmployees}
+            value={targetEmployeeId}
+            basePath="/performance/career"
+            label={t("career.employeeSelector")}
+            placeholder={t("career.employeeSelector")}
+            searchPlaceholder={tAll("common.search")}
+            emptyLabel={tAll("common.noResults")}
+          />
         </div>
       ) : null}
       <Card>

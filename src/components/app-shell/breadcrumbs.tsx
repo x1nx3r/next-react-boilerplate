@@ -14,42 +14,14 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { resolveBreadcrumbModel } from "./breadcrumb-model";
 
 export function Breadcrumbs() {
   const pathname = usePathname();
   const tNav = useTranslations("nav");
-  const tCommon = useTranslations("common");
+  const model = resolveBreadcrumbModel(pathname);
 
-  const labels: Record<string, () => string> = {
-    admin: () => tNav("administration"),
-    users: () => tNav("users"),
-    roles: () => tNav("roles"),
-    access: () => tNav("access"),
-    audit: () => tNav("audit"),
-    notifications: () => tNav("notifications"),
-    settings: () => tNav("settings"),
-    profile: () => tNav("profile"),
-    password: () => tNav("password"),
-    appearance: () => tNav("appearance"),
-    security: () => tNav("security"),
-    create: () => tCommon("create"),
-    edit: () => tCommon("edit"),
-  };
-
-  const segments = pathname.split("/").filter(Boolean);
-  const items = segments
-    .map((segment, index) => {
-      const label = labels[segment]?.();
-      if (!label) return null;
-
-      return {
-        href: `/${segments.slice(0, index + 1).join("/")}`,
-        label,
-      };
-    })
-    .filter((item): item is { href: string; label: string } => !!item);
-
-  if (items.length === 0 || pathname === "/dashboard") {
+  if (model.itemKey === "dashboard" && !model.groupKey) {
     return (
       <Breadcrumb>
         <BreadcrumbList>
@@ -69,20 +41,28 @@ export function Breadcrumbs() {
             <Link href="/dashboard">{tNav("dashboard")}</Link>
           </BreadcrumbLink>
         </BreadcrumbItem>
-        {items.map((item, index) => (
-          <Fragment key={item.href}>
+        {model.groupKey ? (
+          <Fragment>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              {index === items.length - 1 ? (
-                <BreadcrumbPage>{item.label}</BreadcrumbPage>
-              ) : (
-                <BreadcrumbLink asChild>
-                  <Link href={item.href as Route}>{item.label}</Link>
-                </BreadcrumbLink>
-              )}
+              <span className="text-muted-foreground">
+                {tNav(model.groupKey)}
+              </span>
             </BreadcrumbItem>
           </Fragment>
-        ))}
+        ) : null}
+        <Fragment>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            {model.exact ? (
+              <BreadcrumbPage>{tNav(model.itemKey)}</BreadcrumbPage>
+            ) : (
+              <BreadcrumbLink asChild>
+                <Link href={model.href as Route}>{tNav(model.itemKey)}</Link>
+              </BreadcrumbLink>
+            )}
+          </BreadcrumbItem>
+        </Fragment>
       </BreadcrumbList>
     </Breadcrumb>
   );

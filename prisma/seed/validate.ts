@@ -227,6 +227,17 @@ export async function validateSeed(ctx: SeedContext): Promise<void> {
         notifications,
         ctx.config.notifications[tenantCode],
       );
+      const unresolvedNotifications = await prisma.notificationMessage.count({
+        where: {
+          tenantId,
+          OR: [{ subject: { contains: "{{" } }, { body: { contains: "{{" } }],
+        },
+      });
+      if (unresolvedNotifications > 0) {
+        fail(
+          `${code} notifications: ${unresolvedNotifications} contain unresolved placeholders`,
+        );
+      }
       expectAtLeast(
         `${code} audit events`,
         auditEvents,

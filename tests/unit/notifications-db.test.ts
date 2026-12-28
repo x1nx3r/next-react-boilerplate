@@ -458,6 +458,58 @@ describe("notification queries", () => {
   );
 
   it(
+    "lists only in-app sent/read messages and hides skipped or email deliveries",
+    async () => {
+      const actor = makeActor();
+      await withRollback(async (tx) => {
+        await tx.notificationMessage.createMany({
+          data: [
+            {
+              tenantId,
+              userId,
+              channel: "IN_APP",
+              status: "SENT",
+              body: "visible sent",
+            },
+            {
+              tenantId,
+              userId,
+              channel: "IN_APP",
+              status: "READ",
+              body: "visible read",
+            },
+            {
+              tenantId,
+              userId,
+              channel: "IN_APP",
+              status: "SKIPPED",
+              body: "hidden skipped",
+            },
+            {
+              tenantId,
+              userId,
+              channel: "EMAIL",
+              status: "SENT",
+              body: "hidden email",
+            },
+          ],
+        });
+        const result = await listNotifications(actor, { limit: 10 }, tx);
+        expect(result.data.map((row) => row.body).sort()).toEqual([
+          "visible read",
+          "visible sent",
+        ]);
+        const unread = await listNotifications(
+          actor,
+          { unreadOnly: true, limit: 10 },
+          tx,
+        );
+        expect(unread.data.map((row) => row.body)).toEqual(["visible sent"]);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
     "marks own messages read and refuses other users' messages",
     async () => {
       const actor = makeActor();

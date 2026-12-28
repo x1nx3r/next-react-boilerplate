@@ -52,10 +52,9 @@ export async function listNotifications(
   const where: Prisma.NotificationMessageWhereInput = {
     tenantId: actor.tenantId,
     userId: actor.userId,
+    channel: "IN_APP",
+    status: options.unreadOnly ? "SENT" : { in: ["SENT", "READ"] },
   };
-  if (options.unreadOnly) {
-    where.status = "SENT";
-  }
   const decoded = decodeCursor(options.cursor);
   if (decoded) {
     where.AND = [
@@ -123,6 +122,7 @@ export async function markAllNotificationsRead(
     where: {
       tenantId: actor.tenantId,
       userId: actor.userId,
+      channel: "IN_APP",
       status: "SENT",
     },
     data: { status: "READ", readAt: new Date() },

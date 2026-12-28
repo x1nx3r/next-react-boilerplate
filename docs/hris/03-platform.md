@@ -295,4 +295,5 @@ branches. Every transition writes an `ApprovalAction` (append-only).
   queues email through nodemailer when `NOTIFICATION.email_enabled` is true.
   Notification failures never roll back the caller's transaction.
 - In-app UI: header bell with unread count, list, mark read; all users see
-  their own only.
+  their own only. The list shows only `IN_APP` messages in `SENT` or `READ`
+  state, so email/skipped/failed delivery records never appear in the inbox.

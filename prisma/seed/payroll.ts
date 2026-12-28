@@ -768,6 +768,41 @@ export async function seedPayrollExt(
         },
       });
     }
+    const seededRunIds = runRows
+      .map((row) => row.id)
+      .filter((id): id is string => typeof id === "string" && id.length > 0);
+    const keepIds = (rows: ReadonlyArray<{ id?: string | null }>) =>
+      rows
+        .map((row) => row.id)
+        .filter((id): id is string => typeof id === "string" && id.length > 0);
+    if (seededRunIds.length > 0) {
+      // Anchor-date reruns can change which employees are eligible for a run.
+      // Remove stale seeded child rows so counts stay consistent.
+      const keepPayslips = keepIds(payslipRows);
+      const keepItems = keepIds(itemRows);
+      const keepSnapshots = keepIds(snapshotRows);
+      await ctx.prisma.payslip.deleteMany({
+        where: {
+          tenantId: tenant.tenantId,
+          runId: { in: seededRunIds },
+          ...(keepPayslips.length > 0 ? { id: { notIn: keepPayslips } } : {}),
+        },
+      });
+      await ctx.prisma.payrollItem.deleteMany({
+        where: {
+          tenantId: tenant.tenantId,
+          runId: { in: seededRunIds },
+          ...(keepItems.length > 0 ? { id: { notIn: keepItems } } : {}),
+        },
+      });
+      await ctx.prisma.populationSnapshot.deleteMany({
+        where: {
+          tenantId: tenant.tenantId,
+          runId: { in: seededRunIds },
+          ...(keepSnapshots.length > 0 ? { id: { notIn: keepSnapshots } } : {}),
+        },
+      });
+    }
     await insertBatches(payslipRows, (batch) =>
       ctx.prisma.payslip.createMany({ data: batch, skipDuplicates: true }),
     );
