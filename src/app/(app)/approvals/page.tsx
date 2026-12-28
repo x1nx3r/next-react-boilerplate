@@ -144,12 +144,13 @@ export default async function ApprovalsPage({
           <div
             role="group"
             aria-label={t("filter.label")}
-            className="flex items-center gap-1 rounded-full border border-border p-1"
+            className="grid w-full grid-cols-2 gap-1 rounded-full border border-border p-1 sm:flex sm:w-auto sm:items-center"
           >
             <Button
               variant={status === "PENDING" ? "secondary" : "ghost"}
               size="sm"
               asChild
+              className="h-11 w-full sm:h-8 sm:w-auto"
             >
               <Link
                 href={pendingHref as Route}
@@ -162,6 +163,7 @@ export default async function ApprovalsPage({
               variant={status === "COMPLETED" ? "secondary" : "ghost"}
               size="sm"
               asChild
+              className="h-11 w-full sm:h-8 sm:w-auto"
             >
               <Link
                 href={completedHref as Route}
@@ -186,9 +188,9 @@ export default async function ApprovalsPage({
           {items.map((item) => (
             <li key={item.taskId}>
               <Card>
-                <CardHeader>
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="flex flex-col gap-1">
+                <CardHeader className="gap-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 flex-col gap-1">
                       <CardTitle className="text-base">
                         {item.workflowType === "LEAVE_REQUEST"
                           ? t("types.LEAVE_REQUEST")
@@ -196,41 +198,43 @@ export default async function ApprovalsPage({
                             ? t("types.ATTENDANCE_CORRECTION")
                             : item.workflowType}
                       </CardTitle>
-                      <CardDescription>
+                      <CardDescription className="text-xs sm:text-sm">
                         {t("fields.dueAt")}:{" "}
                         {formatInstant(item.dueAt, localeId, item.timezone)}
                       </CardDescription>
                     </div>
-                    <Badge variant="secondary">
+                    <Badge variant="secondary" className="shrink-0">
                       {t(`workflowStatuses.${item.workflowStatus}` as never)}
                     </Badge>
                   </div>
                 </CardHeader>
-                <CardContent className="flex flex-col gap-3 text-sm">
+                <CardContent className="flex flex-col gap-4 text-sm">
                   {item.leave ? (
-                    <dl className="grid gap-2 sm:grid-cols-2">
-                      <div>
-                        <dt className="text-muted-foreground">
+                    <dl className="grid gap-x-4 gap-y-2.5 sm:grid-cols-2">
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
                           {t("fields.leaveType")}
                         </dt>
-                        <dd>{item.leave.leaveType.name}</dd>
+                        <dd className="break-words">
+                          {item.leave.leaveType.name}
+                        </dd>
                       </div>
-                      <div>
-                        <dt className="text-muted-foreground">
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
                           {t("fields.dates")}
                         </dt>
-                        <dd>
+                        <dd className="break-words">
                           {item.leave.startDate} → {item.leave.endDate}
                         </dd>
                       </div>
-                      <div>
-                        <dt className="text-muted-foreground">
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
                           {t("fields.days")}
                         </dt>
                         <dd>{item.leave.daysRequested}</dd>
                       </div>
-                      <div>
-                        <dt className="text-muted-foreground">
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
                           {t("fields.status")}
                         </dt>
                         <dd>
@@ -239,26 +243,28 @@ export default async function ApprovalsPage({
                             : item.leave.status}
                         </dd>
                       </div>
-                      <div className="sm:col-span-2">
-                        <dt className="text-muted-foreground">
+                      <div className="min-w-0 sm:col-span-2">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
                           {t("fields.reason")}
                         </dt>
-                        <dd>{item.leave.reason}</dd>
+                        <dd className="break-words">{item.leave.reason}</dd>
                       </div>
                     </dl>
                   ) : item.correction ? (
-                    <dl className="grid gap-2 sm:grid-cols-2">
-                      <div>
-                        <dt className="text-muted-foreground">
+                    <dl className="grid gap-x-4 gap-y-2.5 sm:grid-cols-2">
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
                           {t("fields.workDate")}
                         </dt>
-                        <dd>{item.correction.workDate}</dd>
+                        <dd className="break-words">
+                          {item.correction.workDate}
+                        </dd>
                       </div>
-                      <div>
-                        <dt className="text-muted-foreground">
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
                           {t("fields.correctionType")}
                         </dt>
-                        <dd>
+                        <dd className="break-words">
                           {isCorrectionType(item.correction.correctionType)
                             ? t(
                                 `correctionTypes.${item.correction.correctionType}` as never,
@@ -266,11 +272,11 @@ export default async function ApprovalsPage({
                             : item.correction.correctionType}
                         </dd>
                       </div>
-                      <div>
-                        <dt className="text-muted-foreground">
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
                           {t("fields.proposedTime")}
                         </dt>
-                        <dd>
+                        <dd className="break-words">
                           {formatInstant(
                             item.correction.proposedTime,
                             localeId,
@@ -278,8 +284,8 @@ export default async function ApprovalsPage({
                           )}
                         </dd>
                       </div>
-                      <div>
-                        <dt className="text-muted-foreground">
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
                           {t("fields.status")}
                         </dt>
                         <dd>
@@ -293,11 +299,13 @@ export default async function ApprovalsPage({
                           })()}
                         </dd>
                       </div>
-                      <div className="sm:col-span-2">
-                        <dt className="text-muted-foreground">
+                      <div className="min-w-0 sm:col-span-2">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
                           {t("fields.reason")}
                         </dt>
-                        <dd>{item.correction.reason}</dd>
+                        <dd className="break-words">
+                          {item.correction.reason}
+                        </dd>
                       </div>
                     </dl>
                   ) : (
@@ -305,12 +313,16 @@ export default async function ApprovalsPage({
                       {t("fields.entityUnavailable")}
                     </p>
                   )}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-col gap-3 border-t border-border/60 pt-3 sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-xs text-muted-foreground">
                       {t("fields.createdAt")}:{" "}
                       {formatInstant(item.createdAt, localeId, item.timezone)}
                     </span>
-                    <Button asChild size="sm">
+                    <Button
+                      asChild
+                      size="sm"
+                      className="h-11 w-full sm:h-8 sm:w-auto"
+                    >
                       <Link href={`/approvals/${item.instanceId}` as Route}>
                         {t("review")}
                       </Link>

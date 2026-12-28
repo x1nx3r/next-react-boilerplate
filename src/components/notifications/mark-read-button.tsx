@@ -8,7 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { markNotificationReadAction } from "@/app/(app)/notifications/actions";
 
-export function MarkReadButton({ notificationId }: { notificationId: string }) {
+export function MarkReadButton({
+  notificationId,
+  className,
+}: {
+  notificationId: string;
+  className?: string;
+}) {
   const router = useRouter();
   const t = useTranslations("notifications");
   const tAll = useTranslations();
@@ -32,6 +38,7 @@ export function MarkReadButton({ notificationId }: { notificationId: string }) {
       size="sm"
       disabled={isPending}
       onClick={() => execute({ notificationId })}
+      className={className}
     >
       {isPending ? <Spinner /> : <CheckIcon />}
       {isPending ? t("markingRead") : t("markRead")}

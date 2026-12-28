@@ -71,7 +71,7 @@ export function NotificationFeed({
   );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4 sm:gap-5">
       {groups.map((group) => (
         <section key={group.key} className="flex flex-col gap-2">
           <h2 className="px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
@@ -88,59 +88,64 @@ export function NotificationFeed({
                 <li
                   key={notification.id}
                   className={cn(
-                    "relative flex gap-3 border-b border-border/60 p-4 last:border-b-0 sm:gap-4",
+                    "relative flex flex-col gap-3 border-b border-border/60 p-3.5 last:border-b-0 sm:flex-row sm:items-center sm:gap-4 sm:p-4",
                     isUnread && "bg-primary/[0.035]",
                   )}
                 >
                   {isUnread ? (
                     <span
                       aria-hidden="true"
-                      className="absolute top-4 bottom-4 left-0 w-0.5 rounded-r-full bg-primary"
+                      className="absolute top-3.5 bottom-3.5 left-0 w-0.5 rounded-r-full bg-primary sm:top-4 sm:bottom-4"
                     />
                   ) : null}
-                  <span
-                    className={cn(
-                      "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full border",
-                      isUnread
-                        ? "border-primary/25 bg-primary/10 text-primary"
-                        : "border-border bg-muted/60 text-muted-foreground",
-                    )}
-                  >
-                    <Icon aria-hidden className="size-4" />
-                  </span>
-                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <p
-                          className={cn(
-                            "text-sm",
-                            isUnread
-                              ? "font-semibold text-foreground"
-                              : "font-medium text-muted-foreground",
-                          )}
+                  <div className="flex min-w-0 flex-1 gap-3 sm:gap-4">
+                    <span
+                      className={cn(
+                        "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full border",
+                        isUnread
+                          ? "border-primary/25 bg-primary/10 text-primary"
+                          : "border-border bg-muted/60 text-muted-foreground",
+                      )}
+                    >
+                      <Icon aria-hidden className="size-4" />
+                    </span>
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                          <p
+                            className={cn(
+                              "text-sm break-words",
+                              isUnread
+                                ? "font-semibold text-foreground"
+                                : "font-medium text-muted-foreground",
+                            )}
+                          >
+                            {title}
+                          </p>
+                          {isUnread ? (
+                            <Badge>{labels.unread}</Badge>
+                          ) : isRead ? (
+                            <Badge variant="secondary">{labels.read}</Badge>
+                          ) : null}
+                        </div>
+                        <time
+                          dateTime={notification.createdAt.toISOString()}
+                          className="shrink-0 text-xs text-muted-foreground tabular-nums"
                         >
-                          {title}
-                        </p>
-                        {isUnread ? (
-                          <Badge>{labels.unread}</Badge>
-                        ) : isRead ? (
-                          <Badge variant="secondary">{labels.read}</Badge>
-                        ) : null}
+                          {timeFormatter.format(notification.createdAt)}
+                        </time>
                       </div>
-                      <time
-                        dateTime={notification.createdAt.toISOString()}
-                        className="shrink-0 text-xs text-muted-foreground tabular-nums"
-                      >
-                        {timeFormatter.format(notification.createdAt)}
-                      </time>
+                      <p className="max-w-3xl text-sm leading-relaxed break-words whitespace-pre-line text-muted-foreground">
+                        {body}
+                      </p>
                     </div>
-                    <p className="max-w-3xl text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
-                      {body}
-                    </p>
                   </div>
                   {isUnread ? (
-                    <div className="shrink-0 self-center">
-                      <MarkReadButton notificationId={notification.id} />
+                    <div className="pl-12 sm:shrink-0 sm:self-center sm:pl-0">
+                      <MarkReadButton
+                        notificationId={notification.id}
+                        className="h-11 w-full sm:h-8 sm:w-auto"
+                      />
                     </div>
                   ) : null}
                 </li>

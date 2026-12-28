@@ -8,7 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { markAllNotificationsReadAction } from "@/app/(app)/notifications/actions";
 
-export function MarkAllReadButton({ disabled }: { disabled: boolean }) {
+export function MarkAllReadButton({
+  disabled,
+  className,
+}: {
+  disabled: boolean;
+  className?: string;
+}) {
   const router = useRouter();
   const t = useTranslations("notifications");
   const tAll = useTranslations();
@@ -32,6 +38,7 @@ export function MarkAllReadButton({ disabled }: { disabled: boolean }) {
       size="sm"
       disabled={disabled || isPending}
       onClick={() => execute()}
+      className={className}
     >
       {isPending ? <Spinner /> : <CheckDone02Icon />}
       {isPending ? t("markingAllRead") : t("markAllRead")}

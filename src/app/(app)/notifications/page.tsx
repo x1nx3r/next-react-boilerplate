@@ -97,16 +97,17 @@ export default async function NotificationsPage({
         title={t("title")}
         description={t("description")}
         actions={
-          <>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
             <div
               role="group"
               aria-label={t("filter.label")}
-              className="flex items-center gap-1 rounded-full border border-border p-1"
+              className="grid w-full grid-cols-2 gap-1 rounded-full border border-border p-1 sm:flex sm:w-auto sm:items-center"
             >
               <Button
                 variant={unreadOnly ? "ghost" : "secondary"}
                 size="sm"
                 asChild
+                className="h-11 w-full sm:h-8 sm:w-auto"
               >
                 <Link
                   href={allHref as Route}
@@ -119,6 +120,7 @@ export default async function NotificationsPage({
                 variant={unreadOnly ? "secondary" : "ghost"}
                 size="sm"
                 asChild
+                className="h-11 w-full sm:h-8 sm:w-auto"
               >
                 <Link
                   href={unreadHref as Route}
@@ -128,8 +130,11 @@ export default async function NotificationsPage({
                 </Link>
               </Button>
             </div>
-            <MarkAllReadButton disabled={unreadCount === 0} />
-          </>
+            <MarkAllReadButton
+              disabled={unreadCount === 0}
+              className="h-11 w-full sm:h-8 sm:w-auto"
+            />
+          </div>
         }
       />
       {notifications.length === 0 ? (
@@ -180,6 +185,7 @@ export default async function NotificationsPage({
                     text={tCommon("previous")}
                     variant="outline"
                     size="sm"
+                    className="h-11 min-w-11 sm:h-8 sm:min-w-0"
                   />
                 </PaginationItem>
                 <PaginationItem>
@@ -187,6 +193,7 @@ export default async function NotificationsPage({
                     href={currentHref}
                     isActive
                     aria-label={tCommon("pageNumber", { page: currentPage })}
+                    className="size-11 sm:size-9"
                   >
                     {currentPage}
                   </PaginationLink>
@@ -197,6 +204,7 @@ export default async function NotificationsPage({
                     text={tCommon("next")}
                     variant="outline"
                     size="sm"
+                    className="h-11 min-w-11 sm:h-8 sm:min-w-0"
                   />
                 </PaginationItem>
               </PaginationContent>

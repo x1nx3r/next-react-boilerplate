@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { ArrowLeftIcon } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { ApprovalDecisionForm } from "@/components/attendance/approval-decision-form";
 import { Badge } from "@/components/ui/badge";
@@ -121,8 +122,16 @@ export default async function ApprovalDetailPage({
         title={t("title")}
         description={t("description", { id: instance.id })}
         actions={
-          <Button asChild variant="outline">
-            <Link href={"/approvals" as Route}>{t("back")}</Link>
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="h-11 w-full sm:h-8 sm:w-auto"
+          >
+            <Link href={"/approvals" as Route}>
+              <ArrowLeftIcon aria-hidden="true" />
+              {t("back")}
+            </Link>
           </Button>
         }
       />
@@ -140,17 +149,17 @@ export default async function ApprovalDetailPage({
         </CardHeader>
         <CardContent>
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <dt className="text-muted-foreground">{t("status")}</dt>
-              <dd>
+              <dd className="break-words">
                 <Badge variant="secondary">
                   {t(`workflowStatuses.${instance.status}` as never)}
                 </Badge>
               </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="text-muted-foreground">{t("currentStep")}</dt>
-              <dd>
+              <dd className="break-words">
                 {(() => {
                   const stepKey = workflowStepTranslationKey(
                     instance.currentStep,
@@ -161,21 +170,27 @@ export default async function ApprovalDetailPage({
                 })()}
               </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="text-muted-foreground">{t("requestedBy")}</dt>
-              <dd>{instance.requestedBy}</dd>
+              <dd className="break-words">{instance.requestedBy}</dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="text-muted-foreground">{t("startedAt")}</dt>
-              <dd>{format(instance.startedAt.toISOString())}</dd>
+              <dd className="break-words">
+                {format(instance.startedAt.toISOString())}
+              </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="text-muted-foreground">{t("completedAt")}</dt>
-              <dd>{format(instance.completedAt?.toISOString() ?? null)}</dd>
+              <dd className="break-words">
+                {format(instance.completedAt?.toISOString() ?? null)}
+              </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="text-muted-foreground">{t("cancelledAt")}</dt>
-              <dd>{format(instance.cancelledAt?.toISOString() ?? null)}</dd>
+              <dd className="break-words">
+                {format(instance.cancelledAt?.toISOString() ?? null)}
+              </dd>
             </div>
           </dl>
         </CardContent>
@@ -187,66 +202,66 @@ export default async function ApprovalDetailPage({
         <CardContent>
           {leave ? (
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
-              <div>
+              <div className="min-w-0">
                 <dt className="text-muted-foreground">
                   {t("labels.employee")}
                 </dt>
-                <dd>{leave.employeeId}</dd>
+                <dd className="break-words">{leave.employeeId}</dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-muted-foreground">
                   {t("labels.leaveType")}
                 </dt>
-                <dd>{leave.leaveType.name}</dd>
+                <dd className="break-words">{leave.leaveType.name}</dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-muted-foreground">{t("labels.dates")}</dt>
-                <dd>
+                <dd className="break-words">
                   {leave.startDate} → {leave.endDate}
                 </dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-muted-foreground">{t("labels.days")}</dt>
-                <dd>{leave.daysRequested}</dd>
+                <dd className="break-words">{leave.daysRequested}</dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-muted-foreground">{t("labels.status")}</dt>
-                <dd>
+                <dd className="break-words">
                   {isLeaveRequestStatus(leave.status)
                     ? tApprovals(`leaveStatuses.${leave.status}` as never)
                     : leave.status}
                 </dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-muted-foreground">
                   {t("labels.requestedBy")}
                 </dt>
-                <dd>{leave.requestedBy}</dd>
+                <dd className="break-words">{leave.requestedBy}</dd>
               </div>
-              <div className="sm:col-span-2">
+              <div className="min-w-0 sm:col-span-2">
                 <dt className="text-muted-foreground">{t("labels.reason")}</dt>
-                <dd>{leave.reason}</dd>
+                <dd className="break-words">{leave.reason}</dd>
               </div>
             </dl>
           ) : correction ? (
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
-              <div>
+              <div className="min-w-0">
                 <dt className="text-muted-foreground">
                   {t("labels.employee")}
                 </dt>
-                <dd>{correction.employeeId}</dd>
+                <dd className="break-words">{correction.employeeId}</dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-muted-foreground">
                   {t("labels.workDate")}
                 </dt>
-                <dd>{correction.workDate}</dd>
+                <dd className="break-words">{correction.workDate}</dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-muted-foreground">
                   {t("labels.correctionType")}
                 </dt>
-                <dd>
+                <dd className="break-words">
                   {isCorrectionType(correction.correctionType)
                     ? tApprovals(
                         `correctionTypes.${correction.correctionType}` as never,
@@ -254,15 +269,17 @@ export default async function ApprovalDetailPage({
                     : correction.correctionType}
                 </dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-muted-foreground">
                   {t("labels.proposedTime")}
                 </dt>
-                <dd>{format(correction.proposedTime)}</dd>
+                <dd className="break-words">
+                  {format(correction.proposedTime)}
+                </dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-muted-foreground">{t("labels.status")}</dt>
-                <dd>
+                <dd className="break-words">
                   {isCorrectionStatus(correction.status)
                     ? tApprovals(
                         `correctionStatuses.${correction.status}` as never,
@@ -270,15 +287,15 @@ export default async function ApprovalDetailPage({
                     : correction.status}
                 </dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-muted-foreground">
                   {t("labels.requestedBy")}
                 </dt>
-                <dd>{correction.requestedBy}</dd>
+                <dd className="break-words">{correction.requestedBy}</dd>
               </div>
-              <div className="sm:col-span-2">
+              <div className="min-w-0 sm:col-span-2">
                 <dt className="text-muted-foreground">{t("labels.reason")}</dt>
-                <dd>{correction.reason}</dd>
+                <dd className="break-words">{correction.reason}</dd>
               </div>
             </dl>
           ) : (
@@ -337,7 +354,7 @@ export default async function ApprovalDetailPage({
                             })()}
                           </Badge>
                         </div>
-                        <span className="text-muted-foreground">
+                        <span className="break-words text-muted-foreground">
                           {t("taskAssignee")}: {task.assigneeUserId ?? "—"} ·{" "}
                           {t("taskDueAt")}:{" "}
                           {format(task.dueAt?.toISOString() ?? null)}
@@ -375,7 +392,7 @@ export default async function ApprovalDetailPage({
                           </span>
                         </div>
                         {action.comment ? (
-                          <p className="text-muted-foreground">
+                          <p className="break-words text-muted-foreground">
                             {action.comment}
                           </p>
                         ) : null}
