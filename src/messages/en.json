@@ -1529,6 +1529,34 @@
     }
   },
   "me": {
+    "hub": {
+      "title": "Me",
+      "description": "Your profile, attendance, leave, payslips and account settings in one place.",
+      "profileTitle": "My profile",
+      "profileDescription": "Account details, photo and employee information.",
+      "attendanceTitle": "Attendance",
+      "attendanceDescription": "Check in and out and review your recent attendance.",
+      "leaveTitle": "Leave",
+      "leaveDescription": "Review leave balances and submit or cancel requests.",
+      "payslipsTitle": "My payslips",
+      "payslipsDescription": "Open and print your payslips.",
+      "quickTitle": "My workspace",
+      "quickDescription": "Jump to the things you use most.",
+      "noQuickTitle": "No workspace shortcuts yet",
+      "noQuickDescription": "Your role does not include any self-service shortcuts right now.",
+      "settingsTitle": "Account settings",
+      "settingsDescription": "Manage your password, appearance and security.",
+      "passwordTitle": "Password",
+      "passwordDescription": "Change your sign-in password.",
+      "appearanceTitle": "Appearance",
+      "appearanceDescription": "Choose your theme and language.",
+      "securityTitle": "Security",
+      "securityDescription": "Manage two-factor authentication and account security.",
+      "avatarAlt": "{name} profile photo",
+      "signOutError": "Could not sign out. Try again.",
+      "signingOut": "Signing out...",
+      "signOutHint": "Sign out of this device when you are finished."
+    },
     "profile": {
       "title": "My profile",
       "description": "Manage your account details and employee information.",
@@ -1630,6 +1658,12 @@
           "reason": "Reason"
         }
       },
+      "quickActionsTitle": "Quick actions",
+      "requestCorrection": "Request correction",
+      "requestLeave": "Request leave",
+      "punchSheetDescription": "Confirm your work mode, photo and location to record this punch.",
+      "locationAutoHint": "We use your device location automatically when you work from the office.",
+      "advancedLocation": "Location trouble? Enter coordinates",
       "latitude": "Latitude (optional)",
       "longitude": "Longitude (optional)",
       "coordinatesHint": "Leave blank to use your device location. If the browser blocks location, enter coordinates manually.",

@@ -13,14 +13,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   getOwnAttendanceContext,
   listOwnCorrections,
 } from "@/components/attendance/queries";
@@ -72,40 +64,33 @@ export default async function MyAttendanceCorrectionsPage() {
               </EmptyHeader>
             </Empty>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("columns.workDate")}</TableHead>
-                    <TableHead>{t("columns.type")}</TableHead>
-                    <TableHead>{t("columns.status")}</TableHead>
-                    <TableHead>{t("columns.reason")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {corrections.map((correction) => (
-                    <TableRow key={correction.id}>
-                      <TableCell>{correction.workDate}</TableCell>
-                      <TableCell>
-                        {isCorrectionType(correction.correctionType)
-                          ? t(`types.${correction.correctionType}`)
-                          : correction.correctionType}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">
-                          {isCorrectionStatus(correction.status)
-                            ? t(`statuses.${correction.status}`)
-                            : correction.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="max-w-xs truncate">
-                        {correction.reason}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border">
+              {corrections.map((correction) => (
+                <li
+                  key={correction.id}
+                  className="flex flex-col gap-2 p-4 text-sm sm:flex-row sm:items-start sm:justify-between sm:gap-4"
+                >
+                  <div className="flex flex-col gap-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium">{correction.workDate}</span>
+                      <Badge variant="secondary">
+                        {isCorrectionStatus(correction.status)
+                          ? t(`statuses.${correction.status}`)
+                          : correction.status}
+                      </Badge>
+                    </div>
+                    <p className="text-muted-foreground">
+                      {isCorrectionType(correction.correctionType)
+                        ? t(`types.${correction.correctionType}`)
+                        : correction.correctionType}
+                    </p>
+                  </div>
+                  <p className="max-w-xl break-words text-muted-foreground sm:text-right">
+                    {correction.reason}
+                  </p>
+                </li>
+              ))}
+            </ul>
           )}
         </CardContent>
       </Card>

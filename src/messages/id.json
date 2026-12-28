@@ -1529,6 +1529,34 @@
     }
   },
   "me": {
+    "hub": {
+      "title": "Saya",
+      "description": "Profil, kehadiran, cuti, slip gaji, dan pengaturan akun Anda dalam satu tempat.",
+      "profileTitle": "Profil saya",
+      "profileDescription": "Detail akun, foto, dan informasi karyawan.",
+      "attendanceTitle": "Kehadiran",
+      "attendanceDescription": "Lakukan check-in dan check-out serta lihat kehadiran terbaru Anda.",
+      "leaveTitle": "Cuti",
+      "leaveDescription": "Lihat saldo cuti dan ajukan atau batalkan permintaan.",
+      "payslipsTitle": "Slip gaji saya",
+      "payslipsDescription": "Buka dan cetak slip gaji Anda.",
+      "quickTitle": "Ruang kerja saya",
+      "quickDescription": "Buka akses cepat ke menu yang paling sering Anda gunakan.",
+      "noQuickTitle": "Belum ada pintasan ruang kerja",
+      "noQuickDescription": "Peran Anda belum memiliki pintasan layanan mandiri saat ini.",
+      "settingsTitle": "Pengaturan akun",
+      "settingsDescription": "Kelola kata sandi, tampilan, dan keamanan Anda.",
+      "passwordTitle": "Kata sandi",
+      "passwordDescription": "Ubah kata sandi masuk Anda.",
+      "appearanceTitle": "Tampilan",
+      "appearanceDescription": "Pilih tema dan bahasa Anda.",
+      "securityTitle": "Keamanan",
+      "securityDescription": "Kelola autentikasi dua faktor dan keamanan akun.",
+      "avatarAlt": "Foto profil {name}",
+      "signOutError": "Tidak dapat keluar. Coba lagi.",
+      "signingOut": "Sedang keluar...",
+      "signOutHint": "Keluar dari perangkat ini setelah selesai."
+    },
     "profile": {
       "title": "Profil saya",
       "description": "Kelola detail akun dan informasi karyawan Anda.",
@@ -1630,6 +1658,12 @@
           "reason": "Alasan"
         }
       },
+      "quickActionsTitle": "Aksi cepat",
+      "requestCorrection": "Ajukan koreksi",
+      "requestLeave": "Ajukan cuti",
+      "punchSheetDescription": "Konfirmasi mode kerja, foto, dan lokasi Anda untuk mencatat absensi ini.",
+      "locationAutoHint": "Kami memakai lokasi perangkat Anda secara otomatis saat Anda bekerja di kantor.",
+      "advancedLocation": "Kendala lokasi? Masukkan koordinat",
       "latitude": "Lintang (opsional)",
       "longitude": "Bujur (opsional)",
       "coordinatesHint": "Biarkan kosong untuk memakai lokasi perangkat. Bila browser memblokir lokasi, masukkan koordinat secara manual.",

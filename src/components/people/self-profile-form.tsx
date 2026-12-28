@@ -126,6 +126,7 @@ export function SelfProfileForm({
                     {tFields("phone")}
                   </FieldLabel>
                   <Input
+                    className="h-11 md:h-9"
                     id="self-phone"
                     type="tel"
                     autoComplete="tel"
@@ -142,6 +143,7 @@ export function SelfProfileForm({
                     {tFields("personalEmail")}
                   </FieldLabel>
                   <Input
+                    className="h-11 md:h-9"
                     id="self-personal-email"
                     type="email"
                     autoComplete="email"
@@ -159,6 +161,7 @@ export function SelfProfileForm({
                     {tFields("preferredName")}
                   </FieldLabel>
                   <Input
+                    className="h-11 md:h-9"
                     id="self-preferred-name"
                     {...form.register("preferredName")}
                   />
@@ -173,6 +176,7 @@ export function SelfProfileForm({
                     {tFields("maritalStatus")}
                   </FieldLabel>
                   <Input
+                    className="h-11 md:h-9"
                     id="self-marital-status"
                     {...form.register("maritalStatus")}
                   />
@@ -189,6 +193,7 @@ export function SelfProfileForm({
                     {tFields("addressLine")}
                   </FieldLabel>
                   <Input
+                    className="h-11 md:h-9"
                     id="self-address-line"
                     autoComplete="street-address"
                     {...form.register("addressLine")}
@@ -199,6 +204,7 @@ export function SelfProfileForm({
                     {tFields("addressCity")}
                   </FieldLabel>
                   <Input
+                    className="h-11 md:h-9"
                     id="self-address-city"
                     autoComplete="address-level2"
                     {...form.register("addressCity")}
@@ -209,6 +215,7 @@ export function SelfProfileForm({
                     {tFields("addressProvince")}
                   </FieldLabel>
                   <Input
+                    className="h-11 md:h-9"
                     id="self-address-province"
                     autoComplete="address-level1"
                     {...form.register("addressProvince")}
@@ -219,6 +226,7 @@ export function SelfProfileForm({
                     {tFields("addressPostalCode")}
                   </FieldLabel>
                   <Input
+                    className="h-11 md:h-9"
                     id="self-address-postal-code"
                     autoComplete="postal-code"
                     {...form.register("addressPostalCode")}
@@ -233,6 +241,7 @@ export function SelfProfileForm({
                     {tFields("emergencyName")}
                   </FieldLabel>
                   <Input
+                    className="h-11 md:h-9"
                     id="self-emergency-name"
                     {...form.register("emergencyName")}
                   />
@@ -242,6 +251,7 @@ export function SelfProfileForm({
                     {tFields("emergencyPhone")}
                   </FieldLabel>
                   <Input
+                    className="h-11 md:h-9"
                     id="self-emergency-phone"
                     type="tel"
                     {...form.register("emergencyPhone")}
@@ -256,6 +266,7 @@ export function SelfProfileForm({
                     {tFields("educationSchool")}
                   </FieldLabel>
                   <Input
+                    className="h-11 md:h-9"
                     id="self-education-school"
                     {...form.register("educationSchool")}
                   />
@@ -265,6 +276,7 @@ export function SelfProfileForm({
                     {tFields("educationLevel")}
                   </FieldLabel>
                   <Input
+                    className="h-11 md:h-9"
                     id="self-education-level"
                     {...form.register("educationLevel")}
                   />
@@ -274,6 +286,7 @@ export function SelfProfileForm({
                     {tFields("educationYear")}
                   </FieldLabel>
                   <Input
+                    className="h-11 md:h-9"
                     id="self-education-year"
                     {...form.register("educationYear")}
                   />
@@ -286,6 +299,7 @@ export function SelfProfileForm({
       <CardFooter className="justify-end border-t">
         <Button
           type="button"
+          className="h-11 w-full sm:h-9 sm:w-auto"
           onClick={form.handleSubmit(onSubmit)}
           disabled={isPending || !hasEditable}
         >

@@ -654,6 +654,38 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "nav.mobile.leave",
       "nav.mobile.work",
       "nav.mobile.me",
+      "me.hub.title",
+      "me.hub.description",
+      "me.hub.profileTitle",
+      "me.hub.profileDescription",
+      "me.hub.attendanceTitle",
+      "me.hub.attendanceDescription",
+      "me.hub.leaveTitle",
+      "me.hub.leaveDescription",
+      "me.hub.payslipsTitle",
+      "me.hub.payslipsDescription",
+      "me.hub.quickTitle",
+      "me.hub.quickDescription",
+      "me.hub.noQuickTitle",
+      "me.hub.noQuickDescription",
+      "me.hub.settingsTitle",
+      "me.hub.settingsDescription",
+      "me.hub.passwordTitle",
+      "me.hub.passwordDescription",
+      "me.hub.appearanceTitle",
+      "me.hub.appearanceDescription",
+      "me.hub.securityTitle",
+      "me.hub.securityDescription",
+      "me.hub.avatarAlt",
+      "me.hub.signOutError",
+      "me.hub.signingOut",
+      "me.hub.signOutHint",
+      "me.attendance.quickActionsTitle",
+      "me.attendance.requestCorrection",
+      "me.attendance.requestLeave",
+      "me.attendance.punchSheetDescription",
+      "me.attendance.locationAutoHint",
+      "me.attendance.advancedLocation",
     ];
     for (const key of added) {
       expect(enKeys, key).toContain(key);
@@ -667,8 +699,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "de62394b43f1c0d2907b679deac9fa9f34570f286e7a57d4f3a7b2cb1c1aef9a",
     );
-    expect(enKeys).toHaveLength(3448);
-    expect(idKeys).toHaveLength(3448);
+    expect(enKeys).toHaveLength(3480);
+    expect(idKeys).toHaveLength(3480);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 

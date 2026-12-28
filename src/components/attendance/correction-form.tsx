@@ -122,6 +122,7 @@ export function CorrectionForm() {
               <Input
                 id="correction-work-date"
                 type="date"
+                className="h-11 md:h-9"
                 aria-invalid={!!form.formState.errors.workDate}
                 {...form.register("workDate")}
               />
@@ -143,7 +144,10 @@ export function CorrectionForm() {
                   )
                 }
               >
-                <SelectTrigger id="correction-type" className="w-full">
+                <SelectTrigger
+                  id="correction-type"
+                  className="h-11 w-full md:h-9"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -165,6 +169,7 @@ export function CorrectionForm() {
               <Input
                 id="correction-proposed-time"
                 type="datetime-local"
+                className="h-11 md:h-9"
                 aria-invalid={!!form.formState.errors.proposedTime}
                 {...form.register("proposedTime")}
               />
@@ -179,6 +184,7 @@ export function CorrectionForm() {
               <FieldLabel htmlFor="correction-reason">{t("reason")}</FieldLabel>
               <Textarea
                 id="correction-reason"
+                className="min-h-24"
                 aria-invalid={!!form.formState.errors.reason}
                 {...form.register("reason")}
               />
@@ -187,8 +193,12 @@ export function CorrectionForm() {
               </FieldError>
             </Field>
           </FieldGroup>
-          <div>
-            <Button type="submit" disabled={action.isPending}>
+          <div className="flex flex-col sm:flex-row">
+            <Button
+              type="submit"
+              className="h-11 w-full sm:h-9 sm:w-auto"
+              disabled={action.isPending}
+            >
               {action.isPending ? <Spinner /> : <Edit01Icon />}
               {action.isPending ? t("submitting") : t("submit")}
             </Button>
