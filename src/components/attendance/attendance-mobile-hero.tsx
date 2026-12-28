@@ -25,48 +25,63 @@ export function AttendanceMobileHero({
     return () => window.clearInterval(timer);
   }, []);
   const localeTag = locale === "id" ? "id-ID" : "en-US";
-  const timeLabel = new Intl.DateTimeFormat(localeTag, {
+  const timeParts = new Intl.DateTimeFormat(localeTag, {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
     timeZone: timezone,
-  }).format(now);
-  const dateLabel = new Intl.DateTimeFormat(localeTag, {
+  }).formatToParts(now);
+  const hours = timeParts.find((part) => part.type === "hour")?.value ?? "00";
+  const minutes =
+    timeParts.find((part) => part.type === "minute")?.value ?? "00";
+  const date = new Date(`${today}T00:00:00.000Z`);
+  const weekday = new Intl.DateTimeFormat(localeTag, {
     weekday: "long",
-    day: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+  const monthDay = new Intl.DateTimeFormat(localeTag, {
     month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+  const year = new Intl.DateTimeFormat(localeTag, {
     year: "numeric",
     timeZone: "UTC",
-  }).format(new Date(`${today}T00:00:00.000Z`));
+  }).format(date);
 
   return (
     <section
       aria-label={t("fortuneLabel")}
-      className="flex flex-col gap-5 rounded-2xl border border-border/70 bg-card p-5 shadow-sm md:hidden"
+      className="flex items-start gap-4 md:hidden"
     >
-      <div className="flex flex-col gap-1">
-        <time
-          dateTime={now.toISOString()}
-          className="text-[3.25rem] leading-none font-semibold tracking-[-0.04em] text-foreground tabular-nums"
-        >
-          {timeLabel}
-        </time>
-        <p className="text-sm font-medium text-muted-foreground">{dateLabel}</p>
+      <time
+        dateTime={now.toISOString()}
+        className="flex shrink-0 flex-col items-start text-[5.25rem] leading-[0.8] font-semibold tracking-[-0.06em] text-foreground tabular-nums"
+      >
+        <span>{hours}</span>
+        <span>{minutes}</span>
+      </time>
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <p className="text-sm leading-snug font-semibold text-foreground">
+          <span className="block">{weekday}</span>
+          <span className="block">{monthDay}</span>
+          <span className="block">{year}</span>
+        </p>
+        <figure className="flex items-start gap-2">
+          <Stars01Icon
+            aria-hidden="true"
+            className="mt-1 size-3.5 shrink-0 text-primary"
+          />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <blockquote className="font-display text-[1.15rem] leading-snug text-foreground">
+              “{quote.text}”
+            </blockquote>
+            <figcaption className="text-xs font-medium text-muted-foreground">
+              {quote.author}
+            </figcaption>
+          </div>
+        </figure>
       </div>
-      <figure className="flex items-start gap-3 border-t border-border/60 pt-4">
-        <Stars01Icon
-          aria-hidden="true"
-          className="mt-0.5 size-4 shrink-0 text-primary"
-        />
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <blockquote className="text-sm leading-relaxed text-foreground">
-            “{quote.text}”
-          </blockquote>
-          <figcaption className="text-xs font-medium text-muted-foreground">
-            {quote.author}
-          </figcaption>
-        </div>
-      </figure>
     </section>
   );
 }

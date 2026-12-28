@@ -90,7 +90,7 @@ export default async function MyAttendancePage() {
   const canRequestLeave = can(actor, "hris.leave.request");
   const quote = dailyQuoteForDate(context.today);
   return (
-    <div className="flex flex-1 flex-col gap-4 md:gap-6">
+    <div className="flex flex-1 flex-col gap-4 max-md:pb-[clamp(0px,calc(100dvh-36rem),12rem)] md:gap-6">
       <PageHeader
         title={t("title")}
         description={t("description")}
@@ -115,7 +115,6 @@ export default async function MyAttendancePage() {
             fallbackClockOutAt={punchState.clockOutAt}
             photoRequired={photoRequired ?? true}
             wfhEnabled={wfhEnabled ?? true}
-            canReadHistory={canReadHistory}
           />
         )}
       </div>
