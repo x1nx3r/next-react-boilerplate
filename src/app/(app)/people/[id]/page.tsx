@@ -386,7 +386,7 @@ export default async function EmployeeDetailPage({
                 </Link>
               </Button>
             ) : null}
-            {invitableAccount ? (
+            {invitableAccount && !isSelf ? (
               <EmployeeInvitationButton user={invitableAccount} />
             ) : null}
             {canUpdate ? (
@@ -399,7 +399,7 @@ export default async function EmployeeDetailPage({
           </>
         }
       />
-      {canInviteAccount && !linkedAccount ? (
+      {canInviteAccount && !isSelf && !linkedAccount ? (
         <Alert>
           <AlertDescription>{tDetail("accountPending")}</AlertDescription>
         </Alert>
