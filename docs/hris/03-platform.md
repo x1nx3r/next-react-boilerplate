@@ -170,6 +170,8 @@ createdBy, reason?)`. `getConfig(tenantId, companyId, area, key)` returns the
 | PAYROLL      | `bpjs_rates`                 | Kesehatan 1%/4% cap 12,000,000; JHT 2%/3.7%; JP 1%/2% cap 10,000,000             |
 | PAYROLL      | `payslip_password_policy`    | `LAST4_NIK`                                                                      |
 | PAYROLL      | `payment_enabled`            | false (no bank file generation in v1)                                            |
+| PAYROLL      | `monthlyization_method`      | `MONTHLY` (`ANNUAL_DIV_12` and `ANNUAL` also supported)                          |
+| PAYROLL      | `variance_threshold`         | `0.1` ratio (10% variance flag threshold)                                        |
 | HIRING       | `sources`                    | `["CAREER_PORTAL","REFERRAL","JOB_BOARD","SOCIAL","OTHER"]`                      |
 | HIRING       | `default_pipeline`           | `["APPLIED","SCREENING","INTERVIEW","ASSESSMENT","USER_REVIEW","OFFER","HIRED"]` |
 | HIRING       | `offer_expiry_days`          | 7                                                                                |

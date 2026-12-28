@@ -8,6 +8,7 @@ import {
   finalizeRunFormSchema,
   financeSignOffFormSchema,
   openPeriodFormSchema,
+  compensationFormSchema,
   payoutFormSchema,
   runActionFormSchema,
   salaryComponentFormSchema,
@@ -16,6 +17,7 @@ import {
   verifyRunFormSchema,
 } from "@/components/payroll/schemas";
 import { resolvePayrollActionError } from "@/components/payroll/helpers";
+import { payrollSettingsFormSchema } from "@/components/payroll/settings";
 import { PermissionError } from "@/lib/identity/authorize";
 import { DomainError } from "@/lib/platform/errors";
 import {
@@ -37,6 +39,8 @@ import {
   updateSalaryComponent,
   upsertSalaryComponent,
 } from "./salary-components";
+import { createCompensation } from "./compensations";
+import { savePayrollSettings } from "./settings";
 
 function rethrowPayrollActionError(error: unknown): never {
   if (error instanceof PermissionError) {
@@ -382,5 +386,53 @@ export const setSalaryComponentStatusAction = permissionActionClient(
       rethrowPayrollActionError(error);
     }
     revalidatePath("/payroll/components");
+    return { ok: true };
+  });
+
+export const updatePayrollSettingsAction = permissionActionClient(
+  "hris.config.manage",
+)
+  .inputSchema(payrollSettingsFormSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    try {
+      const result = await savePayrollSettings(ctx.actor, parsedInput);
+      revalidatePath("/payroll/settings");
+      return { ok: true, ...result };
+    } catch (error) {
+      rethrowPayrollActionError(error);
+    }
+  });
+
+export const createCompensationAction = permissionActionClient(
+  "hris.payroll.compensation.manage",
+)
+  .inputSchema(compensationFormSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    const allowances = parsedInput.allowances.reduce<Record<string, string>>(
+      (result, row) => {
+        result[row.code.trim()] = row.amount.trim();
+        return result;
+      },
+      {},
+    );
+    try {
+      await createCompensation(
+        ctx.actor,
+        {
+          employeeId: parsedInput.employeeId,
+          effectiveDate: parsedInput.effectiveDate,
+          baseSalary: parsedInput.baseSalary,
+          allowances: Object.keys(allowances).length > 0 ? allowances : null,
+        },
+        {
+          idempotencyKey: parsedInput.clientRequestId,
+          scopeKey: "POST /api/v1/payroll/compensations",
+        },
+      );
+    } catch (error) {
+      rethrowPayrollActionError(error);
+    }
+    revalidatePath("/payroll/compensations");
+    revalidatePath(`/people/${parsedInput.employeeId}`);
     return { ok: true };
   });

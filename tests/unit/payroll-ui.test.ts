@@ -22,10 +22,17 @@ import {
   createRunFormSchema,
   financeSignOffFormSchema,
   openPeriodFormSchema,
+  compensationFormSchema,
   payoutFormSchema,
   salaryComponentFormSchema,
   verifyRunFormSchema,
 } from "@/components/payroll/schemas";
+import {
+  payrollSettingValuesEqual,
+  payrollSettingsConfigValuesFromFields,
+  payrollSettingsFieldsFromConfig,
+  payrollSettingsFormSchema,
+} from "@/components/payroll/settings";
 import type { PayrollRunStepState } from "@/components/payroll/types";
 
 const ADMIN_TIER = [
@@ -72,7 +79,94 @@ function makeRun(
   };
 }
 
+describe("payroll settings helpers and schema", () => {
+  it("maps config values to the form and back canonically", () => {
+    const fields = payrollSettingsFieldsFromConfig({});
+    expect(fields.proration_method).toBe("WORKING_DAYS");
+    expect(fields.tax_method).toBe("TER_MONTHLY");
+    expect(fields.monthlyization_method).toBe("MONTHLY");
+    expect(fields.variance_threshold).toBe("10");
+    expect(fields.bpjs_rates.kesehatan).toEqual({
+      employee: "1",
+      employer: "4",
+      cap: "12000000",
+    });
+    expect(fields.bpjs_rates.jht.cap).toBe("");
+    const config = payrollSettingsConfigValuesFromFields(fields);
+    expect(config.variance_threshold).toBe(0.1);
+    expect(config.bpjs_rates.kesehatan.employee).toBe(0.01);
+    expect(config.bpjs_rates.kesehatan.cap).toBe(12000000);
+    expect(config.bpjs_rates.jht.cap).toBeNull();
+    expect(config.ter_table[1]?.rate).toBe(0.0025);
+    expect(
+      payrollSettingValuesEqual(
+        config.bpjs_rates,
+        payrollSettingsConfigValuesFromFields(fields).bpjs_rates,
+      ),
+    ).toBe(true);
+    const rawFields = payrollSettingsFieldsFromConfig({
+      variance_threshold: 12.5,
+      bpjs_rates: {
+        kesehatan: { employee: 0.015, employer: 0.04, cap: null },
+        jht: { employee: 0.02, employer: 0.037 },
+        jp: { employee: 0.01, employer: 0.02, cap: 9000000 },
+      },
+    });
+    expect(rawFields.variance_threshold).toBe("12.5");
+    expect(rawFields.bpjs_rates.kesehatan.cap).toBe("");
+  });
+
+  it("validates settings form fields and TER brackets", () => {
+    const base = {
+      ...payrollSettingsFieldsFromConfig({}),
+      companyId: null,
+      effectiveFrom: "2026-12-28",
+      reason: "Annual policy update",
+    };
+    expect(payrollSettingsFormSchema.safeParse(base).success).toBe(true);
+    const overlapping = payrollSettingsFormSchema.safeParse({
+      ...base,
+      ter_table: [
+        { min: "0", max: "5000000", rate: "0" },
+        { min: "5000000", max: "", rate: "5" },
+      ],
+    });
+    expect(overlapping.success).toBe(false);
+    const maxBelowMin = payrollSettingsFormSchema.safeParse({
+      ...base,
+      ter_table: [{ min: "100", max: "50", rate: "1" }],
+    });
+    expect(maxBelowMin.success).toBe(false);
+    expect(
+      payrollSettingsFormSchema.safeParse({ ...base, reason: "" }).success,
+    ).toBe(false);
+  });
+});
+
 describe("salary component form schema", () => {
+  it("validates compensation rows and duplicate allowance codes", () => {
+    const base = {
+      employeeId: "emp-1",
+      effectiveDate: "2026-12-28",
+      baseSalary: "7500000",
+      allowances: [{ code: "transport", amount: "500000" }],
+      clientRequestId: "req-comp-1",
+    };
+    expect(compensationFormSchema.safeParse(base).success).toBe(true);
+    expect(
+      compensationFormSchema.safeParse({
+        ...base,
+        allowances: [
+          { code: "transport", amount: "500000" },
+          { code: "Transport", amount: "100000" },
+        ],
+      }).success,
+    ).toBe(false);
+    expect(
+      compensationFormSchema.safeParse({ ...base, baseSalary: "0" }).success,
+    ).toBe(false);
+  });
+
   it("normalizes codes and validates amount formatting", () => {
     const valid = salaryComponentFormSchema.safeParse({
       code: " deduction_custom ",

@@ -2,7 +2,10 @@ import Link from "next/link";
 import type { Route } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeftIcon as ArrowLeft } from "@x1nx3r/altics-react-icons";
+import {
+  ArrowLeftIcon as ArrowLeft,
+  Coins01Icon as CompensationIcon,
+} from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { EditEmployeeDialog } from "@/components/people/edit-employee-dialog";
 import { ProfileDocumentsTab } from "@/components/people/profile-documents-tab";
@@ -154,6 +157,7 @@ export default async function EmployeeDetailPage({
   const canUpdate = can(actor, "hris.employee.update");
   const canCreateEvent = can(actor, "hris.event.create");
   const canUploadDocuments = can(actor, "hris.document.upload");
+  const canReadCompensation = can(actor, "hris.payroll.compensation.read");
   const canManageOnboarding = can(actor, "hris.onboarding.manage");
   const canWaiveOnboarding = can(actor, "hris.onboarding.waive");
   const canSelfUpdate = can(actor, "hris.self.update");
@@ -286,6 +290,18 @@ export default async function EmployeeDetailPage({
                 {tDetail("back")}
               </Link>
             </Button>
+            {canReadCompensation ? (
+              <Button asChild variant="outline" size="sm">
+                <Link
+                  href={
+                    `/payroll/compensations?employeeId=${encodeURIComponent(detail.employeeId)}` as Route
+                  }
+                >
+                  <CompensationIcon />
+                  {allText("nav.payrollCompensations")}
+                </Link>
+              </Button>
+            ) : null}
             {canUpdate ? (
               <EditEmployeeDialog
                 employeeId={detail.employeeId}

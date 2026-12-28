@@ -20,7 +20,9 @@ import {
   ReceiptIcon as Receipt,
   Rocket01Icon as Development,
   RouteIcon as Career,
+  Coins01Icon as PayrollCompensations,
   Scale01Icon as Scale,
+  Settings01Icon as PayrollSettings,
   ShieldTickIcon as ShieldCheck,
   Sliders02Icon as SalaryComponents,
   Target03Icon as MyPerformance,
@@ -46,6 +48,8 @@ export type NavTitleKey =
   | "approvals"
   | "periodsRuns"
   | "salaryComponents"
+  | "payrollSettings"
+  | "payrollCompensations"
   | "payrollAdjustments"
   | "payslips"
   | "users"
@@ -184,6 +188,18 @@ export const payrollNavItems: NavItem[] = [
     href: "/payroll/components",
     icon: SalaryComponents,
     permissions: ["hris.payroll.component.read"],
+  },
+  {
+    titleKey: "payrollSettings",
+    href: "/payroll/settings",
+    icon: PayrollSettings,
+    permissions: ["hris.config.manage"],
+  },
+  {
+    titleKey: "payrollCompensations",
+    href: "/payroll/compensations",
+    icon: PayrollCompensations,
+    permissions: ["hris.payroll.compensation.read"],
   },
   {
     titleKey: "payrollAdjustments",

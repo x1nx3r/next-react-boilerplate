@@ -2,10 +2,14 @@ import "server-only";
 import { prisma } from "@/lib/db/prisma";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { can } from "@/lib/identity/authorize";
-import { resolveActorEmployeeId } from "@/lib/identity/scope";
+import {
+  employeeScopeWhere,
+  resolveActorEmployeeId,
+} from "@/lib/identity/scope";
 import type {
   AdjustableRunOption,
   PayrollCompanyOption,
+  PayrollCompensationEmployee,
   PayrollEmployeeLabel,
   PayrollPeriodOption,
 } from "./types";
@@ -211,4 +215,34 @@ export async function resolveOwnEmployeeId(
   actor: ActorContext,
 ): Promise<string | null> {
   return resolveActorEmployeeId(actor);
+}
+
+/** Employees inside the actor's payroll scope for compensation screens. */
+export async function listPayrollCompensationEmployees(
+  actor: ActorContext,
+): Promise<PayrollCompensationEmployee[]> {
+  if (
+    !can(actor, "hris.payroll.compensation.read") &&
+    !can(actor, "hris.payroll.compensation.manage")
+  ) {
+    return [];
+  }
+  const scope = await employeeScopeWhere(actor);
+  const rows = await prisma.employee.findMany({
+    where: { AND: [{ tenantId: actor.tenantId }, scope] },
+    select: {
+      id: true,
+      employeeCode: true,
+      companyId: true,
+      employment: { select: { companyId: true } },
+      person: { select: { legalName: true } },
+    },
+    orderBy: { employeeCode: "asc" },
+    take: 2000,
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    label: `${row.employeeCode} — ${row.person.legalName}`,
+    companyId: row.employment?.companyId ?? row.companyId,
+  }));
 }

@@ -105,6 +105,13 @@ manager access to another employee's payslip or salary returns
 - `/payroll/components`: salary component configuration list, status filter,
   create/edit dialog, archive and restore actions (`hris.payroll.component.read`
   / `.manage`).
+- `/payroll/settings`: typed PAYROLL configuration for calculation methods,
+  BPJS rates, PTKP table, TER brackets, variance threshold, monthlyization,
+  payslip password policy and payment flag; tenant default and company override
+  with effective date and reason (`hris.config.manage`).
+- `/payroll/compensations`: effective-dated base salary and allowance history
+  with append-only creation and salary masking (`hris.payroll.compensation.read`
+  / `.manage`).
 - `/payroll/adjustments`: list + create (post-final).
 - `/payroll/payslips` and `/payslips/[id]`: own payslips (employee), scope
   list (HR/Payroll), printable HTML view, download via signed token.

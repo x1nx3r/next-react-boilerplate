@@ -112,7 +112,9 @@
     "myAttendance": "Kehadiran saya",
     "myLeave": "Cuti saya",
     "approvals": "Persetujuan",
-    "salaryComponents": "Komponen gaji"
+    "salaryComponents": "Komponen gaji",
+    "payrollSettings": "Pengaturan penggajian",
+    "payrollCompensations": "Kompensasi"
   },
   "auth": {
     "brand": {
@@ -2113,7 +2115,8 @@
       "invalidDate": "Masukkan tanggal yang valid.",
       "reasonRequired": "Alasan wajib diisi untuk proses khusus.",
       "mustBePositive": "Nominal harus lebih besar dari nol.",
-      "invalidCode": "Gunakan huruf kapital, angka, dan garis bawah saja."
+      "invalidCode": "Gunakan huruf kapital, angka, dan garis bawah saja.",
+      "duplicateAllowance": "Kode tunjangan harus unik."
     },
     "periods": {
       "description": "Buka periode bulanan, lalu tutup untuk mengambil snapshot populasi yang memenuhi syarat.",
@@ -2451,6 +2454,140 @@
         "bpjsCategoryHint": "Dipakai komponen potongan dan biaya pemberi kerja dalam perhitungan BPJS.",
         "pph21Flag": "Komponen PPh 21",
         "pph21FlagHint": "Pakai komponen potongan ini untuk menyimpan hasil perhitungan PPh 21."
+      }
+    },
+    "settings": {
+      "title": "Pengaturan penggajian",
+      "description": "Konfigurasikan metode perhitungan, tarif statutori, tabel pajak, dan perubahan berlaku efektif.",
+      "scope": {
+        "tenant": "Bawaan tenant",
+        "label": "Cakupan konfigurasi",
+        "hint": "Pilih bawaan tenant atau penimpaan perusahaan."
+      },
+      "sections": {
+        "calculation": "Kebijakan perhitungan",
+        "bpjs": "Tarif BPJS",
+        "ptkp": "Tabel PTKP",
+        "ter": "Lapisan pajak TER",
+        "apply": "Terapkan perubahan"
+      },
+      "descriptions": {
+        "calculation": "Bawaan metode perhitungan yang dipakai proses penggajian.",
+        "bpjs": "Porsi karyawan dan pemberi kerja untuk kategori BPJS. Batas upah bersifat opsional.",
+        "ptkp": "Nominal PTKP tahunan menurut status perkawinan dan tanggungan.",
+        "ter": "Lapisan TER bulanan. Kosongkan nilai maksimum untuk lapisan tertinggi tanpa batas.",
+        "apply": "Atur kapan nilai berlaku dan catat alasan perubahan."
+      },
+      "fields": {
+        "proration_method": "Metode prorata",
+        "tax_method": "Metode PPh 21",
+        "monthlyization_method": "Metode bulananisasi",
+        "variance_threshold": "Ambang varians (%)",
+        "payslip_password_policy": "Kebijakan kata sandi slip gaji",
+        "payment_enabled": "Integrasi pembayaran aktif",
+        "employeeRate": "Porsi karyawan (%)",
+        "employerRate": "Porsi pemberi kerja (%)",
+        "cap": "Batas upah (IDR)",
+        "noCapPlaceholder": "Tanpa batas",
+        "terMin": "Penghasilan minimum (IDR)",
+        "terMax": "Penghasilan maksimum (IDR)",
+        "terRate": "Tarif (%)",
+        "effectiveFrom": "Berlaku sejak",
+        "reason": "Alasan",
+        "reasonPlaceholder": "Jelaskan alasan perubahan pengaturan ini."
+      },
+      "hints": {
+        "variance_threshold": "Persentase perubahan dari proses final sebelumnya yang memicu tanda varians.",
+        "payslip_password_policy": "Kunci kebijakan perlindungan dokumen slip gaji. Gunakan huruf kapital, angka, dan garis bawah.",
+        "payment_enabled": "Izinkan integrasi penyedia pembayaran bila didukung. Pencatatan pembayaran tetap manual."
+      },
+      "options": {
+        "proration": {
+          "WORKING_DAYS": "Hari kerja",
+          "CALENDAR_DAYS": "Hari kalender"
+        },
+        "tax": {
+          "TER_MONTHLY": "TER bulanan",
+          "ANNUALIZED": "Disetahunkan"
+        },
+        "monthlyization": {
+          "MONTHLY": "Bulanan",
+          "ANNUAL_DIV_12": "Tahunan dibagi 12",
+          "ANNUAL": "Tahunan"
+        }
+      },
+      "bpjsCategories": {
+        "kesehatan": "BPJS Kesehatan",
+        "jht": "BPJS JHT",
+        "jp": "BPJS JP"
+      },
+      "actions": {
+        "addBracket": "Tambah lapisan",
+        "removeBracket": "Hapus lapisan",
+        "save": "Simpan pengaturan"
+      },
+      "messages": {
+        "saved": "Pengaturan penggajian disimpan.",
+        "noChanges": "Tidak ada perubahan untuk disimpan."
+      },
+      "notes": {
+        "tenantDefault": "Perubahan disimpan ke bawaan tenant. Perusahaan tanpa penimpaan mewarisi nilai ini.",
+        "companyOverride": "Perubahan disimpan sebagai penimpaan untuk perusahaan ini. Perusahaan lain tidak terpengaruh."
+      },
+      "validation": {
+        "required": "Kolom ini wajib diisi.",
+        "invalidAmount": "Masukkan nominal yang valid dengan maksimal 2 desimal.",
+        "invalidPercent": "Masukkan persentase antara 0 dan 100 dengan maksimal 4 desimal.",
+        "invalidDate": "Masukkan tanggal berlaku yang valid.",
+        "reasonRequired": "Masukkan alasan untuk perubahan ini.",
+        "terRequired": "Tambahkan minimal satu lapisan pajak.",
+        "maxBelowMin": "Penghasilan maksimum harus lebih besar atau sama dengan minimum.",
+        "terOverlap": "Lapisan tidak boleh tumpang tindih. Setiap minimum harus di atas maksimum sebelumnya."
+      }
+    },
+    "compensations": {
+      "title": "Kompensasi",
+      "description": "Riwayat gaji pokok dan tunjangan berlaku efektif per karyawan.",
+      "new": "Kompensasi baru",
+      "createTitle": "Tambah kompensasi",
+      "createDescription": "Tambahkan catatan gaji pokok dan tunjangan berlaku efektif baru. Riwayat tidak pernah ditimpa.",
+      "maskedHint": "Nominal gaji disembunyikan untuk peran Anda.",
+      "filterEmployee": "Saring berdasarkan karyawan",
+      "filterCompany": "Saring berdasarkan perusahaan",
+      "allEmployees": "Semua karyawan",
+      "allCompanies": "Semua perusahaan",
+      "table": {
+        "employee": "Karyawan",
+        "company": "Perusahaan",
+        "effectiveDate": "Tanggal berlaku",
+        "baseSalary": "Gaji pokok",
+        "allowances": "Tunjangan",
+        "createdAt": "Dibuat"
+      },
+      "emptyTitle": "Belum ada catatan kompensasi",
+      "emptyHelper": "Tambahkan baris kompensasi berlaku efektif untuk memulai perhitungan penggajian.",
+      "fields": {
+        "employee": "Karyawan",
+        "employeePlaceholder": "Pilih karyawan",
+        "effectiveDate": "Tanggal berlaku",
+        "baseSalary": "Gaji pokok (IDR)",
+        "allowances": "Tunjangan",
+        "allowancesHint": "Opsional. Petakan nama tunjangan seperti transport, meal, atau housing ke nominalnya.",
+        "allowanceCode": "Kode tunjangan",
+        "allowanceAmount": "Nominal (IDR)",
+        "noAllowances": "Belum ada baris tunjangan."
+      },
+      "actions": {
+        "addAllowance": "Tambah tunjangan",
+        "removeAllowance": "Hapus tunjangan",
+        "submitCreate": "Tambah kompensasi"
+      },
+      "pagination": {
+        "next": "Halaman berikutnya",
+        "first": "Halaman pertama"
+      },
+      "messages": {
+        "created": "Catatan kompensasi ditambahkan."
       }
     }
   },

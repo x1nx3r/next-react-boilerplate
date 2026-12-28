@@ -220,3 +220,44 @@ export const setSalaryComponentStatusFormSchema = z.object({
   }),
   clientRequestId,
 });
+
+const allowanceRowFormSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1, "payroll.field.required")
+    .max(64, "payroll.field.tooLong")
+    .refine((value) => /^[A-Za-z0-9_]+$/.test(value), {
+      message: "payroll.field.invalidCode",
+    }),
+  amount: moneyString,
+});
+
+export const compensationFormSchema = z
+  .object({
+    employeeId: requiredId,
+    effectiveDate: z
+      .string()
+      .trim()
+      .refine(isValidDateOnly, "payroll.field.invalidDate"),
+    baseSalary: moneyString.refine((value) => Number(value) > 0, {
+      message: "payroll.field.mustBePositive",
+    }),
+    allowances: z.array(allowanceRowFormSchema).max(50),
+    clientRequestId,
+  })
+  .superRefine((values, ctx) => {
+    const seen = new Set<string>();
+    values.allowances.forEach((row, index) => {
+      const key = row.code.trim().toLowerCase();
+      if (seen.has(key)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["allowances", index, "code"],
+          message: "payroll.field.duplicateAllowance",
+        });
+      }
+      seen.add(key);
+    });
+  });
+export type CompensationFormValues = z.infer<typeof compensationFormSchema>;

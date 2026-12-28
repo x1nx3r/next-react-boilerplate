@@ -71,6 +71,8 @@ export const DEFAULT_CONFIG: Partial<
     },
     payslip_password_policy: "LAST4_NIK",
     payment_enabled: false,
+    monthlyization_method: "MONTHLY",
+    variance_threshold: 0.1,
   },
   HIRING: {
     sources: ["CAREER_PORTAL", "REFERRAL", "JOB_BOARD", "SOCIAL", "OTHER"],

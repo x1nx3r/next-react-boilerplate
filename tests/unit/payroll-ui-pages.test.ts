@@ -26,6 +26,9 @@ const mocks = vi.hoisted(() => ({
   listPayslips: vi.fn(),
   listAdjustments: vi.fn(),
   listSalaryComponents: vi.fn(),
+  listPayrollCompensationEmployees: vi.fn(),
+  listCompensations: vi.fn(),
+  getConfig: vi.fn(),
   getPayrollCompanyMap: vi.fn(),
   listPayrollCompanies: vi.fn(),
   listPayrollPeriodOptions: vi.fn(),
@@ -84,6 +87,8 @@ vi.mock("@/components/payroll/queries", () => ({
     mocks.getPayrollRunLabelMap(...args),
   listAdjustableRunOptions: (...args: unknown[]) =>
     mocks.listAdjustableRunOptions(...args),
+  listPayrollCompensationEmployees: (...args: unknown[]) =>
+    mocks.listPayrollCompensationEmployees(...args),
   resolveOwnEmployeeId: (...args: unknown[]) =>
     mocks.resolveOwnEmployeeId(...args),
 }));
@@ -120,13 +125,31 @@ vi.mock("@/components/payroll/salary-component-dialog", () => ({
 vi.mock("@/components/payroll/salary-component-status-button", () => ({
   SalaryComponentStatusButton: () => null,
 }));
+vi.mock("@/components/payroll/settings-form", () => ({
+  PayrollSettingsForm: () => null,
+}));
+vi.mock("@/components/payroll/compensation-dialog", () => ({
+  CompensationDialog: () => null,
+}));
+vi.mock("@/components/payroll/compensation-filters", () => ({
+  CompensationFilters: () => null,
+}));
+vi.mock("@/lib/platform/config", () => ({
+  getConfig: (...args: unknown[]) => mocks.getConfig(...args),
+}));
+vi.mock("@/lib/payroll/compensations", () => ({
+  listCompensations: (...args: unknown[]) => mocks.listCompensations(...args),
+  createCompensation: vi.fn(),
+}));
 
 import { PermissionError } from "@/lib/identity/authorize";
 import { DomainError } from "@/lib/platform/errors";
 import PayrollAdjustmentsPage from "@/app/(app)/payroll/adjustments/page";
 import MyPayslipsPage from "@/app/(app)/me/payslips/page";
+import PayrollCompensationsPage from "@/app/(app)/payroll/compensations/page";
 import PayrollComponentsPage from "@/app/(app)/payroll/components/page";
 import PayrollPage from "@/app/(app)/payroll/page";
+import PayrollSettingsPage from "@/app/(app)/payroll/settings/page";
 import PayrollPayslipDetailPage from "@/app/(app)/payroll/payslips/[id]/page";
 import PayrollPayslipsPage from "@/app/(app)/payroll/payslips/page";
 import PayrollRunPage from "@/app/(app)/payroll/runs/[id]/page";
@@ -184,6 +207,50 @@ describe("payroll page guards", () => {
     });
     const page = await capture(
       PayrollComponentsPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(page).not.toBeInstanceOf(RedirectSignal);
+  });
+
+  it("redirects /payroll/settings to /403 without config.manage", async () => {
+    mocks.requireActor.mockResolvedValue(actor(["hris.payroll.run.read"]));
+    const error = await capture(
+      PayrollSettingsPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(error).toBeInstanceOf(RedirectSignal);
+    expect((error as RedirectSignal).url).toBe("/403");
+  });
+
+  it("renders /payroll/settings for config managers", async () => {
+    mocks.requireActor.mockResolvedValue(actor(["hris.config.manage"]));
+    mocks.getPayrollCompanyMap.mockResolvedValue(new Map());
+    mocks.getConfig.mockResolvedValue(null);
+    const page = await capture(
+      PayrollSettingsPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(page).not.toBeInstanceOf(RedirectSignal);
+  });
+
+  it("redirects /payroll/compensations to /403 without compensation.read", async () => {
+    mocks.requireActor.mockResolvedValue(actor(["hris.payroll.run.read"]));
+    const error = await capture(
+      PayrollCompensationsPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(error).toBeInstanceOf(RedirectSignal);
+    expect((error as RedirectSignal).url).toBe("/403");
+  });
+
+  it("renders /payroll/compensations for compensation readers", async () => {
+    mocks.requireActor.mockResolvedValue(
+      actor(["hris.payroll.compensation.read"]),
+    );
+    mocks.getPayrollCompanyMap.mockResolvedValue(new Map());
+    mocks.listPayrollCompensationEmployees.mockResolvedValue([]);
+    mocks.listCompensations.mockResolvedValue({
+      data: [],
+      nextCursor: null,
+    });
+    const page = await capture(
+      PayrollCompensationsPage({ searchParams: Promise.resolve({}) }),
     );
     expect(page).not.toBeInstanceOf(RedirectSignal);
   });

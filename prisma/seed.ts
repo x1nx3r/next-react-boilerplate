@@ -1333,6 +1333,8 @@ async function seedConfig(params: {
     },
     { area: "PAYROLL", key: "payslip_password_policy", value: "LAST4_NIK" },
     { area: "PAYROLL", key: "payment_enabled", value: false },
+    { area: "PAYROLL", key: "monthlyization_method", value: "MONTHLY" },
+    { area: "PAYROLL", key: "variance_threshold", value: 0.1 },
     {
       area: "HIRING",
       key: "sources",

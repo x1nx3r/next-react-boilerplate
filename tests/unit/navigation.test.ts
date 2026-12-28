@@ -83,6 +83,8 @@ describe("navigation configuration", () => {
       "/notifications",
       "/payroll",
       "/payroll/components",
+      "/payroll/settings",
+      "/payroll/compensations",
       "/payroll/adjustments",
       "/payroll/payslips",
       "/me/payslips",
@@ -399,9 +401,23 @@ describe("navigation configuration", () => {
     expect(payrollNavItems.map((item) => item.href)).toEqual([
       "/payroll",
       "/payroll/components",
+      "/payroll/settings",
+      "/payroll/compensations",
       "/payroll/adjustments",
       "/payroll/payslips",
     ]);
+    const configAdmin: NavUser = {
+      permissions: ["hris.config.manage"],
+    };
+    expect(
+      filterNavItems(payrollNavItems, configAdmin).map((item) => item.href),
+    ).toEqual(["/payroll/settings"]);
+    const compReader: NavUser = {
+      permissions: ["hris.payroll.compensation.read"],
+    };
+    expect(
+      filterNavItems(payrollNavItems, compReader).map((item) => item.href),
+    ).toEqual(["/payroll/compensations"]);
     const payrollAdmin: NavUser = {
       permissions: [
         "hris.payroll.period.read",
@@ -643,6 +659,8 @@ describe("active navigation matching", () => {
     const payrollItems = [
       { href: "/payroll" },
       { href: "/payroll/components" },
+      { href: "/payroll/settings" },
+      { href: "/payroll/compensations" },
       { href: "/payroll/adjustments" },
       { href: "/payroll/payslips" },
     ];

@@ -147,3 +147,9 @@ export type SalaryComponentView = {
   pph21Flag: boolean;
   status: "ACTIVE" | "ARCHIVED";
 };
+
+export type PayrollCompensationEmployee = {
+  id: string;
+  label: string;
+  companyId: string;
+};

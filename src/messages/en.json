@@ -112,7 +112,9 @@
     "myAttendance": "My attendance",
     "myLeave": "My leave",
     "approvals": "Approvals",
-    "salaryComponents": "Salary components"
+    "salaryComponents": "Salary components",
+    "payrollSettings": "Payroll settings",
+    "payrollCompensations": "Compensations"
   },
   "auth": {
     "brand": {
@@ -2113,7 +2115,8 @@
       "invalidDate": "Enter a valid date.",
       "reasonRequired": "A reason is required for special runs.",
       "mustBePositive": "Amount must be greater than zero.",
-      "invalidCode": "Use uppercase letters, numbers and underscores only."
+      "invalidCode": "Use uppercase letters, numbers and underscores only.",
+      "duplicateAllowance": "Allowance codes must be unique."
     },
     "periods": {
       "description": "Open a monthly period, then close it to snapshot the eligible population.",
@@ -2451,6 +2454,140 @@
         "bpjsCategoryHint": "Used by deduction and employer-cost components in BPJS calculations.",
         "pph21Flag": "PPh 21 component",
         "pph21FlagHint": "Use this deduction component to store calculated PPh 21."
+      }
+    },
+    "settings": {
+      "title": "Payroll settings",
+      "description": "Configure calculation methods, statutory rates, tax tables and effective-dated changes.",
+      "scope": {
+        "tenant": "Tenant default",
+        "label": "Configuration scope",
+        "hint": "Choose tenant default or a company override."
+      },
+      "sections": {
+        "calculation": "Calculation policy",
+        "bpjs": "BPJS rates",
+        "ptkp": "PTKP table",
+        "ter": "TER tax brackets",
+        "apply": "Apply changes"
+      },
+      "descriptions": {
+        "calculation": "Calculation method defaults used by payroll runs.",
+        "bpjs": "Employee and employer shares for BPJS categories. Caps are optional.",
+        "ptkp": "Annual PTKP amounts by marital and dependent status.",
+        "ter": "Monthly TER brackets. Leave the maximum empty for the open-ended top bracket.",
+        "apply": "Set when these values take effect and record why they changed."
+      },
+      "fields": {
+        "proration_method": "Proration method",
+        "tax_method": "PPh 21 method",
+        "monthlyization_method": "Monthlyization method",
+        "variance_threshold": "Variance threshold (%)",
+        "payslip_password_policy": "Payslip password policy",
+        "payment_enabled": "Payment integration enabled",
+        "employeeRate": "Employee share (%)",
+        "employerRate": "Employer share (%)",
+        "cap": "Wage cap (IDR)",
+        "noCapPlaceholder": "No cap",
+        "terMin": "Minimum income (IDR)",
+        "terMax": "Maximum income (IDR)",
+        "terRate": "Rate (%)",
+        "effectiveFrom": "Effective from",
+        "reason": "Reason",
+        "reasonPlaceholder": "Explain why these settings are changing."
+      },
+      "hints": {
+        "variance_threshold": "Percent change from the previous finalized run that triggers a variance flag.",
+        "payslip_password_policy": "Policy key for payslip document protection. Use uppercase letters, numbers and underscores.",
+        "payment_enabled": "Allow payment provider integration when the provider supports it. Payout recording remains manual."
+      },
+      "options": {
+        "proration": {
+          "WORKING_DAYS": "Working days",
+          "CALENDAR_DAYS": "Calendar days"
+        },
+        "tax": {
+          "TER_MONTHLY": "Monthly TER",
+          "ANNUALIZED": "Annualized"
+        },
+        "monthlyization": {
+          "MONTHLY": "Monthly",
+          "ANNUAL_DIV_12": "Annual divided by 12",
+          "ANNUAL": "Annual"
+        }
+      },
+      "bpjsCategories": {
+        "kesehatan": "BPJS Kesehatan",
+        "jht": "BPJS JHT",
+        "jp": "BPJS JP"
+      },
+      "actions": {
+        "addBracket": "Add bracket",
+        "removeBracket": "Remove bracket",
+        "save": "Save settings"
+      },
+      "messages": {
+        "saved": "Payroll settings saved.",
+        "noChanges": "No changes to save."
+      },
+      "notes": {
+        "tenantDefault": "Changes save to the tenant default. Companies without overrides inherit these values.",
+        "companyOverride": "Changes save as company overrides for this company. Other companies are not affected."
+      },
+      "validation": {
+        "required": "This field is required.",
+        "invalidAmount": "Enter a valid amount with up to 2 decimals.",
+        "invalidPercent": "Enter a percentage between 0 and 100 with up to 4 decimals.",
+        "invalidDate": "Enter a valid effective date.",
+        "reasonRequired": "Enter a reason for this change.",
+        "terRequired": "Add at least one tax bracket.",
+        "maxBelowMin": "Maximum income must be greater than or equal to minimum income.",
+        "terOverlap": "Brackets must not overlap. Each minimum must be above the previous maximum."
+      }
+    },
+    "compensations": {
+      "title": "Compensations",
+      "description": "Effective-dated base salary and allowance history per employee.",
+      "new": "New compensation",
+      "createTitle": "Add compensation",
+      "createDescription": "Add a new effective-dated base salary and allowance record. History is never overwritten.",
+      "maskedHint": "Salary amounts are masked for your role.",
+      "filterEmployee": "Filter by employee",
+      "filterCompany": "Filter by company",
+      "allEmployees": "All employees",
+      "allCompanies": "All companies",
+      "table": {
+        "employee": "Employee",
+        "company": "Company",
+        "effectiveDate": "Effective date",
+        "baseSalary": "Base salary",
+        "allowances": "Allowances",
+        "createdAt": "Created"
+      },
+      "emptyTitle": "No compensation records",
+      "emptyHelper": "Add an effective-dated compensation row to start payroll calculations.",
+      "fields": {
+        "employee": "Employee",
+        "employeePlaceholder": "Select employee",
+        "effectiveDate": "Effective date",
+        "baseSalary": "Base salary (IDR)",
+        "allowances": "Allowances",
+        "allowancesHint": "Optional. Map allowance names such as transport, meal or housing to their amounts.",
+        "allowanceCode": "Allowance code",
+        "allowanceAmount": "Amount (IDR)",
+        "noAllowances": "No allowance rows."
+      },
+      "actions": {
+        "addAllowance": "Add allowance",
+        "removeAllowance": "Remove allowance",
+        "submitCreate": "Add compensation"
+      },
+      "pagination": {
+        "next": "Next page",
+        "first": "First page"
+      },
+      "messages": {
+        "created": "Compensation record added."
       }
     }
   },
