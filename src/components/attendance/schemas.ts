@@ -290,3 +290,145 @@ export const decideCorrectionActionSchema = z.object({
   comment: z.string().trim().max(2000).optional(),
   clientRequestId: requestIdSchema.optional(),
 });
+
+export const LEAVE_TYPE_UNITS = ["DAY", "HOUR"] as const;
+export type LeaveTypeUnitFormValue = (typeof LEAVE_TYPE_UNITS)[number];
+
+export const LEAVE_TYPE_ACCRUAL_METHODS = [
+  "ANNUAL_GRANT",
+  "MONTHLY",
+  "NONE",
+] as const;
+export type LeaveTypeAccrualMethodFormValue =
+  (typeof LEAVE_TYPE_ACCRUAL_METHODS)[number];
+
+const optionalDecimal = z
+  .string()
+  .trim()
+  .refine(
+    (value) => value === "" || /^\d+(\.\d{1,2})?$/.test(value),
+    "attendance.leaveTypes.validation.invalidNumber",
+  );
+const optionalLeavePercent = z
+  .string()
+  .trim()
+  .refine(
+    (value) =>
+      value === "" ||
+      (/^\d+(\.\d{1,2})?$/.test(value) &&
+        Number(value) >= 0 &&
+        Number(value) <= 100),
+    "attendance.leaveTypes.validation.invalidPercent",
+  );
+const optionalMonthDay = z
+  .string()
+  .trim()
+  .refine((value) => {
+    if (value === "") return true;
+    const match = /^(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return false;
+    const month = Number(match[1]);
+    const day = Number(match[2]);
+    if (month < 1 || month > 12) return false;
+    return day >= 1 && day <= new Date(Date.UTC(2024, month, 0)).getUTCDate();
+  }, "attendance.leaveTypes.validation.invalidMonthDay");
+const optionalNonNegativeInteger = z
+  .string()
+  .trim()
+  .refine(
+    (value) => value === "" || /^\d+$/.test(value),
+    "attendance.leaveTypes.validation.invalidDays",
+  );
+
+const leaveTypeFormShape = {
+  code: z
+    .string()
+    .trim()
+    .min(1, "validation.required")
+    .max(64, "validation.maxLength")
+    .transform((value) => value.toUpperCase())
+    .refine((value) => /^[A-Z0-9][A-Z0-9_-]*$/.test(value), {
+      message: "validation.invalidCode",
+    }),
+  name: requiredText(200),
+  unit: z.enum(LEAVE_TYPE_UNITS, {
+    message: "validation.invalidStatus",
+  }),
+  paid: z.boolean(),
+  accrualMethod: z.enum(LEAVE_TYPE_ACCRUAL_METHODS, {
+    message: "validation.invalidStatus",
+  }),
+  annualQuota: optionalDecimal,
+  carryForwardCap: optionalDecimal,
+  expiryCarryForwardPct: optionalLeavePercent,
+  expiryMonthDay: optionalMonthDay,
+  attachmentOverDays: optionalNonNegativeInteger,
+  requiresAttachment: z.boolean(),
+  payrollImpact: z.boolean(),
+  eligibleEmploymentTypes: z
+    .array(z.string().trim().min(1, "validation.required").max(64))
+    .max(50),
+  clientRequestId: requestIdSchema,
+};
+
+function validateLeaveTypeForm(
+  values: {
+    accrualMethod: LeaveTypeAccrualMethodFormValue;
+    annualQuota: string;
+    expiryMonthDay: string;
+    attachmentOverDays: string;
+    requiresAttachment: boolean;
+  },
+  ctx: z.RefinementCtx,
+) {
+  if (
+    values.accrualMethod !== "NONE" &&
+    (values.annualQuota.trim() === "" || Number(values.annualQuota) <= 0)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["annualQuota"],
+      message: "attendance.leaveTypes.validation.quotaRequired",
+    });
+  }
+}
+
+export const leaveTypeFormSchema = z
+  .object(leaveTypeFormShape)
+  .superRefine(validateLeaveTypeForm);
+export type LeaveTypeFormValues = z.infer<typeof leaveTypeFormSchema>;
+
+export const updateLeaveTypeFormSchema = z
+  .object({ leaveTypeId: requiredId, ...leaveTypeFormShape })
+  .superRefine(validateLeaveTypeForm);
+
+export const setLeaveTypeActiveFormSchema = z.object({
+  leaveTypeId: requiredId,
+  active: z.boolean(),
+  clientRequestId: requestIdSchema,
+});
+
+export const adjustLeaveBalanceFormSchema = z.object({
+  employeeId: requiredId,
+  leaveTypeId: requiredId,
+  periodYear: z
+    .string()
+    .trim()
+    .refine(
+      (value) =>
+        /^\d{4}$/.test(value) && Number(value) >= 2000 && Number(value) <= 2100,
+      "attendance.leaveBalance.validation.invalidYear",
+    ),
+  delta: z
+    .string()
+    .trim()
+    .refine(
+      (value) => /^-?\d+(\.\d{1,2})?$/.test(value) && Number(value) !== 0,
+      "attendance.leaveBalance.validation.invalidDelta",
+    ),
+  reason: requiredText(500),
+  clientRequestId: requestIdSchema,
+});
+export type AdjustLeaveBalanceFormValues = z.infer<
+  typeof adjustLeaveBalanceFormSchema
+>;

@@ -114,7 +114,9 @@
     "approvals": "Persetujuan",
     "salaryComponents": "Komponen gaji",
     "payrollSettings": "Pengaturan penggajian",
-    "payrollCompensations": "Kompensasi"
+    "payrollCompensations": "Kompensasi",
+    "leaveTypes": "Jenis cuti",
+    "attendanceSettings": "Pengaturan kebijakan"
   },
   "auth": {
     "brand": {
@@ -1992,6 +1994,208 @@
       },
       "empty": "Tidak ada pengecualian kehadiran",
       "emptyHelper": "Pengecualian absensi hilang tampil di sini setelah terdeteksi."
+    },
+    "policy": {
+      "title": "Kebijakan absensi & cuti",
+      "description": "Konfigurasikan aturan absensi, hari libur, jenjang persetujuan, dan bawaan carry-forward dengan perubahan berlaku efektif.",
+      "tabs": {
+        "attendance": "Kebijakan absensi",
+        "leave": "Kebijakan cuti"
+      },
+      "scope": {
+        "label": "Cakupan konfigurasi",
+        "tenant": "Bawaan tenant",
+        "hint": "Pilih bawaan tenant atau penimpaan perusahaan."
+      },
+      "sections": {
+        "attendance": "Aturan absensi",
+        "leave": "Kebijakan cuti",
+        "apply": "Terapkan perubahan"
+      },
+      "descriptions": {
+        "attendance": "Bawaan untuk punch, koreksi, work from home, dan penerimaan event.",
+        "leave": "Urutan jenjang persetujuan, bawaan carry-forward, dan tanggal mundur.",
+        "apply": "Atur kapan nilai berlaku dan catat alasan perubahan."
+      },
+      "fields": {
+        "lateToleranceMinutes": "Toleransi terlambat (menit)",
+        "photoRequired": "Foto wajib",
+        "photoRequiredHint": "Wajibkan foto saat karyawan punch masuk atau keluar.",
+        "geofenceRadiusM": "Radius geofence bawaan (m)",
+        "correctionWindowDays": "Jendela koreksi (hari)",
+        "wfhEnabled": "Work from home aktif",
+        "wfhEnabledHint": "Izinkan punch WFH bila karyawan masih memiliki kuota.",
+        "wfhMonthlyQuotaDays": "Kuota WFH bulanan (hari)",
+        "wfhMonthlyQuotaHint": "Nol menonaktifkan penegakan kuota.",
+        "holidays": "Hari libur",
+        "holidaysHint": "Hari libur yang dikecualikan dari perhitungan hari kerja.",
+        "holidayDate": "Tanggal libur",
+        "noHolidays": "Belum ada hari libur.",
+        "offlineEnabled": "Absensi offline aktif",
+        "offlineEnabledHint": "Izinkan event absensi yang antre saat offline.",
+        "deviceRegistry": "Perangkat terdaftar",
+        "deviceRegistryHint": "ID perangkat yang diizinkan untuk penerimaan event absensi.",
+        "deviceId": "ID perangkat",
+        "deviceIdPlaceholder": "Pengenal perangkat",
+        "noDevices": "Belum ada perangkat terdaftar.",
+        "approvalTiers": "Jenjang persetujuan",
+        "approvalTiersHint": "Urutan menentukan rantai persetujuan. Tanpa jenjang berarti persetujuan otomatis.",
+        "noTiers": "Tidak ada jenjang persetujuan. Permintaan cuti langsung disetujui.",
+        "carryForwardDefaultPct": "Carry-forward bawaan (%)",
+        "carryForwardDefaultPctHint": "Porsi cuti tidak terpakai yang dibawa ke tahun berikutnya bila jenis cuti tidak menimpa.",
+        "carryForwardExpiry": "Kedaluwarsa carry-forward (MM-DD)",
+        "carryForwardExpiryHint": "Bulan dan tanggal saat cuti bawaan kedaluwarsa.",
+        "allowBackdated": "Izinkan pengajuan cuti mundur",
+        "allowBackdatedHint": "Izinkan pengajuan cuti dengan tanggal mulai sebelum hari ini.",
+        "effectiveFrom": "Berlaku sejak",
+        "reason": "Alasan",
+        "reasonPlaceholder": "Jelaskan alasan perubahan kebijakan ini."
+      },
+      "options": {
+        "tiers": {
+          "MANAGER": "Atasan langsung",
+          "HRD": "HRD / Admin HR",
+          "HR_HEAD": "Kepala HR"
+        }
+      },
+      "actions": {
+        "addHoliday": "Tambah hari libur",
+        "removeHoliday": "Hapus hari libur",
+        "addDevice": "Tambah perangkat",
+        "removeDevice": "Hapus perangkat",
+        "addTier": "Tambah jenjang",
+        "removeTier": "Hapus jenjang",
+        "save": "Simpan kebijakan"
+      },
+      "messages": {
+        "saved": "Pengaturan kebijakan disimpan.",
+        "noChanges": "Tidak ada perubahan untuk disimpan."
+      },
+      "notes": {
+        "tenantDefault": "Perubahan disimpan ke bawaan tenant. Perusahaan tanpa penimpaan mewarisi nilai ini.",
+        "companyOverride": "Perubahan disimpan sebagai penimpaan untuk perusahaan ini. Perusahaan lain tidak terpengaruh."
+      },
+      "validation": {
+        "required": "Kolom ini wajib diisi.",
+        "integer": "Masukkan bilangan bulat.",
+        "positiveInteger": "Masukkan bilangan bulat lebih besar dari nol.",
+        "invalidDate": "Masukkan tanggal yang valid.",
+        "invalidMonthDay": "Masukkan bulan dan tanggal yang valid dalam format MM-DD.",
+        "invalidPercent": "Masukkan persentase antara 0 dan 100 dengan maksimal 2 desimal.",
+        "reasonRequired": "Masukkan alasan untuk perubahan ini.",
+        "duplicateHoliday": "Hari libur ini sudah tercantum.",
+        "duplicateDevice": "Perangkat ini sudah tercantum.",
+        "invalidTier": "Pilih jenjang persetujuan yang valid.",
+        "duplicateTier": "Setiap jenjang persetujuan hanya boleh muncul sekali."
+      }
+    },
+    "leaveTypes": {
+      "title": "Jenis cuti",
+      "description": "Konfigurasikan kategori cuti, kuota, metode akrual, batas carry-forward, dan aturan lampiran.",
+      "new": "Jenis cuti baru",
+      "createTitle": "Jenis cuti baru",
+      "createDescription": "Tentukan kategori cuti yang tersedia untuk karyawan.",
+      "editTitle": "Ubah jenis cuti",
+      "editDescription": "Perbarui kuota, akrual, dan aturan kelayakan.",
+      "filterStatus": "Saring berdasarkan status",
+      "statuses": {
+        "ACTIVE": "Aktif",
+        "ARCHIVED": "Nonaktif"
+      },
+      "table": {
+        "code": "Kode",
+        "name": "Nama",
+        "unit": "Satuan",
+        "accrualMethod": "Akrual",
+        "annualQuota": "Kuota tahunan",
+        "carryForwardCap": "Batas carry-forward",
+        "attachment": "Lampiran",
+        "status": "Status"
+      },
+      "units": {
+        "DAY": "Hari",
+        "HOUR": "Jam"
+      },
+      "accrualMethods": {
+        "ANNUAL_GRANT": "Hibah tahunan",
+        "MONTHLY": "Bulanan",
+        "NONE": "Tidak ada"
+      },
+      "yes": "Ya",
+      "no": "Tidak",
+      "fields": {
+        "code": "Kode",
+        "codeHint": "Huruf kapital, angka, tanda hubung, dan garis bawah. Kode dapat diubah nanti dengan hati-hati.",
+        "name": "Nama",
+        "unit": "Satuan",
+        "paid": "Cuti berbayar",
+        "paidHint": "Cuti tetap membayar gaji dan tunjangan.",
+        "accrualMethod": "Metode akrual",
+        "annualQuota": "Kuota tahunan",
+        "annualQuotaHint": "Wajib diisi bila akrual bukan none.",
+        "carryForwardCap": "Batas carry-forward",
+        "carryForwardCapHint": "Saldo tidak terpakai maksimum yang dibawa ke tahun berikutnya. Kosongkan bila tanpa batas.",
+        "expiryPolicy": "Penimpaan kedaluwarsa dan lampiran",
+        "expiryCarryForwardPct": "Persentase carry-forward",
+        "expiryMonthDay": "Tanggal kedaluwarsa (MM-DD)",
+        "attachmentOverDays": "Lampiran wajib di atas jumlah hari",
+        "requiresAttachment": "Wajib lampiran",
+        "requiresAttachmentHint": "Karyawan harus mengunggah dokumen untuk setiap pengajuan.",
+        "payrollImpact": "Berdampak pada penggajian",
+        "payrollImpactHint": "Cuti memengaruhi perhitungan penggajian.",
+        "eligibleEmploymentTypes": "Jenis pekerjaan yang memenuhi syarat",
+        "eligibleEmploymentTypesHint": "Pilih kosong untuk mengizinkan semua jenis pekerjaan."
+      },
+      "actions": {
+        "archive": "Arsipkan",
+        "restore": "Pulihkan",
+        "submitCreate": "Buat jenis cuti",
+        "submitSave": "Simpan perubahan"
+      },
+      "archiveConfirm": {
+        "title": "Arsipkan jenis cuti?",
+        "description": "{name} tidak akan muncul untuk pengajuan cuti baru, tetapi saldo dan riwayat yang ada tetap utuh."
+      },
+      "messages": {
+        "created": "Jenis cuti dibuat.",
+        "updated": "Jenis cuti diperbarui.",
+        "archived": "Jenis cuti diarsipkan.",
+        "restored": "Jenis cuti dipulihkan."
+      },
+      "emptyTitle": "Belum ada jenis cuti",
+      "emptyHelper": "Buat jenis cuti agar karyawan dapat mengajukan cuti.",
+      "validation": {
+        "quotaRequired": "Kuota tahunan harus lebih besar dari nol untuk metode akrual ini.",
+        "invalidNumber": "Masukkan angka yang valid dengan maksimal 2 desimal.",
+        "invalidPercent": "Masukkan persentase antara 0 dan 100.",
+        "invalidMonthDay": "Masukkan bulan dan tanggal yang valid dalam format MM-DD.",
+        "invalidDays": "Masukkan jumlah hari berupa bilangan bulat."
+      }
+    },
+    "leaveBalance": {
+      "trigger": "Sesuaikan saldo",
+      "title": "Sesuaikan saldo cuti",
+      "description": "Tambahkan atau kurangi saldo cuti karyawan ini. Alasan wajib diisi dan dicatat di log audit.",
+      "fields": {
+        "leaveType": "Jenis cuti",
+        "leaveTypePlaceholder": "Pilih jenis cuti",
+        "periodYear": "Tahun",
+        "delta": "Nominal penyesuaian",
+        "deltaHint": "Positif menambah saldo; negatif mengurangi. Gunakan maksimal 2 desimal.",
+        "reason": "Alasan",
+        "reasonPlaceholder": "Jelaskan penyesuaian saldo ini."
+      },
+      "actions": {
+        "submit": "Terapkan penyesuaian"
+      },
+      "messages": {
+        "adjusted": "Saldo cuti disesuaikan."
+      },
+      "noLeaveTypes": "Tidak ada jenis cuti aktif.",
+      "validation": {
+        "invalidYear": "Masukkan tahun antara 2000 dan 2100.",
+        "invalidDelta": "Masukkan nominal bukan nol dengan maksimal 2 desimal."
+      }
     }
   },
   "careers": {

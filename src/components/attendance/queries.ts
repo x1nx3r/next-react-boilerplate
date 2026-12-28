@@ -49,6 +49,17 @@ export async function listAttendanceCompanies(
 }
 
 /** Employees in the actor's attendance scope, labelled for schedule selects. */
+export async function listPolicyScopeCompanies(
+  actor: ActorContext,
+): Promise<CompanyOption[]> {
+  if (actor.companyIds.length === 0) return [];
+  return prisma.company.findMany({
+    where: { tenantId: actor.tenantId, id: { in: actor.companyIds } },
+    select: { id: true, code: true, name: true },
+    orderBy: { code: "asc" },
+  });
+}
+
 export async function listAttendanceEmployees(
   actor: ActorContext,
 ): Promise<EmployeeOption[]> {

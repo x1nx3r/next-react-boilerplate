@@ -8,6 +8,7 @@ import {
   FileDownload01Icon as Exports,
   Briefcase01Icon as HiringVacancies,
   CalendarCheck01Icon as HiringInterviews,
+  ClipboardIcon as LeaveTypes,
   Columns03Icon as HiringPipeline,
   Bell01Icon as Bell,
   Building07Icon as Building,
@@ -24,6 +25,7 @@ import {
   Scale01Icon as Scale,
   Settings01Icon as PayrollSettings,
   ShieldTickIcon as ShieldCheck,
+  Sliders01Icon as AttendanceSettings,
   Sliders02Icon as SalaryComponents,
   Target03Icon as MyPerformance,
   Wallet01Icon as Wallet,
@@ -62,6 +64,8 @@ export type NavTitleKey =
   | "home"
   | "organization"
   | "attendance"
+  | "leaveTypes"
+  | "attendanceSettings"
   | "people"
   | "me"
   | "work"
@@ -148,6 +152,22 @@ export const peopleNavItems: NavItem[] = [
     href: "/attendance",
     icon: Attendance,
     permissions: ["hris.attendance.read"],
+  },
+  {
+    titleKey: "leaveTypes",
+    href: "/leave/types",
+    icon: LeaveTypes,
+    permissions: ["hris.leave.policy.manage"],
+  },
+  {
+    titleKey: "attendanceSettings",
+    href: "/attendance/settings",
+    icon: AttendanceSettings,
+    permissions: [
+      "hris.config.manage",
+      "hris.attendance.policy.manage",
+      "hris.leave.policy.manage",
+    ],
   },
 ];
 export const meNavItems: NavItem[] = [

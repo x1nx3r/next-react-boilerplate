@@ -7,6 +7,7 @@ import {
   Coins01Icon as CompensationIcon,
 } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
+import { LeaveBalanceDialog } from "@/components/attendance/leave-balance-dialog";
 import { EditEmployeeDialog } from "@/components/people/edit-employee-dialog";
 import { ProfileDocumentsTab } from "@/components/people/profile-documents-tab";
 import { ProfileField } from "@/components/people/profile-field";
@@ -33,6 +34,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { requireActor } from "@/lib/identity/actor";
 import { can, PermissionError } from "@/lib/identity/authorize";
 import { resolveActorEmployeeId } from "@/lib/identity/scope";
+import { listLeaveTypes } from "@/lib/attendance/leave-types";
 import { listOnboardingTasks } from "@/lib/onboarding/tasks";
 import { EMPLOYMENT_STATUS_VALUES } from "@/lib/people/employee-schemas";
 import {
@@ -158,6 +160,7 @@ export default async function EmployeeDetailPage({
   const canCreateEvent = can(actor, "hris.event.create");
   const canUploadDocuments = can(actor, "hris.document.upload");
   const canReadCompensation = can(actor, "hris.payroll.compensation.read");
+  const canAdjustLeaveBalance = can(actor, "hris.leave.balance.adjust");
   const canManageOnboarding = can(actor, "hris.onboarding.manage");
   const canWaiveOnboarding = can(actor, "hris.onboarding.waive");
   const canSelfUpdate = can(actor, "hris.self.update");
@@ -168,6 +171,7 @@ export default async function EmployeeDetailPage({
     onboardingTasks,
     gateInfo,
     eventOptions,
+    leaveTypes,
   ] = await Promise.all([
     canTimeline
       ? withAccess(getEmployeeTimeline(actor, detail.employeeId))
@@ -193,7 +197,16 @@ export default async function EmployeeDetailPage({
           companies: [],
           employmentTypes: [],
         }),
+    canAdjustLeaveBalance
+      ? listLeaveTypes(actor, { active: true, limit: 200 })
+          .then((result) => result.data)
+          .catch(() => [])
+      : Promise.resolve([]),
   ]);
+  const leaveTypeOptions = leaveTypes.map((leaveType) => ({
+    id: leaveType.id,
+    label: `${leaveType.code} — ${leaveType.name}`,
+  }));
   const documentOptions = documents.map((document) => ({
     id: document.id,
     label: `${document.title || document.documentTypeName} (${document.fileName ?? document.documentTypeCode})`,
@@ -290,6 +303,15 @@ export default async function EmployeeDetailPage({
                 {tDetail("back")}
               </Link>
             </Button>
+            {canAdjustLeaveBalance ? (
+              <LeaveBalanceDialog
+                employee={{
+                  id: detail.employeeId,
+                  label: legalName,
+                }}
+                leaveTypes={leaveTypeOptions}
+              />
+            ) : null}
             {canReadCompensation ? (
               <Button asChild variant="outline" size="sm">
                 <Link

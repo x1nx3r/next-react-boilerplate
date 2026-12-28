@@ -1291,6 +1291,7 @@ async function seedConfig(params: {
     { area: "ATTENDANCE", key: "wfh_monthly_quota_days", value: 4 },
     { area: "ATTENDANCE", key: "holidays", value: [] },
     { area: "ATTENDANCE", key: "offline_enabled", value: false },
+    { area: "ATTENDANCE", key: "device_registry", value: [] },
     { area: "LEAVE", key: "approval_tiers", value: ["MANAGER", "HRD"] },
     { area: "LEAVE", key: "carry_forward_default_pct", value: 50 },
     { area: "LEAVE", key: "carry_forward_expiry", value: "03-31" },

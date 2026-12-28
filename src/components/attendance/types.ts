@@ -137,3 +137,21 @@ export type ApprovalTaskEntityView = {
   correction:
     import("@/lib/attendance/serialize").AttendanceCorrectionView | null;
 };
+
+export type LeaveTypeView = {
+  id: string;
+  code: string;
+  name: string;
+  unit: "DAY" | "HOUR";
+  paid: boolean;
+  accrualMethod: "ANNUAL_GRANT" | "MONTHLY" | "NONE";
+  annualQuota: string | null;
+  carryForwardCap: string | null;
+  expiryCarryForwardPct: string | null;
+  expiryMonthDay: string | null;
+  attachmentOverDays: string | null;
+  requiresAttachment: boolean;
+  payrollImpact: boolean;
+  eligibleEmploymentTypes: string[];
+  active: boolean;
+};

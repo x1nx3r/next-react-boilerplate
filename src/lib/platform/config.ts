@@ -37,6 +37,7 @@ export const DEFAULT_CONFIG: Partial<
     wfh_monthly_quota_days: 4,
     holidays: [],
     offline_enabled: false,
+    device_registry: [],
   },
   LEAVE: {
     approval_tiers: ["MANAGER", "HRD"],
@@ -402,6 +403,12 @@ export function requireConfigPermission(
   if (
     input.area === "ATTENDANCE" &&
     can(actor, "hris.attendance.policy.manage", resource)
+  ) {
+    return;
+  }
+  if (
+    input.area === "LEAVE" &&
+    can(actor, "hris.leave.policy.manage", resource)
   ) {
     return;
   }

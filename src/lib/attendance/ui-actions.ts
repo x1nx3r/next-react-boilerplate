@@ -1,28 +1,48 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import {
+  adjustLeaveBalanceFormSchema,
   archiveScheduleInputSchema,
   archiveShiftInputSchema,
   archiveSiteInputSchema,
+  leaveTypeFormSchema,
   resolveAttendanceActionError,
   scheduleFormSchema,
+  setLeaveTypeActiveFormSchema,
   shiftFormSchema,
   siteFormSchema,
+  updateLeaveTypeFormSchema,
   updateScheduleInputSchema,
   updateShiftInputSchema,
   updateSiteInputSchema,
 } from "@/components/attendance/schemas";
+import {
+  attendancePolicyFormSchema,
+  leavePolicyFormSchema,
+} from "@/components/attendance/policy-settings";
 import { PermissionError } from "@/lib/identity/authorize";
 import { DomainError } from "@/lib/platform/errors";
 import {
   ActionError,
   actionKeyForDomainCode,
+  authActionClient,
   permissionActionClient,
 } from "@/lib/safe-action";
 import { timeToMinutes } from "./rules";
 import { archiveSchedule, createSchedule, updateSchedule } from "./schedules";
 import { archiveShift, createShift, updateShift } from "./shifts";
 import { archiveSite, createSite, updateSite } from "./sites";
+import { adjustLeaveBalance } from "./leave-balances";
+import {
+  createLeaveType,
+  deactivateLeaveType,
+  updateLeaveType,
+} from "./leave-types";
+import type { CreateLeaveTypeInput } from "./leave-schemas";
+import {
+  saveAttendancePolicySettings,
+  saveLeavePolicySettings,
+} from "./policy-settings";
 
 const ATTENDANCE_PATH = "/attendance";
 
@@ -223,4 +243,183 @@ export const archiveScheduleAction = permissionActionClient(
     }
     revalidatePath(ATTENDANCE_PATH);
     return { ok: true };
+  });
+
+function optionalNumber(value: string): number | null {
+  const trimmed = value.trim();
+  return trimmed === "" ? null : Number(trimmed);
+}
+
+function expiryPolicyFromValues(values: {
+  expiryCarryForwardPct: string;
+  expiryMonthDay: string;
+  attachmentOverDays: string;
+}) {
+  const policy: Record<string, unknown> = {};
+  if (values.expiryCarryForwardPct.trim() !== "") {
+    policy.carryForwardPct = Number(values.expiryCarryForwardPct);
+  }
+  if (values.expiryMonthDay.trim() !== "") {
+    policy.expiry = values.expiryMonthDay.trim();
+  }
+  if (values.attachmentOverDays.trim() !== "") {
+    policy.attachmentRequiredOverDays = Number(values.attachmentOverDays);
+  }
+  return Object.keys(policy).length > 0 ? policy : null;
+}
+
+function leaveTypePayload(values: {
+  code: string;
+  name: string;
+  unit: "DAY" | "HOUR";
+  paid: boolean;
+  accrualMethod: "ANNUAL_GRANT" | "MONTHLY" | "NONE";
+  annualQuota: string;
+  carryForwardCap: string;
+  expiryCarryForwardPct: string;
+  expiryMonthDay: string;
+  attachmentOverDays: string;
+  requiresAttachment: boolean;
+  payrollImpact: boolean;
+  eligibleEmploymentTypes: string[];
+}) {
+  return {
+    code: values.code,
+    name: values.name,
+    unit: values.unit,
+    paid: values.paid,
+    accrualMethod: values.accrualMethod,
+    annualQuota: optionalNumber(values.annualQuota),
+    carryForwardCap: optionalNumber(values.carryForwardCap),
+    expiryPolicy: expiryPolicyFromValues(
+      values,
+    ) as CreateLeaveTypeInput["expiryPolicy"],
+    requiresAttachment: values.requiresAttachment,
+    payrollImpact: values.payrollImpact,
+    eligibleEmploymentTypes: values.eligibleEmploymentTypes,
+  };
+}
+
+export const createLeaveTypeAction = permissionActionClient(
+  "hris.leave.policy.manage",
+)
+  .inputSchema(leaveTypeFormSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    const { clientRequestId, ...values } = parsedInput;
+    try {
+      await createLeaveType(
+        ctx.actor,
+        { ...leaveTypePayload(values), active: true },
+        {
+          idempotencyKey: clientRequestId,
+          scopeKey: "POST /api/v1/leave/types",
+        },
+      );
+    } catch (error) {
+      rethrowActionError(error);
+    }
+    revalidatePath("/leave/types");
+    revalidatePath("/me/leave/new");
+    return { ok: true };
+  });
+
+export const updateLeaveTypeAction = permissionActionClient(
+  "hris.leave.policy.manage",
+)
+  .inputSchema(updateLeaveTypeFormSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    const { leaveTypeId, clientRequestId, ...values } = parsedInput;
+    try {
+      await updateLeaveType(ctx.actor, leaveTypeId, leaveTypePayload(values), {
+        idempotencyKey: clientRequestId,
+        scopeKey: `PATCH /api/v1/leave/types/${leaveTypeId}`,
+      });
+    } catch (error) {
+      rethrowActionError(error);
+    }
+    revalidatePath("/leave/types");
+    revalidatePath("/me/leave/new");
+    return { ok: true };
+  });
+
+export const setLeaveTypeActiveAction = permissionActionClient(
+  "hris.leave.policy.manage",
+)
+  .inputSchema(setLeaveTypeActiveFormSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    try {
+      if (parsedInput.active) {
+        await updateLeaveType(
+          ctx.actor,
+          parsedInput.leaveTypeId,
+          { active: true },
+          {
+            idempotencyKey: parsedInput.clientRequestId,
+            scopeKey: `PATCH /api/v1/leave/types/${parsedInput.leaveTypeId}`,
+          },
+        );
+      } else {
+        await deactivateLeaveType(ctx.actor, parsedInput.leaveTypeId, {
+          idempotencyKey: parsedInput.clientRequestId,
+          scopeKey: `DELETE /api/v1/leave/types/${parsedInput.leaveTypeId}`,
+        });
+      }
+    } catch (error) {
+      rethrowActionError(error);
+    }
+    revalidatePath("/leave/types");
+    revalidatePath("/me/leave/new");
+    return { ok: true };
+  });
+
+export const adjustLeaveBalanceAction = permissionActionClient(
+  "hris.leave.balance.adjust",
+)
+  .inputSchema(adjustLeaveBalanceFormSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    try {
+      await adjustLeaveBalance(
+        ctx.actor,
+        {
+          employeeId: parsedInput.employeeId,
+          leaveTypeId: parsedInput.leaveTypeId,
+          periodYear: Number(parsedInput.periodYear),
+          delta: parsedInput.delta,
+          reason: parsedInput.reason,
+        },
+        {
+          idempotencyKey: parsedInput.clientRequestId,
+          scopeKey: "POST /api/v1/leave/adjustments",
+        },
+      );
+    } catch (error) {
+      rethrowActionError(error);
+    }
+    revalidatePath(`/people/${parsedInput.employeeId}`);
+    revalidatePath("/me/leave");
+    return { ok: true };
+  });
+
+export const updateAttendancePolicySettingsAction = authActionClient
+  .inputSchema(attendancePolicyFormSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    try {
+      const result = await saveAttendancePolicySettings(ctx.actor, parsedInput);
+      revalidatePath("/attendance/settings");
+      return { ok: true, ...result };
+    } catch (error) {
+      rethrowActionError(error);
+    }
+  });
+
+export const updateLeavePolicySettingsAction = authActionClient
+  .inputSchema(leavePolicyFormSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    try {
+      const result = await saveLeavePolicySettings(ctx.actor, parsedInput);
+      revalidatePath("/attendance/settings");
+      return { ok: true, ...result };
+    } catch (error) {
+      rethrowActionError(error);
+    }
   });

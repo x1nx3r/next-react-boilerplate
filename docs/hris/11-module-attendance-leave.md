@@ -105,6 +105,11 @@ exception moves to `PENDING` when a correction is submitted, and to
   `/attendance/exceptions`, `/corrections/bulk`,
   `/corrections/[correctionId]/decision` — admin/correction screens;
   `/approvals` shared center handles manager/HRD tasks.
+- `/attendance/settings`: attendance and leave policy settings with tenant and
+  company scope, typed holiday/device/tier editors, effective date and reason.
+- `/leave/types`: leave type catalog with create/edit dialogs and archive/restore
+  actions; employee profile includes a leave balance adjustment dialog for
+  `hris.leave.balance.adjust`.
 
 ## 7. Acceptance checks
 

@@ -79,6 +79,8 @@ describe("navigation configuration", () => {
       "/me/leave",
       "/organization",
       "/attendance",
+      "/leave/types",
+      "/attendance/settings",
       "/approvals",
       "/notifications",
       "/payroll",
@@ -237,6 +239,8 @@ describe("navigation configuration", () => {
       "/people",
       "/organization",
       "/attendance",
+      "/leave/types",
+      "/attendance/settings",
     ]);
     const organizationItem = peopleNavItems.find(
       (item) => item.href === "/organization",
@@ -475,6 +479,18 @@ describe("navigation configuration", () => {
     expect(
       filterNavItems(peopleNavItems, readerOnly).map((item) => item.href),
     ).toEqual(["/attendance"]);
+    const leavePolicy: NavUser = {
+      permissions: ["hris.leave.policy.manage"],
+    };
+    expect(
+      filterNavItems(peopleNavItems, leavePolicy).map((item) => item.href),
+    ).toEqual(["/leave/types", "/attendance/settings"]);
+    const attendancePolicy: NavUser = {
+      permissions: ["hris.attendance.policy.manage"],
+    };
+    expect(
+      filterNavItems(peopleNavItems, attendancePolicy).map((item) => item.href),
+    ).toEqual(["/attendance/settings"]);
   });
 
   it("places the hiring items in the spec order with permission gating", () => {

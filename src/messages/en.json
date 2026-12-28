@@ -114,7 +114,9 @@
     "approvals": "Approvals",
     "salaryComponents": "Salary components",
     "payrollSettings": "Payroll settings",
-    "payrollCompensations": "Compensations"
+    "payrollCompensations": "Compensations",
+    "leaveTypes": "Leave types",
+    "attendanceSettings": "Policy settings"
   },
   "auth": {
     "brand": {
@@ -1992,6 +1994,208 @@
       },
       "empty": "No attendance exceptions found",
       "emptyHelper": "Missing punch exceptions appear here when the job detects them."
+    },
+    "policy": {
+      "title": "Attendance & leave policy",
+      "description": "Configure attendance rules, holidays, approval tiers and carry-forward defaults with effective-dated changes.",
+      "tabs": {
+        "attendance": "Attendance policy",
+        "leave": "Leave policy"
+      },
+      "scope": {
+        "label": "Configuration scope",
+        "tenant": "Tenant default",
+        "hint": "Choose tenant default or a company override."
+      },
+      "sections": {
+        "attendance": "Attendance rules",
+        "leave": "Leave policy",
+        "apply": "Apply changes"
+      },
+      "descriptions": {
+        "attendance": "Defaults for punches, corrections, work from home and event ingestion.",
+        "leave": "Approval chain order, carry-forward defaults and backdating.",
+        "apply": "Set when these values take effect and record why they changed."
+      },
+      "fields": {
+        "lateToleranceMinutes": "Late tolerance (minutes)",
+        "photoRequired": "Photo required",
+        "photoRequiredHint": "Require a photo when employees punch in or out.",
+        "geofenceRadiusM": "Default geofence radius (m)",
+        "correctionWindowDays": "Correction window (days)",
+        "wfhEnabled": "Work from home enabled",
+        "wfhEnabledHint": "Allow WFH punches when the employee has remaining quota.",
+        "wfhMonthlyQuotaDays": "WFH monthly quota (days)",
+        "wfhMonthlyQuotaHint": "Zero disables quota enforcement.",
+        "holidays": "Public holidays",
+        "holidaysHint": "Holidays excluded from working-day calculations.",
+        "holidayDate": "Holiday date",
+        "noHolidays": "No holidays configured.",
+        "offlineEnabled": "Offline attendance enabled",
+        "offlineEnabledHint": "Allow attendance events queued while offline.",
+        "deviceRegistry": "Registered devices",
+        "deviceRegistryHint": "Device IDs allowed for attendance event ingestion.",
+        "deviceId": "Device ID",
+        "deviceIdPlaceholder": "Device identifier",
+        "noDevices": "No registered devices.",
+        "approvalTiers": "Approval tiers",
+        "approvalTiersHint": "Order defines the approval chain. No tiers means automatic approval.",
+        "noTiers": "No approval tiers. Leave requests are approved immediately.",
+        "carryForwardDefaultPct": "Default carry-forward (%)",
+        "carryForwardDefaultPctHint": "Share of unused leave carried into the next year when no type override exists.",
+        "carryForwardExpiry": "Carry-forward expiry (MM-DD)",
+        "carryForwardExpiryHint": "Month and day when carried-forward leave expires.",
+        "allowBackdated": "Allow backdated leave requests",
+        "allowBackdatedHint": "Permit leave requests with a start date before today.",
+        "effectiveFrom": "Effective from",
+        "reason": "Reason",
+        "reasonPlaceholder": "Explain why these policies are changing."
+      },
+      "options": {
+        "tiers": {
+          "MANAGER": "Reporting manager",
+          "HRD": "HRD / HR Admin",
+          "HR_HEAD": "HR Head"
+        }
+      },
+      "actions": {
+        "addHoliday": "Add holiday",
+        "removeHoliday": "Remove holiday",
+        "addDevice": "Add device",
+        "removeDevice": "Remove device",
+        "addTier": "Add tier",
+        "removeTier": "Remove tier",
+        "save": "Save policy"
+      },
+      "messages": {
+        "saved": "Policy settings saved.",
+        "noChanges": "No changes to save."
+      },
+      "notes": {
+        "tenantDefault": "Changes save to the tenant default. Companies without overrides inherit these values.",
+        "companyOverride": "Changes save as company overrides for this company. Other companies are not affected."
+      },
+      "validation": {
+        "required": "This field is required.",
+        "integer": "Enter a whole number.",
+        "positiveInteger": "Enter a whole number greater than zero.",
+        "invalidDate": "Enter a valid date.",
+        "invalidMonthDay": "Enter a valid month and day as MM-DD.",
+        "invalidPercent": "Enter a percentage between 0 and 100 with up to 2 decimals.",
+        "reasonRequired": "Enter a reason for this change.",
+        "duplicateHoliday": "This holiday is already listed.",
+        "duplicateDevice": "This device is already listed.",
+        "invalidTier": "Choose a valid approval tier.",
+        "duplicateTier": "Each approval tier can appear only once."
+      }
+    },
+    "leaveTypes": {
+      "title": "Leave types",
+      "description": "Configure leave categories, quotas, accrual methods, carry-forward limits and attachment rules.",
+      "new": "New leave type",
+      "createTitle": "New leave type",
+      "createDescription": "Define a leave category available to employees.",
+      "editTitle": "Edit leave type",
+      "editDescription": "Update quotas, accrual and eligibility rules.",
+      "filterStatus": "Filter by status",
+      "statuses": {
+        "ACTIVE": "Active",
+        "ARCHIVED": "Inactive"
+      },
+      "table": {
+        "code": "Code",
+        "name": "Name",
+        "unit": "Unit",
+        "accrualMethod": "Accrual",
+        "annualQuota": "Annual quota",
+        "carryForwardCap": "Carry-forward cap",
+        "attachment": "Attachment",
+        "status": "Status"
+      },
+      "units": {
+        "DAY": "Day",
+        "HOUR": "Hour"
+      },
+      "accrualMethods": {
+        "ANNUAL_GRANT": "Annual grant",
+        "MONTHLY": "Monthly",
+        "NONE": "None"
+      },
+      "yes": "Yes",
+      "no": "No",
+      "fields": {
+        "code": "Code",
+        "codeHint": "Uppercase letters, numbers, hyphen and underscore. Code can be edited later with care.",
+        "name": "Name",
+        "unit": "Unit",
+        "paid": "Paid leave",
+        "paidHint": "Leave continues salary and benefits.",
+        "accrualMethod": "Accrual method",
+        "annualQuota": "Annual quota",
+        "annualQuotaHint": "Required when accrual is not none.",
+        "carryForwardCap": "Carry-forward cap",
+        "carryForwardCapHint": "Maximum unused balance carried to the next year. Leave empty for no cap.",
+        "expiryPolicy": "Expiry and attachment overrides",
+        "expiryCarryForwardPct": "Carry-forward percentage",
+        "expiryMonthDay": "Expiry date (MM-DD)",
+        "attachmentOverDays": "Attachment required over days",
+        "requiresAttachment": "Requires attachment",
+        "requiresAttachmentHint": "Employees must upload a document with every request.",
+        "payrollImpact": "Payroll impact",
+        "payrollImpactHint": "Leave affects payroll calculations.",
+        "eligibleEmploymentTypes": "Eligible employment types",
+        "eligibleEmploymentTypesHint": "Select none to allow every employment type."
+      },
+      "actions": {
+        "archive": "Archive",
+        "restore": "Restore",
+        "submitCreate": "Create leave type",
+        "submitSave": "Save changes"
+      },
+      "archiveConfirm": {
+        "title": "Archive leave type?",
+        "description": "{name} will stop appearing for new leave requests but existing balances and history stay intact."
+      },
+      "messages": {
+        "created": "Leave type created.",
+        "updated": "Leave type updated.",
+        "archived": "Leave type archived.",
+        "restored": "Leave type restored."
+      },
+      "emptyTitle": "No leave types",
+      "emptyHelper": "Create a leave type so employees can request leave.",
+      "validation": {
+        "quotaRequired": "Annual quota must be greater than zero for this accrual method.",
+        "invalidNumber": "Enter a valid number with up to 2 decimals.",
+        "invalidPercent": "Enter a percentage between 0 and 100.",
+        "invalidMonthDay": "Enter a valid month and day as MM-DD.",
+        "invalidDays": "Enter a whole number of days."
+      }
+    },
+    "leaveBalance": {
+      "trigger": "Adjust balance",
+      "title": "Adjust leave balance",
+      "description": "Add or subtract leave balance for this employee. A reason is required and recorded in the audit log.",
+      "fields": {
+        "leaveType": "Leave type",
+        "leaveTypePlaceholder": "Select leave type",
+        "periodYear": "Year",
+        "delta": "Adjustment amount",
+        "deltaHint": "Positive adds balance; negative subtracts. Use up to 2 decimals.",
+        "reason": "Reason",
+        "reasonPlaceholder": "Explain this balance adjustment."
+      },
+      "actions": {
+        "submit": "Apply adjustment"
+      },
+      "messages": {
+        "adjusted": "Leave balance adjusted."
+      },
+      "noLeaveTypes": "No active leave types available.",
+      "validation": {
+        "invalidYear": "Enter a year between 2000 and 2100.",
+        "invalidDelta": "Enter a non-zero amount with up to 2 decimals."
+      }
     }
   },
   "careers": {
