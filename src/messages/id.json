@@ -2429,7 +2429,16 @@
       "selected": "Terpilih: {lat}, {lon}",
       "noSelection": "Belum ada lokasi dipilih",
       "radius": "Radius {radius} m",
-      "hint": "Klik peta untuk menaruh pin situs, atau ketik koordinat di bawah. Gunakan kontrol peta untuk zoom dan memusatkan."
+      "hint": "Cari tempat, klik untuk menaruh pin, atau geser peta untuk menggeser tampilan. Koordinat tetap dapat diedit di bawah.",
+      "searchPlaceholder": "Cari tempat, alamat, atau landmark...",
+      "searchLabel": "Cari tempat atau alamat",
+      "search": "Cari",
+      "useMyLocation": "Gunakan lokasi saya",
+      "searchEmpty": "Tidak ada tempat yang cocok.",
+      "searchError": "Pencarian tempat sedang tidak tersedia. Pilih di peta atau isi koordinat.",
+      "searchRateLimited": "Terlalu banyak pencarian. Tunggu sebentar lalu coba lagi.",
+      "locationUnavailable": "Lokasi tidak tersedia di browser ini.",
+      "locationError": "Lokasi tidak dapat diambil. Izinkan akses lokasi lalu coba lagi."
     }
   },
   "careers": {

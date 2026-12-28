@@ -16,11 +16,18 @@ team asked for an OpenStreetMap embed geo picker for the coordinates.
   because its embedded script/tile requests rendered blank in some browsers.
 - Keep tile URLs on `https://tile.openstreetmap.org`; no map SDK or API key is
   added. Render the selected pin and geofence radius as overlays.
-- Provide zoom and recenter controls, a live selected-coordinate/radius badge,
-  manual latitude/longitude inputs that remain authoritative, and an
-  OpenStreetMap attribution link.
+- Add explicit place search backed by Nominatim through an authenticated
+  server route (`/api/v1/attendance/geocode`, `hris.attendance.site.manage`),
+  with a per-actor rate limit, TTL cache, locale forwarding, viewbox bias and
+  reverse geocoding for picked coordinates. Search runs on submit only, not
+  per-keystroke autocomplete, to respect Nominatim usage policy.
+- Add drag-to-pan, zoom/recenter controls, a “Use my location” geolocation
+  action, selected result → pin/coordinates/address autofill, and keep manual
+  latitude/longitude inputs authoritative. Provide an OpenStreetMap attribution
+  link.
 - Extend the application CSP `img-src` allowlist with
-  `https://tile.openstreetmap.org` only.
+  `https://tile.openstreetmap.org` only; geocoding is server-side, so
+  `connect-src` stays `'self'`.
 
 ## Consequences
 

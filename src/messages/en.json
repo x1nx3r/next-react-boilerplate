@@ -2429,7 +2429,16 @@
       "selected": "Selected: {lat}, {lon}",
       "noSelection": "No location selected",
       "radius": "Radius {radius} m",
-      "hint": "Click the map to drop the site pin, or type coordinates below. Zoom and recenter with the map controls."
+      "hint": "Search for a place, click to drop the pin, or drag the map to pan. You can still edit coordinates below.",
+      "searchPlaceholder": "Search place, address, or landmark...",
+      "searchLabel": "Search place or address",
+      "search": "Search",
+      "useMyLocation": "Use my location",
+      "searchEmpty": "No matching places found.",
+      "searchError": "Place search is unavailable right now. Pick on the map or enter coordinates.",
+      "searchRateLimited": "Too many searches. Wait a moment and try again.",
+      "locationUnavailable": "Location is not available in this browser.",
+      "locationError": "Could not get your location. Allow location access and try again."
     }
   },
   "careers": {

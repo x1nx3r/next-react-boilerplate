@@ -175,6 +175,23 @@ export function osmRadiusWidthPercent(
   return (radiusMeters / widthMeters) * 100;
 }
 
+/** Pans the view by a fraction of the rendered map width/height. */
+export function panOsmMapView(
+  view: MapView,
+  deltaXFraction: number,
+  deltaYFraction: number,
+): MapView {
+  const bounds = osmMapBounds(view);
+  const lonSpan = bounds.east - bounds.west;
+  const northY = mercatorY(bounds.north);
+  const southY = mercatorY(bounds.south);
+  const heightMerc = northY - southY;
+  const lon = clamp(view.lon - deltaXFraction * lonSpan, -180, 180);
+  const merc = mercatorY(view.lat) + deltaYFraction * heightMerc;
+  const lat = clamp(inverseMercatorY(merc), -85, 85);
+  return { ...view, lat, lon };
+}
+
 export function osmMapLink(view: MapView, marker: MapPoint | null): string {
   if (marker && isValidCoordinatePair(marker.lat, marker.lon)) {
     const zoom = clamp(Math.round(view.zoom), MIN_MAP_ZOOM, MAX_MAP_ZOOM);

@@ -7,6 +7,7 @@ import {
   osmMapMarkerPercent,
   osmRadiusWidthPercent,
   osmTileLayout,
+  panOsmMapView,
   pickLatLngFromMapClick,
 } from "@/lib/attendance/osm-map";
 
@@ -70,6 +71,15 @@ describe("OSM site map helpers", () => {
     expect(zoomed.east - zoomed.west).toBeLessThan(
       original.east - original.west,
     );
+  });
+
+  it("pans the view in the drag direction", () => {
+    const pannedRight = panOsmMapView(DEFAULT_SITE_MAP_VIEW, 0.1, 0);
+    expect(pannedRight.lon).toBeLessThan(DEFAULT_SITE_MAP_VIEW.lon);
+    expect(pannedRight.lat).toBeCloseTo(DEFAULT_SITE_MAP_VIEW.lat, 6);
+    const pannedDown = panOsmMapView(DEFAULT_SITE_MAP_VIEW, 0, 0.1);
+    expect(pannedDown.lat).toBeGreaterThan(DEFAULT_SITE_MAP_VIEW.lat);
+    expect(pannedDown.lon).toBeCloseTo(DEFAULT_SITE_MAP_VIEW.lon, 6);
   });
 
   it("links to the selected coordinates in OpenStreetMap", () => {

@@ -100,6 +100,7 @@ export function SiteDialog({
   const latitude = useWatch({ control: form.control, name: "latitude" });
   const longitude = useWatch({ control: form.control, name: "longitude" });
   const radiusM = useWatch({ control: form.control, name: "radiusM" });
+  const address = useWatch({ control: form.control, name: "address" });
   const fieldError = (message?: string) =>
     translateAttendanceFieldError(
       message,
@@ -233,6 +234,7 @@ export function SiteDialog({
                   latitude={latitude}
                   longitude={longitude}
                   radiusM={radiusM}
+                  shouldSuggestAddress={!address.trim()}
                   onPick={(pickedLat, pickedLon) => {
                     form.setValue("latitude", pickedLat, {
                       shouldValidate: true,
@@ -242,6 +244,14 @@ export function SiteDialog({
                       shouldValidate: true,
                       shouldDirty: true,
                     });
+                  }}
+                  onAddressPick={(pickedAddress) => {
+                    if (!form.getValues("address").trim()) {
+                      form.setValue("address", pickedAddress.slice(0, 500), {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      });
+                    }
                   }}
                 />
               </Field>

@@ -738,6 +738,15 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "attendance.siteMap.noSelection",
       "attendance.siteMap.pickHint",
       "attendance.siteMap.pickLabel",
+      "attendance.siteMap.searchPlaceholder",
+      "attendance.siteMap.searchLabel",
+      "attendance.siteMap.search",
+      "attendance.siteMap.useMyLocation",
+      "attendance.siteMap.searchEmpty",
+      "attendance.siteMap.searchError",
+      "attendance.siteMap.searchRateLimited",
+      "attendance.siteMap.locationUnavailable",
+      "attendance.siteMap.locationError",
       "attendance.siteMap.radius",
       "attendance.siteMap.recenter",
       "attendance.siteMap.selected",
@@ -837,8 +846,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "de62394b43f1c0d2907b679deac9fa9f34570f286e7a57d4f3a7b2cb1c1aef9a",
     );
-    expect(enKeys).toHaveLength(3618);
-    expect(idKeys).toHaveLength(3618);
+    expect(enKeys).toHaveLength(3627);
+    expect(idKeys).toHaveLength(3627);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 
