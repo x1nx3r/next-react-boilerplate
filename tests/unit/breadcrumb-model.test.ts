@@ -24,6 +24,12 @@ describe("breadcrumb model", () => {
       href: "/admin/users",
       exact: true,
     });
+    expect(resolveBreadcrumbModel("/me")).toEqual({
+      groupKey: null,
+      itemKey: "me",
+      href: "/me",
+      exact: true,
+    });
     expect(resolveBreadcrumbModel("/me/profile")).toEqual({
       groupKey: "me",
       itemKey: "myProfile",

@@ -1,0 +1,56 @@
+# Mobile MVP — Me and Work
+
+The mobile redesign targets the employee daily loop on phone-sized viewports
+(`< md`). Desktop layouts and server actions remain intact.
+
+## Shell
+
+- Fixed bottom navigation (`src/components/app-shell/mobile-bottom-nav.tsx`):
+  - Attendance → `/me/attendance` (when the user has attendance/self access)
+  - Leave → `/me/leave` (with `hris.leave.read`)
+  - Work → `/approvals` for approvers, `/notifications` otherwise; unread
+    notification badge on the tab
+  - Me → `/me` hub
+- Mobile header (`src/components/app-shell/app-header.tsx`): sidebar menu
+  trigger, compact page title, notification bell, avatar account menu.
+  Locale/theme controls remain available on desktop; mobile users reach them
+  from Me → Settings.
+- Sidebar remains available as a mobile sheet from the menu trigger. On
+  desktop it defaults collapsed to an icon rail; the `sidebar_state` cookie
+  remembers expansion.
+- App content includes bottom padding for the fixed bar and safe-area inset.
+- Page headers use responsive title sizing and wrapping actions while keeping
+  one `h1`.
+
+## Me section
+
+- `/me` hub: identity card with photo, quick links (Profile, Attendance,
+  Leave, Payslips), account settings links, sign out.
+- `/me/attendance`: compact today card and one primary check-in/check-out
+  action; punch form opens in a bottom sheet on mobile with work mode, camera
+  capture, geolocation guidance, advanced manual coordinates, and sticky
+  confirm. History and leave balances are mobile-friendly rows/cards.
+- `/me/leave`: compact leave balance cards, request cards, full-width New
+  request CTA; leave cancellation uses a bottom sheet on mobile and retains
+  the desktop alert dialog. New leave request keeps a mobile-friendly form.
+- `/me/payslips`: mobile card list with period, net pay, status and
+  View/Print actions; desktop keeps the table.
+- `/me/attendance/corrections`: mobile-friendly correction form and history
+  cards.
+- `/me/profile`: merged account/employee profile with compact photo card and
+  touch-friendly forms.
+
+## Work section
+
+- `/approvals`: full-width Pending/Completed segmented filter, condensed
+  cards, full-width Review action; detail page wraps safely on narrow screens.
+- Approval decision: desktop stays inline card; mobile opens a bottom sheet
+  with comment, Approve, Reject and Return in a sticky footer.
+- `/notifications`: full-width All/Unread filter, full-width Mark all read,
+  mobile feed rows with a dedicated mark-read row and 44px targets.
+
+## Not in this MVP
+
+- Mobile-specific layouts for People, Payroll, Hiring, Performance, Reports
+  or Admin; they remain reachable via the sidebar menu.
+- Offline data caching, push notifications, or native shells.

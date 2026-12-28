@@ -22,3 +22,4 @@ decision and its consequences. Supersede a record instead of rewriting history.
 | [0015](0015-document-storage-and-signed-downloads.md)     | Document storage adapter and signed downloads             |
 | [0016](0016-upload-body-cap-and-tooling-config-freeze.md) | Upload boundary, proxy body cap and tooling config freeze |
 | [0017](0017-pwa-installable-baseline.md)                  | Installable PWA baseline (config first)                   |
+| [0018](0018-mobile-shell-and-bottom-sheets.md)            | Mobile shell, Me/Work MVP and bottom sheets               |

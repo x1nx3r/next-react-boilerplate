@@ -26,6 +26,18 @@ keys in both `en.json` and `id.json`.
 | Reports     | Reports (`/reports`), Exports (`/exports`)                                                                                                                                                                        | group: `hris.report.view`; items: `hris.report.view` / `hris.report.export`, `hris.audit.read`                                                                                                                                                                                                                                                                           |
 | Admin       | Users (`/admin/users`), Roles (`/admin/roles`), Access scopes (`/admin/access`), Audit log (`/admin/audit`)                                                                                                       | group/items: `hris.identity.user.read`, `hris.identity.role.read`, `hris.identity.access.manage`, `hris.audit.read`                                                                                                                                                                                                                                                      |
 
+### Mobile MVP shell
+
+On viewports below `md`, the primary navigation is a fixed bottom bar with
+four permission-aware tabs: Attendance (`/me/attendance`), Leave
+(`/me/leave`), Work (`/approvals` for approvers, `/notifications` otherwise)
+and Me (`/me` hub). The header keeps the sidebar menu trigger, compact page
+title, notification bell and account menu; locale/theme controls move to
+Settings. The sidebar remains available as a mobile sheet and defaults to a
+collapsed icon rail on desktop (remembered via `sidebar_state`). Short mobile
+actions (attendance punch, leave cancel, approval decision) use bottom sheets;
+long forms stay on dedicated pages. See `docs/adr/0018` and `docs/mobile-mvp.md`.
+
 ## 2. Route map (app routes)
 
 Delivered route tree: 64 `page.tsx` files — 52 behind the authenticated
@@ -42,7 +54,7 @@ pages, `/403` and the standalone printable payslip `/payslips/[id]`.
 | Identity admin   | `/admin/users`, `/admin/roles`, `/admin/roles/[id]`, `/admin/access`, `/admin/audit`                                                                             | HRIS identity admin screens                                                                   |
 | People           | `/people`, `/people/new`, `/people/[id]`                                                                                                                         | directory, create, profile/timeline/documents tabs                                            |
 | Organization     | `/organization`                                                                                                                                                  | tree/positions/masters tabs                                                                   |
-| Self service     | `/me/profile`, `/me/attendance`, `/me/attendance/corrections`, `/me/leave`, `/me/leave/new`, `/me/payslips`                                                      | own records; permission-gated sections                                                        |
+| Self service     | `/me`, `/me/profile`, `/me/attendance`, `/me/attendance/corrections`, `/me/leave`, `/me/leave/new`, `/me/payslips`                                               | `/me` hub and own records; permission-gated sections                                          |
 | Attendance admin | `/attendance`, `/attendance/corrections`, `/attendance/days`, `/attendance/exceptions`                                                                           | scope-aware admin views                                                                       |
 | Corrections      | `/corrections/[correctionId]/decision`, `/corrections/bulk`                                                                                                      | decision and bulk admin correction forms                                                      |
 | Approvals        | `/approvals`, `/approvals/[id]`                                                                                                                                  | shared approval center and workflow detail                                                    |
