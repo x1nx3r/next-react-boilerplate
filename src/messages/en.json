@@ -1686,6 +1686,19 @@
         "selectedDate": "Selected date",
         "hoursMinutes": "{hours}h {minutes}m",
         "backToAttendance": "Back to attendance"
+      },
+      "camera": {
+        "starting": "Starting camera...",
+        "live": "Live",
+        "denied": "Camera access blocked",
+        "unavailable": "Camera unavailable",
+        "hint": "Allow camera access or upload a photo instead.",
+        "takePhoto": "Take photo",
+        "retake": "Retake",
+        "uploadPhoto": "Upload photo",
+        "photoReady": "Photo ready",
+        "previewAlt": "Attendance photo preview",
+        "captureError": "Could not capture the photo. Try again."
       }
     },
     "leave": {

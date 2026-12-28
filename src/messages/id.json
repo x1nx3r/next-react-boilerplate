@@ -1686,6 +1686,19 @@
         "selectedDate": "Tanggal dipilih",
         "hoursMinutes": "{hours} j {minutes} m",
         "backToAttendance": "Kembali ke kehadiran"
+      },
+      "camera": {
+        "starting": "Menyiapkan kamera...",
+        "live": "Aktif",
+        "denied": "Akses kamera diblokir",
+        "unavailable": "Kamera tidak tersedia",
+        "hint": "Izinkan akses kamera atau unggah foto sebagai gantinya.",
+        "takePhoto": "Ambil foto",
+        "retake": "Ambil ulang",
+        "uploadPhoto": "Unggah foto",
+        "photoReady": "Foto siap",
+        "previewAlt": "Pratinjau foto absensi",
+        "captureError": "Gagal mengambil foto. Coba lagi."
       }
     },
     "leave": {
