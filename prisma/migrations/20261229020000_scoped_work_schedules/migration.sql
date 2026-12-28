@@ -4,6 +4,7 @@ CREATE TYPE "ScheduleScopeType" AS ENUM ('EMPLOYEE', 'ORG_UNIT', 'COMPANY');
 -- Add scope columns while legacy rows still exist
 ALTER TABLE "work_schedules" ADD COLUMN "company_id" TEXT;
 ALTER TABLE "work_schedules" ADD COLUMN "scope_type" "ScheduleScopeType";
+ALTER TABLE "work_schedules" ALTER COLUMN "employee_id" DROP NOT NULL;
 
 UPDATE "work_schedules" AS s
 SET "company_id" = e."company_id"
@@ -51,7 +52,6 @@ DROP TABLE "schedule_company_conversion";
 
 ALTER TABLE "work_schedules" ALTER COLUMN "company_id" SET NOT NULL;
 ALTER TABLE "work_schedules" ALTER COLUMN "scope_type" SET NOT NULL;
-ALTER TABLE "work_schedules" ALTER COLUMN "employee_id" DROP NOT NULL;
 
 ALTER TABLE "work_schedules"
   ADD CONSTRAINT "work_schedules_company_id_fkey"
