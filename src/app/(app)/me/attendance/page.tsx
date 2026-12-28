@@ -95,8 +95,9 @@ export default async function MyAttendancePage() {
         aria-hidden="true"
         className="pointer-events-none absolute -inset-x-4 -top-4 -bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] -z-10 md:hidden"
         style={{
+          backgroundColor: "var(--background)",
           backgroundImage:
-            "radial-gradient(70% 42% at 50% 0%, color-mix(in oklab, var(--primary) 18%, transparent) 0%, transparent 72%), linear-gradient(180deg, color-mix(in oklab, var(--primary) 7%, var(--background)) 0%, var(--background) 44%, color-mix(in oklab, var(--primary) 5%, var(--background)) 100%)",
+            "radial-gradient(90% 70% at 100% 100%, color-mix(in oklab, var(--primary) 20%, transparent) 0%, transparent 68%)",
         }}
       />
       <PageHeader
