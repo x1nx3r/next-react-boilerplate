@@ -219,26 +219,26 @@
   }
   25% {
     background-position:
-      65% 5%,
-      25% 30%,
-      55% 55%,
-      80% 40%,
+      85% 0%,
+      10% 70%,
+      40% 100%,
+      100% 30%,
       50% 50%;
   }
   50% {
     background-position:
-      95% 55%,
-      45% 70%,
-      20% 25%,
-      35% 10%,
+      100% 85%,
+      90% 100%,
+      0% 20%,
+      20% 0%,
       50% 50%;
   }
   75% {
     background-position:
-      30% 90%,
-      80% 60%,
-      60% 10%,
-      85% 75%,
+      20% 100%,
+      0% 25%,
+      75% 0%,
+      60% 100%,
       50% 50%;
   }
 }
@@ -246,31 +246,31 @@
 @utility animate-clock-gradient {
   background-image:
     radial-gradient(
-      ellipse 70% 85% at 15% 20%,
-      color-mix(in oklab, var(--info) 65%, var(--success)) 0%,
-      transparent 68%
+      ellipse 55% 65% at 18% 24%,
+      color-mix(in oklab, var(--info) 70%, var(--success)) 0%,
+      transparent 58%
     ),
     radial-gradient(
-      ellipse 65% 80% at 85% 15%,
-      color-mix(in oklab, var(--primary) 78%, var(--chart-3)) 0%,
-      transparent 66%
+      ellipse 60% 65% at 82% 18%,
+      color-mix(in oklab, var(--primary) 85%, var(--chart-3)) 0%,
+      transparent 58%
     ),
     radial-gradient(
-      ellipse 70% 85% at 82% 86%,
-      color-mix(in oklab, var(--warning) 72%, var(--chart-2)) 0%,
-      transparent 66%
+      ellipse 55% 65% at 84% 82%,
+      color-mix(in oklab, var(--warning) 75%, var(--chart-2)) 0%,
+      transparent 58%
     ),
     radial-gradient(
-      ellipse 70% 90% at 18% 84%,
+      ellipse 55% 65% at 16% 80%,
       var(--chart-2) 0%,
-      transparent 68%
+      transparent 60%
     ),
     linear-gradient(135deg, var(--primary), var(--chart-3));
   background-size:
-    120% 160%,
-    140% 150%,
-    130% 150%,
-    120% 150%,
+    150% 150%,
+    170% 160%,
+    160% 170%,
+    150% 160%,
     100% 100%;
   background-position:
     0% 20%,
@@ -282,7 +282,7 @@
   -webkit-background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  animation: clock-aurora 14s ease-in-out infinite;
+  animation: clock-aurora 9s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
