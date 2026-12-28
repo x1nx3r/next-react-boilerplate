@@ -39,8 +39,8 @@ describe("navigation configuration", () => {
   it("defines the nine top-level groups from the spec in order", () => {
     expect(navGroups.map((group) => group.key)).toEqual([
       "home",
-      "people",
       "me",
+      "people",
       "work",
       "payroll",
       "hiring",
@@ -124,8 +124,8 @@ describe("navigation configuration", () => {
     const admin = filterNavGroups(platformAdmin);
     expect(admin.map((group) => group.key)).toEqual([
       "home",
-      "people",
       "me",
+      "people",
       "work",
       "payroll",
       "hiring",

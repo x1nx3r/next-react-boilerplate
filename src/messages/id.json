@@ -121,8 +121,8 @@
   },
   "auth": {
     "brand": {
-      "tagline": "Fondasi kecil dan opiniotif untuk aplikasi yang terus kita bangun ulang.",
-      "stack": "Next.js 16 · Prisma · Better Auth · shadcn/ui"
+      "tagline": "Satu ruang kerja untuk karyawan, absensi, penggajian, dan kinerja STC.",
+      "stack": "Karyawan · Absensi · Penggajian · Kinerja"
     },
     "login": {
       "title": "Masuk",

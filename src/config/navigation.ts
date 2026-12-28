@@ -415,14 +415,14 @@ export const navGroups: NavGroup[] = [
     items: mainNavItems,
   },
   {
-    key: "people",
-    titleKey: "people",
-    items: peopleNavItems,
-  },
-  {
     key: "me",
     titleKey: "me",
     items: meNavItems,
+  },
+  {
+    key: "people",
+    titleKey: "people",
+    items: peopleNavItems,
   },
   {
     key: "work",

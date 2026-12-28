@@ -121,8 +121,8 @@
   },
   "auth": {
     "brand": {
-      "tagline": "A small, opinionated foundation for the apps we keep rebuilding.",
-      "stack": "Next.js 16 · Prisma · Better Auth · shadcn/ui"
+      "tagline": "One place for STC people, attendance, payroll and performance.",
+      "stack": "People · Attendance · Payroll · Performance"
     },
     "login": {
       "title": "Sign in",
