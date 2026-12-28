@@ -24,6 +24,7 @@ import {
   Coins01Icon as PayrollCompensations,
   Scale01Icon as Scale,
   Settings01Icon as PayrollSettings,
+  Settings02Icon as Configuration,
   ShieldTickIcon as ShieldCheck,
   Sliders01Icon as AttendanceSettings,
   Sliders02Icon as SalaryComponents,
@@ -87,6 +88,7 @@ export type NavTitleKey =
   | "exports"
   | "access"
   | "audit"
+  | "configuration"
   | "notifications";
 
 export type NavItem = {
@@ -379,6 +381,12 @@ export const adminNavItems: NavItem[] = [
     icon: ClipboardCheck,
     permissions: ["hris.audit.read"],
   },
+  {
+    titleKey: "configuration",
+    href: "/admin/configuration",
+    icon: Configuration,
+    permissions: ["hris.config.manage"],
+  },
 ];
 
 export const ADMIN_GROUP_PERMISSIONS: string[] = [
@@ -386,6 +394,7 @@ export const ADMIN_GROUP_PERMISSIONS: string[] = [
   "hris.identity.role.read",
   "hris.identity.access.manage",
   "hris.audit.read",
+  "hris.config.manage",
 ];
 
 export const adminGroup = {

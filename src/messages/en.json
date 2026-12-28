@@ -116,7 +116,8 @@
     "payrollSettings": "Payroll settings",
     "payrollCompensations": "Compensations",
     "leaveTypes": "Leave types",
-    "attendanceSettings": "Policy settings"
+    "attendanceSettings": "Policy settings",
+    "configuration": "Configuration"
   },
   "auth": {
     "brand": {
@@ -4141,6 +4142,134 @@
       "manager": "Manager",
       "hrd": "HRD",
       "hr_head": "HR Head"
+    }
+  },
+  "admin": {
+    "configuration": {
+      "title": "Platform configuration",
+      "description": "Configure organization, employment, performance, document and notification defaults with effective-dated changes.",
+      "tabs": {
+        "organization": "Organization",
+        "employment": "Employment",
+        "performance": "Performance",
+        "documents": "Documents",
+        "notification": "Notifications"
+      },
+      "scope": {
+        "label": "Configuration scope",
+        "tenant": "Tenant default",
+        "hint": "Choose tenant default or a company override."
+      },
+      "descriptions": {
+        "organization": "Organization hierarchy limits.",
+        "employment": "Employment defaults, activation gate, working week and self-service fields.",
+        "performance": "Global performance defaults and peer review visibility.",
+        "documents": "Upload and export limits plus reusable document types.",
+        "notification": "Email delivery flag for notification messages.",
+        "apply": "Set when these values take effect and record why they changed."
+      },
+      "sections": {
+        "apply": "Apply changes"
+      },
+      "fields": {
+        "max_org_depth": "Maximum organization depth",
+        "probation_default_days": "Probation default (days)",
+        "contract_alert_amount": "Contract alert window amount",
+        "contract_alert_unit": "Contract alert window unit",
+        "working_week": "Working week",
+        "self_service_fields": "Self-service editable fields",
+        "onboarding_gate_activation": "Onboarding activation gate",
+        "allowed_email_domains": "Allowed email domains",
+        "domain": "Email domain",
+        "domainPlaceholder": "example.com",
+        "rating_scale": "Default rating scale",
+        "default_kpi_weight": "Default KPI weight (%)",
+        "default_competency_weight": "Default competency weight (%)",
+        "calibration_enabled": "Calibration enabled by default",
+        "enable_360": "360 review enabled by default",
+        "allow_ten_point_scale": "Allow ten-point rating scale",
+        "peer_anonymous": "Anonymous peer reviews",
+        "max_upload_mb": "Maximum upload size (MB)",
+        "export_retention_hours": "Export retention (hours)",
+        "reusable_document_types": "Reusable document types",
+        "documentCode": "Document type code",
+        "documentCodePlaceholder": "CERTIFICATE",
+        "email_enabled": "Email notifications enabled",
+        "effectiveFrom": "Effective from",
+        "reason": "Reason",
+        "reasonPlaceholder": "Explain why these settings are changing."
+      },
+      "hints": {
+        "max_org_depth": "Maximum number of nested organization unit levels.",
+        "self_service_fields": "Fields employees may edit on their own profile. Statutory and bank fields stay HR-managed.",
+        "onboarding_gate_activation": "Hold account activation until all required onboarding tasks are completed or waived.",
+        "allowed_email_domains": "Leave empty to allow any domain. Otherwise only listed domains may activate.",
+        "rating_scale": "Used when a cycle does not specify a rating scale. Values above 5 require ten-point scale to be enabled.",
+        "default_weights": "KPI and competency weights must total 100.",
+        "allow_ten_point_scale": "Permit rating scales 1 to 10 in addition to 1 to 5.",
+        "peer_anonymous": "Hide peer reviewer identities from review consumers.",
+        "max_upload_mb": "The Next.js proxy body cap is 11 MB; values above 10 MB may fail at the proxy.",
+        "export_retention_hours": "Generated export artifacts expire after this many hours.",
+        "reusable_document_types": "Document types candidates may reuse during application conversion.",
+        "email_enabled": "When disabled, email messages are stored as skipped. SMTP must also be configured in the environment."
+      },
+      "weekdays": {
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday",
+        "7": "Sunday"
+      },
+      "options": {
+        "contractUnits": {
+          "DAYS": "Days",
+          "WEEKS": "Weeks",
+          "MONTHS": "Months"
+        },
+        "selfService": {
+          "phone": "Phone",
+          "address": "Address",
+          "emergencyContact": "Emergency contact",
+          "education": "Education",
+          "photo": "Photo"
+        }
+      },
+      "actions": {
+        "addDomain": "Add domain",
+        "removeDomain": "Remove domain",
+        "addDocumentType": "Add document type",
+        "removeDocumentType": "Remove document type",
+        "save": "Save settings"
+      },
+      "messages": {
+        "saved": "Configuration saved.",
+        "noChanges": "No changes to save."
+      },
+      "notes": {
+        "tenantDefault": "Changes save to the tenant default. Companies without overrides inherit these values.",
+        "companyOverride": "Changes save as company overrides for this company. Other companies are not affected."
+      },
+      "empty": {
+        "noDomains": "No domain restrictions configured.",
+        "noDocumentTypes": "No reusable document types configured."
+      },
+      "validation": {
+        "required": "This field is required.",
+        "integer": "Enter a whole number.",
+        "positiveInteger": "Enter a whole number greater than zero.",
+        "invalidPercent": "Enter a percentage between 0 and 100 with up to 2 decimals.",
+        "invalidDate": "Enter a valid effective date.",
+        "invalidDomain": "Enter a valid domain such as example.com.",
+        "duplicateDomain": "This domain is already listed.",
+        "weekRequired": "Select at least one working day.",
+        "weightsSum": "KPI and competency weights must total 100.",
+        "ratingScale": "Enter a rating scale between 1 and 10.",
+        "ratingScaleFlag": "Enable ten-point scale before setting a rating scale above 5.",
+        "invalidDocumentCode": "Use uppercase letters, numbers and underscores only.",
+        "duplicateDocumentType": "This document type code is already listed."
+      }
     }
   }
 }

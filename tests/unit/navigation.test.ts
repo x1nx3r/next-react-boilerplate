@@ -94,6 +94,7 @@ describe("navigation configuration", () => {
       "/admin/roles",
       "/admin/access",
       "/admin/audit",
+      "/admin/configuration",
       "/hiring/vacancies",
       "/hiring/pipeline",
       "/hiring/candidates",
@@ -139,6 +140,7 @@ describe("navigation configuration", () => {
       "/admin/roles",
       "/admin/access",
       "/admin/audit",
+      "/admin/configuration",
     ]);
     expect(shouldShowAdminGroup(platformAdmin)).toBe(true);
   });
@@ -201,6 +203,15 @@ describe("navigation configuration", () => {
     expect(
       filterNavItems(adminNavItems, rolesOnly).map((item) => item.href),
     ).toEqual(["/admin/roles"]);
+    const configOnly: NavUser = {
+      permissions: ["hris.config.manage"],
+    };
+    expect(
+      filterNavItems(adminNavItems, configOnly).map((item) => item.href),
+    ).toEqual(["/admin/configuration"]);
+    expect(
+      filterNavGroups(configOnly).some((group) => group.key === "admin"),
+    ).toBe(true);
   });
 
   it("shows /notifications in the work group to everyone and /approvals only with an approve token", () => {

@@ -116,7 +116,8 @@
     "payrollSettings": "Pengaturan penggajian",
     "payrollCompensations": "Kompensasi",
     "leaveTypes": "Jenis cuti",
-    "attendanceSettings": "Pengaturan kebijakan"
+    "attendanceSettings": "Pengaturan kebijakan",
+    "configuration": "Konfigurasi"
   },
   "auth": {
     "brand": {
@@ -4141,6 +4142,134 @@
       "manager": "Manajer",
       "hrd": "HRD",
       "hr_head": "Kepala HR"
+    }
+  },
+  "admin": {
+    "configuration": {
+      "title": "Konfigurasi platform",
+      "description": "Konfigurasikan bawaan organisasi, kepegawaian, kinerja, dokumen, dan notifikasi dengan perubahan berlaku efektif.",
+      "tabs": {
+        "organization": "Organisasi",
+        "employment": "Kepegawaian",
+        "performance": "Kinerja",
+        "documents": "Dokumen",
+        "notification": "Notifikasi"
+      },
+      "scope": {
+        "label": "Cakupan konfigurasi",
+        "tenant": "Bawaan tenant",
+        "hint": "Pilih bawaan tenant atau penimpaan perusahaan."
+      },
+      "descriptions": {
+        "organization": "Batas hierarki organisasi.",
+        "employment": "Bawaan kepegawaian, gerbang aktivasi, minggu kerja, dan bidang layanan mandiri.",
+        "performance": "Bawaan kinerja global dan visibilitas ulasan rekan kerja.",
+        "documents": "Batas unggah dan ekspor serta jenis dokumen yang dapat digunakan ulang.",
+        "notification": "Bendera pengiriman email untuk pesan notifikasi.",
+        "apply": "Atur kapan nilai berlaku dan catat alasan perubahan."
+      },
+      "sections": {
+        "apply": "Terapkan perubahan"
+      },
+      "fields": {
+        "max_org_depth": "Kedalaman organisasi maksimum",
+        "probation_default_days": "Bawaan masa percobaan (hari)",
+        "contract_alert_amount": "Nilai jendela peringatan kontrak",
+        "contract_alert_unit": "Satuan jendela peringatan kontrak",
+        "working_week": "Minggu kerja",
+        "self_service_fields": "Bidang yang dapat diedit mandiri",
+        "onboarding_gate_activation": "Gerbang aktivasi onboarding",
+        "allowed_email_domains": "Domain email yang diizinkan",
+        "domain": "Domain email",
+        "domainPlaceholder": "example.com",
+        "rating_scale": "Skala penilaian bawaan",
+        "default_kpi_weight": "Bobot KPI bawaan (%)",
+        "default_competency_weight": "Bobot kompetensi bawaan (%)",
+        "calibration_enabled": "Kalibrasi aktif secara bawaan",
+        "enable_360": "Ulasan 360 aktif secara bawaan",
+        "allow_ten_point_scale": "Izinkan skala penilaian sepuluh poin",
+        "peer_anonymous": "Ulasan rekan anonim",
+        "max_upload_mb": "Ukuran unggahan maksimum (MB)",
+        "export_retention_hours": "Retensi ekspor (jam)",
+        "reusable_document_types": "Jenis dokumen yang dapat digunakan ulang",
+        "documentCode": "Kode jenis dokumen",
+        "documentCodePlaceholder": "CERTIFICATE",
+        "email_enabled": "Notifikasi email aktif",
+        "effectiveFrom": "Berlaku sejak",
+        "reason": "Alasan",
+        "reasonPlaceholder": "Jelaskan alasan perubahan pengaturan ini."
+      },
+      "hints": {
+        "max_org_depth": "Jumlah maksimum tingkat unit organisasi bersarang.",
+        "self_service_fields": "Bidang yang boleh diedit karyawan pada profilnya sendiri. Bidang statutori dan bank tetap dikelola HR.",
+        "onboarding_gate_activation": "Tahan aktivasi akun hingga semua tugas onboarding wajib selesai atau dibebaskan.",
+        "allowed_email_domains": "Kosongkan untuk mengizinkan semua domain. Jika diisi, hanya domain terdaftar yang dapat aktif.",
+        "rating_scale": "Dipakai bila siklus tidak menentukan skala penilaian. Nilai di atas 5 memerlukan skala sepuluh poin.",
+        "default_weights": "Bobot KPI dan kompetensi harus berjumlah 100.",
+        "allow_ten_point_scale": "Izinkan skala penilaian 1 sampai 10 selain 1 sampai 5.",
+        "peer_anonymous": "Sembunyikan identitas penilai rekan dari pembaca ulasan.",
+        "max_upload_mb": "Batas badan proxy Next.js adalah 11 MB; nilai di atas 10 MB dapat gagal di proxy.",
+        "export_retention_hours": "Artefak ekspor yang dihasilkan kedaluwarsa setelah sekian jam.",
+        "reusable_document_types": "Jenis dokumen yang dapat digunakan ulang kandidat saat konversi lamaran.",
+        "email_enabled": "Bila nonaktif, pesan email disimpan sebagai dilewati. SMTP juga harus dikonfigurasi di lingkungan."
+      },
+      "weekdays": {
+        "1": "Senin",
+        "2": "Selasa",
+        "3": "Rabu",
+        "4": "Kamis",
+        "5": "Jumat",
+        "6": "Sabtu",
+        "7": "Minggu"
+      },
+      "options": {
+        "contractUnits": {
+          "DAYS": "Hari",
+          "WEEKS": "Minggu",
+          "MONTHS": "Bulan"
+        },
+        "selfService": {
+          "phone": "Telepon",
+          "address": "Alamat",
+          "emergencyContact": "Kontak darurat",
+          "education": "Pendidikan",
+          "photo": "Foto"
+        }
+      },
+      "actions": {
+        "addDomain": "Tambah domain",
+        "removeDomain": "Hapus domain",
+        "addDocumentType": "Tambah jenis dokumen",
+        "removeDocumentType": "Hapus jenis dokumen",
+        "save": "Simpan pengaturan"
+      },
+      "messages": {
+        "saved": "Konfigurasi disimpan.",
+        "noChanges": "Tidak ada perubahan untuk disimpan."
+      },
+      "notes": {
+        "tenantDefault": "Perubahan disimpan ke bawaan tenant. Perusahaan tanpa penimpaan mewarisi nilai ini.",
+        "companyOverride": "Perubahan disimpan sebagai penimpaan untuk perusahaan ini. Perusahaan lain tidak terpengaruh."
+      },
+      "empty": {
+        "noDomains": "Belum ada batasan domain.",
+        "noDocumentTypes": "Belum ada jenis dokumen yang dapat digunakan ulang."
+      },
+      "validation": {
+        "required": "Kolom ini wajib diisi.",
+        "integer": "Masukkan bilangan bulat.",
+        "positiveInteger": "Masukkan bilangan bulat lebih besar dari nol.",
+        "invalidPercent": "Masukkan persentase antara 0 dan 100 dengan maksimal 2 desimal.",
+        "invalidDate": "Masukkan tanggal berlaku yang valid.",
+        "invalidDomain": "Masukkan domain yang valid seperti example.com.",
+        "duplicateDomain": "Domain ini sudah tercantum.",
+        "weekRequired": "Pilih setidaknya satu hari kerja.",
+        "weightsSum": "Bobot KPI dan kompetensi harus berjumlah 100.",
+        "ratingScale": "Masukkan skala penilaian antara 1 dan 10.",
+        "ratingScaleFlag": "Aktifkan skala sepuluh poin sebelum mengatur skala di atas 5.",
+        "invalidDocumentCode": "Gunakan huruf kapital, angka, dan garis bawah saja.",
+        "duplicateDocumentType": "Kode jenis dokumen ini sudah tercantum."
+      }
     }
   }
 }

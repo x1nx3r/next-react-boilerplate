@@ -140,6 +140,10 @@ createdBy, reason?)`. `getConfig(tenantId, companyId, area, key)` returns the
   latest row with `effectiveFrom <= now`, falling back from company to tenant
   to the code default. `setConfig` inserts a new row (history kept), writes
   audit `CONFIG_UPDATED` and invalidates the cache.
+- `GET/POST /api/v1/config` remains the API surface. `/admin/configuration`
+  provides UI forms for ORGANIZATION, EMPLOYMENT, PERFORMANCE, DOCUMENTS and
+  NOTIFICATION keys; payroll, attendance and leave policy keys have dedicated
+  screens.
 - Known keys (seed defaults shown):
 
 | Area         | Key                          | Default                                                                          |

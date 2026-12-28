@@ -30,7 +30,7 @@ screen has its own permissions, validation, audit trail and tests.
 | 6    | Notification templates                           | `/admin/notification-templates`               | `hris.notification.template.manage`                    | `hris.notification.template.manage`                         | Planned |
 | 7    | Onboarding templates                             | `/people/onboarding-templates`                | `hris.onboarding.read`                                 | `hris.onboarding.manage`                                    | Planned |
 | 8    | Employee numbering and reporting assignments     | `/admin/numbering`, `/people/assignments`     | `hris.numbering.configure`, `hris.employee.read`       | `hris.numbering.configure`, `hris.assignment.manage`        | Planned |
-| 9    | Remaining platform configuration                 | `/admin/configuration`                        | `hris.config.manage`                                   | `hris.config.manage`                                        | Planned |
+| 9    | Remaining platform configuration                 | `/admin/configuration`                        | `hris.config.manage`                                   | `hris.config.manage`                                        | Done    |
 | 10   | Tenant, company and document type masters        | `/admin/tenants`, `/admin/document-types`     | `hris.config.manage`                                   | `hris.config.manage`                                        | Planned |
 
 ## Step details
@@ -126,6 +126,9 @@ Group remaining config entries by domain with domain-specific inputs:
 - Notification: email enabled.
 - Payroll: `variance_threshold`, `monthlyization_method` if not covered in
   step 2.
+
+Delivered as `/admin/configuration` with domain tabs, tenant/company scope,
+typed forms, effective date and reason, changed-key diff writes and audit.
 
 ### 10. Tenant, company and document type masters
 
