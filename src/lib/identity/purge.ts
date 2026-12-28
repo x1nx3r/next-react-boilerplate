@@ -267,6 +267,7 @@ export async function purgeEmployee(
     let twoFactorsDeleted = 0;
     let rolesEnded = 0;
     let scopesEnded = 0;
+    let invitationsRevoked = 0;
 
     if (linkedUserIds.length > 0) {
       const users = await db.user.findMany({
@@ -310,10 +311,19 @@ export async function purgeEmployee(
         },
         data: { effectiveTo: now },
       });
+      const invitationUpdate = await db.userInvitation.updateMany({
+        where: {
+          userId: { in: linkedUserIds },
+          usedAt: null,
+          revokedAt: null,
+        },
+        data: { revokedAt: now },
+      });
       sessionsDeleted = sessionDeletion.count;
       twoFactorsDeleted = factorDeletion.count;
       rolesEnded = roleUpdate.count;
       scopesEnded = scopeUpdate.count;
+      invitationsRevoked = invitationUpdate.count;
     }
 
     let identityLinksUpdated = 0;
@@ -350,6 +360,7 @@ export async function purgeEmployee(
         twoFactorsDeleted,
         rolesEnded,
         scopesEnded,
+        invitationsRevoked,
         identityLinksUpdated,
         preserved: {
           employee: true,

@@ -127,6 +127,24 @@ export const createUserSchema = z.object({
 });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
+export const createInvitationSchema = z.object({
+  userId: requiredId,
+});
+export type CreateInvitationInput = z.infer<typeof createInvitationSchema>;
+
+export const acceptInvitationSchema = z.object({
+  token: z
+    .string()
+    .trim()
+    .min(1, "validation.required")
+    .max(256, "validation.maxLength"),
+  password: z
+    .string()
+    .min(8, "validation.passwordLength")
+    .max(128, "validation.passwordLength"),
+});
+export type AcceptInvitationInput = z.infer<typeof acceptInvitationSchema>;
+
 export const updateUserSchema = z.object({
   userId: requiredId,
   name: nameField,

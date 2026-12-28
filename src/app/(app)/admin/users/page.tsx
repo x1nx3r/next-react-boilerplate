@@ -164,6 +164,8 @@ export default async function UsersPage({
     employeeCode: user.employee?.employeeCode ?? null,
     employeeMasked:
       !!user.employee && user.employee.maskedFields.includes("employeeCode"),
+    hasPassword: user.accounts.length > 0,
+    hasActiveInvitation: user.userInvitations.length > 0,
   }));
   const impersonationRows: ActiveImpersonationView[] = activeImpersonations.map(
     (row) => ({

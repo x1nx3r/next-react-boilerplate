@@ -210,6 +210,16 @@
       "accountCreated": "Akun dibuat. Periksa kotak masuk untuk memverifikasi email.",
       "approvalRequired": "Akun dibuat. Administrator harus menyetujuinya sebelum Anda bisa masuk.",
       "accountDeleted": "Akun Anda sudah dihapus."
+    },
+    "invitation": {
+      "title": "Terima undangan",
+      "description": "Halo {name}, atur kata sandi untuk {email} agar dapat menyelesaikan penyiapan akun Anda.",
+      "invalidDescription": "Tautan undangan ini tidak dapat digunakan.",
+      "invalid": "Tautan undangan ini tidak valid atau sudah kedaluwarsa. Minta tautan baru dari administrator Anda.",
+      "submit": "Atur kata sandi",
+      "success": "Kata sandi Anda sudah diatur. Anda dapat masuk sekarang.",
+      "successPending": "Kata sandi Anda sudah diatur, tetapi akun Anda masih menunggu aktivasi. Hubungi administrator Anda.",
+      "back": "Kembali ke halaman masuk"
     }
   },
   "validation": {
@@ -376,7 +386,9 @@
     "REPORT_NOT_FOUND": "Laporan tidak ditemukan.",
     "FILTER_NOT_ALLOWED": "Satu atau lebih filter laporan tidak diizinkan.",
     "REPORT_VIEW_CONFLICT": "Tampilan tersimpan dengan nama ini sudah ada.",
-    "EXPORT_NOT_READY": "Artefak ekspor belum siap."
+    "EXPORT_NOT_READY": "Artefak ekspor belum siap.",
+    "INVITATION_INVALID": "Tautan undangan ini tidak valid atau sudah kedaluwarsa.",
+    "USER_NOT_INVITABLE": "Hanya akun aktif atau menunggu aktivasi yang dapat menerima tautan undangan."
   },
   "dashboard": {
     "title": "Dasbor",
@@ -575,6 +587,25 @@
       "reasonHint": "Dicatat di log audit sensitif.",
       "noEmployees": "Tidak ada karyawan dalam cakupan Anda untuk tenant ini.",
       "submit": "Perbarui tautan"
+    },
+    "invitation": {
+      "action": "Tautan undangan",
+      "title": "Tautan undangan",
+      "description": "Buat tautan sekali pakai untuk {name} ({email}) guna mengatur kata sandi.",
+      "noPassword": "Akun ini belum memiliki kata sandi. Bagikan tautan ini kepada pemilik akun agar dapat mengaturnya.",
+      "hasPassword": "Menggunakan tautan ini akan mengganti kata sandi akun dan mengeluarkan semua sesi aktif.",
+      "generateHint": "Tautan kedaluwarsa setelah 7 hari dan hanya dapat digunakan sekali. Salin tautan saat ditampilkan; Anda dapat membuat ulang kapan saja.",
+      "linkLabel": "Tautan undangan",
+      "expiresAt": "Berakhir {date}",
+      "copyOnce": "Salin tautan ini sekarang. Membuat ulang akan mengganti dan membatalkan tautan sebelumnya.",
+      "generate": "Buat tautan",
+      "regenerate": "Buat ulang tautan",
+      "done": "Selesai",
+      "toastGenerated": "Tautan undangan dibuat.",
+      "toastRegenerated": "Tautan undangan dibuat ulang. Tautan sebelumnya tidak berlaku lagi.",
+      "copyFailed": "Tidak dapat menyalin tautan. Pilih dan salin secara manual.",
+      "createdTitle": "Pengguna dibuat",
+      "createdDescription": "Akun dibuat tanpa kata sandi. Bagikan tautan undangan ini kepada pengguna."
     }
   },
   "roles": {

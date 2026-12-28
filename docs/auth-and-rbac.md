@@ -32,6 +32,11 @@ masking rules are specified in
   also verifies the live `Session` row (`id`, `userId`, `expiresAt`) on every
   request, so a revoked/deleted session fails closed immediately.
 - Password reset uses a one-hour token and revokes other sessions.
+- Invitation links let admins hand a new account a set-password link without
+  SMTP. Links are hashed at rest, single-use, expire after 7 days, and can be
+  regenerated from `/admin/users`; accepting one creates or updates the
+  credential account and revokes sessions. See
+  [ADR 0022](adr/0022-user-invitation-links.md).
 - Two-factor authentication uses the Better Auth `twoFactor` plugin: 6-digit
   30-second TOTP plus 10 backup codes; `/settings/security` enrolls/disables
   it, `/two-factor` handles the challenge.
@@ -119,6 +124,17 @@ Additional identity administration controls:
   refreshes `emailSnapshot` from the account email without changing the email
   identity, and audits sensitive `IDENTITY_LINK_RELINKED`. `/admin/users`
   exposes the relink dialog.
+- **Invitation links** — `createUserInvitationAction`
+  (`hris.identity.user.manage`) generates a one-time
+  `/accept-invitation?token=...` URL for an active or pending account and
+  revokes prior active links; it is available from `/admin/users` and appears
+  automatically when Create user omits the initial password. Regenerating
+  writes sensitive `IDENTITY_INVITATION_ISSUED`. The public
+  `/accept-invitation` page sets the password through
+  `acceptInvitationAction`, audits `IDENTITY_INVITATION_ACCEPTED`, and leaves
+  the activation status unchanged. Links also expire and are revoked by
+  suspension/revocation, termination, email or password changes, and
+  successful sign-in.
 
 ## Adding a role or permission
 

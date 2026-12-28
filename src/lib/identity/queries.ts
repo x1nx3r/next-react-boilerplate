@@ -69,6 +69,7 @@ export async function listIdentityUsers(
         }
       : {}),
   };
+  const now = new Date();
   const [users, employees] = await Promise.all([
     prisma.user.findMany({
       where: userWhere,
@@ -76,6 +77,20 @@ export async function listIdentityUsers(
         userRoles: {
           include: { role: true },
           orderBy: { effectiveFrom: "desc" },
+        },
+        accounts: {
+          where: { providerId: "credential" },
+          select: { id: true },
+          take: 1,
+        },
+        userInvitations: {
+          where: {
+            usedAt: null,
+            revokedAt: null,
+            expiresAt: { gt: now },
+          },
+          select: { id: true },
+          take: 1,
         },
       },
       orderBy: { createdAt: "desc" },

@@ -833,6 +833,33 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "attendance.policy.wfhQuotaPeriods.MONTHLY",
       "attendance.policy.wfhQuotaPeriods.WEEKLY",
       "people.detail.tabs.attendanceLeave",
+      "errors.INVITATION_INVALID",
+      "errors.USER_NOT_INVITABLE",
+      "auth.invitation.title",
+      "auth.invitation.description",
+      "auth.invitation.invalidDescription",
+      "auth.invitation.invalid",
+      "auth.invitation.submit",
+      "auth.invitation.success",
+      "auth.invitation.successPending",
+      "auth.invitation.back",
+      "users.invitation.action",
+      "users.invitation.title",
+      "users.invitation.description",
+      "users.invitation.noPassword",
+      "users.invitation.hasPassword",
+      "users.invitation.generateHint",
+      "users.invitation.linkLabel",
+      "users.invitation.expiresAt",
+      "users.invitation.copyOnce",
+      "users.invitation.generate",
+      "users.invitation.regenerate",
+      "users.invitation.done",
+      "users.invitation.toastGenerated",
+      "users.invitation.toastRegenerated",
+      "users.invitation.copyFailed",
+      "users.invitation.createdTitle",
+      "users.invitation.createdDescription",
     ];
     for (const key of added) {
       expect(enKeys, key).toContain(key);
@@ -846,8 +873,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "de62394b43f1c0d2907b679deac9fa9f34570f286e7a57d4f3a7b2cb1c1aef9a",
     );
-    expect(enKeys).toHaveLength(3627);
-    expect(idKeys).toHaveLength(3627);
+    expect(enKeys).toHaveLength(3654);
+    expect(idKeys).toHaveLength(3654);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 

@@ -900,6 +900,11 @@ async function revokeEmployeeIdentityAccess(
       where: { userId: entry.userId },
     });
     if (deletedSessions.count > 0) changed = true;
+    const revokedInvitations = await tx.userInvitation.updateMany({
+      where: { userId: entry.userId, usedAt: null, revokedAt: null },
+      data: { revokedAt: input.now },
+    });
+    if (revokedInvitations.count > 0) changed = true;
     const activeRoles = await tx.userRole.findMany({
       where: { userId: entry.userId, effectiveTo: null },
       select: { id: true, effectiveFrom: true },
@@ -957,6 +962,7 @@ async function revokeEmployeeIdentityAccess(
         activeUserRoles: activeRoles.length,
         activeAccessScopes: activeScopes.length,
         sessionsDeleted: deletedSessions.count,
+        activeInvitationsRevoked: revokedInvitations.count,
         activeLinks: activeLinks.length,
       },
       after: {

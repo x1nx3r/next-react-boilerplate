@@ -26,3 +26,4 @@ decision and its consequences. Supersede a record instead of rewriting history.
 | [0019](0019-employee-policy-overrides.md)                 | Per-employee WFH and leave quota overrides                |
 | [0020](0020-scoped-work-schedules.md)                     | Scoped, effective-dated work schedules                    |
 | [0021](0021-osm-site-geo-picker.md)                       | OpenStreetMap embed for site geofence picking             |
+| [0022](0022-user-invitation-links.md)                     | User invitation links for password setup                  |

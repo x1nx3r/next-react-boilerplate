@@ -8,6 +8,7 @@ import {
   DotsHorizontalIcon,
   Edit01Icon,
   EyeIcon,
+  Key01Icon,
   Link01Icon,
   LockKeyholeSquareIcon,
   UserMinus01Icon,
@@ -41,6 +42,7 @@ import {
 import { AssignRoleDialog } from "./assign-role-dialog";
 import { EditUserDialog } from "./edit-user-dialog";
 import { ImpersonateDialog } from "./impersonate-dialog";
+import { InvitationLinkDialog } from "./invitation-link-dialog";
 import { RelinkUserDialog } from "./relink-user-dialog";
 import { RevokeRoleDialog } from "./revoke-role-dialog";
 import type {
@@ -81,10 +83,12 @@ export function UserRowActions({
   const tImpersonation = useTranslations("users.impersonation");
   const tMfaReset = useTranslations("users.mfaReset");
   const tRelink = useTranslations("users.relink");
+  const tInvitation = useTranslations("users.invitation");
   const [editOpen, setEditOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
   const [revokeRoleOpen, setRevokeRoleOpen] = useState(false);
   const [impersonateOpen, setImpersonateOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [suspendOpen, setSuspendOpen] = useState(false);
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [mfaResetOpen, setMfaResetOpen] = useState(false);
@@ -133,12 +137,17 @@ export function UserRowActions({
     canImpersonate && !isSelf && user.status === "ACTIVE";
   const canResetMfaTarget = canManageMfa && !isSelf;
   const canRelinkTarget = canManageLink && !isSelf;
+  const canInviteTarget =
+    canManageUser &&
+    !isSelf &&
+    (user.status === "ACTIVE" || user.status === "PENDING_ACTIVATION");
   const hasMenuItems =
     canManageUser ||
     canManageRole ||
     canImpersonateTarget ||
     canResetMfaTarget ||
-    canRelinkTarget;
+    canRelinkTarget ||
+    canInviteTarget;
   if (!hasMenuItems) return null;
   return (
     <>
@@ -158,6 +167,12 @@ export function UserRowActions({
             <DropdownMenuItem onSelect={() => setEditOpen(true)}>
               <Edit01Icon />
               {tAll("users.actions.edit")}
+            </DropdownMenuItem>
+          ) : null}
+          {canInviteTarget ? (
+            <DropdownMenuItem onSelect={() => setInviteOpen(true)}>
+              <Key01Icon />
+              {tInvitation("action")}
             </DropdownMenuItem>
           ) : null}
           {canManageUser && !isSelf && user.status !== "ACTIVE" ? (
@@ -222,6 +237,13 @@ export function UserRowActions({
           user={user}
           open={editOpen}
           onOpenChange={setEditOpen}
+        />
+      ) : null}
+      {canInviteTarget ? (
+        <InvitationLinkDialog
+          user={user}
+          open={inviteOpen}
+          onOpenChange={setInviteOpen}
         />
       ) : null}
       {canManageRole ? (

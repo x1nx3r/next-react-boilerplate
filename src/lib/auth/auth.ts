@@ -93,6 +93,12 @@ export const auth = betterAuth({
         type: "reset-password",
       });
     },
+    onPasswordReset: async ({ user }) => {
+      await prisma.userInvitation.updateMany({
+        where: { userId: user.id, usedAt: null, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    },
   },
   emailVerification: {
     sendOnSignUp: false,
@@ -138,6 +144,21 @@ export const auth = betterAuth({
           if (denial) {
             throw new APIError("FORBIDDEN", { message: denial });
           }
+          await prisma.userInvitation.updateMany({
+            where: { userId: session.userId, usedAt: null, revokedAt: null },
+            data: { revokedAt: new Date() },
+          });
+        },
+      },
+    },
+    account: {
+      update: {
+        after: async (account) => {
+          if (account.providerId !== "credential") return;
+          await prisma.userInvitation.updateMany({
+            where: { userId: account.userId, usedAt: null, revokedAt: null },
+            data: { revokedAt: new Date() },
+          });
         },
       },
     },

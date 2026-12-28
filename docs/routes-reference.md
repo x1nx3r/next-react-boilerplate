@@ -43,6 +43,7 @@ find src/app -name page.tsx | wc -l          # 64
 | GET    | `/login`                       | Sign in (no public self-registration)  |
 | GET    | `/forgot-password`             | Request a reset link                   |
 | GET    | `/reset-password?token=...`    | Choose a new password                  |
+| GET    | `/accept-invitation?token=...` | Accept an invitation and set password  |
 | GET    | `/verify-email`                | Verification result page               |
 | GET    | `/two-factor`                  | TOTP or backup-code challenge          |
 | GET    | `/403`                         | Forbidden page                         |

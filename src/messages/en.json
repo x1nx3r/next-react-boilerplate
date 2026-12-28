@@ -210,6 +210,16 @@
       "accountCreated": "Account created. Check your inbox to verify your email.",
       "approvalRequired": "Account created. An administrator must approve it before you can sign in.",
       "accountDeleted": "Your account has been deleted."
+    },
+    "invitation": {
+      "title": "Accept invitation",
+      "description": "Hi {name}, set a password for {email} to finish setting up your account.",
+      "invalidDescription": "This invitation link cannot be used.",
+      "invalid": "This invitation link is invalid or has expired. Ask your administrator for a new link.",
+      "submit": "Set password",
+      "success": "Your password is set. You can sign in now.",
+      "successPending": "Your password is set, but your account is still pending activation. Contact your administrator.",
+      "back": "Back to sign in"
     }
   },
   "validation": {
@@ -376,7 +386,9 @@
     "REPORT_NOT_FOUND": "Report was not found.",
     "FILTER_NOT_ALLOWED": "One or more report filters are not allowed.",
     "REPORT_VIEW_CONFLICT": "A saved view with this name already exists.",
-    "EXPORT_NOT_READY": "Export artifact is not ready."
+    "EXPORT_NOT_READY": "Export artifact is not ready.",
+    "INVITATION_INVALID": "This invitation link is invalid or has expired.",
+    "USER_NOT_INVITABLE": "Only active or pending accounts can receive an invitation link."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -575,6 +587,25 @@
       "reasonHint": "Recorded in the sensitive audit log.",
       "noEmployees": "No employees are available in your scope for this tenant.",
       "submit": "Update link"
+    },
+    "invitation": {
+      "action": "Invitation link",
+      "title": "Invitation link",
+      "description": "Create a single-use link for {name} ({email}) to set their password.",
+      "noPassword": "This account has no password yet. Share this link with the account owner so they can set one.",
+      "hasPassword": "Using this link replaces the account password and signs out active sessions.",
+      "generateHint": "The link expires after 7 days and can be used once. Copy it when it is shown; you can regenerate it at any time.",
+      "linkLabel": "Invitation link",
+      "expiresAt": "Expires {date}",
+      "copyOnce": "Copy this link now. Regenerating replaces it and invalidates the previous link.",
+      "generate": "Generate link",
+      "regenerate": "Regenerate link",
+      "done": "Done",
+      "toastGenerated": "Invitation link generated.",
+      "toastRegenerated": "Invitation link regenerated. The previous link is no longer valid.",
+      "copyFailed": "Could not copy the link. Select and copy it manually.",
+      "createdTitle": "User created",
+      "createdDescription": "The account was created without a password. Share this invitation link with the user."
     }
   },
   "roles": {

@@ -10,9 +10,11 @@ import { PermissionError, requirePermission } from "@/lib/identity/authorize";
 import { getAllowedTenantIds, employeeScopeWhere } from "@/lib/identity/scope";
 import {
   SELF_ESCALATION_FORBIDDEN,
+  acceptInvitationSchema,
   assignUserRoleSchema,
   computeImpersonationExpiry,
   createAccessScopeSchema,
+  createInvitationSchema,
   createTenantRoleSchema,
   createUserSchema,
   deleteTenantRoleSchema,
@@ -34,11 +36,17 @@ import {
   validateScopeTarget,
   type ScopeTypeValue,
 } from "@/lib/identity/schemas";
+import {
+  acceptInvitation,
+  issueUserInvitation,
+} from "@/lib/identity/invitations";
 import { resetUserMfa } from "@/lib/identity/mfa";
 import { purgeEmployee } from "@/lib/identity/purge";
 import { relinkIdentityLink } from "@/lib/identity/relink";
+import { enforceTokenRateLimit } from "@/lib/platform/rate-limit";
 import {
   ActionError,
+  actionClient,
   authActionClient,
   permissionActionClient,
 } from "@/lib/safe-action";
@@ -361,12 +369,40 @@ export const createIdentityUserAction = permissionActionClient(
         },
         requestId: actor.requestId,
       });
-      return user;
+      const invitation = passwordHash
+        ? null
+        : await issueUserInvitation(actor, { userId: user.id }, tx);
+      return { user, invitation };
     });
 
     revalidatePath("/admin/users");
     revalidatePath("/admin/access");
-    return { ok: true, userId: created.id };
+    return {
+      ok: true,
+      userId: created.user.id,
+      invitationUrl: created.invitation?.url ?? null,
+      invitationExpiresAt: created.invitation?.expiresAt ?? null,
+    };
+  });
+
+export const createUserInvitationAction = permissionActionClient(
+  "hris.identity.user.manage",
+)
+  .inputSchema(createInvitationSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    const issued = await issueUserInvitation(ctx.actor, parsedInput);
+    revalidatePath("/admin/users");
+    return issued;
+  });
+
+export const acceptInvitationAction = actionClient
+  .inputSchema(acceptInvitationSchema)
+  .action(async ({ parsedInput }) => {
+    enforceTokenRateLimit(parsedInput.token, "auth:accept-invitation", {
+      limit: 10,
+      windowMs: 60_000,
+    });
+    return acceptInvitation(parsedInput);
   });
 
 export const updateIdentityUserAction = permissionActionClient(
@@ -439,6 +475,10 @@ export const updateIdentityUserAction = permissionActionClient(
           where: { userId: target.id, provider: "PASSWORD" },
           data: { emailSnapshot: email },
         });
+        await tx.userInvitation.updateMany({
+          where: { userId: target.id, usedAt: null, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
       }
       await writeAudit(tx, {
         tenantId,
@@ -502,6 +542,10 @@ export const setIdentityUserStatusAction = permissionActionClient(
       });
       if (parsedInput.status !== "ACTIVE") {
         await tx.session.deleteMany({ where: { userId: target.id } });
+        await tx.userInvitation.updateMany({
+          where: { userId: target.id, usedAt: null, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
       }
       await writeAudit(tx, {
         tenantId: target.tenantId ?? actor.tenantId,

@@ -16,12 +16,22 @@ replaces the boilerplate single-role `users.role_id` model.
 - **Create** (`CreateUserDialog`, `createIdentityUserAction`): name, email,
   account type, company/employee link where applicable, roles and initial
   password (8–128 characters). The credential account is created with Better
-  Auth's password hasher in the same transaction; audit rows are written.
+  Auth's password hasher in the same transaction; audit rows are written. When
+  the initial password is blank, the dialog shows a one-time invitation link
+  for the new user instead of closing immediately.
+- **Invitation link** (`createUserInvitationAction`): every row action menu
+  for an `ACTIVE` or `PENDING_ACTIVATION` account (except yourself) can
+  generate `/accept-invitation?token=...` for setting a password without
+  email. The link expires after 7 days, is shown once, and can be regenerated
+  at any time; regenerating invalidates the previous link. Suspended/revoked
+  accounts and platform-admin protection rules apply like other admin actions.
+  The recipient page sets the password and does not change account status.
 - **Edit** (`updateIdentityUserAction`, `setIdentityUserStatusAction`,
   `assignUserRoleAction`, `revokeUserRoleAction`): update profile/email,
   status (`PENDING_ACTIVATION`, `ACTIVE`, `SUSPENDED`, `REVOKED`), account type
   and effective-dated role assignments. Changing status away from `ACTIVE`
-  revokes sessions; role changes write audit rows and invalidate actor cache.
+  revokes sessions; changing email revokes active invitation links; role
+  changes write audit rows and invalidate actor cache.
 - **Impersonation**: start/stop from the user screen with a reason and mode
   (`READ_ONLY` default, max 60 minutes); the app shell renders the banner and
   read-only impersonation refuses mutations (`hris.identity.impersonate`,

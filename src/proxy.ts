@@ -11,6 +11,7 @@ const PUBLIC_ROUTES = new Set([
   "/login",
   "/forgot-password",
   "/reset-password",
+  "/accept-invitation",
   "/verify-email",
   "/two-factor",
   "/403",

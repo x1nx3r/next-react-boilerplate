@@ -44,6 +44,8 @@ export type UserRowView = {
   roles: UserRoleView[];
   employeeCode: string | null;
   employeeMasked: boolean;
+  hasPassword: boolean;
+  hasActiveInvitation: boolean;
 };
 
 export type ActiveImpersonationView = {

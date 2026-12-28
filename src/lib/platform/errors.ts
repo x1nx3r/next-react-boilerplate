@@ -193,6 +193,14 @@ export const ERROR_REGISTRY: Readonly<Record<string, ErrorDefinition>> = {
     status: 409,
     message: "This identity is already registered.",
   },
+  INVITATION_INVALID: {
+    status: 410,
+    message: "This invitation link is invalid or has expired.",
+  },
+  USER_NOT_INVITABLE: {
+    status: 409,
+    message: "Only active or pending accounts can receive an invitation link.",
+  },
   IMPORT_FORMAT_UNSUPPORTED: {
     status: 422,
     message: "The import file format is not supported.",
