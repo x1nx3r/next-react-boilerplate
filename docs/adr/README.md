@@ -25,3 +25,4 @@ decision and its consequences. Supersede a record instead of rewriting history.
 | [0018](0018-mobile-shell-and-bottom-sheets.md)            | Mobile shell, Me/Work MVP and bottom sheets               |
 | [0019](0019-employee-policy-overrides.md)                 | Per-employee WFH and leave quota overrides                |
 | [0020](0020-scoped-work-schedules.md)                     | Scoped, effective-dated work schedules                    |
+| [0021](0021-osm-site-geo-picker.md)                       | OpenStreetMap embed for site geofence picking             |

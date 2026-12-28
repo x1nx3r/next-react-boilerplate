@@ -20,6 +20,7 @@ describe("security headers", () => {
     expect(prod).toContain("base-uri 'self'");
     expect(prod).toContain("form-action 'self'");
     expect(prod).toContain("frame-ancestors 'self'");
+    expect(prod).toContain("frame-src 'self' https://www.openstreetmap.org");
 
     const dev = buildContentSecurityPolicy({ isDev: true });
     expect(dev).toContain("'unsafe-eval'");

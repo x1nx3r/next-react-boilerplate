@@ -1853,7 +1853,8 @@
       "longitude": "Longitude",
       "active": "Active",
       "submitCreate": "Create site",
-      "submitSave": "Save site"
+      "submitSave": "Save site",
+      "mapLabel": "Location on map"
     },
     "shifts": {
       "empty": "No shifts yet",
@@ -2418,6 +2419,18 @@
         "invalidQuota": "Enter an annual quota between 0 and 366.",
         "overrideRequired": "Set at least one WFH override field."
       }
+    },
+    "siteMap": {
+      "iframeTitle": "OpenStreetMap location preview",
+      "pickLabel": "Pick site location on OpenStreetMap",
+      "pickHint": "Click the map to set the site latitude and longitude.",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "recenter": "Center on selected location",
+      "selected": "Selected: {lat}, {lon}",
+      "noSelection": "No location selected",
+      "radius": "Radius {radius} m",
+      "hint": "Click the map to drop the site pin, or type coordinates below. Zoom and recenter with the map controls."
     }
   },
   "careers": {

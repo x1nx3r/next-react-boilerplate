@@ -1853,7 +1853,8 @@
       "longitude": "Bujur",
       "active": "Aktif",
       "submitCreate": "Buat lokasi",
-      "submitSave": "Simpan lokasi"
+      "submitSave": "Simpan lokasi",
+      "mapLabel": "Lokasi di peta"
     },
     "shifts": {
       "empty": "Belum ada shift",
@@ -2418,6 +2419,18 @@
         "invalidQuota": "Masukkan kuota tahunan antara 0 dan 366.",
         "overrideRequired": "Isi minimal satu kolom override WFH."
       }
+    },
+    "siteMap": {
+      "iframeTitle": "Pratinjau lokasi OpenStreetMap",
+      "pickLabel": "Pilih lokasi situs di OpenStreetMap",
+      "pickHint": "Klik peta untuk mengisi lintang dan bujur situs.",
+      "zoomIn": "Perbesar",
+      "zoomOut": "Perkecil",
+      "recenter": "Pusatkan ke lokasi terpilih",
+      "selected": "Terpilih: {lat}, {lon}",
+      "noSelection": "Belum ada lokasi dipilih",
+      "radius": "Radius {radius} m",
+      "hint": "Klik peta untuk menaruh pin situs, atau ketik koordinat di bawah. Gunakan kontrol peta untuk zoom dan memusatkan."
     }
   },
   "careers": {

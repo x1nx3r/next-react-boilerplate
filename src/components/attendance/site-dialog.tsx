@@ -39,6 +39,7 @@ import {
   createSiteAction,
   updateSiteAction,
 } from "@/lib/attendance/ui-actions";
+import { SiteLocationPicker } from "./site-location-picker";
 import {
   parseOptionalNumber,
   parseRequiredNumber,
@@ -96,6 +97,9 @@ export function SiteDialog({
   });
   const companyId = useWatch({ control: form.control, name: "companyId" });
   const active = useWatch({ control: form.control, name: "active" });
+  const latitude = useWatch({ control: form.control, name: "latitude" });
+  const longitude = useWatch({ control: form.control, name: "longitude" });
+  const radiusM = useWatch({ control: form.control, name: "radiusM" });
   const fieldError = (message?: string) =>
     translateAttendanceFieldError(
       message,
@@ -163,7 +167,7 @@ export function SiteDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
@@ -222,6 +226,24 @@ export function SiteDialog({
                 <FieldError>
                   {fieldError(form.formState.errors.address?.message)}
                 </FieldError>
+              </Field>
+              <Field>
+                <FieldLabel>{t("mapLabel")}</FieldLabel>
+                <SiteLocationPicker
+                  latitude={latitude}
+                  longitude={longitude}
+                  radiusM={radiusM}
+                  onPick={(pickedLat, pickedLon) => {
+                    form.setValue("latitude", pickedLat, {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    });
+                    form.setValue("longitude", pickedLon, {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    });
+                  }}
+                />
               </Field>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field data-invalid={!!form.formState.errors.timezone}>
