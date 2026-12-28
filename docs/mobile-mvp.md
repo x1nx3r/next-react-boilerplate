@@ -37,10 +37,10 @@ The mobile redesign targets the employee daily loop on phone-sized viewports
   daily motivational quote (in the display serif) with author, selected from
   `success-motivational-quotes` by date. The hero and action area are centered
   between the app header and bottom navigation for balanced top/bottom
-  margins. The clock uses an animated iridescent text gradient built from the
-  theme accents (`--info`, `--success`, `--primary`, `--chart-3`, `--chart-2`,
-  `--warning`) whose background position drifts continuously; reduced motion
-  keeps the gradient static. After a bounded vertical margin the borderless attendance action
+  margins. The clock uses an animated aurora-like text gradient: layered radial
+  blobs from the theme accents (`--info`/`--success`, `--primary`/`--chart-3`,
+  `--warning`/`--chart-2`, and `--chart-2`) drift independently over a
+  primary-to-magenta base; reduced motion keeps the gradient static. After a bounded vertical margin the borderless attendance action
   area follows naturally: a large responsive `Start my day` / `End my day` CTA
   sits above one plain four-column metric row (`Check-in`, `Check-out`,
   `Worked`, `Late`), with type sizes scaling responsively by viewport width. The resting screen has no status
