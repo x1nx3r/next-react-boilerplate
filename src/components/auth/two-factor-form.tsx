@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import type { Route } from "next";
 import {
   Key01Icon as KeyRound,
   ShieldTickIcon as ShieldCheck,
@@ -26,6 +27,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { authClient } from "@/lib/auth/auth-client";
+import { defaultPostLoginPath } from "@/lib/auth/post-login-path";
 
 export function TwoFactorForm() {
   const t = useTranslations("auth.twoFactor");
@@ -38,7 +40,7 @@ export function TwoFactorForm() {
   const [pending, setPending] = useState<"totp" | "backup" | null>(null);
 
   function complete() {
-    router.push("/dashboard");
+    router.push(defaultPostLoginPath() as Route);
     router.refresh();
   }
 

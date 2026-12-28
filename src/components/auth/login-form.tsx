@@ -26,6 +26,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth/auth-client";
+import { defaultPostLoginPath } from "@/lib/auth/post-login-path";
 import { safeNextPath } from "@/lib/auth/safe-next-path";
 import { authErrorMessage } from "@/lib/auth/auth-error";
 import { translateFieldError } from "@/lib/i18n/translate-error";
@@ -96,7 +97,7 @@ export function LoginForm({
     try {
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: safeNextPath(next, "/dashboard"),
+        callbackURL: safeNextPath(next, defaultPostLoginPath()),
       });
       if (result.error) {
         setFormError(
@@ -142,7 +143,7 @@ export function LoginForm({
       return;
     }
 
-    router.push(safeNextPath(next, "/dashboard") as Route);
+    router.push(safeNextPath(next, defaultPostLoginPath()) as Route);
     router.refresh();
   }
 

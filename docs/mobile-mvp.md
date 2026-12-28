@@ -5,6 +5,9 @@ The mobile redesign targets the employee daily loop on phone-sized viewports
 
 ## Shell
 
+- After login (password, Google OIDC, or two-factor) mobile viewports land on
+  `/me/attendance` instead of `/dashboard` when no explicit safe `next` path is
+  present; desktop keeps `/dashboard`.
 - Fixed bottom navigation (`src/components/app-shell/mobile-bottom-nav.tsx`):
   - Attendance → `/me/attendance` (when the user has attendance/self access)
   - Leave → `/me/leave` (with `hris.leave.read`)
