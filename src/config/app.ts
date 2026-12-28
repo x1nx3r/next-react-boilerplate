@@ -3,3 +3,5 @@ export const APP_NAME =
 
 export const APP_DESCRIPTION =
   "Employee administration, attendance, payroll and performance for STC.";
+
+export const APP_SHORT_NAME = "STC Employee";

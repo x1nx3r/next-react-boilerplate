@@ -31,6 +31,17 @@ describe("proxy internal job runner exemption", () => {
     expect(dashboard.headers.get("location")).toContain("/login");
   });
 });
+
+describe("proxy PWA manifest exemption", () => {
+  it("lets the web app manifest load without a session", () => {
+    const response = proxy(
+      new NextRequest("http://localhost/manifest.webmanifest"),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+});
+
 describe("proxy public career portal exemption", () => {
   it("lets only the documented career portal pages and public portal API routes through", () => {
     const paths = [

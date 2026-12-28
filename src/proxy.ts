@@ -14,6 +14,7 @@ const PUBLIC_ROUTES = new Set([
   "/verify-email",
   "/two-factor",
   "/403",
+  "/manifest.webmanifest",
 ]);
 // Exact-path exemption for the token-protected internal job runner. The route
 // enforces x-internal-job-token itself; every other /api/internal path keeps
