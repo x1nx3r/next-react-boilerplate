@@ -1685,7 +1685,9 @@
         "futureHint": "This date is in the future.",
         "selectedDate": "Selected date",
         "hoursMinutes": "{hours}h {minutes}m",
-        "backToAttendance": "Back to attendance"
+        "backToAttendance": "Back to attendance",
+        "noPhoto": "No photo",
+        "viewPhoto": "View photo"
       },
       "camera": {
         "starting": "Starting camera...",

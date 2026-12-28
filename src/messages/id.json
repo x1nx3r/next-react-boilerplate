@@ -1685,7 +1685,9 @@
         "futureHint": "Tanggal ini masih di masa depan.",
         "selectedDate": "Tanggal dipilih",
         "hoursMinutes": "{hours} j {minutes} m",
-        "backToAttendance": "Kembali ke kehadiran"
+        "backToAttendance": "Kembali ke kehadiran",
+        "noPhoto": "Tidak ada foto",
+        "viewPhoto": "Lihat foto"
       },
       "camera": {
         "starting": "Menyiapkan kamera...",

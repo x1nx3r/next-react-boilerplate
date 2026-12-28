@@ -8,6 +8,7 @@ import {
   ChevronRightIcon,
 } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
+import { AttendancePunchPhoto } from "@/components/attendance/attendance-punch-photo";
 import {
   getOwnAttendanceContext,
   listOwnAttendanceDaysInRange,
@@ -28,6 +29,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { cn } from "cn";
+import { getOwnAttendanceDayPhotoLinks } from "@/lib/attendance/photos";
 import {
   buildAttendanceCalendar,
   formatCalendarDate,
@@ -171,6 +173,13 @@ export default async function AttendanceHistoryPage({
         : `${monthKey}-01`;
   const selectedDate = requestedDate ?? defaultDate;
   const selectedRecord = recordByDate.get(selectedDate) ?? null;
+  const punchPhotos = selectedRecord
+    ? await getOwnAttendanceDayPhotoLinks(actor, {
+        employeeId: context.employeeId,
+        timezone: context.timezone,
+        workDate: selectedDate,
+      })
+    : { clockIn: null, clockOut: null };
   const selectedIsFuture = selectedDate > context.today;
   const selectedIsToday = selectedDate === context.today;
   const calendarCells = buildAttendanceCalendar(monthKey, context.today);
@@ -407,50 +416,50 @@ export default async function AttendanceHistoryPage({
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               {selectedRecord ? (
-                <dl className="grid grid-cols-2 gap-3 text-sm">
-                  <div className="rounded-lg border border-border bg-muted/20 p-3">
-                    <dt className="text-xs text-muted-foreground">
-                      {t("clockIn")}
-                    </dt>
-                    <dd className="mt-1 font-medium tabular-nums">
-                      {formatInstant(selectedRecord.clockInAt)}
-                    </dd>
+                <div className="flex flex-col gap-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <AttendancePunchPhoto
+                      key={`in-${selectedDate}`}
+                      label={t("clockIn")}
+                      time={formatInstant(selectedRecord.clockInAt)}
+                      photoUrl={punchPhotos.clockIn}
+                    />
+                    <AttendancePunchPhoto
+                      key={`out-${selectedDate}`}
+                      label={t("clockOut")}
+                      time={formatInstant(selectedRecord.clockOutAt)}
+                      photoUrl={punchPhotos.clockOut}
+                    />
                   </div>
-                  <div className="rounded-lg border border-border bg-muted/20 p-3">
-                    <dt className="text-xs text-muted-foreground">
-                      {t("clockOut")}
-                    </dt>
-                    <dd className="mt-1 font-medium tabular-nums">
-                      {formatInstant(selectedRecord.clockOutAt)}
-                    </dd>
-                  </div>
-                  <div className="rounded-lg border border-border bg-muted/20 p-3">
-                    <dt className="text-xs text-muted-foreground">
-                      {t("worked")}
-                    </dt>
-                    <dd className="mt-1 font-medium tabular-nums">
-                      {formatDuration(selectedRecord.workedMinutes, text)}
-                    </dd>
-                  </div>
-                  <div className="rounded-lg border border-border bg-muted/20 p-3">
-                    <dt className="text-xs text-muted-foreground">
-                      {t("late")}
-                    </dt>
-                    <dd className="mt-1 font-medium tabular-nums">
-                      {formatDuration(selectedRecord.lateMinutes, text)}
-                    </dd>
-                  </div>
-                  {selectedRecord.workMode ? (
-                    <div className="col-span-2 rounded-lg border border-border bg-muted/20 p-3">
+                  <dl className="grid grid-cols-2 gap-3 text-sm">
+                    <div className="rounded-lg border border-border bg-muted/20 p-3">
                       <dt className="text-xs text-muted-foreground">
-                        {t("workMode")}
+                        {t("worked")}
                       </dt>
-                      <dd className="mt-1 font-medium">
-                        {selectedRecord.workMode}
+                      <dd className="mt-1 font-medium tabular-nums">
+                        {formatDuration(selectedRecord.workedMinutes, text)}
                       </dd>
                     </div>
-                  ) : null}
-                </dl>
+                    <div className="rounded-lg border border-border bg-muted/20 p-3">
+                      <dt className="text-xs text-muted-foreground">
+                        {t("late")}
+                      </dt>
+                      <dd className="mt-1 font-medium tabular-nums">
+                        {formatDuration(selectedRecord.lateMinutes, text)}
+                      </dd>
+                    </div>
+                    {selectedRecord.workMode ? (
+                      <div className="col-span-2 rounded-lg border border-border bg-muted/20 p-3">
+                        <dt className="text-xs text-muted-foreground">
+                          {t("workMode")}
+                        </dt>
+                        <dd className="mt-1 font-medium">
+                          {selectedRecord.workMode}
+                        </dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                </div>
               ) : (
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   {selectedIsFuture

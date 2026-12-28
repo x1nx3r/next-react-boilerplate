@@ -65,9 +65,11 @@ The mobile redesign targets the employee daily loop on phone-sized viewports
   mobile-friendly rows/cards on the Leave tab; attendance history lives on its
   own page.
 - `/me/attendance/history`: month calendar with status-colored days, month
-  navigation, legend, selected-day detail panel and monthly summary. Date-only
-  grid math avoids timezone drift; desktop uses a two-column calendar/detail
-  layout, mobile stacks them.
+  navigation, legend, selected-day detail panel and monthly summary. The
+  selected day shows the check-in and check-out photos captured with the
+  punches (or a No photo placeholder), each expandable in a dialog and fetched
+  through an attendance-scoped photo route. Date-only grid math avoids timezone
+  drift; desktop uses a two-column calendar/detail layout, mobile stacks them.
 - `/me/leave`: leave requests are the primary content. Leave balances live on
   their own `/me/leave/balances` page reachable from the requests heading. On
   mobile the Request leave CTA is fixed above the bottom navigation in the
