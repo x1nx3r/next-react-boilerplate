@@ -51,7 +51,7 @@ export function AttendanceMobileHero({
       </p>
       <time
         dateTime={now.toISOString()}
-        className="mt-[clamp(0.35rem,1.5vw,0.75rem)] w-full animate-clock-hue text-center text-[length:calc((100vw-2rem)/2.6)] leading-[0.85] font-semibold tracking-[-0.06em] whitespace-nowrap text-primary tabular-nums"
+        className="mt-[clamp(0.35rem,1.5vw,0.75rem)] w-full animate-clock-gradient text-center text-[length:calc((100vw-2rem)/2.6)] leading-[0.85] font-semibold tracking-[-0.06em] whitespace-nowrap tabular-nums"
         style={{ fontFamily: "var(--font-geist)" }}
       >
         {hours}:{minutes}
