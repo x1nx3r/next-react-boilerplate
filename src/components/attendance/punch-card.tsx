@@ -17,7 +17,6 @@ import { cn } from "cn";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -121,7 +120,6 @@ export function PunchCard({
   openCheckIn,
   fallbackClockInAt,
   fallbackClockOutAt,
-  hasTodayEvents,
   photoRequired,
   wfhEnabled,
   canReadHistory = false,
@@ -132,7 +130,6 @@ export function PunchCard({
   openCheckIn: boolean;
   fallbackClockInAt: string | null;
   fallbackClockOutAt: string | null;
-  hasTodayEvents: boolean;
   photoRequired: boolean;
   wfhEnabled: boolean;
   canReadHistory?: boolean;
@@ -347,7 +344,7 @@ export function PunchCard({
       <div
         role="group"
         aria-label={t("workMode")}
-        className="grid grid-cols-2 gap-1 rounded-nested-2xl border border-border/70 bg-muted/40 p-1"
+        className="grid grid-cols-2 gap-1 rounded-nested-2xl border border-border/70 bg-muted/40 p-1 max-md:p-0.5"
       >
         <button
           type="button"
@@ -550,7 +547,7 @@ export function PunchCard({
   const restingButton = (
     <Button
       type="button"
-      className="h-12 w-full rounded-nested-2xl text-sm font-medium sm:w-auto sm:min-w-44 sm:rounded-nested-xl md:h-10"
+      className="h-12 w-full rounded-nested-2xl text-sm font-medium max-md:h-14 max-md:text-[15px] max-md:font-semibold sm:w-auto sm:min-w-44 sm:rounded-nested-xl md:h-10"
       disabled={pending !== null}
       onClick={handleRestingAction}
     >
@@ -565,99 +562,86 @@ export function PunchCard({
     </Button>
   );
 
-  const todayStatusLabel = day
-    ? t(`statuses.${day.dayStatus}`)
-    : hasTodayEvents
-      ? t("statuses.PENDING")
-      : t("notPunched");
-
   return (
     <Card className="overflow-hidden rounded-2xl border-border/70 shadow-sm">
-      <CardHeader className="gap-2">
+      <CardHeader className="gap-2 max-md:gap-0 max-md:px-4 max-md:pt-4 max-md:pb-0">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-medium text-muted-foreground">
-            {t("todayTitle")}
-          </p>
-          <div className="flex items-center gap-1.5">
-            <Badge
-              variant={day || hasTodayEvents ? "secondary" : "outline"}
-              className="gap-1.5"
-            >
-              <span
-                aria-hidden="true"
-                className="size-1.5 rounded-full bg-current"
-              />
-              {todayStatusLabel}
-            </Badge>
-            <div className="flex items-center gap-0.5 md:hidden">
-              {canReadHistory ? (
-                <Button
-                  asChild
-                  variant="ghost"
-                  size="icon-sm"
-                  className="size-11 rounded-full text-muted-foreground md:size-9"
-                >
-                  <Link
-                    href={"/me/attendance/history" as Route}
-                    aria-label={t("historyTitle")}
-                    title={t("historyTitle")}
-                  >
-                    <CalendarIcon aria-hidden="true" />
-                  </Link>
-                </Button>
-              ) : null}
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <p className="text-xs font-medium text-muted-foreground max-md:hidden">
+              {t("todayTitle")}
+            </p>
+            <p className="text-sm font-semibold text-foreground md:hidden">
+              {t("todayTitle")}
+            </p>
+            <CardTitle className="font-heading text-2xl leading-tight font-medium tracking-tight text-foreground max-md:hidden sm:text-[1.75rem]">
+              {dateLabel}
+            </CardTitle>
+          </div>
+          <div className="flex shrink-0 items-center gap-0.5 md:hidden">
+            {canReadHistory ? (
               <Button
                 asChild
                 variant="ghost"
                 size="icon-sm"
-                className="size-11 rounded-full text-muted-foreground md:size-9"
+                className="size-11 rounded-full text-muted-foreground"
               >
                 <Link
-                  href={"/me/attendance/corrections" as Route}
-                  aria-label={t("openCorrections")}
-                  title={t("openCorrections")}
+                  href={"/me/attendance/history" as Route}
+                  aria-label={t("historyTitle")}
+                  title={t("historyTitle")}
                 >
-                  <AlertCircleIcon aria-hidden="true" />
+                  <CalendarIcon aria-hidden="true" />
                 </Link>
               </Button>
-            </div>
+            ) : null}
+            <Button
+              asChild
+              variant="ghost"
+              size="icon-sm"
+              className="size-11 rounded-full text-muted-foreground"
+            >
+              <Link
+                href={"/me/attendance/corrections" as Route}
+                aria-label={t("openCorrections")}
+                title={t("openCorrections")}
+              >
+                <AlertCircleIcon aria-hidden="true" />
+              </Link>
+            </Button>
           </div>
         </div>
-        <CardTitle className="font-heading text-2xl leading-tight font-medium tracking-tight text-foreground sm:text-[1.75rem]">
-          {dateLabel}
-        </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-nested-2xl border border-border/60 bg-muted/30 px-3 py-2.5">
-            <dt className="text-[11px] font-medium text-muted-foreground">
+      <CardContent className="flex flex-col gap-4 max-md:gap-3 max-md:px-4 max-md:pt-3 max-md:pb-4">
+        <dl className="grid grid-cols-4 gap-2">
+          <div className="rounded-nested-2xl border border-border/60 bg-muted/30 px-3 py-2.5 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0">
+            <dt className="text-[11px] font-medium text-muted-foreground max-md:text-[10px] max-md:leading-tight">
               {t("clockIn")}
             </dt>
-            <dd className="mt-1 text-base font-medium tabular-nums md:text-lg">
+            <dd className="mt-1 text-base font-medium tabular-nums max-md:mt-0.5 max-md:text-[15px] max-md:leading-tight max-md:font-semibold md:text-lg">
               {formatInstant(day?.clockInAt ?? fallbackClockInAt)}
             </dd>
           </div>
-          <div className="rounded-nested-2xl border border-border/60 bg-muted/30 px-3 py-2.5">
-            <dt className="text-[11px] font-medium text-muted-foreground">
+          <div className="rounded-nested-2xl border border-border/60 bg-muted/30 px-3 py-2.5 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0">
+            <dt className="text-[11px] font-medium text-muted-foreground max-md:text-[10px] max-md:leading-tight">
               {t("clockOut")}
             </dt>
-            <dd className="mt-1 text-base font-medium tabular-nums md:text-lg">
+            <dd className="mt-1 text-base font-medium tabular-nums max-md:mt-0.5 max-md:text-[15px] max-md:leading-tight max-md:font-semibold md:text-lg">
               {formatInstant(day?.clockOutAt ?? fallbackClockOutAt)}
             </dd>
           </div>
-          <div className="rounded-nested-2xl border border-border/60 bg-muted/30 px-3 py-2.5">
-            <dt className="text-[11px] font-medium text-muted-foreground">
+          <div className="rounded-nested-2xl border border-border/60 bg-muted/30 px-3 py-2.5 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0">
+            <dt className="text-[11px] font-medium text-muted-foreground max-md:text-[10px] max-md:leading-tight">
               {t("worked")}
             </dt>
-            <dd className="mt-1 text-base font-medium tabular-nums md:text-lg">
+            <dd className="mt-1 text-base font-medium tabular-nums max-md:mt-0.5 max-md:text-[15px] max-md:leading-tight max-md:font-semibold md:text-lg">
               {t("minutes", { count: day?.workedMinutes ?? 0 })}
             </dd>
           </div>
-          <div className="rounded-nested-2xl border border-border/60 bg-muted/30 px-3 py-2.5">
-            <dt className="text-[11px] font-medium text-muted-foreground">
+          <div className="rounded-nested-2xl border border-border/60 bg-muted/30 px-3 py-2.5 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0">
+            <dt className="text-[11px] font-medium text-muted-foreground max-md:text-[10px] max-md:leading-tight">
               {t("late")}
             </dt>
-            <dd className="mt-1 text-base font-medium tabular-nums md:text-lg">
+            <dd className="mt-1 text-base font-medium tabular-nums max-md:mt-0.5 max-md:text-[15px] max-md:leading-tight max-md:font-semibold md:text-lg">
               {t("minutes", { count: day?.lateMinutes ?? 0 })}
             </dd>
           </div>
@@ -668,9 +652,9 @@ export function PunchCard({
         ) : (
           <>
             {error ? <FormAlert message={error} /> : null}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex flex-col gap-3 max-md:gap-2.5 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex w-full flex-col gap-1.5 sm:max-w-xs">
-                <span className="text-xs font-medium text-muted-foreground">
+                <span className="hidden text-xs font-medium text-muted-foreground sm:block">
                   {t("workMode")}
                 </span>
                 {renderWorkModeToggle()}

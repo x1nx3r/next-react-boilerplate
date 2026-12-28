@@ -29,10 +29,16 @@ The mobile redesign targets the employee daily loop on phone-sized viewports
 
 - `/me` hub: identity card with photo, quick links (Profile, Attendance,
   Leave, Payslips), account settings links, sign out.
-- `/me/attendance`: focused mobile today screen. On non-working days
-  (configured public holiday, weekly day off, or approved leave) the punch
-  card is replaced by a read-only state explaining the kind of non-working
-  day; check-in/check-out is not offered. Stacked quick-action buttons
+- `/me/attendance`: focused mobile today screen. The top area shows a live
+  clock, localized date, and a deterministic daily motivational quote selected
+  from `success-motivational-quotes` by date. On mobile the attendance card is pushed
+  to the bottom of the viewport, above the bottom navigation. It has no
+  status badge; the four metrics (`Check-in`, `Check-out`, `Worked`, `Late`)
+  are one horizontal row with compact plain columns, work mode is a compact
+  control without a label, and the punch CTA is a 56px endpoint. On
+  non-working days (configured public holiday, weekly day off, or approved
+  leave) the punch card is replaced by a read-only state explaining the kind
+  of non-working day; check-in/check-out is not offered. Stacked quick-action buttons
   and leave-quota cards are hidden below `md` (leave lives on the Leave tab,
   history on its own page, and history/correction access is in compact icon
   actions in the card header). The card shows a localized date, status badge,

@@ -3,5 +3,9 @@ export default function AppTemplate({
 }: {
   children: React.ReactNode;
 }) {
-  return <div className="motion-safe:animate-page-in">{children}</div>;
+  return (
+    <div className="flex min-h-0 flex-1 flex-col motion-safe:animate-page-in">
+      {children}
+    </div>
+  );
 }

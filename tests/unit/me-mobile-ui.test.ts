@@ -21,6 +21,7 @@ vi.mock("@/lib/attendance/me-actions", () => ({
 import { PunchCard } from "@/components/attendance/punch-card";
 import { LeaveCancelButton } from "@/components/attendance/leave-cancel-button";
 import { NonWorkingDayCard } from "@/components/attendance/non-working-day-card";
+import { AttendanceMobileHero } from "@/components/attendance/attendance-mobile-hero";
 
 if (!("ResizeObserver" in globalThis)) {
   class ResizeObserverStub {
@@ -50,7 +51,6 @@ describe("mobile me components", () => {
         openCheckIn: false,
         fallbackClockInAt: null,
         fallbackClockOutAt: null,
-        hasTodayEvents: false,
         photoRequired: true,
         wfhEnabled: true,
       }),
@@ -78,7 +78,6 @@ describe("mobile me components", () => {
         openCheckIn: false,
         fallbackClockInAt: null,
         fallbackClockOutAt: null,
-        hasTodayEvents: false,
         photoRequired: true,
         wfhEnabled: true,
       }),
@@ -106,7 +105,6 @@ describe("mobile me components", () => {
         openCheckIn: false,
         fallbackClockInAt: null,
         fallbackClockOutAt: null,
-        hasTodayEvents: false,
         photoRequired: true,
         wfhEnabled: true,
       }),
@@ -160,6 +158,26 @@ describe("mobile me components", () => {
     );
     expect(screen.getByText("leave")).toBeInTheDocument();
     expect(screen.getByText("leaveDetailWithType")).toBeInTheDocument();
+  });
+
+  it("renders the mobile attendance hero clock, date and daily quote", () => {
+    window.innerWidth = 390;
+    render(
+      createElement(AttendanceMobileHero, {
+        today: "2026-12-28",
+        timezone: "Asia/Jakarta",
+        initialNow: "2026-12-28T02:30:00.000Z",
+        quote: {
+          text: "The only people who never fail are those who never try.",
+          author: "Ilka Chase",
+        },
+      }),
+    );
+    expect(
+      screen.getByText(/The only people who never fail/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Ilka Chase")).toBeInTheDocument();
+    expect(screen.getByText(/2026/)).toBeInTheDocument();
   });
 
   it("opens a bottom sheet for cancel on mobile", () => {

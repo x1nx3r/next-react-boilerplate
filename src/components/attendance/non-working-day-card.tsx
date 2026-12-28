@@ -45,16 +45,19 @@ export function NonWorkingDayCard({
       className="overflow-hidden rounded-2xl border-border/70 shadow-sm"
       data-state="non-working"
     >
-      <CardHeader className="gap-2">
-        <p className="text-xs font-medium text-muted-foreground">
+      <CardHeader className="gap-2 max-md:gap-0 max-md:px-4 max-md:pt-4 max-md:pb-0">
+        <p className="text-xs font-medium text-muted-foreground max-md:hidden">
           {tToday("todayTitle")}
         </p>
-        <CardTitle className="font-heading text-2xl leading-tight font-medium tracking-tight text-foreground sm:text-[1.75rem]">
+        <p className="text-sm font-semibold text-foreground md:hidden">
+          {tToday("todayTitle")}
+        </p>
+        <CardTitle className="font-heading text-2xl leading-tight font-medium tracking-tight text-foreground max-md:hidden sm:text-[1.75rem]">
           {dateLabel}
         </CardTitle>
       </CardHeader>
-      <CardContent>
-        <div className="flex flex-col gap-3 rounded-xl border border-border/60 bg-muted/30 p-4 sm:flex-row sm:items-center">
+      <CardContent className="max-md:px-4 max-md:pt-3 max-md:pb-4">
+        <div className="flex flex-col gap-3 rounded-xl border border-border/60 bg-muted/30 p-4 max-md:p-3.5 sm:flex-row sm:items-center">
           <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-background text-muted-foreground ring-1 ring-border/60">
             <CalendarMinus01Icon aria-hidden="true" className="size-5" />
           </span>

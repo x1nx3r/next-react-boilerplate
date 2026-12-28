@@ -7,6 +7,7 @@ import {
   CalendarPlus01Icon,
 } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
+import { AttendanceMobileHero } from "@/components/attendance/attendance-mobile-hero";
 import { NonWorkingDayCard } from "@/components/attendance/non-working-day-card";
 import { PunchCard } from "@/components/attendance/punch-card";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ import {
 } from "@/components/attendance/queries";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
+import { dailyQuoteForDate } from "@/lib/fortune/daily";
 import { getConfig } from "@/lib/platform/config";
 
 export default async function MyAttendancePage() {
@@ -86,29 +88,37 @@ export default async function MyAttendancePage() {
     getOwnTodayWorkDayStatus(actor, context),
   ]);
   const canRequestLeave = can(actor, "hris.leave.request");
+  const quote = dailyQuoteForDate(context.today);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-1 flex-col gap-4 md:gap-6">
       <PageHeader
         title={t("title")}
         description={t("description")}
         hideIntroOnMobile
       />
-      {workDayStatus && !workDayStatus.isWorkingDay ? (
-        <NonWorkingDayCard today={context.today} workDay={workDayStatus} />
-      ) : (
-        <PunchCard
-          today={context.today}
-          timezone={context.timezone}
-          day={todayDay}
-          openCheckIn={punchState.openCheckIn}
-          fallbackClockInAt={punchState.clockInAt}
-          fallbackClockOutAt={punchState.clockOutAt}
-          hasTodayEvents={punchState.hasTodayEvents}
-          photoRequired={photoRequired ?? true}
-          wfhEnabled={wfhEnabled ?? true}
-          canReadHistory={canReadHistory}
-        />
-      )}
+      <AttendanceMobileHero
+        today={context.today}
+        timezone={context.timezone}
+        initialNow={new Date().toISOString()}
+        quote={quote}
+      />
+      <div className="flex flex-col max-md:mt-auto">
+        {workDayStatus && !workDayStatus.isWorkingDay ? (
+          <NonWorkingDayCard today={context.today} workDay={workDayStatus} />
+        ) : (
+          <PunchCard
+            today={context.today}
+            timezone={context.timezone}
+            day={todayDay}
+            openCheckIn={punchState.openCheckIn}
+            fallbackClockInAt={punchState.clockInAt}
+            fallbackClockOutAt={punchState.clockOutAt}
+            photoRequired={photoRequired ?? true}
+            wfhEnabled={wfhEnabled ?? true}
+            canReadHistory={canReadHistory}
+          />
+        )}
+      </div>
       <section className="hidden flex-col gap-3 md:flex">
         <h2 className="text-xl font-medium tracking-tight">
           {t("quickActionsTitle")}
