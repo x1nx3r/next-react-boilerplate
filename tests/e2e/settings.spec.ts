@@ -13,9 +13,9 @@ test.afterAll(async () => {
 
 test("profile changes persist and can be reverted", async ({ page }) => {
   await loginAs(page);
-  await page.goto("/settings/profile");
+  await page.goto("/me/profile");
 
-  const nameInput = page.getByLabel("Nama");
+  const nameInput = page.getByLabel("Nama akun", { exact: true });
   const original = await nameInput.inputValue();
   const updated = `${original} E2E`;
 

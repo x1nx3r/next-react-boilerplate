@@ -24,10 +24,16 @@ describe("breadcrumb model", () => {
       href: "/admin/users",
       exact: true,
     });
-    expect(resolveBreadcrumbModel("/settings/profile")).toEqual({
+    expect(resolveBreadcrumbModel("/me/profile")).toEqual({
+      groupKey: "me",
+      itemKey: "myProfile",
+      href: "/me/profile",
+      exact: true,
+    });
+    expect(resolveBreadcrumbModel("/settings/password")).toEqual({
       groupKey: "settings",
-      itemKey: "profile",
-      href: "/settings/profile",
+      itemKey: "password",
+      href: "/settings/password",
       exact: true,
     });
   });
@@ -63,7 +69,7 @@ describe("breadcrumb model", () => {
       resolveBreadcrumbGroupHref("administration", ["hris.identity.user.read"]),
     ).toBe("/admin/users");
     expect(resolveBreadcrumbGroupHref("settings", [])).toBe(
-      "/settings/profile",
+      "/settings/password",
     );
     expect(resolveBreadcrumbGroupHref("reports", [])).toBeNull();
   });

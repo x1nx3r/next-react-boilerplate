@@ -507,11 +507,6 @@ export function shouldShowAdminGroup(user: NavUser): boolean {
 
 export const settingsNavItems: NavItem[] = [
   {
-    titleKey: "profile",
-    href: "/settings/profile",
-    icon: Users,
-  },
-  {
     titleKey: "password",
     href: "/settings/password",
     icon: KeyRound,

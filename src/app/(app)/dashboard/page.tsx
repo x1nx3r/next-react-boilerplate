@@ -86,7 +86,7 @@ export default async function DashboardPage() {
           description={t("description")}
           actions={
             <Button asChild variant="outline">
-              <Link href="/settings/profile">{tCommon("profile")}</Link>
+              <Link href="/me/profile">{tCommon("profile")}</Link>
             </Button>
           }
         />
@@ -154,7 +154,7 @@ export default async function DashboardPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
-            <Link href="/settings/profile">{tCommon("profile")}</Link>
+            <Link href="/me/profile">{tCommon("profile")}</Link>
           </Button>
           <Button asChild variant="outline">
             <Link href="/settings/password">{tCommon("password")}</Link>

@@ -644,14 +644,14 @@
   },
   "settings": {
     "title": "Pengaturan",
-    "description": "Kelola profil dan preferensi Anda.",
+    "description": "Kelola keamanan akun dan preferensi Anda.",
     "profile": {
-      "title": "Profil",
-      "description": "Perbarui informasi pribadi Anda.",
-      "name": "Nama",
+      "title": "Detail akun",
+      "description": "Kelola detail masuk dan informasi kontak Anda.",
+      "name": "Nama akun",
       "email": "Email",
-      "phone": "Telepon",
-      "jobTitle": "Jabatan",
+      "phone": "Telepon akun",
+      "jobTitle": "Jabatan akun",
       "department": "Departemen",
       "save": "Simpan profil",
       "saved": "Profil diperbarui.",
@@ -1508,7 +1508,7 @@
   "me": {
     "profile": {
       "title": "Profil saya",
-      "description": "Lihat ringkasan identitas Anda dan perbarui kolom yang diizinkan organisasi.",
+      "description": "Kelola detail akun dan informasi karyawan Anda.",
       "summaryTitle": "Identitas dan kepegawaian",
       "summaryDescription": "Ringkasan hanya-baca dari data karyawan Anda.",
       "noEmployeeTitle": "Belum ada data karyawan tertaut",

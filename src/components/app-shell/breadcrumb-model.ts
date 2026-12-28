@@ -78,7 +78,7 @@ export function resolveBreadcrumbGroupHref(
   groupKey: NavTitleKey,
   permissions: readonly string[],
 ): string | null {
-  if (groupKey === "settings") return "/settings/profile";
+  if (groupKey === "settings") return "/settings/password";
   const visibleGroups = filterNavGroups({ permissions: [...permissions] });
   const group = visibleGroups.find((entry) => entry.titleKey === groupKey);
   return group?.items[0]?.href ?? null;

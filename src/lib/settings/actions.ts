@@ -60,7 +60,7 @@ export const updateProfileAction = authActionClient
       }
     }
 
-    revalidatePath("/settings/profile");
+    revalidatePath("/me/profile");
     revalidatePath("/", "layout");
     return { ok: true };
   });

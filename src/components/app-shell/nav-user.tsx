@@ -44,7 +44,7 @@ function initials(name: string) {
 }
 
 const accountLinks = [
-  { href: "/settings/profile", labelKey: "profile", icon: UserRound },
+  { href: "/me/profile", labelKey: "profile", icon: UserRound },
   { href: "/settings/password", labelKey: "password", icon: KeyRound },
   { href: "/settings/appearance", labelKey: "appearance", icon: Palette },
   { href: "/settings/security", labelKey: "security", icon: ShieldCheck },

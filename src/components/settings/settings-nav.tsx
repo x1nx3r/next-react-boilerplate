@@ -9,7 +9,6 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 
 const items = [
-  { href: "/settings/profile", key: "profile" },
   { href: "/settings/password", key: "password" },
   { href: "/settings/appearance", key: "appearance" },
   { href: "/settings/security", key: "security" },

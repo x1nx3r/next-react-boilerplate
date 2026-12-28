@@ -1,4 +1,4 @@
-const DEFAULT_NEXT_PATH = "/settings/profile";
+const DEFAULT_NEXT_PATH = "/me/profile";
 const MAX_DECODE_ROUNDS = 5;
 const MAX_PATH_LENGTH = 2048;
 

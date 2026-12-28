@@ -1,10 +1,15 @@
 # Settings
 
 The Settings area lives under `/settings` and requires a session. `/settings`
-redirects to `/settings/profile`; the layout renders one `PageHeader` and a
-left navigation for Profile, Password, Appearance and Security.
+redirects to `/settings/password`; the layout renders one `PageHeader` and a
+left navigation for Password, Appearance and Security.
 
-## Profile — `/settings/profile`
+## Profile — `/me/profile`
+
+The profile page combines account details with the employee self-service
+profile. `/settings/profile` redirects to `/me/profile`. The account form is
+available to any signed-in user; the employee summary and self-service fields
+appear when the user holds `hris.self.read`.
 
 `updateProfileAction` (`src/lib/settings/actions.ts`) updates:
 

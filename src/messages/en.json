@@ -644,14 +644,14 @@
   },
   "settings": {
     "title": "Settings",
-    "description": "Manage your profile and preferences.",
+    "description": "Manage your account security and preferences.",
     "profile": {
-      "title": "Profile",
-      "description": "Update your personal information.",
-      "name": "Name",
+      "title": "Account details",
+      "description": "Manage your sign-in details and contact information.",
+      "name": "Account name",
       "email": "Email",
-      "phone": "Phone",
-      "jobTitle": "Job title",
+      "phone": "Account phone",
+      "jobTitle": "Account job title",
       "department": "Department",
       "save": "Save profile",
       "saved": "Profile updated.",
@@ -1508,7 +1508,7 @@
   "me": {
     "profile": {
       "title": "My profile",
-      "description": "View your identity summary and update the fields your organization allows.",
+      "description": "Manage your account details and employee information.",
       "summaryTitle": "Identity and employment",
       "summaryDescription": "Read-only summary from your employee record.",
       "noEmployeeTitle": "No employee record linked",

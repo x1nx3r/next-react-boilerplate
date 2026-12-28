@@ -1,8 +1,8 @@
-import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
 import { ProfileField } from "@/components/people/profile-field";
 import { SelfProfileForm } from "@/components/people/self-profile-form";
+import { ProfileForm } from "@/components/settings/profile-form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Card,
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/empty";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
+import { requireSession } from "@/lib/identity/session";
 import { getConfig } from "@/lib/platform/config";
 import {
   EMPLOYMENT_STATUS_VALUES,
@@ -50,11 +51,12 @@ function formatDateLabel(value: unknown, locale: string): string {
 }
 
 export default async function SelfProfilePage() {
-  const actor = await requireActor();
-  if (!can(actor, "hris.self.read")) {
-    redirect("/403");
-  }
-  const summary = await getSelfProfileSummary(actor);
+  const [actor, session] = await Promise.all([
+    requireActor(),
+    requireSession(),
+  ]);
+  const canSelfRead = can(actor, "hris.self.read");
+  const summary = canSelfRead ? await getSelfProfileSummary(actor) : null;
   const [t, tFields, tStatuses, tGenders, locale] = await Promise.all([
     getTranslations("me.profile"),
     getTranslations("people.fields"),
@@ -62,10 +64,31 @@ export default async function SelfProfilePage() {
     getTranslations("people.genders"),
     getLocale(),
   ]);
+  const accountForm = (
+    <ProfileForm
+      user={{
+        name: session.user.name,
+        email: session.user.email,
+        phoneNumber: session.user.phoneNumber,
+        jobTitle: session.user.jobTitle,
+      }}
+    />
+  );
+
+  if (!canSelfRead) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title={t("title")} description={t("description")} />
+        {accountForm}
+      </div>
+    );
+  }
+
   if (!summary) {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("title")} description={t("description")} />
+        {accountForm}
         <Card>
           <CardContent className="p-6">
             <Empty className="border border-dashed">
@@ -79,6 +102,7 @@ export default async function SelfProfilePage() {
       </div>
     );
   }
+
   const canEdit = can(actor, "hris.self.update");
   const configured = canEdit
     ? await getConfig<unknown>(
@@ -114,9 +138,11 @@ export default async function SelfProfilePage() {
   const hasPhoto =
     photoStatusMessageKey(summary.person.photoDocumentId) ===
     "people.photoAvailable";
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("title")} description={t("description")} />
+      {accountForm}
       {maskedFields.length > 0 ? (
         <Alert>
           <AlertDescription>

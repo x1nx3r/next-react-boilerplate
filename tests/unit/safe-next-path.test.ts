@@ -3,7 +3,7 @@ import { safeNextPath } from "@/lib/auth/safe-next-path";
 
 describe("safeNextPath", () => {
   it("keeps same-origin absolute paths only", () => {
-    expect(safeNextPath("/settings/profile")).toBe("/settings/profile");
+    expect(safeNextPath("/me/profile")).toBe("/me/profile");
     expect(safeNextPath("/admin/users?tab=roles")).toBe(
       "/admin/users?tab=roles",
     );
@@ -27,7 +27,7 @@ describe("safeNextPath", () => {
       "//evil.example",
       "%252f%252fevil.example",
     ]) {
-      expect(safeNextPath(bad), String(bad)).toBe("/settings/profile");
+      expect(safeNextPath(bad), String(bad)).toBe("/me/profile");
       expect(safeNextPath(bad, "/dashboard"), String(bad)).toBe("/dashboard");
     }
   });
