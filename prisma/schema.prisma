@@ -232,6 +232,12 @@ enum WfhQuotaPeriod {
   WEEKLY
 }
 
+enum ScheduleScopeType {
+  EMPLOYEE
+  ORG_UNIT
+  COMPANY
+}
+
 enum GeofenceResult {
   INSIDE
   OUTSIDE
@@ -659,6 +665,7 @@ model Company {
   onboardingTemplates   OnboardingTemplate[]
   workSites             WorkSite[]
   shifts                Shift[]
+  workSchedules         WorkSchedule[]
   payrollPeriods        PayrollPeriod[]
   payrollRuns           PayrollRun[]
   vacancies             Vacancy[]
@@ -1413,6 +1420,7 @@ model OrganizationUnit {
   positions    Position[]
   accessScopes AccessScope[]
   vacancies    Vacancy[]
+  scheduleTargets WorkScheduleOrgUnit[]
 
   @@unique([tenantId, companyId, code])
   @@map("organization_units")
@@ -1686,24 +1694,41 @@ model Shift {
 }
 
 model WorkSchedule {
-  id            String    @id @default(ulid())
-  tenantId      String    @map("tenant_id")
-  employeeId    String    @map("employee_id")
-  shiftId       String?   @map("shift_id")
-  effectiveFrom DateTime  @map("effective_from") @db.Date
-  effectiveTo   DateTime? @map("effective_to") @db.Date
-  workDays      Int[]     @map("work_days")
-  active        Boolean   @default(true)
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
+  id            String            @id @default(ulid())
+  tenantId      String            @map("tenant_id")
+  companyId     String            @map("company_id")
+  scopeType     ScheduleScopeType @map("scope_type")
+  employeeId    String?           @map("employee_id")
+  shiftId       String?           @map("shift_id")
+  effectiveFrom DateTime          @map("effective_from") @db.Date
+  effectiveTo   DateTime?         @map("effective_to") @db.Date
+  workDays      Int[]             @map("work_days")
+  active        Boolean           @default(true)
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
 
   tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  company  Company  @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  employee Employee? @relation(fields: [employeeId], references: [id], onDelete: Restrict)
   shift    Shift?   @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+  targets  WorkScheduleOrgUnit[]
 
   @@index([employeeId, effectiveFrom])
   @@index([tenantId])
+  @@index([companyId, scopeType, effectiveFrom])
   @@map("work_schedules")
+}
+
+model WorkScheduleOrgUnit {
+  scheduleId String @map("schedule_id")
+  orgUnitId  String @map("org_unit_id")
+
+  schedule WorkSchedule     @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  orgUnit  OrganizationUnit @relation(fields: [orgUnitId], references: [id], onDelete: Restrict)
+
+  @@id([scheduleId, orgUnitId])
+  @@index([orgUnitId])
+  @@map("work_schedule_org_units")
 }
 
 model AttendanceEvent {

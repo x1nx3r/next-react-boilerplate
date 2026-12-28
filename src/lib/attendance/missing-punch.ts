@@ -1,12 +1,13 @@
-import type { Prisma } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
 import { notify } from "@/lib/notifications/notify";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import {
+  findScheduleForDate,
   loadEventsForWorkDate,
   resolveAttendanceTimezone,
   type AttendanceDb,
   type AttendanceEmployee,
+  type ScheduleWithShift,
 } from "./context";
 import { recomputeAttendanceDayForEmployee } from "./day";
 import { serializeAttendanceException } from "./serialize";
@@ -67,16 +68,10 @@ async function resolvePrimaryManagerUserId(
   return resolveUserIdForEmployee(db, tenantId, assignment.managerEmployeeId);
 }
 
-type ScheduleRow = Prisma.WorkScheduleGetPayload<{
-  include: {
-    shift: true;
-    employee: { include: { person: true; company: true; employment: true } };
-  };
-}>;
-
 async function ensureExceptionForDay(
   db: AttendanceDb,
-  schedule: ScheduleRow,
+  employee: AttendanceEmployee,
+  schedule: ScheduleWithShift,
   input: {
     tenantId: string;
     workDate: string;
@@ -88,13 +83,6 @@ async function ensureExceptionForDay(
   const shift = schedule.shift;
   if (!shift) return "none";
   const workDateDate = utcDateFromDateOnly(input.workDate);
-  if (schedule.effectiveFrom.getTime() > workDateDate.getTime()) return "none";
-  if (
-    schedule.effectiveTo &&
-    schedule.effectiveTo.getTime() < workDateDate.getTime()
-  ) {
-    return "none";
-  }
   if (!schedule.workDays.includes(isoWeekdayForDateOnly(input.workDate))) {
     return "none";
   }
@@ -104,7 +92,6 @@ async function ensureExceptionForDay(
   ) {
     return "none";
   }
-  const employee: AttendanceEmployee = schedule.employee;
   const events = await loadEventsForWorkDate(db, {
     tenantId: input.tenantId,
     employeeId: employee.id,
@@ -206,42 +193,48 @@ export async function runAttendanceMissingPunchJob(
 ): Promise<MissingPunchJobResult> {
   const db: AttendanceDb =
     options.tx ?? (getPlatformPrisma() as unknown as AttendanceDb);
-  const schedules = await db.workSchedule.findMany({
+  const employees = await db.employee.findMany({
     where: {
-      active: true,
-      employee: { tenant: { status: "ACTIVE" } },
+      status: { notIn: ["TERMINATED", "ARCHIVED"] },
+      tenant: { status: "ACTIVE" },
     },
-    include: {
-      shift: true,
-      employee: { include: { person: true, company: true, employment: true } },
-    },
+    include: { person: true, company: true, employment: true },
     orderBy: [{ id: "asc" }],
   });
   const siteByCompany = new Map<string, string>();
   const result: MissingPunchJobResult = {
     created: 0,
     skipped: 0,
-    schedules: schedules.length,
+    schedules: 0,
   };
-  for (const schedule of schedules) {
-    let timezone = siteByCompany.get(schedule.employee.companyId);
+  for (const employee of employees) {
+    let timezone = siteByCompany.get(employee.companyId);
     if (timezone === undefined) {
       const site = await db.workSite.findFirst({
         where: {
-          tenantId: schedule.tenantId,
-          companyId: schedule.employee.companyId,
+          tenantId: employee.tenantId,
+          companyId: employee.companyId,
           active: true,
         },
         orderBy: [{ name: "asc" }, { id: "asc" }],
       });
-      timezone = resolveAttendanceTimezone(schedule.employee, site);
-      siteByCompany.set(schedule.employee.companyId, timezone);
+      timezone = resolveAttendanceTimezone(employee, site);
+      siteByCompany.set(employee.companyId, timezone);
     }
     const today = localDateString(now, timezone);
     const candidateDates = [today, addDaysToDateOnly(today, -1)];
     for (const workDate of candidateDates) {
-      const outcome = await ensureExceptionForDay(db, schedule, {
-        tenantId: schedule.tenantId,
+      const schedule = await findScheduleForDate(
+        db,
+        employee.id,
+        employee.tenantId,
+        utcDateFromDateOnly(workDate),
+      );
+      if (!schedule) continue;
+      result.schedules += 1;
+      if (!schedule.shift) continue;
+      const outcome = await ensureExceptionForDay(db, employee, schedule, {
+        tenantId: employee.tenantId,
         workDate,
         timezone,
         now,

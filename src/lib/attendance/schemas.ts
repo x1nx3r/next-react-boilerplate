@@ -199,24 +199,87 @@ export type CreateShiftInput = z.infer<typeof createShiftSchema>;
 export const updateShiftSchema = shiftFieldsSchema.partial();
 export type UpdateShiftInput = z.infer<typeof updateShiftSchema>;
 
-export const createScheduleSchema = z.object({
-  employeeId: z.string().trim().min(1, "must_not_be_empty"),
+const scheduleScopeTypeSchema = z.enum(["EMPLOYEE", "ORG_UNIT", "COMPANY"], {
+  error: "invalid_scope_type",
+});
+
+const scheduleTargetSchema = z.object({
+  scopeType: scheduleScopeTypeSchema,
+  employeeId: nullableId,
+  orgUnitIds: z
+    .array(z.string().trim().min(1, "must_not_be_empty"))
+    .max(200, "too_many_org_units")
+    .optional(),
   shiftId: nullableId,
-  effectiveFrom: dateInput,
   effectiveTo: dateInput.nullable().optional(),
   workDays: workDaysSchema,
-  active: z.boolean().optional(),
 });
+
+function validateScheduleTargets(
+  values: z.infer<typeof scheduleTargetSchema>,
+  ctx: z.RefinementCtx,
+) {
+  const orgUnitIds = values.orgUnitIds ?? [];
+  if (values.scopeType === "EMPLOYEE") {
+    if (!values.employeeId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["employeeId"],
+        message: "must_not_be_empty",
+      });
+    }
+    if (orgUnitIds.length > 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["orgUnitIds"],
+        message: "not_allowed_for_scope",
+      });
+    }
+    return;
+  }
+  if (values.employeeId) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["employeeId"],
+      message: "not_allowed_for_scope",
+    });
+  }
+  if (values.scopeType === "ORG_UNIT") {
+    if (orgUnitIds.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["orgUnitIds"],
+        message: "must_not_be_empty",
+      });
+    }
+    if (new Set(orgUnitIds).size !== orgUnitIds.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["orgUnitIds"],
+        message: "must_be_unique",
+      });
+    }
+  } else if (orgUnitIds.length > 0) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["orgUnitIds"],
+      message: "not_allowed_for_scope",
+    });
+  }
+}
+
+export const createScheduleSchema = scheduleTargetSchema
+  .extend({
+    companyId: z.string().trim().min(1, "must_not_be_empty"),
+    effectiveFrom: dateInput,
+  })
+  .superRefine(validateScheduleTargets);
 export type CreateScheduleInput = z.infer<typeof createScheduleSchema>;
 
-export const updateScheduleSchema = z.object({
-  shiftId: nullableId,
-  effectiveFrom: dateInput.optional(),
-  effectiveTo: dateInput.nullable().optional(),
-  workDays: workDaysSchema.optional(),
-  active: z.boolean().optional(),
-});
-export type UpdateScheduleInput = z.infer<typeof updateScheduleSchema>;
+export const changeScheduleSchema = scheduleTargetSchema
+  .extend({ effectiveFrom: dateInput })
+  .superRefine(validateScheduleTargets);
+export type ChangeScheduleInput = z.infer<typeof changeScheduleSchema>;
 
 export function parseDateTimeInput(value: unknown, field: string): Date {
   if (value instanceof Date && !Number.isNaN(value.getTime())) {

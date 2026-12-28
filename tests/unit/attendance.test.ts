@@ -14,11 +14,9 @@ import {
   listShifts,
   listSites,
 } from "@/lib/attendance/queries";
-import {
-  createSchedule,
-  updateSchedule,
-  archiveSchedule,
-} from "@/lib/attendance/schedules";
+import { changeSchedule, createSchedule } from "@/lib/attendance/schedules";
+import { findScheduleForDate } from "@/lib/attendance/context";
+import { addDaysToDateOnly, localDateString } from "@/lib/attendance/time";
 import {
   createShift,
   updateShift,
@@ -119,6 +117,56 @@ async function createEmployeeFixture(
       companyId,
       status: "ACTIVE",
       statusEffectiveAt: new Date(),
+    },
+  });
+}
+
+const COMPANY_TZ = "Asia/Jakarta";
+
+function futureDay(offset: number): string {
+  return addDaysToDateOnly(localDateString(new Date(), COMPANY_TZ), offset);
+}
+
+function utcDate(dateOnly: string): Date {
+  return new Date(`${dateOnly}T00:00:00.000Z`);
+}
+
+async function setEmploymentOrgUnit(
+  tx: Prisma.TransactionClient,
+  employeeId: string,
+  companyId: string,
+  orgUnitId: string | null,
+) {
+  await tx.employment.create({
+    data: {
+      tenantId,
+      employeeId,
+      companyId,
+      orgUnitId,
+      startDate: new Date("2020-01-01T00:00:00.000Z"),
+      status: "ACTIVE",
+      statusEffectiveAt: new Date("2020-01-01T00:00:00.000Z"),
+    },
+  });
+}
+
+async function createOrgUnit(
+  tx: Prisma.TransactionClient,
+  input: {
+    companyId: string;
+    type: "DIVISION" | "DEPARTMENT" | "TEAM";
+    parentId?: string | null;
+  },
+) {
+  const code = `${input.type.slice(0, 3)}-${ulid()}`;
+  return tx.organizationUnit.create({
+    data: {
+      tenantId,
+      companyId: input.companyId,
+      parentId: input.parentId ?? null,
+      type: input.type,
+      code,
+      name: `Unit ${code}`,
     },
   });
 }
@@ -504,14 +552,14 @@ describe("shifts", () => {
       });
       expect(updatedAudit).not.toBeNull();
 
-      const employee = await createEmployeeFixture(tx, companyAId);
       const schedule = await createSchedule(
         actor,
         {
-          employeeId: employee.id,
+          companyId: companyAId,
+          scopeType: "COMPANY",
           shiftId: shift.id,
-          effectiveFrom: "2025-01-01",
-          effectiveTo: "2025-01-31",
+          effectiveFrom: futureDay(1),
+          effectiveTo: futureDay(10),
           workDays: [1, 2, 3, 4, 5],
         },
         tx,
@@ -525,7 +573,10 @@ describe("shifts", () => {
         archiveShift(actor, shift.id, tx),
       );
       expect(archiveInUse.code).toBe("SHIFT_IN_USE");
-      await archiveSchedule(actor, schedule.id, tx);
+      await tx.workSchedule.update({
+        where: { id: schedule.id },
+        data: { effectiveTo: new Date("2020-01-01T00:00:00.000Z") },
+      });
       const archived = await archiveShift(actor, shift.id, tx);
       expect(archived.active).toBe(false);
       const archivedAudit = await tx.auditEvent.findFirst({
@@ -589,7 +640,7 @@ describe("shifts", () => {
 });
 
 describe("work schedules", () => {
-  it("creates effective periods and blocks overlaps per employee", async () => {
+  it("creates scoped schedules, validates targets and blocks same-scope overlaps", async () => {
     await withRollback(async (tx) => {
       const actor = makeActor();
       const employee = await createEmployeeFixture(tx, companyAId);
@@ -598,25 +649,46 @@ describe("work schedules", () => {
         {
           code: `SCH-${runMarker}`,
           name: "Schedule Shift",
+          companyId: companyAId,
           startMinute: 480,
           endMinute: 1020,
         },
         tx,
       );
+      const division = await createOrgUnit(tx, {
+        companyId: companyAId,
+        type: "DIVISION",
+      });
+      const department = await createOrgUnit(tx, {
+        companyId: companyAId,
+        type: "DEPARTMENT",
+        parentId: division.id,
+      });
+      const otherCompanyUnit = await createOrgUnit(tx, {
+        companyId: companyBId,
+        type: "DEPARTMENT",
+      });
+      const from = futureDay(1);
+      const to = futureDay(30);
       const first = await createSchedule(
         actor,
         {
-          employeeId: employee.id,
+          companyId: companyAId,
+          scopeType: "COMPANY",
+          effectiveFrom: from,
+          effectiveTo: to,
           shiftId: shift.id,
-          effectiveFrom: "2025-01-01",
-          effectiveTo: "2025-01-31",
           workDays: [5, 1, 2, 3, 4],
         },
         tx,
       );
+      expect(first.companyId).toBe(companyAId);
+      expect(first.scopeType).toBe("COMPANY");
+      expect(first.employeeId).toBeNull();
+      expect(first.orgUnitIds).toEqual([]);
       expect(first.workDays).toEqual([1, 2, 3, 4, 5]);
-      expect(first.effectiveFrom).toBe("2025-01-01");
-      expect(first.effectiveTo).toBe("2025-01-31");
+      expect(first.effectiveFrom).toBe(from);
+      expect(first.effectiveTo).toBe(to);
       const createdAudit = await tx.auditEvent.findFirst({
         where: { tenantId, entityId: first.id, action: "SCHEDULE_CREATED" },
       });
@@ -626,10 +698,10 @@ describe("work schedules", () => {
         createSchedule(
           actor,
           {
-            employeeId: employee.id,
-            shiftId: shift.id,
-            effectiveFrom: "2025-01-15",
-            effectiveTo: "2025-02-15",
+            companyId: companyAId,
+            scopeType: "COMPANY",
+            effectiveFrom: futureDay(15),
+            effectiveTo: futureDay(45),
             workDays: [1, 2, 3, 4, 5],
           },
           tx,
@@ -638,63 +710,141 @@ describe("work schedules", () => {
       expect(overlap.code).toBe("SCHEDULE_OVERLAP");
       expect(overlap.httpStatus).toBe(409);
 
-      const adjacent = await createSchedule(
+      // An org-unit schedule may overlap company-wide: precedence resolves it.
+      const orgSchedule = await createSchedule(
         actor,
         {
-          employeeId: employee.id,
-          shiftId: shift.id,
-          effectiveFrom: "2025-02-01",
+          companyId: companyAId,
+          scopeType: "ORG_UNIT",
+          orgUnitIds: [department.id, division.id],
+          effectiveFrom: from,
+          effectiveTo: to,
           workDays: [1, 2, 3, 4, 5],
         },
         tx,
       );
-      expect(adjacent.effectiveTo).toBeNull();
+      expect(orgSchedule.scopeType).toBe("ORG_UNIT");
+      expect(new Set(orgSchedule.orgUnitIds)).toEqual(
+        new Set([department.id, division.id]),
+      );
+      expect(orgSchedule.orgUnits).toHaveLength(2);
 
-      const inactiveOverlap = await createSchedule(
+      const orgOverlap = await captureDomainError(
+        createSchedule(
+          actor,
+          {
+            companyId: companyAId,
+            scopeType: "ORG_UNIT",
+            orgUnitIds: [department.id],
+            effectiveFrom: futureDay(5),
+            workDays: [1],
+          },
+          tx,
+        ),
+      );
+      expect(orgOverlap.code).toBe("SCHEDULE_OVERLAP");
+
+      const employeeSchedule = await createSchedule(
         actor,
         {
+          companyId: companyAId,
+          scopeType: "EMPLOYEE",
           employeeId: employee.id,
-          shiftId: shift.id,
-          effectiveFrom: "2025-01-10",
-          effectiveTo: "2025-01-20",
-          workDays: [1],
-          active: false,
+          effectiveFrom: from,
+          workDays: [1, 2, 3, 4, 5],
         },
         tx,
       );
-      expect(inactiveOverlap.active).toBe(false);
-
-      const updateOverlap = await captureDomainError(
-        updateSchedule(actor, adjacent.id, { effectiveFrom: "2025-01-20" }, tx),
+      expect(employeeSchedule.employeeId).toBe(employee.id);
+      const employeeOverlap = await captureDomainError(
+        createSchedule(
+          actor,
+          {
+            companyId: companyAId,
+            scopeType: "EMPLOYEE",
+            employeeId: employee.id,
+            effectiveFrom: futureDay(10),
+            workDays: [1],
+          },
+          tx,
+        ),
       );
-      expect(updateOverlap.code).toBe("SCHEDULE_OVERLAP");
+      expect(employeeOverlap.code).toBe("SCHEDULE_OVERLAP");
 
-      const updated = await updateSchedule(
+      const futureChange = await changeSchedule(
         actor,
-        adjacent.id,
+        employeeSchedule.id,
         {
-          effectiveFrom: "2025-02-01",
-          effectiveTo: "2025-02-28",
-          workDays: [6, 7],
+          scopeType: "COMPANY",
           shiftId: null,
+          effectiveFrom: futureDay(40),
+          effectiveTo: futureDay(60),
+          workDays: [6, 7],
         },
         tx,
       );
-      expect(updated.shiftId).toBeNull();
-      expect(updated.workDays).toEqual([6, 7]);
-      expect(updated.effectiveTo).toBe("2025-02-28");
-      const updatedAudit = await tx.auditEvent.findFirst({
-        where: { tenantId, entityId: adjacent.id, action: "SCHEDULE_UPDATED" },
+      expect(futureChange.companyId).toBe(companyAId);
+      expect(futureChange.scopeType).toBe("COMPANY");
+      expect(futureChange.shiftId).toBeNull();
+      expect(futureChange.effectiveFrom).toBe(futureDay(40));
+      const endDated = await tx.workSchedule.findUniqueOrThrow({
+        where: { id: employeeSchedule.id },
       });
-      expect(updatedAudit).not.toBeNull();
+      expect(endDated.effectiveTo?.toISOString().slice(0, 10)).toBe(
+        futureDay(39),
+      );
+      const changeAudit = await tx.auditEvent.findFirst({
+        where: {
+          tenantId,
+          entityId: futureChange.id,
+          action: "SCHEDULE_CHANGED",
+        },
+      });
+      expect(changeAudit).not.toBeNull();
+      const endDatedAudit = await tx.auditEvent.findFirst({
+        where: {
+          tenantId,
+          entityId: employeeSchedule.id,
+          action: "SCHEDULE_END_DATED",
+        },
+      });
+      expect(endDatedAudit).not.toBeNull();
+
+      const pastChange = await captureDomainError(
+        changeSchedule(
+          actor,
+          futureChange.id,
+          {
+            scopeType: "COMPANY",
+            effectiveFrom: futureDay(0),
+            workDays: [1],
+          },
+          tx,
+        ),
+      );
+      expect(pastChange.code).toBe("VALIDATION_FAILED");
+      const sameStartChange = await captureDomainError(
+        changeSchedule(
+          actor,
+          futureChange.id,
+          {
+            scopeType: "COMPANY",
+            effectiveFrom: futureDay(40),
+            workDays: [1],
+          },
+          tx,
+        ),
+      );
+      expect(sameStartChange.code).toBe("VALIDATION_FAILED");
 
       const badPeriod = await captureDomainError(
         createSchedule(
           actor,
           {
-            employeeId: employee.id,
-            effectiveFrom: "2025-03-01",
-            effectiveTo: "2025-02-01",
+            companyId: companyAId,
+            scopeType: "COMPANY",
+            effectiveFrom: futureDay(80),
+            effectiveTo: futureDay(70),
             workDays: [1],
           },
           tx,
@@ -705,8 +855,9 @@ describe("work schedules", () => {
         createSchedule(
           actor,
           {
-            employeeId: employee.id,
-            effectiveFrom: "2025-03-01",
+            companyId: companyAId,
+            scopeType: "COMPANY",
+            effectiveFrom: futureDay(80),
             workDays: [],
           },
           tx,
@@ -717,8 +868,9 @@ describe("work schedules", () => {
         createSchedule(
           actor,
           {
-            employeeId: employee.id,
-            effectiveFrom: "2025-03-01",
+            companyId: companyAId,
+            scopeType: "COMPANY",
+            effectiveFrom: futureDay(80),
             workDays: [1, 1],
           },
           tx,
@@ -729,37 +881,250 @@ describe("work schedules", () => {
         createSchedule(
           actor,
           {
-            employeeId: employee.id,
+            companyId: companyAId,
+            scopeType: "COMPANY",
             shiftId: `missing-${runMarker}`,
-            effectiveFrom: "2025-03-01",
+            effectiveFrom: futureDay(80),
             workDays: [1],
           },
           tx,
         ),
       );
       expect(badShift.code).toBe("VALIDATION_FAILED");
-
-      const archived = await archiveSchedule(actor, adjacent.id, tx);
-      expect(archived.active).toBe(false);
-      const archivedAudit = await tx.auditEvent.findFirst({
-        where: { tenantId, entityId: adjacent.id, action: "SCHEDULE_ARCHIVED" },
-      });
-      expect(archivedAudit).not.toBeNull();
+      const badScope = await captureDomainError(
+        createSchedule(
+          actor,
+          {
+            companyId: companyAId,
+            scopeType: "ORG_UNIT",
+            orgUnitIds: [otherCompanyUnit.id],
+            effectiveFrom: futureDay(80),
+            workDays: [1],
+          },
+          tx,
+        ),
+      );
+      expect(badScope.code).toBe("VALIDATION_FAILED");
+      const pastCreate = await captureDomainError(
+        createSchedule(
+          actor,
+          {
+            companyId: companyAId,
+            scopeType: "COMPANY",
+            effectiveFrom: futureDay(-1),
+            workDays: [1],
+          },
+          tx,
+        ),
+      );
+      expect(pastCreate.code).toBe("VALIDATION_FAILED");
     });
   });
 
-  it("applies employee scope to schedule queries and writes", async () => {
+  it("resolves employee > deepest org unit > company and applies future-dated changes", async () => {
+    await withRollback(async (tx) => {
+      const actor = makeActor();
+      const division = await createOrgUnit(tx, {
+        companyId: companyAId,
+        type: "DIVISION",
+      });
+      const department = await createOrgUnit(tx, {
+        companyId: companyAId,
+        type: "DEPARTMENT",
+        parentId: division.id,
+      });
+      const team = await createOrgUnit(tx, {
+        companyId: companyAId,
+        type: "TEAM",
+        parentId: department.id,
+      });
+      const otherDivision = await createOrgUnit(tx, {
+        companyId: companyAId,
+        type: "DIVISION",
+      });
+      const empTeam = await createEmployeeFixture(tx, companyAId);
+      await setEmploymentOrgUnit(tx, empTeam.id, companyAId, team.id);
+      const empDept = await createEmployeeFixture(tx, companyAId);
+      await setEmploymentOrgUnit(tx, empDept.id, companyAId, department.id);
+      const empDiv = await createEmployeeFixture(tx, companyAId);
+      await setEmploymentOrgUnit(tx, empDiv.id, companyAId, division.id);
+      const empCompany = await createEmployeeFixture(tx, companyAId);
+
+      const shiftCompany = await createShift(
+        actor,
+        {
+          code: `CO-${runMarker}`,
+          name: "Company Shift",
+          companyId: companyAId,
+          startMinute: 480,
+          endMinute: 1020,
+        },
+        tx,
+      );
+      const shiftDivision = await createShift(
+        actor,
+        {
+          code: `DV-${runMarker}`,
+          name: "Division Shift",
+          companyId: companyAId,
+          startMinute: 480,
+          endMinute: 1020,
+        },
+        tx,
+      );
+      const shiftDepartment = await createShift(
+        actor,
+        {
+          code: `DP-${runMarker}`,
+          name: "Department Shift",
+          companyId: companyAId,
+          startMinute: 480,
+          endMinute: 1020,
+        },
+        tx,
+      );
+      const shiftEmployee = await createShift(
+        actor,
+        {
+          code: `EM-${runMarker}`,
+          name: "Employee Shift",
+          companyId: companyAId,
+          startMinute: 480,
+          endMinute: 1020,
+        },
+        tx,
+      );
+      const shiftFuture = await createShift(
+        actor,
+        {
+          code: `FU-${runMarker}`,
+          name: "Future Shift",
+          companyId: companyAId,
+          startMinute: 480,
+          endMinute: 1020,
+        },
+        tx,
+      );
+      const start = futureDay(1);
+      await createSchedule(
+        actor,
+        {
+          companyId: companyAId,
+          scopeType: "COMPANY",
+          shiftId: shiftCompany.id,
+          effectiveFrom: start,
+          workDays: [1, 2, 3, 4, 5],
+        },
+        tx,
+      );
+      await createSchedule(
+        actor,
+        {
+          companyId: companyAId,
+          scopeType: "ORG_UNIT",
+          orgUnitIds: [division.id, otherDivision.id],
+          shiftId: shiftDivision.id,
+          effectiveFrom: start,
+          workDays: [1, 2, 3, 4, 5],
+        },
+        tx,
+      );
+      const departmentSchedule = await createSchedule(
+        actor,
+        {
+          companyId: companyAId,
+          scopeType: "ORG_UNIT",
+          orgUnitIds: [department.id],
+          shiftId: shiftDepartment.id,
+          effectiveFrom: start,
+          workDays: [1, 2, 3, 4, 5],
+        },
+        tx,
+      );
+      await createSchedule(
+        actor,
+        {
+          companyId: companyAId,
+          scopeType: "EMPLOYEE",
+          employeeId: empTeam.id,
+          shiftId: shiftEmployee.id,
+          effectiveFrom: start,
+          workDays: [1, 2, 3, 4, 5],
+        },
+        tx,
+      );
+
+      const resolve = (employeeId: string, day: string) =>
+        findScheduleForDate(tx, employeeId, tenantId, utcDate(day));
+
+      expect((await resolve(empTeam.id, start))?.shiftId).toBe(
+        shiftEmployee.id,
+      );
+      expect((await resolve(empDept.id, start))?.shiftId).toBe(
+        shiftDepartment.id,
+      );
+      expect((await resolve(empDiv.id, start))?.shiftId).toBe(shiftDivision.id);
+      expect((await resolve(empCompany.id, start))?.shiftId).toBe(
+        shiftCompany.id,
+      );
+      expect(await resolve(empTeam.id, futureDay(0))).toBeNull();
+
+      const changed = await changeSchedule(
+        actor,
+        departmentSchedule.id,
+        {
+          scopeType: "ORG_UNIT",
+          orgUnitIds: [department.id],
+          shiftId: shiftFuture.id,
+          effectiveFrom: futureDay(20),
+          workDays: [1, 2, 3, 4, 5],
+        },
+        tx,
+      );
+      expect(changed.effectiveFrom).toBe(futureDay(20));
+      expect((await resolve(empDept.id, futureDay(10)))?.shiftId).toBe(
+        shiftDepartment.id,
+      );
+      expect((await resolve(empDept.id, futureDay(20)))?.shiftId).toBe(
+        shiftFuture.id,
+      );
+      // Employee overrides remain highest precedence across future changes.
+      expect((await resolve(empTeam.id, futureDay(20)))?.shiftId).toBe(
+        shiftEmployee.id,
+      );
+    });
+  });
+
+  it("applies company scope to schedule queries and writes", async () => {
     await withRollback(async (tx) => {
       const actor = makeActor();
       const scoped = makeActor({ companyIds: [companyAId] });
       const employeeA = await createEmployeeFixture(tx, companyAId);
       const employeeB = await createEmployeeFixture(tx, companyBId);
+      const unitA = await createOrgUnit(tx, {
+        companyId: companyAId,
+        type: "DEPARTMENT",
+      });
       const scheduleA = await createSchedule(
         actor,
         {
+          companyId: companyAId,
+          scopeType: "ORG_UNIT",
+          orgUnitIds: [unitA.id],
+          effectiveFrom: futureDay(1),
+          effectiveTo: futureDay(30),
+          workDays: [1, 2, 3, 4, 5],
+        },
+        tx,
+      );
+      const employeeSchedule = await createSchedule(
+        actor,
+        {
+          companyId: companyAId,
+          scopeType: "EMPLOYEE",
           employeeId: employeeA.id,
-          effectiveFrom: "2025-01-01",
-          effectiveTo: "2025-01-31",
+          effectiveFrom: futureDay(1),
+          effectiveTo: futureDay(30),
           workDays: [1, 2, 3, 4, 5],
         },
         tx,
@@ -767,15 +1132,19 @@ describe("work schedules", () => {
       const scheduleB = await createSchedule(
         actor,
         {
-          employeeId: employeeB.id,
-          effectiveFrom: "2025-01-01",
-          effectiveTo: "2025-01-31",
+          companyId: companyBId,
+          scopeType: "COMPANY",
+          effectiveFrom: futureDay(1),
+          effectiveTo: futureDay(30),
           workDays: [1, 2, 3, 4, 5],
         },
         tx,
       );
       const listedScoped = await listSchedules(scoped, {}, tx);
       expect(listedScoped.some((row) => row.id === scheduleA.id)).toBe(true);
+      expect(listedScoped.some((row) => row.id === employeeSchedule.id)).toBe(
+        true,
+      );
       expect(listedScoped.some((row) => row.id === scheduleB.id)).toBe(false);
       const filtered = await listSchedules(
         actor,
@@ -783,7 +1152,18 @@ describe("work schedules", () => {
         tx,
       );
       expect(filtered).toHaveLength(1);
-      expect(filtered[0].id).toBe(scheduleA.id);
+      expect(filtered[0]?.id).toBe(employeeSchedule.id);
+      const byScope = await listSchedules(
+        actor,
+        { companyId: companyAId, scopeType: "ORG_UNIT" },
+        tx,
+      );
+      expect(byScope).toHaveLength(1);
+      expect(byScope[0]?.id).toBe(scheduleA.id);
+      const byUnit = await listSchedules(actor, { orgUnitId: unitA.id }, tx);
+      expect(byUnit).toHaveLength(1);
+      expect(byUnit[0]?.id).toBe(scheduleA.id);
+
       const deniedRead = await capturePermissionError(
         getSchedule(scoped, scheduleB.id, tx),
       );
@@ -792,8 +1172,10 @@ describe("work schedules", () => {
         createSchedule(
           scoped,
           {
+            companyId: companyBId,
+            scopeType: "EMPLOYEE",
             employeeId: employeeB.id,
-            effectiveFrom: "2025-02-01",
+            effectiveFrom: futureDay(1),
             workDays: [1],
           },
           tx,
@@ -801,17 +1183,36 @@ describe("work schedules", () => {
       );
       expect(deniedCreate.code).toBe("FORBIDDEN_SCOPE");
       const noPermission = makeActor({ permissions: new Set() });
-      const deniedArchive = await capturePermissionError(
-        archiveSchedule(noPermission, scheduleA.id, tx),
+      const deniedChange = await capturePermissionError(
+        changeSchedule(
+          noPermission,
+          scheduleA.id,
+          {
+            scopeType: "COMPANY",
+            effectiveFrom: futureDay(10),
+            workDays: [1],
+          },
+          tx,
+        ),
       );
-      expect(deniedArchive.code).toBe("FORBIDDEN_SCOPE");
+      expect(deniedChange.code).toBe("FORBIDDEN_SCOPE");
       const otherTenant = makeActor({ tenantId: `other-${runMarker}` });
       const crossTenant = await capturePermissionError(
-        updateSchedule(otherTenant, scheduleA.id, { active: false }, tx),
+        changeSchedule(
+          otherTenant,
+          scheduleA.id,
+          {
+            scopeType: "COMPANY",
+            effectiveFrom: futureDay(10),
+            workDays: [1],
+          },
+          tx,
+        ),
       );
       expect(crossTenant.code).toBe("TENANT_SCOPE_VIOLATION");
       const fetched = await getSchedule(actor, scheduleA.id, tx);
       expect(fetched.id).toBe(scheduleA.id);
+      expect(fetched.orgUnitIds).toEqual([unitA.id]);
     });
   });
 });

@@ -12,6 +12,7 @@ import {
 import {
   listAttendanceCompanies,
   listAttendanceEmployees,
+  listAttendanceOrgUnits,
 } from "@/components/attendance/queries";
 import { ScheduleDialog } from "@/components/attendance/schedule-dialog";
 import { ShiftDialog } from "@/components/attendance/shift-dialog";
@@ -325,20 +326,40 @@ async function SchedulesTab({
   canManageSchedules: boolean;
 }) {
   const actor = await requireActor();
-  const [t, tAll, tDays, schedules, employees, shifts] = await Promise.all([
-    getTranslations("attendance"),
-    getTranslations(),
-    getTranslations("attendance.days"),
-    listSchedules(actor),
-    listAttendanceEmployees(actor),
-    listShifts(actor),
-  ]);
+  const [t, tAll, tDays, schedules, companies, employees, orgUnits, shifts] =
+    await Promise.all([
+      getTranslations("attendance"),
+      getTranslations(),
+      getTranslations("attendance.days"),
+      listSchedules(actor),
+      listAttendanceCompanies(actor),
+      listAttendanceEmployees(actor),
+      listAttendanceOrgUnits(actor),
+      listShifts(actor),
+    ]);
   const employeeLabelById = new Map(
     employees.map((employee) => [employee.id, employee.label]),
+  );
+  const companyLabelById = new Map(
+    companies.map((company) => [
+      company.id,
+      `${company.code} — ${company.name}`,
+    ]),
   );
   const shiftLabelById = new Map(
     shifts.map((shift) => [shift.id, `${shift.code} — ${shift.name}`]),
   );
+  function scheduleScopeLabel(schedule: (typeof schedules)[number]) {
+    if (schedule.scopeType === "EMPLOYEE" && schedule.employeeId) {
+      return employeeLabelById.get(schedule.employeeId) ?? "—";
+    }
+    if (schedule.scopeType === "ORG_UNIT") {
+      return schedule.orgUnits.length > 0
+        ? schedule.orgUnits.map((unit) => unit.name).join(", ")
+        : "—";
+    }
+    return t("schedules.companyWide");
+  }
   return (
     <div className="flex flex-col gap-4">
       {schedules.length === 0 ? (
@@ -351,7 +372,9 @@ async function SchedulesTab({
             <EmptyContent>
               <ScheduleDialog
                 mode="create"
+                companies={companies}
                 employees={employees}
+                orgUnits={orgUnits}
                 shifts={shifts}
               />
             </EmptyContent>
@@ -363,7 +386,9 @@ async function SchedulesTab({
             <div className="flex justify-end">
               <ScheduleDialog
                 mode="create"
+                companies={companies}
                 employees={employees}
+                orgUnits={orgUnits}
                 shifts={shifts}
               />
             </div>
@@ -372,7 +397,9 @@ async function SchedulesTab({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t("schedules.columns.employee")}</TableHead>
+                  <TableHead>{t("schedules.columns.company")}</TableHead>
+                  <TableHead>{t("schedules.columns.appliesTo")}</TableHead>
+                  <TableHead>{t("schedules.columns.scope")}</TableHead>
                   <TableHead>{t("schedules.columns.shift")}</TableHead>
                   <TableHead>{t("schedules.columns.effectiveFrom")}</TableHead>
                   <TableHead>{t("schedules.columns.effectiveTo")}</TableHead>
@@ -388,8 +415,16 @@ async function SchedulesTab({
               <TableBody>
                 {schedules.map((schedule) => (
                   <TableRow key={schedule.id}>
-                    <TableCell className="font-medium">
-                      {employeeLabelById.get(schedule.employeeId) ?? "—"}
+                    <TableCell className="text-sm">
+                      {companyLabelById.get(schedule.companyId) ?? "—"}
+                    </TableCell>
+                    <TableCell className="max-w-xs text-sm font-medium">
+                      {scheduleScopeLabel(schedule)}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">
+                        {t(`schedules.scopes.${schedule.scopeType}`)}
+                      </Badge>
                     </TableCell>
                     <TableCell className="text-sm">
                       {schedule.shiftId
@@ -418,26 +453,15 @@ async function SchedulesTab({
                     </TableCell>
                     {canManageSchedules ? (
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <ScheduleDialog
-                            key={schedule.id}
-                            mode="edit"
-                            schedule={schedule}
-                            employees={employees}
-                            shifts={shifts}
-                          />
-                          {schedule.active ? (
-                            <AttendanceArchiveButton
-                              target={{
-                                kind: "schedule",
-                                id: schedule.id,
-                                name:
-                                  employeeLabelById.get(schedule.employeeId) ??
-                                  schedule.effectiveFrom,
-                              }}
-                            />
-                          ) : null}
-                        </div>
+                        <ScheduleDialog
+                          key={schedule.id}
+                          mode="change"
+                          schedule={schedule}
+                          companies={companies}
+                          employees={employees}
+                          orgUnits={orgUnits}
+                          shifts={shifts}
+                        />
                       </TableCell>
                     ) : null}
                   </TableRow>

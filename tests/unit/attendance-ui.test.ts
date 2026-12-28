@@ -118,20 +118,46 @@ describe("attendance form schemas", () => {
       }).success,
     ).toBe(false);
   });
-  it("validates schedule periods and work days", () => {
+  it("validates scoped schedule periods, targets and work days", () => {
     const base = {
-      employeeId: "e1",
+      companyId: "c1",
+      scopeType: "COMPANY" as const,
+      employeeId: "",
+      orgUnitIds: [] as string[],
       shiftId: null,
-      effectiveFrom: "2025-01-01",
+      effectiveFrom: "2027-01-01",
       effectiveTo: "",
       workDays: [1, 2, 3, 4, 5],
-      active: true,
     };
     expect(scheduleFormSchema.safeParse(base).success).toBe(true);
     expect(
+      scheduleFormSchema.safeParse({ ...base, scopeType: "EMPLOYEE" }).success,
+    ).toBe(false);
+    expect(
       scheduleFormSchema.safeParse({
         ...base,
-        effectiveTo: "2024-12-31",
+        scopeType: "EMPLOYEE",
+        employeeId: "e1",
+      }).success,
+    ).toBe(true);
+    expect(
+      scheduleFormSchema.safeParse({
+        ...base,
+        scopeType: "ORG_UNIT",
+        orgUnitIds: ["u1", "u2"],
+      }).success,
+    ).toBe(true);
+    expect(
+      scheduleFormSchema.safeParse({
+        ...base,
+        scopeType: "ORG_UNIT",
+        orgUnitIds: [],
+      }).success,
+    ).toBe(false);
+    expect(
+      scheduleFormSchema.safeParse({
+        ...base,
+        effectiveTo: "2026-12-31",
       }).success,
     ).toBe(false);
     expect(

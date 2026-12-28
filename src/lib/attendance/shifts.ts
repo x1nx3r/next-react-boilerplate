@@ -17,6 +17,7 @@ import {
   type UpdateShiftInput,
 } from "./schemas";
 import { serializeShift } from "./serialize";
+import { localDateString } from "./time";
 
 async function assertCompanyInTenant(
   db: Prisma.TransactionClient,
@@ -49,11 +50,23 @@ async function assertShiftNotInUse(
   db: Prisma.TransactionClient,
   existing: Shift,
 ): Promise<void> {
+  const company = existing.companyId
+    ? await db.company.findFirst({
+        where: { id: existing.companyId, tenantId: existing.tenantId },
+        select: { timezone: true },
+      })
+    : null;
+  const todayKey = localDateString(
+    new Date(),
+    company?.timezone || "Asia/Jakarta",
+  );
+  const todayDate = new Date(`${todayKey}T00:00:00.000Z`);
   const count = await db.workSchedule.count({
     where: {
       tenantId: existing.tenantId,
       shiftId: existing.id,
       active: true,
+      OR: [{ effectiveTo: null }, { effectiveTo: { gte: todayDate } }],
     },
   });
   if (count > 0) {

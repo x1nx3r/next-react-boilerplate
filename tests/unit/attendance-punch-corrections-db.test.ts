@@ -464,6 +464,8 @@ beforeAll(async () => {
   await prisma.workSchedule.create({
     data: {
       tenantId,
+      companyId: companyAId,
+      scopeType: "EMPLOYEE",
       employeeId: employee1Id,
       shiftId: dayShiftId,
       effectiveFrom: new Date("2020-01-01T00:00:00.000Z"),
@@ -1041,6 +1043,10 @@ describe("W2.2 punch events and day computation", () => {
 
   it("skips INACTIVE tenants in the missing-punch job", async () => {
     await withRollback(async (tx) => {
+      await tx.tenant.updateMany({
+        where: { id: { not: tenantId }, status: "ACTIVE" },
+        data: { status: "INACTIVE" },
+      });
       const actor = ownEmployeeActor();
       await checkIn(
         actor,
@@ -1062,6 +1068,10 @@ describe("W2.2 punch events and day computation", () => {
       await tx.tenant.update({
         where: { id: tenantId },
         data: { status: "ACTIVE" },
+      });
+      await tx.tenant.updateMany({
+        where: { id: { not: tenantId }, status: "ACTIVE" },
+        data: { status: "INACTIVE" },
       });
       const actor = ownEmployeeActor();
       await checkIn(

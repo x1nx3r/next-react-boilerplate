@@ -1798,7 +1798,7 @@
   },
   "attendance": {
     "title": "Attendance administration",
-    "description": "Manage work sites and geofences, shifts and employee schedules.",
+    "description": "Manage work sites and geofences, shifts and scoped employee schedules.",
     "tabs": {
       "sites": "Sites",
       "shifts": "Shifts",
@@ -1892,20 +1892,29 @@
     },
     "schedules": {
       "empty": "No schedules yet",
-      "emptyHelper": "Assign a shift and working days to an employee.",
+      "emptyHelper": "Create a company-wide, org-unit or employee schedule.",
       "columns": {
         "employee": "Employee",
         "shift": "Shift",
         "effectiveFrom": "From",
         "effectiveTo": "To",
         "workDays": "Work days",
-        "status": "Status"
+        "status": "Status",
+        "company": "Company",
+        "appliesTo": "Applies to",
+        "scope": "Scope"
+      },
+      "companyWide": "Company-wide",
+      "scopes": {
+        "COMPANY": "Company-wide",
+        "ORG_UNIT": "Org unit",
+        "EMPLOYEE": "Employee"
       }
     },
     "scheduleDialog": {
       "create": "Create schedule",
       "createTitle": "Create work schedule",
-      "createDescription": "Assign an effective period and working days.",
+      "createDescription": "Assign a scope, effective period, shift and working days.",
       "editTitle": "Edit work schedule",
       "editDescription": "Update the effective period, shift or working days.",
       "employee": "Employee",
@@ -1918,7 +1927,23 @@
       "workDays": "Work days",
       "active": "Active",
       "submitCreate": "Create schedule",
-      "submitSave": "Save schedule"
+      "submitSave": "Save schedule",
+      "change": "Change schedule",
+      "changeTitle": "Change work schedule",
+      "changeDescription": "Future changes create a new effective-dated schedule and end the current one the day before. Past days stay unchanged.",
+      "changeEffectiveHint": "Must be a future date after the current schedule starts.",
+      "company": "Company",
+      "companyPlaceholder": "Choose a company",
+      "scope": "Applies to",
+      "scopeHint": "Employee overrides org unit; the closest org unit overrides company-wide.",
+      "scopes": {
+        "COMPANY": "Company-wide",
+        "ORG_UNIT": "Organization units",
+        "EMPLOYEE": "Employee"
+      },
+      "orgUnits": "Organization units",
+      "noOrgUnits": "No active organization units in this company.",
+      "submitChange": "Apply future change"
     },
     "field": {
       "invalidNumber": "Enter a valid number.",
@@ -1930,12 +1955,15 @@
       "invalidDate": "Enter a valid date.",
       "effectivePeriod": "Effective to must be on or after effective from.",
       "workDaysRequired": "Select at least one work day.",
-      "invalidHours": "Enter valid hours between 0 and 24."
+      "invalidHours": "Enter valid hours between 0 and 24.",
+      "invalidScope": "Choose a valid schedule scope.",
+      "scopeTargetRequired": "Choose an employee for an employee schedule.",
+      "orgUnitsRequired": "Select at least one organization unit."
     },
     "errors": {
       "SITE_IN_USE": "This site is in use by attendance records and cannot be archived.",
       "SHIFT_IN_USE": "This shift is used by an active schedule and cannot be deactivated.",
-      "SCHEDULE_OVERLAP": "This employee already has an overlapping schedule period.",
+      "SCHEDULE_OVERLAP": "This scope already has an overlapping schedule period.",
       "SHIFT_CODE_CONFLICT": "A shift with this code already exists.",
       "VALIDATION_FAILED": "Check the entered values and try again.",
       "NOT_FOUND": "The record was not found.",
@@ -1979,7 +2007,8 @@
       "shiftArchived": "Shift archived.",
       "scheduleCreated": "Schedule created.",
       "scheduleUpdated": "Schedule updated.",
-      "scheduleArchived": "Schedule archived."
+      "scheduleArchived": "Schedule archived.",
+      "scheduleChanged": "Future schedule change saved."
     },
     "daysPage": {
       "title": "Attendance days",

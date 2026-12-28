@@ -129,17 +129,91 @@ export async function findScheduleForDate(
   tenantId: string,
   workDate: Date,
 ): Promise<ScheduleWithShift | null> {
-  return db.workSchedule.findFirst({
-    where: {
-      tenantId,
-      employeeId,
-      active: true,
-      effectiveFrom: { lte: workDate },
-      OR: [{ effectiveTo: null }, { effectiveTo: { gte: workDate } }],
+  const employee = await db.employee.findFirst({
+    where: { id: employeeId, tenantId },
+    select: {
+      id: true,
+      tenantId: true,
+      companyId: true,
+      employment: { select: { orgUnitId: true } },
     },
-    include: { shift: true },
-    orderBy: [{ effectiveFrom: "desc" }, { createdAt: "desc" }],
   });
+  if (!employee) return null;
+  return findScheduleForEmployee(db, employee, workDate);
+}
+
+export async function findScheduleForEmployee(
+  db: AttendanceDb,
+  employee: {
+    id: string;
+    tenantId: string;
+    companyId: string;
+    employment?: { orgUnitId: string | null } | null;
+  },
+  workDate: Date,
+): Promise<ScheduleWithShift | null> {
+  const companyId = employee.companyId;
+  const orgUnitId = employee.employment?.orgUnitId ?? null;
+  const ancestors: string[] = [];
+  if (orgUnitId) {
+    const units = await db.organizationUnit.findMany({
+      where: { tenantId: employee.tenantId, companyId },
+      select: { id: true, parentId: true },
+    });
+    const parentById = new Map(units.map((unit) => [unit.id, unit.parentId]));
+    const seen = new Set<string>();
+    let current: string | null = orgUnitId;
+    while (current && !seen.has(current)) {
+      seen.add(current);
+      ancestors.push(current);
+      current = parentById.get(current) ?? null;
+    }
+  }
+  const scopeFilters: Prisma.WorkScheduleWhereInput[] = [
+    { scopeType: "EMPLOYEE", employeeId: employee.id },
+    { scopeType: "COMPANY" },
+  ];
+  if (ancestors.length > 0) {
+    scopeFilters.push({
+      scopeType: "ORG_UNIT",
+      targets: { some: { orgUnitId: { in: ancestors } } },
+    });
+  }
+  const candidates = await db.workSchedule.findMany({
+    where: {
+      tenantId: employee.tenantId,
+      companyId,
+      active: true,
+      AND: [
+        { OR: scopeFilters },
+        { effectiveFrom: { lte: workDate } },
+        { OR: [{ effectiveTo: null }, { effectiveTo: { gte: workDate } }] },
+      ],
+    },
+    include: { shift: true, targets: { select: { orgUnitId: true } } },
+    orderBy: [{ effectiveFrom: "desc" }, { createdAt: "desc" }, { id: "asc" }],
+  });
+  if (candidates.length === 0) return null;
+  const ranked = candidates
+    .map((candidate) => {
+      let rank = Number.POSITIVE_INFINITY;
+      if (candidate.scopeType === "EMPLOYEE") {
+        rank = 0;
+      } else if (candidate.scopeType === "ORG_UNIT") {
+        const matchIndexes = candidate.targets
+          .map((target) => ancestors.indexOf(target.orgUnitId))
+          .filter((index) => index >= 0);
+        if (matchIndexes.length > 0) {
+          rank = 1 + Math.min(...matchIndexes);
+        }
+      } else if (candidate.scopeType === "COMPANY") {
+        rank = 10_000;
+      }
+      return { candidate, rank };
+    })
+    .filter((entry) => Number.isFinite(entry.rank))
+    .sort((left, right) => left.rank - right.rank);
+  return ranked[0]?.candidate ?? null;
 }
 
 export type AttendanceInstantContext = {

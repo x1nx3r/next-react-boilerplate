@@ -9,14 +9,13 @@ import {
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { getRequestId } from "@/lib/platform/errors";
 import { hashRequest, withIdempotency } from "@/lib/platform/idempotency";
-import { readOptionalJsonBody } from "@/lib/attendance/http";
 import { getSchedule } from "@/lib/attendance/queries";
 import {
+  changeScheduleSchema,
   parseWithSchema,
   requireIdempotencyKey,
-  updateScheduleSchema,
 } from "@/lib/attendance/schemas";
-import { archiveSchedule, updateSchedule } from "@/lib/attendance/schedules";
+import { changeSchedule } from "@/lib/attendance/schedules";
 export const dynamic = "force-dynamic";
 export async function GET(
   request: Request,
@@ -54,7 +53,7 @@ export async function PATCH(
     const { scheduleId } = await context.params;
     const body = await readJsonBody(request);
     const key = requireIdempotencyKey(request, body);
-    const input = parseWithSchema(updateScheduleSchema, body);
+    const input = parseWithSchema(changeScheduleSchema, body);
     const result = await withIdempotency(
       getPlatformPrisma(),
       {
@@ -64,41 +63,7 @@ export async function PATCH(
         requestHash: hashRequest(body),
       },
       async (tx) => {
-        const schedule = await updateSchedule(actor, scheduleId, input, tx);
-        return { status: 200, body: { data: schedule } };
-      },
-    );
-    return jsonResponse(result.body, requestId, result.status);
-  } catch (error) {
-    return errorResponse(error, requestId);
-  }
-}
-export async function DELETE(
-  request: Request,
-  context: { params: Promise<{ scheduleId: string }> },
-) {
-  const requestId = getRequestId(request);
-  try {
-    const actor = {
-      ...requireRouteActor(await getActor()),
-      requestId,
-    };
-    requirePermission(actor, "hris.attendance.schedule.manage", {
-      tenantId: actor.tenantId,
-    });
-    const { scheduleId } = await context.params;
-    const body = await readOptionalJsonBody(request);
-    const key = requireIdempotencyKey(request, body);
-    const result = await withIdempotency(
-      getPlatformPrisma(),
-      {
-        tenantId: actor.tenantId,
-        scopeKey: `DELETE /api/v1/attendance/schedules/${scheduleId}`,
-        key,
-        requestHash: hashRequest(body),
-      },
-      async (tx) => {
-        const schedule = await archiveSchedule(actor, scheduleId, tx);
+        const schedule = await changeSchedule(actor, scheduleId, input, tx);
         return { status: 200, body: { data: schedule } };
       },
     );

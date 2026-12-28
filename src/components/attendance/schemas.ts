@@ -115,8 +115,15 @@ export const updateShiftInputSchema = shiftFormSchema.extend({
 });
 export const archiveShiftInputSchema = z.object({ shiftId: requiredId });
 
+const scheduleScopeTypeSchema = z.enum(["EMPLOYEE", "ORG_UNIT", "COMPANY"], {
+  message: "attendance.field.invalidScope",
+});
+
 const scheduleFieldsSchema = z.object({
-  employeeId: requiredId,
+  companyId: requiredId,
+  scopeType: scheduleScopeTypeSchema,
+  employeeId: z.string().trim().optional(),
+  orgUnitIds: z.array(requiredId).optional(),
   shiftId: nullableId,
   effectiveFrom: dateOnly,
   effectiveTo: z
@@ -128,11 +135,16 @@ const scheduleFieldsSchema = z.object({
   workDays: z
     .array(z.number().int().min(1).max(7))
     .min(1, "attendance.field.workDaysRequired"),
-  active: z.boolean(),
 });
 
 function validateSchedulePeriod(
-  values: { effectiveFrom: string; effectiveTo: string },
+  values: {
+    scopeType: "EMPLOYEE" | "ORG_UNIT" | "COMPANY";
+    employeeId?: string;
+    orgUnitIds?: string[];
+    effectiveFrom: string;
+    effectiveTo: string;
+  },
   ctx: z.RefinementCtx,
 ) {
   if (values.effectiveTo !== "" && values.effectiveTo < values.effectiveFrom) {
@@ -142,19 +154,32 @@ function validateSchedulePeriod(
       message: "attendance.field.effectivePeriod",
     });
   }
+  if (values.scopeType === "EMPLOYEE" && !values.employeeId?.trim()) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["employeeId"],
+      message: "attendance.field.scopeTargetRequired",
+    });
+  }
+  if (
+    values.scopeType === "ORG_UNIT" &&
+    (values.orgUnitIds?.length ?? 0) === 0
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["orgUnitIds"],
+      message: "attendance.field.orgUnitsRequired",
+    });
+  }
 }
 
 export const scheduleFormSchema = scheduleFieldsSchema.superRefine(
   validateSchedulePeriod,
 );
 export type ScheduleFormValues = z.infer<typeof scheduleFormSchema>;
-export const updateScheduleInputSchema = scheduleFieldsSchema
-  .omit({ employeeId: true })
+export const changeScheduleInputSchema = scheduleFieldsSchema
   .extend({ scheduleId: requiredId })
   .superRefine(validateSchedulePeriod);
-export const archiveScheduleInputSchema = z.object({
-  scheduleId: requiredId,
-});
 
 const ATTENDANCE_ERROR_CODES: readonly string[] = [
   "SITE_IN_USE",

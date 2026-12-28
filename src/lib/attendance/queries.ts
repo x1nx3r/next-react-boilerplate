@@ -65,7 +65,10 @@ type ShiftFilter = {
 };
 
 type ScheduleFilter = {
+  companyId?: string;
+  scopeType?: "EMPLOYEE" | "ORG_UNIT" | "COMPANY";
   employeeId?: string;
+  orgUnitId?: string;
   shiftId?: string;
   active?: boolean;
 };
@@ -189,20 +192,42 @@ export async function listSchedules(
   requirePermission(actor, "hris.attendance.read", {
     tenantId: actor.tenantId,
   });
+  if (filters.companyId) {
+    requirePermission(actor, "hris.attendance.read", {
+      tenantId: actor.tenantId,
+      companyId: filters.companyId,
+    });
+  }
+  const companyIds = filters.companyId
+    ? [filters.companyId]
+    : (actor.companyIds ?? []);
+  if (companyIds.length === 0) return [];
   const db = readDb(tx);
-  const employeeScope = await employeeScopeWhere(actor, db);
   const conditions: Prisma.WorkScheduleWhereInput[] = [
     { tenantId: actor.tenantId },
-    { employee: employeeScope },
+    { companyId: { in: companyIds } },
   ];
+  if (filters.scopeType) conditions.push({ scopeType: filters.scopeType });
   if (filters.employeeId) conditions.push({ employeeId: filters.employeeId });
+  if (filters.orgUnitId) {
+    conditions.push({ targets: { some: { orgUnitId: filters.orgUnitId } } });
+  }
   if (filters.shiftId) conditions.push({ shiftId: filters.shiftId });
   const schedules = await db.workSchedule.findMany({
     where: {
       AND: conditions,
       ...(filters.active !== undefined ? { active: filters.active } : {}),
     },
-    orderBy: [{ effectiveFrom: "desc" }, { id: "asc" }],
+    include: {
+      targets: {
+        include: {
+          orgUnit: {
+            select: { id: true, code: true, name: true, type: true },
+          },
+        },
+      },
+    },
+    orderBy: [{ effectiveFrom: "desc" }, { createdAt: "desc" }, { id: "asc" }],
   });
   return schedules.map(serializeSchedule);
 }
@@ -631,6 +656,15 @@ export async function getSchedule(
   const db = readDb(tx);
   const schedule = await db.workSchedule.findUnique({
     where: { id: scheduleId },
+    include: {
+      targets: {
+        include: {
+          orgUnit: {
+            select: { id: true, code: true, name: true, type: true },
+          },
+        },
+      },
+    },
   });
   if (!schedule) {
     throw domainError("NOT_FOUND", { scheduleId: "not_found" });
@@ -638,7 +672,10 @@ export async function getSchedule(
   assertTenant(actor, schedule.tenantId);
   requirePermission(actor, "hris.attendance.read", {
     tenantId: schedule.tenantId,
+    companyId: schedule.companyId,
   });
-  await assertEmployeeInScope(actor, schedule.employeeId, db);
+  if (schedule.employeeId) {
+    await assertEmployeeInScope(actor, schedule.employeeId, db);
+  }
   return serializeSchedule(schedule);
 }

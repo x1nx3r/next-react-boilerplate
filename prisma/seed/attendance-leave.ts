@@ -309,52 +309,106 @@ async function seedSchedules(
   const result = new Map<string, EmployeeScheduleInfo>();
   if (shifts.length === 0) return result;
   const anchor = dayOnly(ctx.anchor);
-  const rows: Prisma.WorkScheduleCreateManyInput[] = [];
-  const eligible = org.employees.filter(
-    (e) => !["TERMINATED", "ARCHIVED"].includes(e.status),
+  const effectiveFrom = new Date(Date.UTC(anchor.getUTCFullYear(), 0, 1));
+  const baselineShift =
+    shifts.find((shift) => shift.code === "DAY") ?? shifts[0]!;
+  const baselineWorkDays = [1, 2, 3, 4, 5];
+  const existingBaseline = await ctx.prisma.workSchedule.findFirst({
+    where: {
+      tenantId: tenant.tenantId,
+      companyId: tenant.companyId,
+      scopeType: "COMPANY",
+      employeeId: null,
+    },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: { id: true },
+  });
+  const baselineId =
+    existingBaseline?.id ?? sid(`seed:schedule:${tenant.code}:company`);
+  const baselineData = {
+    tenantId: tenant.tenantId,
+    companyId: tenant.companyId,
+    scopeType: "COMPANY" as const,
+    employeeId: null,
+    shiftId: baselineShift.id,
+    effectiveFrom,
+    effectiveTo: null,
+    workDays: baselineWorkDays,
+    active: true,
+  };
+  await ctx.prisma.workSchedule.deleteMany({
+    where: {
+      tenantId: tenant.tenantId,
+      companyId: tenant.companyId,
+      scopeType: "COMPANY",
+      id: { not: baselineId },
+    },
+  });
+  await ctx.prisma.workSchedule.upsert({
+    where: { id: baselineId },
+    update: baselineData,
+    create: { id: baselineId, ...baselineData },
+  });
+
+  const divisionSchedules = new Map<string, EmployeeScheduleInfo>();
+  const divisions = org.units.filter(
+    (unit) => unit.companyId === tenant.companyId && unit.type === "DIVISION",
   );
-  for (const employee of eligible) {
-    const key = `schedule:${tenant.code}:${employee.id}`;
+  for (const unit of divisions) {
+    const key = `schedule:${tenant.code}:division:${unit.id}`;
     const shift = seedPick(key, shifts);
     const workDays = seedChance(`${key}:six`, 0.1)
       ? [1, 2, 3, 4, 5, 6]
       : [1, 2, 3, 4, 5];
-    result.set(employee.id, { shift, workDays });
-    const start = dayOnly(employee.startDate);
-    const effectiveFrom =
-      start.getTime() <= anchor.getTime()
-        ? new Date(
-            Math.max(start.getTime(), Date.UTC(anchor.getUTCFullYear(), 0, 1)),
-          )
-        : start;
-    rows.push({
-      id: sid(`seed:${key}:current`),
+    const scheduleId = sid(`${key}:current`);
+    const data = {
       tenantId: tenant.tenantId,
-      employeeId: employee.id,
+      companyId: tenant.companyId,
+      scopeType: "ORG_UNIT" as const,
+      employeeId: null,
       shiftId: shift.id,
       effectiveFrom,
       effectiveTo: null,
       workDays,
       active: true,
+    };
+    await ctx.prisma.workSchedule.upsert({
+      where: { id: scheduleId },
+      update: data,
+      create: { id: scheduleId, ...data },
     });
-    if (seedChance(`${key}:history`, 0.15)) {
-      const historyEnd = addDays(effectiveFrom, -1);
-      const historyStart = addDays(historyEnd, -365);
-      rows.push({
-        id: sid(`seed:${key}:history`),
-        tenantId: tenant.tenantId,
-        employeeId: employee.id,
-        shiftId: seedPick(`${key}:oldshift`, shifts).id,
-        effectiveFrom: historyStart,
-        effectiveTo: historyEnd,
-        workDays: [1, 2, 3, 4, 5],
-        active: false,
-      });
-    }
+    await ctx.prisma.workScheduleOrgUnit.deleteMany({
+      where: { scheduleId },
+    });
+    await ctx.prisma.workScheduleOrgUnit.createMany({
+      data: [{ scheduleId, orgUnitId: unit.id }],
+      skipDuplicates: true,
+    });
+    divisionSchedules.set(unit.id, { shift, workDays });
   }
-  await insertBatches(rows, (batch) =>
-    ctx.prisma.workSchedule.createMany({ data: batch, skipDuplicates: true }),
+
+  const unitById = new Map(org.units.map((unit) => [unit.id, unit]));
+  const eligible = org.employees.filter(
+    (e) => !["TERMINATED", "ARCHIVED"].includes(e.status),
   );
+  for (const employee of eligible) {
+    let info: EmployeeScheduleInfo | undefined;
+    const seen = new Set<string>();
+    let currentId = employee.orgUnitId;
+    while (currentId && !seen.has(currentId)) {
+      seen.add(currentId);
+      const direct = divisionSchedules.get(currentId);
+      if (direct) {
+        info = direct;
+        break;
+      }
+      currentId = unitById.get(currentId)?.parentId ?? null;
+    }
+    result.set(
+      employee.id,
+      info ?? { shift: baselineShift, workDays: baselineWorkDays },
+    );
+  }
   return result;
 }
 

@@ -19,7 +19,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import {
-  archiveScheduleAction,
   archiveShiftAction,
   archiveSiteAction,
 } from "@/lib/attendance/ui-actions";
@@ -27,8 +26,7 @@ import { resolveAttendanceActionError } from "./schemas";
 
 type ArchiveTarget =
   | { kind: "site"; id: string; name: string }
-  | { kind: "shift"; id: string; name: string }
-  | { kind: "schedule"; id: string; name: string };
+  | { kind: "shift"; id: string; name: string };
 
 export function AttendanceArchiveButton({ target }: { target: ArchiveTarget }) {
   const router = useRouter();
@@ -39,9 +37,7 @@ export function AttendanceArchiveButton({ target }: { target: ArchiveTarget }) {
     const successKey =
       target.kind === "site"
         ? "attendance.messages.siteArchived"
-        : target.kind === "shift"
-          ? "attendance.messages.shiftArchived"
-          : "attendance.messages.scheduleArchived";
+        : "attendance.messages.shiftArchived";
     toast.success((tAll as unknown as (key: string) => string)(successKey));
     setOpen(false);
     router.refresh();
@@ -61,23 +57,14 @@ export function AttendanceArchiveButton({ target }: { target: ArchiveTarget }) {
     onSuccess: finish,
     onError: ({ error }) => fail(error.serverError),
   });
-  const scheduleAction = useAction(archiveScheduleAction, {
-    onSuccess: finish,
-    onError: ({ error }) => fail(error.serverError),
-  });
-  const isPending =
-    siteAction.isPending || shiftAction.isPending || scheduleAction.isPending;
+  const isPending = siteAction.isPending || shiftAction.isPending;
   function confirm(event: React.MouseEvent<HTMLButtonElement>) {
     event.preventDefault();
     if (target.kind === "site") {
       siteAction.execute({ siteId: target.id });
       return;
     }
-    if (target.kind === "shift") {
-      shiftAction.execute({ shiftId: target.id });
-      return;
-    }
-    scheduleAction.execute({ scheduleId: target.id });
+    shiftAction.execute({ shiftId: target.id });
   }
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>

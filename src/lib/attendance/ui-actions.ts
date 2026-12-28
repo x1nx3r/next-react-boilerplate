@@ -2,7 +2,6 @@
 import { revalidatePath } from "next/cache";
 import {
   adjustLeaveBalanceFormSchema,
-  archiveScheduleInputSchema,
   employeeLeaveQuotaFormSchema,
   employeeWfhPolicyFormSchema,
   archiveShiftInputSchema,
@@ -10,11 +9,11 @@ import {
   leaveTypeFormSchema,
   resolveAttendanceActionError,
   scheduleFormSchema,
+  changeScheduleInputSchema,
   setLeaveTypeActiveFormSchema,
   shiftFormSchema,
   siteFormSchema,
   updateLeaveTypeFormSchema,
-  updateScheduleInputSchema,
   updateShiftInputSchema,
   updateSiteInputSchema,
 } from "@/components/attendance/schemas";
@@ -31,7 +30,7 @@ import {
   permissionActionClient,
 } from "@/lib/safe-action";
 import { timeToMinutes } from "./rules";
-import { archiveSchedule, createSchedule, updateSchedule } from "./schedules";
+import { changeSchedule, createSchedule } from "./schedules";
 import { archiveShift, createShift, updateShift } from "./shifts";
 import { archiveSite, createSite, updateSite } from "./sites";
 import { adjustLeaveBalance } from "./leave-balances";
@@ -201,13 +200,19 @@ export const createScheduleAction = permissionActionClient(
   .action(async ({ parsedInput, ctx }) => {
     try {
       await createSchedule(ctx.actor, {
-        employeeId: parsedInput.employeeId,
+        companyId: parsedInput.companyId,
+        scopeType: parsedInput.scopeType,
+        employeeId:
+          parsedInput.scopeType === "EMPLOYEE" ? parsedInput.employeeId : null,
+        orgUnitIds:
+          parsedInput.scopeType === "ORG_UNIT"
+            ? parsedInput.orgUnitIds
+            : undefined,
         shiftId: parsedInput.shiftId,
         effectiveFrom: parsedInput.effectiveFrom,
         effectiveTo:
           parsedInput.effectiveTo.length > 0 ? parsedInput.effectiveTo : null,
         workDays: parsedInput.workDays,
-        active: parsedInput.active,
       });
     } catch (error) {
       rethrowActionError(error);
@@ -216,34 +221,26 @@ export const createScheduleAction = permissionActionClient(
     return { ok: true };
   });
 
-export const updateScheduleAction = permissionActionClient(
+export const changeScheduleAction = permissionActionClient(
   "hris.attendance.schedule.manage",
 )
-  .inputSchema(updateScheduleInputSchema)
+  .inputSchema(changeScheduleInputSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const { scheduleId, ...values } = parsedInput;
     try {
-      await updateSchedule(ctx.actor, scheduleId, {
-        shiftId: values.shiftId,
-        effectiveFrom: values.effectiveFrom,
-        effectiveTo: values.effectiveTo.length > 0 ? values.effectiveTo : null,
-        workDays: values.workDays,
-        active: values.active,
+      await changeSchedule(ctx.actor, parsedInput.scheduleId, {
+        scopeType: parsedInput.scopeType,
+        employeeId:
+          parsedInput.scopeType === "EMPLOYEE" ? parsedInput.employeeId : null,
+        orgUnitIds:
+          parsedInput.scopeType === "ORG_UNIT"
+            ? parsedInput.orgUnitIds
+            : undefined,
+        shiftId: parsedInput.shiftId,
+        effectiveFrom: parsedInput.effectiveFrom,
+        effectiveTo:
+          parsedInput.effectiveTo.length > 0 ? parsedInput.effectiveTo : null,
+        workDays: parsedInput.workDays,
       });
-    } catch (error) {
-      rethrowActionError(error);
-    }
-    revalidatePath(ATTENDANCE_PATH);
-    return { ok: true };
-  });
-
-export const archiveScheduleAction = permissionActionClient(
-  "hris.attendance.schedule.manage",
-)
-  .inputSchema(archiveScheduleInputSchema)
-  .action(async ({ parsedInput, ctx }) => {
-    try {
-      await archiveSchedule(ctx.actor, parsedInput.scheduleId);
     } catch (error) {
       rethrowActionError(error);
     }

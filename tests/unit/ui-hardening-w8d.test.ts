@@ -733,6 +733,31 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "me.attendance.historyAction",
       "me.attendance.correctionsAction",
       "attendance.errors.NON_WORKING_DAY",
+      "attendance.field.invalidScope",
+      "attendance.field.orgUnitsRequired",
+      "attendance.field.scopeTargetRequired",
+      "attendance.messages.scheduleChanged",
+      "attendance.scheduleDialog.change",
+      "attendance.scheduleDialog.changeDescription",
+      "attendance.scheduleDialog.changeEffectiveHint",
+      "attendance.scheduleDialog.changeTitle",
+      "attendance.scheduleDialog.company",
+      "attendance.scheduleDialog.companyPlaceholder",
+      "attendance.scheduleDialog.noOrgUnits",
+      "attendance.scheduleDialog.orgUnits",
+      "attendance.scheduleDialog.scope",
+      "attendance.scheduleDialog.scopeHint",
+      "attendance.scheduleDialog.scopes.COMPANY",
+      "attendance.scheduleDialog.scopes.EMPLOYEE",
+      "attendance.scheduleDialog.scopes.ORG_UNIT",
+      "attendance.scheduleDialog.submitChange",
+      "attendance.schedules.columns.appliesTo",
+      "attendance.schedules.columns.company",
+      "attendance.schedules.columns.scope",
+      "attendance.schedules.companyWide",
+      "attendance.schedules.scopes.COMPANY",
+      "attendance.schedules.scopes.EMPLOYEE",
+      "attendance.schedules.scopes.ORG_UNIT",
       "attendance.employeePolicy.fields.effectiveFrom",
       "attendance.employeePolicy.fields.reason",
       "attendance.employeePolicy.leave.cardDescription",
@@ -802,8 +827,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "de62394b43f1c0d2907b679deac9fa9f34570f286e7a57d4f3a7b2cb1c1aef9a",
     );
-    expect(enKeys).toHaveLength(3583);
-    expect(idKeys).toHaveLength(3583);
+    expect(enKeys).toHaveLength(3608);
+    expect(idKeys).toHaveLength(3608);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 

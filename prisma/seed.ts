@@ -982,14 +982,18 @@ async function seedAttendance(params: {
     const effectiveFrom = new Date(Date.UTC(CURRENT_YEAR, 0, 1));
     const existingSchedule = await prisma.workSchedule.findFirst({
       where: {
-        employeeId: employee.employeeId,
+        companyId: params.companyId,
+        scopeType: "COMPANY",
+        employeeId: null,
         shiftId: dayShift.id,
         effectiveTo: null,
       },
     });
     const scheduleData = {
       tenantId: params.tenantId,
-      employeeId: employee.employeeId,
+      companyId: params.companyId,
+      scopeType: "COMPANY" as const,
+      employeeId: null,
       shiftId: dayShift.id,
       effectiveFrom,
       workDays: [1, 2, 3, 4, 5],

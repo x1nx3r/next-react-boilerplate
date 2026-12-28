@@ -1798,7 +1798,7 @@
   },
   "attendance": {
     "title": "Administrasi kehadiran",
-    "description": "Kelola lokasi kerja dan geofence, shift, serta jadwal karyawan.",
+    "description": "Kelola lokasi kerja dan geofence, shift, serta jadwal karyawan berdasarkan cakupan.",
     "tabs": {
       "sites": "Lokasi",
       "shifts": "Shift",
@@ -1892,20 +1892,29 @@
     },
     "schedules": {
       "empty": "Belum ada jadwal",
-      "emptyHelper": "Tetapkan shift dan hari kerja untuk karyawan.",
+      "emptyHelper": "Buat jadwal untuk seluruh perusahaan, unit organisasi, atau karyawan.",
       "columns": {
         "employee": "Karyawan",
         "shift": "Shift",
         "effectiveFrom": "Mulai",
         "effectiveTo": "Sampai",
         "workDays": "Hari kerja",
-        "status": "Status"
+        "status": "Status",
+        "company": "Perusahaan",
+        "appliesTo": "Berlaku untuk",
+        "scope": "Cakupan"
+      },
+      "companyWide": "Seluruh perusahaan",
+      "scopes": {
+        "COMPANY": "Seluruh perusahaan",
+        "ORG_UNIT": "Unit organisasi",
+        "EMPLOYEE": "Karyawan"
       }
     },
     "scheduleDialog": {
       "create": "Buat jadwal",
       "createTitle": "Buat jadwal kerja",
-      "createDescription": "Tetapkan periode berlaku dan hari kerja.",
+      "createDescription": "Tentukan cakupan, periode berlaku, shift, dan hari kerja.",
       "editTitle": "Ubah jadwal kerja",
       "editDescription": "Perbarui periode berlaku, shift, atau hari kerja.",
       "employee": "Karyawan",
@@ -1918,7 +1927,23 @@
       "workDays": "Hari kerja",
       "active": "Aktif",
       "submitCreate": "Buat jadwal",
-      "submitSave": "Simpan jadwal"
+      "submitSave": "Simpan jadwal",
+      "change": "Ubah jadwal",
+      "changeTitle": "Ubah jadwal kerja",
+      "changeDescription": "Perubahan ke depan membuat jadwal baru dengan tanggal berlaku dan mengakhiri jadwal lama sehari sebelumnya. Hari yang sudah lewat tidak berubah.",
+      "changeEffectiveHint": "Harus tanggal di masa depan setelah jadwal saat ini mulai berlaku.",
+      "company": "Perusahaan",
+      "companyPlaceholder": "Pilih perusahaan",
+      "scope": "Berlaku untuk",
+      "scopeHint": "Karyawan mengalahkan unit organisasi; unit terdekat mengalahkan cakupan perusahaan.",
+      "scopes": {
+        "COMPANY": "Seluruh perusahaan",
+        "ORG_UNIT": "Unit organisasi",
+        "EMPLOYEE": "Karyawan"
+      },
+      "orgUnits": "Unit organisasi",
+      "noOrgUnits": "Tidak ada unit organisasi aktif di perusahaan ini.",
+      "submitChange": "Terapkan perubahan"
     },
     "field": {
       "invalidNumber": "Masukkan angka yang valid.",
@@ -1930,12 +1955,15 @@
       "invalidDate": "Masukkan tanggal yang valid.",
       "effectivePeriod": "Berlaku sampai harus pada atau setelah berlaku mulai.",
       "workDaysRequired": "Pilih setidaknya satu hari kerja.",
-      "invalidHours": "Masukkan jam yang valid antara 0 dan 24."
+      "invalidHours": "Masukkan jam yang valid antara 0 dan 24.",
+      "invalidScope": "Pilih cakupan jadwal yang valid.",
+      "scopeTargetRequired": "Pilih karyawan untuk jadwal karyawan.",
+      "orgUnitsRequired": "Pilih minimal satu unit organisasi."
     },
     "errors": {
       "SITE_IN_USE": "Lokasi ini dipakai oleh data kehadiran dan tidak dapat diarsipkan.",
       "SHIFT_IN_USE": "Shift ini dipakai oleh jadwal aktif dan tidak dapat dinonaktifkan.",
-      "SCHEDULE_OVERLAP": "Karyawan ini sudah memiliki periode jadwal yang tumpang tindih.",
+      "SCHEDULE_OVERLAP": "Cakupan ini sudah memiliki periode jadwal yang tumpang tindih.",
       "SHIFT_CODE_CONFLICT": "Shift dengan kode ini sudah ada.",
       "VALIDATION_FAILED": "Periksa nilai yang dimasukkan lalu coba lagi.",
       "NOT_FOUND": "Data tidak ditemukan.",
@@ -1979,7 +2007,8 @@
       "shiftArchived": "Shift diarsipkan.",
       "scheduleCreated": "Jadwal dibuat.",
       "scheduleUpdated": "Jadwal diperbarui.",
-      "scheduleArchived": "Jadwal diarsipkan."
+      "scheduleArchived": "Jadwal diarsipkan.",
+      "scheduleChanged": "Perubahan jadwal ke depan disimpan."
     },
     "daysPage": {
       "title": "Hari kehadiran",

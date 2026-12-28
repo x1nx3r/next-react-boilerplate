@@ -4,10 +4,21 @@ export type CompanyOption = {
   id: string;
   code: string;
   name: string;
+  timezone?: string;
 };
 
 export type EmployeeOption = {
   id: string;
+  label: string;
+  companyId?: string;
+};
+
+export type EmployeeOrgUnitOption = {
+  id: string;
+  companyId: string;
+  code: string;
+  name: string;
+  type: "DIVISION" | "DEPARTMENT" | "TEAM";
   label: string;
 };
 

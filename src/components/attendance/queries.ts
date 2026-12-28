@@ -31,6 +31,7 @@ import type { WorkDayStatus } from "@/lib/attendance/day-computation";
 import type {
   CompanyOption,
   EmployeeOption,
+  EmployeeOrgUnitOption,
   LeaveApprovalDetailView,
   LeaveTypeOption,
   OwnAttendanceContext,
@@ -46,7 +47,7 @@ export async function listAttendanceCompanies(
   }
   return prisma.company.findMany({
     where: { tenantId: actor.tenantId, id: { in: actor.companyIds } },
-    select: { id: true, code: true, name: true },
+    select: { id: true, code: true, name: true, timezone: true },
     orderBy: { code: "asc" },
   });
 }
@@ -72,6 +73,7 @@ export async function listAttendanceEmployees(
     where: { AND: [{ tenantId: actor.tenantId }, scope] },
     select: {
       id: true,
+      companyId: true,
       employeeCode: true,
       person: { select: { legalName: true } },
     },
@@ -79,7 +81,52 @@ export async function listAttendanceEmployees(
   });
   return employees.map((employee) => ({
     id: employee.id,
+    companyId: employee.companyId,
     label: `${employee.employeeCode} — ${employee.person.legalName}`,
+  }));
+}
+
+export async function listAttendanceOrgUnits(
+  actor: ActorContext,
+): Promise<EmployeeOrgUnitOption[]> {
+  if (!can(actor, "hris.attendance.read") || actor.companyIds.length === 0) {
+    return [];
+  }
+  const units = await prisma.organizationUnit.findMany({
+    where: {
+      tenantId: actor.tenantId,
+      companyId: { in: actor.companyIds },
+      status: "ACTIVE",
+    },
+    select: {
+      id: true,
+      companyId: true,
+      parentId: true,
+      code: true,
+      name: true,
+      type: true,
+    },
+    orderBy: [{ companyId: "asc" }, { code: "asc" }],
+  });
+  const byId = new Map(units.map((unit) => [unit.id, unit]));
+  const pathFor = (unit: (typeof units)[number]): string => {
+    const names: string[] = [];
+    const seen = new Set<string>();
+    let current: (typeof units)[number] | undefined = unit;
+    while (current && !seen.has(current.id)) {
+      seen.add(current.id);
+      names.unshift(current.name);
+      current = current.parentId ? byId.get(current.parentId) : undefined;
+    }
+    return names.join(" / ");
+  };
+  return units.map((unit) => ({
+    id: unit.id,
+    companyId: unit.companyId,
+    code: unit.code,
+    name: unit.name,
+    type: unit.type,
+    label: `${pathFor(unit)} · ${unit.code}`,
   }));
 }
 export async function getOwnAttendanceContext(

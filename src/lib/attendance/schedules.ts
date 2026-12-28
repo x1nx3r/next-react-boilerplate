@@ -1,4 +1,4 @@
-import type { Prisma, WorkSchedule } from "@/generated/prisma/client";
+import type { Prisma, ScheduleScopeType } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { assertTenant, requirePermission } from "@/lib/identity/authorize";
@@ -8,38 +8,35 @@ import { periodsOverlap } from "./rules";
 import {
   assertActorWritable,
   attendanceError,
+  changeScheduleSchema,
   createScheduleSchema,
   parseDateOnly,
   parseWithSchema,
   requireActorIdentity,
-  updateScheduleSchema,
   withOptionalTransaction,
+  type ChangeScheduleInput,
   type CreateScheduleInput,
-  type UpdateScheduleInput,
 } from "./schemas";
 import { serializeSchedule } from "./serialize";
+import {
+  addDaysToDateOnly,
+  dateOnlyStringFromUtcDate,
+  localDateString,
+} from "./time";
 
-async function assertShiftAvailable(
-  db: Prisma.TransactionClient,
-  actor: ActorContext,
-  tenantId: string,
-  shiftId: string | null,
-): Promise<void> {
-  if (!shiftId) return;
-  const shift = await db.shift.findFirst({
-    where: { id: shiftId, tenantId },
-    select: { id: true, companyId: true },
-  });
-  if (!shift) {
-    throw domainError("VALIDATION_FAILED", { shiftId: "invalid_shift" });
-  }
-  if (shift.companyId) {
-    requirePermission(actor, "hris.attendance.schedule.manage", {
-      tenantId,
-      companyId: shift.companyId,
-    });
-  }
-}
+const SCHEDULE_INCLUDE = {
+  targets: {
+    include: {
+      orgUnit: {
+        select: { id: true, code: true, name: true, type: true },
+      },
+    },
+  },
+} satisfies Prisma.WorkScheduleInclude;
+
+type ScheduleWithTargets = Prisma.WorkScheduleGetPayload<{
+  include: typeof SCHEDULE_INCLUDE;
+}>;
 
 function assertEffectivePeriod(effectiveFrom: Date, effectiveTo: Date | null) {
   if (effectiveTo && effectiveTo.getTime() < effectiveFrom.getTime()) {
@@ -49,22 +46,141 @@ function assertEffectivePeriod(effectiveFrom: Date, effectiveTo: Date | null) {
   }
 }
 
+async function loadScheduleWithTargets(
+  db: Prisma.TransactionClient,
+  scheduleId: string,
+): Promise<ScheduleWithTargets> {
+  const schedule = await db.workSchedule.findUnique({
+    where: { id: scheduleId },
+    include: SCHEDULE_INCLUDE,
+  });
+  if (!schedule) throw domainError("NOT_FOUND", { scheduleId: "not_found" });
+  return schedule;
+}
+
+export type ScheduleTargetInput = {
+  scopeType: ScheduleScopeType;
+  employeeId?: string | null;
+  orgUnitIds?: readonly string[];
+};
+
+async function validateScheduleTargets(
+  db: Prisma.TransactionClient,
+  actor: ActorContext,
+  input: {
+    tenantId: string;
+    companyId: string;
+    scopeType: ScheduleScopeType;
+    employeeId?: string | null;
+    orgUnitIds?: readonly string[];
+    shiftId?: string | null;
+  },
+): Promise<{ employeeId: string | null; orgUnitIds: string[] }> {
+  const company = await db.company.findFirst({
+    where: { id: input.companyId, tenantId: input.tenantId },
+    select: { id: true, timezone: true },
+  });
+  if (!company) {
+    throw domainError("NOT_FOUND", { companyId: "not_found" });
+  }
+  requirePermission(actor, "hris.attendance.schedule.manage", {
+    tenantId: input.tenantId,
+    companyId: company.id,
+  });
+  if (input.shiftId) {
+    const shift = await db.shift.findFirst({
+      where: { id: input.shiftId, tenantId: input.tenantId },
+      select: { id: true, companyId: true },
+    });
+    if (!shift) {
+      throw domainError("VALIDATION_FAILED", { shiftId: "invalid_shift" });
+    }
+    if (shift.companyId && shift.companyId !== company.id) {
+      throw domainError("VALIDATION_FAILED", {
+        shiftId: "shift_company_mismatch",
+      });
+    }
+  }
+  if (input.scopeType === "EMPLOYEE") {
+    const employeeId = input.employeeId ?? "";
+    const employee = await db.employee.findFirst({
+      where: { id: employeeId, tenantId: input.tenantId },
+      select: { id: true, companyId: true },
+    });
+    if (!employee || employee.companyId !== company.id) {
+      throw domainError("VALIDATION_FAILED", {
+        employeeId: "invalid_employee",
+      });
+    }
+    await assertEmployeeInScope(actor, employee.id, db);
+    return { employeeId: employee.id, orgUnitIds: [] };
+  }
+  if (input.scopeType === "ORG_UNIT") {
+    const orgUnitIds = [...new Set(input.orgUnitIds ?? [])];
+    if (orgUnitIds.length === 0) {
+      throw domainError("VALIDATION_FAILED", {
+        orgUnitIds: "must_not_be_empty",
+      });
+    }
+    const units = await db.organizationUnit.findMany({
+      where: {
+        tenantId: input.tenantId,
+        companyId: company.id,
+        id: { in: orgUnitIds },
+        status: "ACTIVE",
+      },
+      select: { id: true },
+    });
+    if (units.length !== orgUnitIds.length) {
+      throw domainError("VALIDATION_FAILED", {
+        orgUnitIds: "invalid_org_unit",
+      });
+    }
+    return { employeeId: null, orgUnitIds };
+  }
+  return { employeeId: null, orgUnitIds: [] };
+}
+
 async function assertNoScheduleOverlap(
   db: Prisma.TransactionClient,
   input: {
     tenantId: string;
-    employeeId: string;
+    companyId: string;
+    scopeType: ScheduleScopeType;
+    employeeId: string | null;
+    orgUnitIds: readonly string[];
     effectiveFrom: Date;
     effectiveTo: Date | null;
     excludeId?: string;
   },
 ): Promise<void> {
+  const scopeWhere: Prisma.WorkScheduleWhereInput =
+    input.scopeType === "EMPLOYEE"
+      ? { scopeType: "EMPLOYEE", employeeId: input.employeeId }
+      : input.scopeType === "ORG_UNIT"
+        ? {
+            scopeType: "ORG_UNIT",
+            targets: { some: { orgUnitId: { in: [...input.orgUnitIds] } } },
+          }
+        : { scopeType: "COMPANY" };
   const existing = await db.workSchedule.findMany({
     where: {
       tenantId: input.tenantId,
-      employeeId: input.employeeId,
+      companyId: input.companyId,
       active: true,
       ...(input.excludeId ? { id: { not: input.excludeId } } : {}),
+      AND: [
+        scopeWhere,
+        {
+          OR: [
+            { effectiveTo: null },
+            { effectiveTo: { gte: input.effectiveFrom } },
+          ],
+        },
+        ...(input.effectiveTo
+          ? [{ effectiveFrom: { lte: input.effectiveTo } }]
+          : []),
+      ],
     },
     select: { effectiveFrom: true, effectiveTo: true },
   });
@@ -81,6 +197,56 @@ async function assertNoScheduleOverlap(
       effectiveFrom: "overlaps_existing_schedule",
     });
   }
+}
+
+async function companyToday(
+  db: Prisma.TransactionClient,
+  tenantId: string,
+  companyId: string,
+): Promise<string> {
+  const company = await db.company.findFirst({
+    where: { id: companyId, tenantId },
+    select: { timezone: true },
+  });
+  return localDateString(new Date(), company?.timezone || "Asia/Jakarta");
+}
+
+async function createScheduleRow(
+  db: Prisma.TransactionClient,
+  input: {
+    tenantId: string;
+    companyId: string;
+    scopeType: ScheduleScopeType;
+    employeeId: string | null;
+    orgUnitIds: readonly string[];
+    shiftId: string | null;
+    effectiveFrom: Date;
+    effectiveTo: Date | null;
+    workDays: number[];
+  },
+): Promise<ScheduleWithTargets> {
+  const created = await db.workSchedule.create({
+    data: {
+      tenantId: input.tenantId,
+      companyId: input.companyId,
+      scopeType: input.scopeType,
+      employeeId: input.employeeId,
+      shiftId: input.shiftId,
+      effectiveFrom: input.effectiveFrom,
+      effectiveTo: input.effectiveTo,
+      workDays: [...input.workDays].sort((a, b) => a - b),
+      active: true,
+    },
+  });
+  if (input.orgUnitIds.length > 0) {
+    await db.workScheduleOrgUnit.createMany({
+      data: input.orgUnitIds.map((orgUnitId) => ({
+        scheduleId: created.id,
+        orgUnitId,
+      })),
+    });
+  }
+  return loadScheduleWithTargets(db, created.id);
 }
 
 export async function createSchedule(
@@ -100,34 +266,46 @@ export async function createSchedule(
       ? null
       : parseDateOnly(data.effectiveTo, "effectiveTo");
   assertEffectivePeriod(effectiveFrom, effectiveTo);
-  const active = data.active ?? true;
   const shiftId = data.shiftId ?? null;
   const run = async (db: Prisma.TransactionClient) => {
-    await assertEmployeeInScope(actor, data.employeeId, db);
-    await assertShiftAvailable(db, actor, actor.tenantId, shiftId);
-    if (active) {
-      await assertNoScheduleOverlap(db, {
-        tenantId: actor.tenantId,
-        employeeId: data.employeeId,
-        effectiveFrom,
-        effectiveTo,
+    const targets = await validateScheduleTargets(db, actor, {
+      tenantId: actor.tenantId,
+      companyId: data.companyId,
+      scopeType: data.scopeType,
+      employeeId: data.employeeId,
+      orgUnitIds: data.orgUnitIds,
+      shiftId,
+    });
+    const today = await companyToday(db, actor.tenantId, data.companyId);
+    if (dateOnlyStringFromUtcDate(effectiveFrom) < today) {
+      throw domainError("VALIDATION_FAILED", {
+        effectiveFrom: "cannot_be_in_the_past",
       });
     }
-    const created = await db.workSchedule.create({
-      data: {
-        tenantId: actor.tenantId,
-        employeeId: data.employeeId,
-        shiftId,
-        effectiveFrom,
-        effectiveTo,
-        workDays: [...data.workDays].sort((a, b) => a - b),
-        active,
-      },
+    await assertNoScheduleOverlap(db, {
+      tenantId: actor.tenantId,
+      companyId: data.companyId,
+      scopeType: data.scopeType,
+      employeeId: targets.employeeId,
+      orgUnitIds: targets.orgUnitIds,
+      effectiveFrom,
+      effectiveTo,
+    });
+    const created = await createScheduleRow(db, {
+      tenantId: actor.tenantId,
+      companyId: data.companyId,
+      scopeType: data.scopeType,
+      employeeId: targets.employeeId,
+      orgUnitIds: targets.orgUnitIds,
+      shiftId,
+      effectiveFrom,
+      effectiveTo,
+      workDays: data.workDays,
     });
     await writeAudit(db, {
       ctx: actor,
       tenantId: actor.tenantId,
-      companyId: null,
+      companyId: data.companyId,
       action: "SCHEDULE_CREATED",
       entityType: "WorkSchedule",
       entityId: created.id,
@@ -138,10 +316,10 @@ export async function createSchedule(
   return withOptionalTransaction(tx, run);
 }
 
-export async function updateSchedule(
+export async function changeSchedule(
   actor: ActorContext,
   scheduleId: string,
-  patch: UpdateScheduleInput,
+  input: ChangeScheduleInput,
   tx?: Prisma.TransactionClient,
 ) {
   requireActorIdentity(actor);
@@ -151,13 +329,12 @@ export async function updateSchedule(
       scheduleId: "must_not_be_empty",
     });
   }
-  const data = parseWithSchema(updateScheduleSchema, patch);
-  if (Object.keys(data).length === 0) {
-    throw domainError("VALIDATION_FAILED", { input: "must_not_be_empty" });
-  }
+  const data = parseWithSchema(changeScheduleSchema, input);
+  const effectiveFrom = parseDateOnly(data.effectiveFrom, "effectiveFrom");
   const run = async (db: Prisma.TransactionClient) => {
     const existing = await db.workSchedule.findUnique({
       where: { id: scheduleId },
+      include: SCHEDULE_INCLUDE,
     });
     if (!existing) {
       throw domainError("NOT_FOUND", { scheduleId: "not_found" });
@@ -165,100 +342,100 @@ export async function updateSchedule(
     assertTenant(actor, existing.tenantId);
     requirePermission(actor, "hris.attendance.schedule.manage", {
       tenantId: existing.tenantId,
+      companyId: existing.companyId,
     });
-    await assertEmployeeInScope(actor, existing.employeeId, db);
-    const effectiveFrom =
-      data.effectiveFrom !== undefined
-        ? parseDateOnly(data.effectiveFrom, "effectiveFrom")
-        : existing.effectiveFrom;
-    const effectiveTo =
-      data.effectiveTo !== undefined
-        ? data.effectiveTo === null
-          ? null
-          : parseDateOnly(data.effectiveTo, "effectiveTo")
-        : existing.effectiveTo;
-    assertEffectivePeriod(effectiveFrom, effectiveTo);
-    const shiftId =
-      data.shiftId !== undefined ? data.shiftId : existing.shiftId;
-    await assertShiftAvailable(db, actor, existing.tenantId, shiftId);
-    const active = data.active !== undefined ? data.active : existing.active;
-    if (active) {
-      await assertNoScheduleOverlap(db, {
-        tenantId: existing.tenantId,
-        employeeId: existing.employeeId,
-        effectiveFrom,
-        effectiveTo,
-        excludeId: existing.id,
+    const targets = await validateScheduleTargets(db, actor, {
+      tenantId: existing.tenantId,
+      companyId: existing.companyId,
+      scopeType: data.scopeType,
+      employeeId: data.employeeId,
+      orgUnitIds: data.orgUnitIds,
+      shiftId: data.shiftId ?? null,
+    });
+    const today = await companyToday(db, existing.tenantId, existing.companyId);
+    const newFromKey = dateOnlyStringFromUtcDate(effectiveFrom);
+    if (newFromKey <= today) {
+      throw domainError("VALIDATION_FAILED", {
+        effectiveFrom: "must_be_in_the_future",
       });
     }
-    const workDays =
-      data.workDays !== undefined
-        ? [...data.workDays].sort((a, b) => a - b)
-        : existing.workDays;
-    const updated = await db.workSchedule.update({
-      where: { id: existing.id },
-      data: {
-        shiftId,
-        effectiveFrom,
-        effectiveTo,
-        workDays,
-        active,
-      },
-    });
-    await writeAudit(db, {
-      ctx: actor,
-      tenantId: existing.tenantId,
-      companyId: null,
-      action: "SCHEDULE_UPDATED",
-      entityType: "WorkSchedule",
-      entityId: existing.id,
-      before: serializeSchedule(existing),
-      after: serializeSchedule(updated),
-    });
-    return serializeSchedule(updated);
-  };
-  return withOptionalTransaction(tx, run);
-}
-
-export async function archiveSchedule(
-  actor: ActorContext,
-  scheduleId: string,
-  tx?: Prisma.TransactionClient,
-) {
-  requireActorIdentity(actor);
-  assertActorWritable(actor);
-  if (typeof scheduleId !== "string" || scheduleId.length === 0) {
-    throw domainError("VALIDATION_FAILED", {
-      scheduleId: "must_not_be_empty",
-    });
-  }
-  const run = async (db: Prisma.TransactionClient) => {
-    const existing: WorkSchedule | null = await db.workSchedule.findUnique({
-      where: { id: scheduleId },
-    });
-    if (!existing) {
-      throw domainError("NOT_FOUND", { scheduleId: "not_found" });
+    if (newFromKey <= dateOnlyStringFromUtcDate(existing.effectiveFrom)) {
+      throw domainError("VALIDATION_FAILED", {
+        effectiveFrom: "must_be_after_current_effective_from",
+      });
     }
-    assertTenant(actor, existing.tenantId);
-    requirePermission(actor, "hris.attendance.schedule.manage", {
+    if (
+      existing.effectiveTo &&
+      newFromKey > dateOnlyStringFromUtcDate(existing.effectiveTo)
+    ) {
+      throw domainError("VALIDATION_FAILED", {
+        effectiveFrom: "must_be_on_or_before_current_effective_to",
+      });
+    }
+    const effectiveTo =
+      data.effectiveTo === undefined
+        ? existing.effectiveTo
+        : data.effectiveTo === null
+          ? null
+          : parseDateOnly(data.effectiveTo, "effectiveTo");
+    assertEffectivePeriod(effectiveFrom, effectiveTo);
+    await assertNoScheduleOverlap(db, {
       tenantId: existing.tenantId,
+      companyId: existing.companyId,
+      scopeType: data.scopeType,
+      employeeId: targets.employeeId,
+      orgUnitIds: targets.orgUnitIds,
+      effectiveFrom,
+      effectiveTo,
+      excludeId: existing.id,
     });
-    await assertEmployeeInScope(actor, existing.employeeId, db);
-    const updated = await db.workSchedule.update({
+    const endDate = parseDateOnly(
+      addDaysToDateOnly(newFromKey, -1),
+      "effectiveTo",
+    );
+    const endDateKey = dateOnlyStringFromUtcDate(endDate);
+    if (endDateKey < dateOnlyStringFromUtcDate(existing.effectiveFrom)) {
+      throw domainError("VALIDATION_FAILED", {
+        effectiveFrom: "must_be_after_current_effective_from",
+      });
+    }
+    const updatedOld = await db.workSchedule.update({
       where: { id: existing.id },
-      data: { active: false },
+      data: { effectiveTo: endDate },
+      include: SCHEDULE_INCLUDE,
+    });
+    const created = await createScheduleRow(db, {
+      tenantId: existing.tenantId,
+      companyId: existing.companyId,
+      scopeType: data.scopeType,
+      employeeId: targets.employeeId,
+      orgUnitIds: targets.orgUnitIds,
+      shiftId: data.shiftId ?? null,
+      effectiveFrom,
+      effectiveTo,
+      workDays: data.workDays,
     });
     await writeAudit(db, {
       ctx: actor,
       tenantId: existing.tenantId,
-      companyId: null,
-      action: "SCHEDULE_ARCHIVED",
+      companyId: existing.companyId,
+      action: "SCHEDULE_END_DATED",
       entityType: "WorkSchedule",
       entityId: existing.id,
       before: serializeSchedule(existing),
-      after: serializeSchedule(updated),
+      after: serializeSchedule(updatedOld),
     });
-    return serializeSchedule(updated);
+    await writeAudit(db, {
+      ctx: actor,
+      tenantId: existing.tenantId,
+      companyId: existing.companyId,
+      action: "SCHEDULE_CHANGED",
+      entityType: "WorkSchedule",
+      entityId: created.id,
+      before: serializeSchedule(existing),
+      after: serializeSchedule(created),
+    });
+    return serializeSchedule(created);
   };
   return withOptionalTransaction(tx, run);
 }

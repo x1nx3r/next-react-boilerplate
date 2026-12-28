@@ -37,10 +37,21 @@ export type ShiftView = {
   updatedAt: string;
 };
 
+export type ScheduleOrgUnitView = {
+  id: string;
+  code: string;
+  name: string;
+  type: "DIVISION" | "DEPARTMENT" | "TEAM";
+};
+
 export type ScheduleView = {
   id: string;
-  employeeId: string;
+  companyId: string;
+  scopeType: "EMPLOYEE" | "ORG_UNIT" | "COMPANY";
+  employeeId: string | null;
   shiftId: string | null;
+  orgUnitIds: string[];
+  orgUnits: ScheduleOrgUnitView[];
   effectiveFrom: string;
   effectiveTo: string | null;
   workDays: number[];
@@ -250,11 +261,26 @@ export function serializeAttendanceCorrection(
   };
 }
 
-export function serializeSchedule(schedule: WorkSchedule): ScheduleView {
+export type ScheduleSerializable = WorkSchedule & {
+  targets?: Array<{
+    orgUnit: ScheduleOrgUnitView;
+  }>;
+};
+
+export function serializeSchedule(
+  schedule: ScheduleSerializable,
+): ScheduleView {
+  const orgUnits = [...(schedule.targets ?? [])]
+    .map((target) => target.orgUnit)
+    .sort((a, b) => a.code.localeCompare(b.code) || a.id.localeCompare(b.id));
   return {
     id: schedule.id,
+    companyId: schedule.companyId,
+    scopeType: schedule.scopeType,
     employeeId: schedule.employeeId,
     shiftId: schedule.shiftId,
+    orgUnitIds: orgUnits.map((unit) => unit.id),
+    orgUnits,
     effectiveFrom: schedule.effectiveFrom.toISOString().slice(0, 10),
     effectiveTo: schedule.effectiveTo
       ? schedule.effectiveTo.toISOString().slice(0, 10)

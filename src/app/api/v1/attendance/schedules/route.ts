@@ -9,7 +9,11 @@ import {
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { getRequestId } from "@/lib/platform/errors";
 import { hashRequest, withIdempotency } from "@/lib/platform/idempotency";
-import { parseActiveParam, parseOptionalQueryId } from "@/lib/attendance/http";
+import {
+  parseActiveParam,
+  parseOptionalEnum,
+  parseOptionalQueryId,
+} from "@/lib/attendance/http";
 import { listSchedules } from "@/lib/attendance/queries";
 import {
   createScheduleSchema,
@@ -29,9 +33,17 @@ export async function GET(request: Request) {
       tenantId: actor.tenantId,
     });
     const url = new URL(request.url);
+    const scopeType = parseOptionalEnum(url, "scopeType", [
+      "EMPLOYEE",
+      "ORG_UNIT",
+      "COMPANY",
+    ]);
     const schedules = await listSchedules(actor, {
+      companyId: parseOptionalQueryId(url, "companyId"),
       employeeId: parseOptionalQueryId(url, "employeeId"),
+      orgUnitId: parseOptionalQueryId(url, "orgUnitId"),
       shiftId: parseOptionalQueryId(url, "shiftId"),
+      scopeType,
       active: parseActiveParam(url),
     });
     return jsonResponse({ data: schedules, nextCursor: null }, requestId);
