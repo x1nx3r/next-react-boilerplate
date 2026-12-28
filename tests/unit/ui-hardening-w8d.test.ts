@@ -686,6 +686,23 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "me.attendance.punchSheetDescription",
       "me.attendance.locationAutoHint",
       "me.attendance.advancedLocation",
+      "nav.attendanceHistory",
+      "me.attendance.calendar.previousMonth",
+      "me.attendance.calendar.nextMonth",
+      "me.attendance.calendar.today",
+      "me.attendance.calendar.legend",
+      "me.attendance.calendar.summaryTitle",
+      "me.attendance.calendar.workedDays",
+      "me.attendance.calendar.recordedDays",
+      "me.attendance.calendar.totalWorked",
+      "me.attendance.calendar.totalLate",
+      "me.attendance.calendar.noRecord",
+      "me.attendance.calendar.noRecordHint",
+      "me.attendance.calendar.future",
+      "me.attendance.calendar.futureHint",
+      "me.attendance.calendar.selectedDate",
+      "me.attendance.calendar.hoursMinutes",
+      "me.attendance.calendar.backToAttendance",
     ];
     for (const key of added) {
       expect(enKeys, key).toContain(key);
@@ -699,8 +716,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "de62394b43f1c0d2907b679deac9fa9f34570f286e7a57d4f3a7b2cb1c1aef9a",
     );
-    expect(enKeys).toHaveLength(3480);
-    expect(idKeys).toHaveLength(3480);
+    expect(enKeys).toHaveLength(3497);
+    expect(idKeys).toHaveLength(3497);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 

@@ -55,6 +55,14 @@ export function resolveBreadcrumbModel(pathname: string): BreadcrumbModel {
       exact: true,
     };
   }
+  if (path === "/me/attendance/history") {
+    return {
+      groupKey: "me",
+      itemKey: "attendanceHistory",
+      href: "/me/attendance/history",
+      exact: true,
+    };
+  }
   const match = ROUTE_CANDIDATES.find(
     (candidate) =>
       path === candidate.href || path.startsWith(`${candidate.href}/`),

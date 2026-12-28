@@ -44,6 +44,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { resolveAttendanceActionError } from "./schemas";
 import { generateClientRequestId } from "./helpers";
 import type { AttendanceDayView } from "./types";
@@ -101,6 +102,7 @@ export function PunchCard({
 }) {
   const router = useRouter();
   const locale = useLocale();
+  const isMobile = useIsMobile();
   const t = useTranslations("me.attendance");
   const tAll = useTranslations();
   const [workMode, setWorkMode] = useState<"WFO" | "WFH">("WFO");
@@ -404,55 +406,85 @@ export function PunchCard({
           </div>
         </dl>
 
-        <Button
-          type="button"
-          className="h-12 w-full text-base"
-          disabled={pending !== null}
-          onClick={() => setSheetOpen(true)}
-        >
-          {primaryEvent === "CLOCK_IN" ? (
-            <AlarmClockCheckIcon aria-hidden="true" />
-          ) : (
-            <CameraPlusIcon aria-hidden="true" />
-          )}
-          {primaryLabel}
-        </Button>
+        {!isMobile ? (
+          <>
+            {error ? <FormAlert message={error} /> : null}
+            {renderPunchFields("desktop")}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                disabled={pending !== null || hasOpenCheckIn}
+                onClick={() => submitPunch("CLOCK_IN")}
+              >
+                {pending === "CLOCK_IN" ? <Spinner /> : <AlarmClockCheckIcon />}
+                {pending === "CLOCK_IN" ? t("checkingIn") : t("checkInButton")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={pending !== null || !hasOpenCheckIn}
+                onClick={() => submitPunch("CLOCK_OUT")}
+              >
+                {pending === "CLOCK_OUT" ? <Spinner /> : <CameraPlusIcon />}
+                {pending === "CLOCK_OUT"
+                  ? t("checkingOut")
+                  : t("checkOutButton")}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <Button
+            type="button"
+            className="h-12 w-full text-base"
+            disabled={pending !== null}
+            onClick={() => setSheetOpen(true)}
+          >
+            {primaryEvent === "CLOCK_IN" ? (
+              <AlarmClockCheckIcon aria-hidden="true" />
+            ) : (
+              <CameraPlusIcon aria-hidden="true" />
+            )}
+            {primaryLabel}
+          </Button>
+        )}
       </CardContent>
 
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent
-          side="bottom"
-          className="max-h-[90dvh] gap-0 overflow-hidden p-0 pb-[env(safe-area-inset-bottom)] sm:mx-auto sm:max-w-xl"
-        >
-          <SheetHeader className="shrink-0 border-b border-border pr-12">
-            <SheetTitle>{primaryLabel}</SheetTitle>
-            <SheetDescription>{t("punchSheetDescription")}</SheetDescription>
-          </SheetHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
-            <div className="flex flex-col gap-4">
-              {error ? <FormAlert message={error} /> : null}
-              {renderPunchFields("punch")}
+      {isMobile ? (
+        <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+          <SheetContent
+            side="bottom"
+            className="max-h-[90dvh] gap-0 overflow-hidden p-0 pb-[env(safe-area-inset-bottom)]"
+          >
+            <SheetHeader className="shrink-0 border-b border-border pr-12">
+              <SheetTitle>{primaryLabel}</SheetTitle>
+              <SheetDescription>{t("punchSheetDescription")}</SheetDescription>
+            </SheetHeader>
+            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+              <div className="flex flex-col gap-4">
+                {error ? <FormAlert message={error} /> : null}
+                {renderPunchFields("punch")}
+              </div>
             </div>
-          </div>
-          <SheetFooter className="shrink-0 border-t border-border bg-background p-4">
-            <Button
-              type="button"
-              className="h-12 w-full text-base"
-              disabled={pending !== null}
-              onClick={() => submitPunch(primaryEvent)}
-            >
-              {pending === primaryEvent ? (
-                <Spinner />
-              ) : primaryEvent === "CLOCK_IN" ? (
-                <AlarmClockCheckIcon />
-              ) : (
-                <CameraPlusIcon />
-              )}
-              {pending === primaryEvent ? pendingLabel : primaryLabel}
-            </Button>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
+            <SheetFooter className="shrink-0 border-t border-border bg-background p-4">
+              <Button
+                type="button"
+                className="h-12 w-full text-base"
+                disabled={pending !== null}
+                onClick={() => submitPunch(primaryEvent)}
+              >
+                {pending === primaryEvent ? (
+                  <Spinner />
+                ) : primaryEvent === "CLOCK_IN" ? (
+                  <AlarmClockCheckIcon />
+                ) : (
+                  <CameraPlusIcon />
+                )}
+                {pending === primaryEvent ? pendingLabel : primaryLabel}
+              </Button>
+            </SheetFooter>
+          </SheetContent>
+        </Sheet>
+      ) : null}
     </Card>
   );
 }

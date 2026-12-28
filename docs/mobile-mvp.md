@@ -27,9 +27,14 @@ The mobile redesign targets the employee daily loop on phone-sized viewports
 - `/me` hub: identity card with photo, quick links (Profile, Attendance,
   Leave, Payslips), account settings links, sign out.
 - `/me/attendance`: compact today card and one primary check-in/check-out
-  action; punch form opens in a bottom sheet on mobile with work mode, camera
-  capture, geolocation guidance, advanced manual coordinates, and sticky
-  confirm. History and leave balances are mobile-friendly rows/cards.
+  action; punch form opens in a bottom sheet on mobile (desktop keeps the
+  inline form) with work mode, camera capture, geolocation guidance, advanced
+  manual coordinates, and sticky confirm. Leave balances are mobile-friendly
+  rows/cards; attendance history lives on its own page.
+- `/me/attendance/history`: month calendar with status-colored days, month
+  navigation, legend, selected-day detail panel and monthly summary. Date-only
+  grid math avoids timezone drift; desktop uses a two-column calendar/detail
+  layout, mobile stacks them.
 - `/me/leave`: compact leave balance cards, request cards, full-width New
   request CTA; leave cancellation uses a bottom sheet on mobile and retains
   the desktop alert dialog. New leave request keeps a mobile-friendly form.

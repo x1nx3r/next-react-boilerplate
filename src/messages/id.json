@@ -124,7 +124,8 @@
       "leave": "Cuti",
       "work": "Kerja",
       "me": "Saya"
-    }
+    },
+    "attendanceHistory": "Riwayat kehadiran"
   },
   "auth": {
     "brand": {
@@ -1576,7 +1577,7 @@
     },
     "attendance": {
       "title": "Kehadiran saya",
-      "description": "Lakukan check-in dan check-out, lihat riwayat kehadiran, dan ajukan koreksi.",
+      "description": "Lakukan check-in dan check-out, lihat status hari ini, dan kelola permintaan kehadiran.",
       "noEmployeeTitle": "Belum ada data karyawan tertaut",
       "noEmployeeHelper": "Akun Anda belum tertaut ke data karyawan. Hubungi HR untuk menautkannya.",
       "todayTitle": "Hari ini",
@@ -1611,7 +1612,7 @@
       "openCorrections": "Permintaan koreksi",
       "openLeave": "Cuti saya",
       "historyTitle": "Riwayat kehadiran",
-      "historyDescription": "Hari kehadiran Anda yang terakhir dihitung.",
+      "historyDescription": "Lihat kehadiran bulanan Anda dan pilih tanggal untuk detail.",
       "historyEmpty": "Belum ada data kehadiran",
       "historyHelper": "Kehadiran harian Anda akan tampil di sini setelah absen pertama.",
       "quotaTitle": "Kuota cuti",
@@ -1667,7 +1668,25 @@
       "latitude": "Lintang (opsional)",
       "longitude": "Bujur (opsional)",
       "coordinatesHint": "Biarkan kosong untuk memakai lokasi perangkat. Bila browser memblokir lokasi, masukkan koordinat secara manual.",
-      "coordinatesError": "Masukkan lintang (-90 sampai 90) dan bujur (-180 sampai 180) yang valid."
+      "coordinatesError": "Masukkan lintang (-90 sampai 90) dan bujur (-180 sampai 180) yang valid.",
+      "calendar": {
+        "previousMonth": "Bulan sebelumnya",
+        "nextMonth": "Bulan berikutnya",
+        "today": "Hari ini",
+        "legend": "Keterangan",
+        "summaryTitle": "Ringkasan bulan",
+        "workedDays": "Hari kerja",
+        "recordedDays": "Hari tercatat",
+        "totalWorked": "Total kerja",
+        "totalLate": "Total terlambat",
+        "noRecord": "Tidak ada data",
+        "noRecordHint": "Tidak ada data kehadiran untuk tanggal ini.",
+        "future": "Akan datang",
+        "futureHint": "Tanggal ini masih di masa depan.",
+        "selectedDate": "Tanggal dipilih",
+        "hoursMinutes": "{hours} j {minutes} m",
+        "backToAttendance": "Kembali ke kehadiran"
+      }
     },
     "leave": {
       "title": "Cuti saya",

@@ -124,7 +124,8 @@
       "leave": "Leave",
       "work": "Work",
       "me": "Me"
-    }
+    },
+    "attendanceHistory": "Attendance history"
   },
   "auth": {
     "brand": {
@@ -1576,7 +1577,7 @@
     },
     "attendance": {
       "title": "My attendance",
-      "description": "Check in and out, review your attendance history and submit correction requests.",
+      "description": "Check in and out, view today's status, and manage attendance requests.",
       "noEmployeeTitle": "No employee record linked",
       "noEmployeeHelper": "Your account is not linked to an employee record. Contact HR to link it.",
       "todayTitle": "Today",
@@ -1611,7 +1612,7 @@
       "openCorrections": "Correction requests",
       "openLeave": "My leave",
       "historyTitle": "Attendance history",
-      "historyDescription": "Your latest computed attendance days.",
+      "historyDescription": "Browse your monthly attendance and select a date for details.",
       "historyEmpty": "No attendance records yet",
       "historyHelper": "Your daily attendance appears here after your first punch.",
       "quotaTitle": "Leave quota",
@@ -1667,7 +1668,25 @@
       "latitude": "Latitude (optional)",
       "longitude": "Longitude (optional)",
       "coordinatesHint": "Leave blank to use your device location. If the browser blocks location, enter coordinates manually.",
-      "coordinatesError": "Enter a valid latitude (-90 to 90) and longitude (-180 to 180)."
+      "coordinatesError": "Enter a valid latitude (-90 to 90) and longitude (-180 to 180).",
+      "calendar": {
+        "previousMonth": "Previous month",
+        "nextMonth": "Next month",
+        "today": "Today",
+        "legend": "Legend",
+        "summaryTitle": "Month summary",
+        "workedDays": "Worked days",
+        "recordedDays": "Recorded days",
+        "totalWorked": "Total worked",
+        "totalLate": "Total late",
+        "noRecord": "No record",
+        "noRecordHint": "No attendance record for this date.",
+        "future": "Upcoming",
+        "futureHint": "This date is in the future.",
+        "selectedDate": "Selected date",
+        "hoursMinutes": "{hours}h {minutes}m",
+        "backToAttendance": "Back to attendance"
+      }
     },
     "leave": {
       "title": "My leave",

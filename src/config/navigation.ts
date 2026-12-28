@@ -46,6 +46,7 @@ export type NavTitleKey =
   | "directory"
   | "myProfile"
   | "myAttendance"
+  | "attendanceHistory"
   | "myLeave"
   | "myPayslips"
   | "approvals"

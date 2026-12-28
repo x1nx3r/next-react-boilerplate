@@ -39,6 +39,7 @@ afterEach(() => {
 
 describe("mobile me components", () => {
   it("opens the punch sheet with work mode, photo capture and advanced location", () => {
+    window.innerWidth = 390;
     render(
       createElement(PunchCard, {
         today: "2026-12-28",
@@ -63,6 +64,32 @@ describe("mobile me components", () => {
     expect(screen.queryByLabelText("latitude")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /advancedLocation/ }));
     expect(screen.getByLabelText("latitude")).toBeInTheDocument();
+  });
+
+  it("renders inline punch fields instead of a bottom sheet on desktop", () => {
+    window.innerWidth = 1024;
+    render(
+      createElement(PunchCard, {
+        today: "2026-12-28",
+        timezone: "Asia/Jakarta",
+        day: null,
+        openCheckIn: false,
+        fallbackClockInAt: null,
+        fallbackClockOutAt: null,
+        hasTodayEvents: false,
+        photoRequired: true,
+        wfhEnabled: true,
+      }),
+    );
+    expect(
+      screen.queryByRole("button", { name: "checkInButton" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("punchSheetDescription")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("photo")).toBeInTheDocument();
+    expect(screen.queryByLabelText("latitude")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /advancedLocation/ }));
+    expect(screen.getByLabelText("latitude")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("opens a bottom sheet for cancel on mobile", () => {

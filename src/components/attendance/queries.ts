@@ -153,6 +153,39 @@ export async function getOwnTodayAttendanceDay(
   return serializeAttendanceDay(row);
 }
 
+export async function listOwnAttendanceDaysInRange(
+  actor: ActorContext,
+  fromDate: string,
+  toDate: string,
+) {
+  if (!can(actor, "hris.attendance.read")) {
+    throw new PermissionError(
+      "FORBIDDEN_SCOPE",
+      "Missing permission: hris.attendance.read",
+    );
+  }
+  const from = new Date(`${fromDate}T00:00:00.000Z`);
+  const to = new Date(`${toDate}T00:00:00.000Z`);
+  if (
+    Number.isNaN(from.getTime()) ||
+    Number.isNaN(to.getTime()) ||
+    from.getTime() > to.getTime()
+  ) {
+    return [];
+  }
+  const context = await getOwnAttendanceContext(actor);
+  if (!context) return [];
+  const rows = await prisma.attendanceDay.findMany({
+    where: {
+      tenantId: actor.tenantId,
+      employeeId: context.employeeId,
+      workDate: { gte: from, lte: to },
+    },
+    orderBy: [{ workDate: "asc" }, { id: "asc" }],
+  });
+  return rows.map(serializeAttendanceDay);
+}
+
 export async function listOwnCorrections(actor: ActorContext, limit = 50) {
   const context = await getOwnAttendanceContext(actor);
   if (!context) return [];
