@@ -728,6 +728,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "me.attendance.nonWorking.leaveDetail",
       "me.attendance.nonWorking.leaveDetailWithType",
       "me.attendance.fortuneLabel",
+      "me.attendance.historyAction",
+      "me.attendance.correctionsAction",
       "attendance.errors.NON_WORKING_DAY",
     ];
     for (const key of added) {
@@ -742,8 +744,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "de62394b43f1c0d2907b679deac9fa9f34570f286e7a57d4f3a7b2cb1c1aef9a",
     );
-    expect(enKeys).toHaveLength(3523);
-    expect(idKeys).toHaveLength(3523);
+    expect(enKeys).toHaveLength(3525);
+    expect(idKeys).toHaveLength(3525);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 

@@ -1715,7 +1715,9 @@
         "leaveDetail": "Cuti Anda disetujui untuk hari ini. Tidak perlu check-in hari ini.",
         "leaveDetailWithType": "{type} disetujui untuk hari ini. Tidak perlu check-in hari ini."
       },
-      "fortuneLabel": "Motivasi hari ini"
+      "fortuneLabel": "Motivasi hari ini",
+      "historyAction": "Riwayat",
+      "correctionsAction": "Koreksi"
     },
     "leave": {
       "title": "Cuti saya",

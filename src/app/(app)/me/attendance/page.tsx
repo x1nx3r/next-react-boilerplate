@@ -127,6 +127,30 @@ export default async function MyAttendancePage() {
               wfhEnabled={wfhEnabled ?? true}
             />
           )}
+          <div className="mt-3 grid grid-cols-2 gap-3 md:hidden">
+            {canReadHistory ? (
+              <Button
+                asChild
+                variant="outline"
+                className="h-12 rounded-2xl text-[13px] font-semibold"
+              >
+                <Link href={"/me/attendance/history" as Route}>
+                  <CalendarIcon />
+                  {t("historyAction")}
+                </Link>
+              </Button>
+            ) : null}
+            <Button
+              asChild
+              variant="outline"
+              className="h-12 rounded-2xl text-[13px] font-semibold"
+            >
+              <Link href={"/me/attendance/corrections" as Route}>
+                <AlertCircleIcon />
+                {t("correctionsAction")}
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
       <section className="hidden flex-col gap-3 md:flex">

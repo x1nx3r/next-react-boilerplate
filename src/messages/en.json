@@ -1715,7 +1715,9 @@
         "leaveDetail": "Your leave is approved for today. No check-in is required today.",
         "leaveDetailWithType": "{type} is approved for today. No check-in is required today."
       },
-      "fortuneLabel": "Daily motivation"
+      "fortuneLabel": "Daily motivation",
+      "historyAction": "History",
+      "correctionsAction": "Corrections"
     },
     "leave": {
       "title": "My leave",

@@ -568,7 +568,7 @@ export function PunchCard({
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 max-md:gap-4 max-md:px-0 max-md:py-0">
-        <div className="order-1 flex flex-col gap-4 md:order-2">
+        <div className="order-2 flex flex-col gap-4">
           {!isMobile && stageOpen ? (
             renderStage("desktop", false)
           ) : (
@@ -591,7 +591,7 @@ export function PunchCard({
             </>
           )}
         </div>
-        <dl className="order-2 grid grid-cols-4 gap-2 text-center md:order-1 md:text-left">
+        <dl className="order-1 grid grid-cols-4 gap-2 text-center md:text-left">
           <div className="rounded-nested-2xl border border-border/60 bg-muted/30 px-3 py-2.5 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0">
             <dt className="text-[11px] font-medium text-muted-foreground max-md:text-[clamp(0.75rem,2.8vw,0.875rem)] max-md:leading-tight">
               {t("clockIn")}

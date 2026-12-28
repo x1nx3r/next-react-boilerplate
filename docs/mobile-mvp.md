@@ -41,13 +41,15 @@ The mobile redesign targets the employee daily loop on phone-sized viewports
   blobs from the theme accents (`--info`/`--success`, `--primary`/`--chart-3`,
   `--warning`/`--chart-2`, and `--chart-2`) drift independently over a
   primary-to-magenta base; reduced motion keeps the gradient static. After a bounded vertical margin the borderless attendance action
-  area follows naturally: a large responsive `Start my day` / `End my day` CTA
-  sits above one plain four-column metric row (`Check-in`, `Check-out`,
-  `Worked`, `Late`), with type sizes scaling responsively by viewport width. The resting screen has no status
+  area follows naturally: one plain four-column metric row (`Check-in`,
+  `Check-out`, `Worked`, `Late`) sits above a large responsive `Start my day` /
+  `End my day` CTA, followed by a two-up row of `History` and `Corrections`
+  outline buttons on mobile, with type sizes scaling responsively by viewport
+  width. The resting screen has no status
   badge and no work-mode toggle; work mode is chosen inside the punch bottom
-  sheet, which already hosts it. Stacked quick-action buttons and leave-quota
-  cards are hidden below `md` (leave lives on the Leave tab, history on its own
-  page).
+  sheet, which already hosts it. Desktop quick-action buttons and leave-quota
+  cards remain below the card on `md+`; mobile keeps only the History and
+  Corrections actions under the CTA (leave lives on the Leave tab).
   The camera never starts while idle. Pressing the primary action reveals the
   verification stage: desktop expands inline with a left camera box and right
   controls; mobile opens a bottom sheet with a full-width camera and sticky
