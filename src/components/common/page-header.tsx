@@ -9,8 +9,8 @@ export function PageHeader({
 }) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-      <div className="flex flex-col gap-1.5">
-        <h1 className="text-3xl font-light tracking-[-0.03em] text-balance">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <h1 className="text-2xl font-light tracking-[-0.03em] text-balance sm:text-3xl">
           {title}
         </h1>
         {description ? (
@@ -20,7 +20,7 @@ export function PageHeader({
         ) : null}
       </div>
       {actions ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
           {actions}
         </div>
       ) : null}

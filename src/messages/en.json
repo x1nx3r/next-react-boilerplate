@@ -117,7 +117,14 @@
     "payrollCompensations": "Compensations",
     "leaveTypes": "Leave types",
     "attendanceSettings": "Policy settings",
-    "configuration": "Configuration"
+    "configuration": "Configuration",
+    "mobile": {
+      "label": "Main navigation",
+      "attendance": "Attendance",
+      "leave": "Leave",
+      "work": "Work",
+      "me": "Me"
+    }
   },
   "auth": {
     "brand": {

@@ -117,7 +117,14 @@
     "payrollCompensations": "Kompensasi",
     "leaveTypes": "Jenis cuti",
     "attendanceSettings": "Pengaturan kebijakan",
-    "configuration": "Konfigurasi"
+    "configuration": "Konfigurasi",
+    "mobile": {
+      "label": "Navigasi utama",
+      "attendance": "Kehadiran",
+      "leave": "Cuti",
+      "work": "Kerja",
+      "me": "Saya"
+    }
   },
   "auth": {
     "brand": {
