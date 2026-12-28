@@ -140,6 +140,7 @@ export default async function ApprovalsPage({
       <PageHeader
         title={t("title")}
         description={t("description")}
+        hideIntroOnMobile
         actions={
           <div
             role="group"

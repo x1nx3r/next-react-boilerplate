@@ -42,7 +42,11 @@ export default async function MyAttendancePage() {
   if (!context) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title={t("title")} description={t("description")} />
+        <PageHeader
+          title={t("title")}
+          description={t("description")}
+          hideIntroOnMobile
+        />
         <Empty className="border border-dashed">
           <EmptyHeader>
             <EmptyTitle>{t("noEmployeeTitle")}</EmptyTitle>
@@ -75,7 +79,11 @@ export default async function MyAttendancePage() {
   const canRequestLeave = can(actor, "hris.leave.request");
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        hideIntroOnMobile
+      />
       <PunchCard
         today={context.today}
         timezone={context.timezone}
@@ -86,8 +94,9 @@ export default async function MyAttendancePage() {
         hasTodayEvents={punchState.hasTodayEvents}
         photoRequired={photoRequired ?? true}
         wfhEnabled={wfhEnabled ?? true}
+        canReadHistory={canReadHistory}
       />
-      <section className="flex flex-col gap-3">
+      <section className="hidden flex-col gap-3 md:flex">
         <h2 className="text-xl font-medium tracking-tight">
           {t("quickActionsTitle")}
         </h2>
@@ -125,7 +134,7 @@ export default async function MyAttendancePage() {
         </div>
       </section>
       {canReadLeave ? (
-        <section className="flex flex-col gap-3">
+        <section className="hidden flex-col gap-3 md:flex">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div className="flex flex-col gap-1">
               <h2 className="text-xl font-medium tracking-tight">

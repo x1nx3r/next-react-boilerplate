@@ -1,15 +1,30 @@
+import { cn } from "cn";
+
 export function PageHeader({
   title,
   description,
   actions,
+  hideIntroOnMobile = false,
 }: {
   title: string;
   description?: string;
   actions?: React.ReactNode;
+  hideIntroOnMobile?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-      <div className="flex min-w-0 flex-col gap-1.5">
+    <div
+      className={cn(
+        hideIntroOnMobile
+          ? "contents md:flex md:flex-row md:items-start md:justify-between md:gap-3"
+          : "flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between",
+      )}
+    >
+      <div
+        className={cn(
+          "flex min-w-0 flex-col gap-1.5",
+          hideIntroOnMobile && "max-md:sr-only",
+        )}
+      >
         <h1 className="text-2xl font-light tracking-[-0.03em] text-balance sm:text-3xl">
           {title}
         </h1>

@@ -20,23 +20,30 @@ The mobile redesign targets the employee daily loop on phone-sized viewports
   remembers expansion.
 - App content includes bottom padding for the fixed bar and safe-area inset.
 - Page headers use responsive title sizing and wrapping actions while keeping
-  one `h1`.
+  one `h1`. On mobile root tabs (`/me`, attendance, leave, payslips, approvals,
+  notifications) the duplicated page title/description block is visually
+  hidden below `md` because the app header already carries the page label; the
+  `h1` remains screen-reader accessible.
 
 ## Me section
 
 - `/me` hub: identity card with photo, quick links (Profile, Attendance,
   Leave, Payslips), account settings links, sign out.
-- `/me/attendance`: compact today card with work mode segmented control and
-  one primary check-in/check-out action. The camera never starts while idle.
-  Pressing the primary action reveals the verification stage: desktop expands
-  inline with a left camera box and right controls; mobile opens a bottom
-  sheet with a full-width camera and sticky action. The camera starts from that
-  user action, offers a face guide, and one combined action captures the photo
-  and submits the punch (auto-submit). If the camera is denied or unavailable,
-  the stage offers upload fallback and retry. Check-out follows the same
+- `/me/attendance`: focused mobile today screen. Stacked quick-action buttons
+  and leave-quota cards are hidden below `md` (leave lives on the Leave tab,
+  history on its own page, and history/correction access is in compact icon
+  actions in the card header). The card shows a localized date, status badge,
+  four metric tiles, a work-mode segmented control, and one primary
+  check-in/check-out action. The camera never starts while idle. Pressing the
+  primary action reveals the verification stage: desktop expands inline with
+  a left camera box and right controls; mobile opens a bottom sheet with a
+  full-width camera and sticky action. The camera starts from that user
+  action, offers a face guide, and one combined action captures the photo and
+  submits the punch (auto-submit). If the camera is denied or unavailable, the
+  stage offers upload fallback and retry. Check-out follows the same
   photo-required flow. Location failures keep the captured photo and expose
-  manual coordinates inline. Leave balances
-  are mobile-friendly rows/cards; attendance history lives on its own page.
+  manual coordinates inline. Leave balances are mobile-friendly rows/cards on
+  the Leave tab; attendance history lives on its own page.
 - `/me/attendance/history`: month calendar with status-colored days, month
   navigation, legend, selected-day detail panel and monthly summary. Date-only
   grid math avoids timezone drift; desktop uses a two-column calendar/detail

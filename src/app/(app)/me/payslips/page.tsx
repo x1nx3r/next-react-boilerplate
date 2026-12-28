@@ -65,6 +65,8 @@ export default async function MyPayslipsPage() {
       <PageHeader
         title={t("payslips.myTitle")}
         description={t("payslips.myDescription")}
+
+        hideIntroOnMobile
       />
       <PayslipsTable
         rows={rows}

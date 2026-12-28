@@ -63,6 +63,7 @@ export default async function MyLeavePage() {
       <PageHeader
         title={t("title")}
         description={t("description")}
+        hideIntroOnMobile
         actions={
           canRequest ? (
             <Button asChild className="min-h-11 w-full sm:min-h-0 sm:w-auto">

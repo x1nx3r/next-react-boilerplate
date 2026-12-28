@@ -55,7 +55,7 @@ describe("mobile me components", () => {
       }),
     );
     const trigger = screen.getByRole("button", { name: "checkInButton" });
-    expect(trigger.className).toContain("h-11");
+    expect(trigger.className).toContain("h-12");
     fireEvent.click(trigger);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("punchSheetDescription")).toBeInTheDocument();

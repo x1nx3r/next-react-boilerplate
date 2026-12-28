@@ -96,6 +96,7 @@ export default async function NotificationsPage({
       <PageHeader
         title={t("title")}
         description={t("description")}
+        hideIntroOnMobile
         actions={
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
             <div

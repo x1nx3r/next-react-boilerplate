@@ -1,9 +1,12 @@
 "use client";
 import { useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import {
   AlarmClockCheckIcon,
   AlertCircleIcon,
+  CalendarIcon,
   Camera01Icon,
   CameraOffIcon,
   CameraPlusIcon,
@@ -16,13 +19,7 @@ import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Collapsible,
   CollapsibleContent,
@@ -127,6 +124,7 @@ export function PunchCard({
   hasTodayEvents,
   photoRequired,
   wfhEnabled,
+  canReadHistory = false,
 }: {
   today: string;
   timezone: string;
@@ -137,6 +135,7 @@ export function PunchCard({
   hasTodayEvents: boolean;
   photoRequired: boolean;
   wfhEnabled: boolean;
+  canReadHistory?: boolean;
   canReadLeave?: boolean;
 }) {
   const router = useRouter();
@@ -190,10 +189,19 @@ export function PunchCard({
     (tAll as unknown as (key: string) => string)(
       resolveAttendanceActionError(code),
     );
-  const timeFormatter = new Intl.DateTimeFormat(
-    locale === "id" ? "id-ID" : "en-US",
-    { hour: "2-digit", minute: "2-digit", timeZone: timezone },
-  );
+  const localeTag = locale === "id" ? "id-ID" : "en-US";
+  const dateLabel = new Intl.DateTimeFormat(localeTag, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${today}T00:00:00.000Z`));
+  const timeFormatter = new Intl.DateTimeFormat(localeTag, {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: timezone,
+  });
   const formatInstant = (value: string | null): string => {
     if (!value) return "—";
     const parsed = new Date(value);
@@ -339,7 +347,7 @@ export function PunchCard({
       <div
         role="group"
         aria-label={t("workMode")}
-        className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/40 p-1"
+        className="grid grid-cols-2 gap-1 rounded-xl border border-border/70 bg-muted/40 p-1"
       >
         <button
           type="button"
@@ -347,9 +355,9 @@ export function PunchCard({
           disabled={pending !== null}
           onClick={() => writeWorkMode("WFO")}
           className={cn(
-            "inline-flex h-9 items-center justify-center rounded-md px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+            "inline-flex h-11 items-center justify-center rounded-lg px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 md:h-9",
             workMode === "WFO"
-              ? "bg-background text-foreground shadow-xs"
+              ? "bg-background text-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -361,9 +369,9 @@ export function PunchCard({
           disabled={!wfhEnabled || pending !== null}
           onClick={() => writeWorkMode("WFH")}
           className={cn(
-            "inline-flex h-9 items-center justify-center rounded-md px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+            "inline-flex h-11 items-center justify-center rounded-lg px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 md:h-9",
             workMode === "WFH"
-              ? "bg-background text-foreground shadow-xs"
+              ? "bg-background text-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -542,7 +550,7 @@ export function PunchCard({
   const restingButton = (
     <Button
       type="button"
-      className="h-11 w-full text-sm sm:w-auto sm:min-w-40 md:h-10"
+      className="h-12 w-full rounded-xl text-sm font-medium sm:w-auto sm:min-w-44 sm:rounded-lg md:h-10"
       disabled={pending !== null}
       onClick={handleRestingAction}
     >
@@ -557,48 +565,99 @@ export function PunchCard({
     </Button>
   );
 
+  const todayStatusLabel = day
+    ? t(`statuses.${day.dayStatus}`)
+    : hasTodayEvents
+      ? t("statuses.PENDING")
+      : t("notPunched");
+
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <CardTitle>{t("todayTitle")}</CardTitle>
-            <CardDescription>
-              {today} · {timezone}
-            </CardDescription>
+    <Card className="overflow-hidden rounded-2xl border-border/70 shadow-sm">
+      <CardHeader className="gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-medium text-muted-foreground">
+            {t("todayTitle")}
+          </p>
+          <div className="flex items-center gap-1.5">
+            <Badge
+              variant={day || hasTodayEvents ? "secondary" : "outline"}
+              className="gap-1.5"
+            >
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-current"
+              />
+              {todayStatusLabel}
+            </Badge>
+            <div className="flex items-center gap-0.5 md:hidden">
+              {canReadHistory ? (
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="icon-sm"
+                  className="size-11 rounded-full text-muted-foreground md:size-9"
+                >
+                  <Link
+                    href={"/me/attendance/history" as Route}
+                    aria-label={t("historyTitle")}
+                    title={t("historyTitle")}
+                  >
+                    <CalendarIcon aria-hidden="true" />
+                  </Link>
+                </Button>
+              ) : null}
+              <Button
+                asChild
+                variant="ghost"
+                size="icon-sm"
+                className="size-11 rounded-full text-muted-foreground md:size-9"
+              >
+                <Link
+                  href={"/me/attendance/corrections" as Route}
+                  aria-label={t("openCorrections")}
+                  title={t("openCorrections")}
+                >
+                  <AlertCircleIcon aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
           </div>
-          {day ? (
-            <Badge variant="secondary">{t(`statuses.${day.dayStatus}`)}</Badge>
-          ) : hasTodayEvents ? (
-            <Badge variant="secondary">{t("statuses.PENDING")}</Badge>
-          ) : (
-            <Badge variant="outline">{t("notPunched")}</Badge>
-          )}
         </div>
+        <CardTitle className="font-heading text-2xl leading-tight font-medium tracking-tight text-foreground sm:text-[1.75rem]">
+          {dateLabel}
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border p-3 text-sm sm:grid-cols-4">
-          <div className="flex flex-col gap-1">
-            <dt className="text-muted-foreground">{t("clockIn")}</dt>
-            <dd className="font-medium tabular-nums">
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5">
+            <dt className="text-[11px] font-medium text-muted-foreground">
+              {t("clockIn")}
+            </dt>
+            <dd className="mt-1 text-base font-medium tabular-nums md:text-lg">
               {formatInstant(day?.clockInAt ?? fallbackClockInAt)}
             </dd>
           </div>
-          <div className="flex flex-col gap-1">
-            <dt className="text-muted-foreground">{t("clockOut")}</dt>
-            <dd className="font-medium tabular-nums">
+          <div className="rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5">
+            <dt className="text-[11px] font-medium text-muted-foreground">
+              {t("clockOut")}
+            </dt>
+            <dd className="mt-1 text-base font-medium tabular-nums md:text-lg">
               {formatInstant(day?.clockOutAt ?? fallbackClockOutAt)}
             </dd>
           </div>
-          <div className="flex flex-col gap-1">
-            <dt className="text-muted-foreground">{t("worked")}</dt>
-            <dd className="font-medium tabular-nums">
+          <div className="rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5">
+            <dt className="text-[11px] font-medium text-muted-foreground">
+              {t("worked")}
+            </dt>
+            <dd className="mt-1 text-base font-medium tabular-nums md:text-lg">
               {t("minutes", { count: day?.workedMinutes ?? 0 })}
             </dd>
           </div>
-          <div className="flex flex-col gap-1">
-            <dt className="text-muted-foreground">{t("late")}</dt>
-            <dd className="font-medium tabular-nums">
+          <div className="rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5">
+            <dt className="text-[11px] font-medium text-muted-foreground">
+              {t("late")}
+            </dt>
+            <dd className="mt-1 text-base font-medium tabular-nums md:text-lg">
               {t("minutes", { count: day?.lateMinutes ?? 0 })}
             </dd>
           </div>

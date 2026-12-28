@@ -157,7 +157,11 @@ export default async function MePage() {
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        hideIntroOnMobile
+      />
 
       <Card size="sm" className="overflow-hidden">
         <CardContent className="flex items-center gap-4 p-4">
