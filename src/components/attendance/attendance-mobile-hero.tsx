@@ -33,20 +33,13 @@ export function AttendanceMobileHero({
   const hours = timeParts.find((part) => part.type === "hour")?.value ?? "00";
   const minutes =
     timeParts.find((part) => part.type === "minute")?.value ?? "00";
-  const date = new Date(`${today}T00:00:00.000Z`);
-  const weekday = new Intl.DateTimeFormat(localeTag, {
+  const dateLabel = new Intl.DateTimeFormat(localeTag, {
     weekday: "long",
-    timeZone: "UTC",
-  }).format(date);
-  const monthDay = new Intl.DateTimeFormat(localeTag, {
-    month: "long",
     day: "numeric",
-    timeZone: "UTC",
-  }).format(date);
-  const year = new Intl.DateTimeFormat(localeTag, {
+    month: "long",
     year: "numeric",
     timeZone: "UTC",
-  }).format(date);
+  }).format(new Date(`${today}T00:00:00.000Z`));
 
   return (
     <section
@@ -54,10 +47,7 @@ export function AttendanceMobileHero({
       className="flex flex-col items-center text-center md:hidden"
     >
       <p className="text-[clamp(1rem,4vw,1.2rem)] leading-snug font-medium text-muted-foreground">
-        <span className="block">
-          {weekday} {monthDay}
-        </span>
-        <span className="block">{year}</span>
+        {dateLabel}
       </p>
       <time
         dateTime={now.toISOString()}
