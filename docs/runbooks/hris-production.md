@@ -40,6 +40,7 @@ Do not print `/opt/hris/.env.production` in tickets or chat. It contains:
 - `DATABASE_URL` and generated role password
 - `BETTER_AUTH_SECRET`
 - `INTERNAL_JOB_TOKEN`
+- `NEXT_PUBLIC_APP_NAME="Employee Platform - STC"`
 - `NEXT_PUBLIC_APP_URL=https://hr.tcl-it.tech`
 - `BETTER_AUTH_URL=https://hr.tcl-it.tech`
 - `UPLOAD_DIR=/var/lib/hris/uploads`
@@ -146,8 +147,9 @@ ssh branch-pve "pct exec 111 -- bash -lc '
   chown root:hris /opt/hris/.env.production
   chmod 640 /opt/hris/.env.production
   su -s /bin/bash hris -c \"cd /opt/hris && export PATH=/usr/local/bin:/usr/bin:/bin && NODE_ENV=development npm ci --include=dev && set -a && . ./.env.production && set +a && npx prisma generate && npx prisma migrate deploy && npm run build\"
-  rm -rf /opt/hris/.next/standalone/.next/static
+  rm -rf /opt/hris/.next/standalone/.next/static /opt/hris/.next/standalone/public
   cp -a /opt/hris/.next/static /opt/hris/.next/standalone/.next/static
+  cp -a /opt/hris/public /opt/hris/.next/standalone/public
   chown -R hris:hris /opt/hris/.next
   systemctl start hris
   systemctl is-active hris
