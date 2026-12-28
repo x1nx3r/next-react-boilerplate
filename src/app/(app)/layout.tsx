@@ -31,7 +31,10 @@ export default async function AppLayout({
     <SidebarProvider>
       <AppSidebar user={user} />
       <SidebarInset>
-        <AppHeader unreadCount={unreadCount} />
+        <AppHeader
+          unreadCount={unreadCount}
+          permissions={[...actor.permissions]}
+        />
         {activeImpersonation ? (
           <ImpersonationBanner
             impersonation={{

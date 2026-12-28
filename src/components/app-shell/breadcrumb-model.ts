@@ -1,4 +1,5 @@
 import {
+  filterNavGroups,
   navGroups,
   settingsNavItems,
   type NavTitleKey,
@@ -67,4 +68,18 @@ export function resolveBreadcrumbModel(pathname: string): BreadcrumbModel {
     href: match.href,
     exact: path === match.href,
   };
+}
+
+/**
+ * Resolves the parent group crumb to the first navigation item the current
+ * actor can actually open, so clicking the group never lands on a 403 page.
+ */
+export function resolveBreadcrumbGroupHref(
+  groupKey: NavTitleKey,
+  permissions: readonly string[],
+): string | null {
+  if (groupKey === "settings") return "/settings/profile";
+  const visibleGroups = filterNavGroups({ permissions: [...permissions] });
+  const group = visibleGroups.find((entry) => entry.titleKey === groupKey);
+  return group?.items[0]?.href ?? null;
 }

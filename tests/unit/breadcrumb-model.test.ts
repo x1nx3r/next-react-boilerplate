@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { resolveBreadcrumbModel } from "@/components/app-shell/breadcrumb-model";
+import {
+  resolveBreadcrumbGroupHref,
+  resolveBreadcrumbModel,
+} from "@/components/app-shell/breadcrumb-model";
 
 describe("breadcrumb model", () => {
   it("resolves module routes and groups instead of falling back to the dashboard", () => {
@@ -42,6 +45,27 @@ describe("breadcrumb model", () => {
       href: "/people",
       exact: false,
     });
+  });
+
+  it("links the group crumb to the first page the actor can open", () => {
+    expect(
+      resolveBreadcrumbGroupHref("performance", [
+        "hris.performance.cycle.read",
+      ]),
+    ).toBe("/performance/my");
+    expect(
+      resolveBreadcrumbGroupHref("performance", [
+        "hris.performance.cycle.read",
+        "hris.performance.cycle.manage",
+      ]),
+    ).toBe("/performance");
+    expect(
+      resolveBreadcrumbGroupHref("administration", ["hris.identity.user.read"]),
+    ).toBe("/admin/users");
+    expect(resolveBreadcrumbGroupHref("settings", [])).toBe(
+      "/settings/profile",
+    );
+    expect(resolveBreadcrumbGroupHref("reports", [])).toBeNull();
   });
 
   it("keeps dashboard and unknown paths on the dashboard crumb", () => {

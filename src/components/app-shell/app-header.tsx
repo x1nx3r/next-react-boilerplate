@@ -7,7 +7,13 @@ import { Breadcrumbs } from "./breadcrumbs";
 import { LocaleSwitcher } from "./locale-switcher";
 import { ThemeToggle } from "./theme-toggle";
 
-export async function AppHeader({ unreadCount }: { unreadCount: number }) {
+export async function AppHeader({
+  unreadCount,
+  permissions = [],
+}: {
+  unreadCount: number;
+  permissions?: readonly string[];
+}) {
   const t = await getTranslations("notifications.bell");
   const badge = formatUnreadBadge(unreadCount);
   const notificationLabel = badge
@@ -20,7 +26,7 @@ export async function AppHeader({ unreadCount }: { unreadCount: number }) {
         orientation="vertical"
         className="mr-1 data-[orientation=vertical]:h-4"
       />
-      <Breadcrumbs />
+      <Breadcrumbs permissions={permissions} />
       <div className="ml-auto flex items-center gap-1">
         <NotificationBell unreadCount={unreadCount} label={notificationLabel} />
         <LocaleSwitcher />

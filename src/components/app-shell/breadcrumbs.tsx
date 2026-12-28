@@ -14,12 +14,22 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { resolveBreadcrumbModel } from "./breadcrumb-model";
+import {
+  resolveBreadcrumbGroupHref,
+  resolveBreadcrumbModel,
+} from "./breadcrumb-model";
 
-export function Breadcrumbs() {
+export function Breadcrumbs({
+  permissions = [],
+}: {
+  permissions?: readonly string[];
+}) {
   const pathname = usePathname();
   const tNav = useTranslations("nav");
   const model = resolveBreadcrumbModel(pathname);
+  const groupHref = model.groupKey
+    ? resolveBreadcrumbGroupHref(model.groupKey, permissions)
+    : null;
 
   if (model.itemKey === "dashboard" && !model.groupKey) {
     return (
@@ -45,9 +55,15 @@ export function Breadcrumbs() {
           <Fragment>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <span className="text-muted-foreground">
-                {tNav(model.groupKey)}
-              </span>
+              {groupHref ? (
+                <BreadcrumbLink asChild>
+                  <Link href={groupHref as Route}>{tNav(model.groupKey)}</Link>
+                </BreadcrumbLink>
+              ) : (
+                <span className="text-muted-foreground">
+                  {tNav(model.groupKey)}
+                </span>
+              )}
             </BreadcrumbItem>
           </Fragment>
         ) : null}
