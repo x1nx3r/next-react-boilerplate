@@ -149,7 +149,7 @@ export function ProfilePhotoCard({
   }
 
   return (
-    <Card size="sm">
+    <Card size="sm" className="rounded-2xl">
       <CardHeader>
         <CardTitle>{t("title")}</CardTitle>
         <CardDescription>
@@ -159,16 +159,16 @@ export function ProfilePhotoCard({
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <Avatar className="size-16 shrink-0 rounded-2xl ring-1 ring-border/60 sm:size-20">
+        <Avatar className="size-16 shrink-0 rounded-nested-2xl ring-1 ring-border/60 sm:size-20">
           {currentUrl ? (
             <AvatarImage
               key={currentUrl}
               src={currentUrl}
               alt={t("alt", { name })}
-              className="rounded-2xl"
+              className="rounded-nested-2xl"
             />
           ) : null}
-          <AvatarFallback className="rounded-2xl bg-primary/10 text-xl text-primary sm:text-2xl">
+          <AvatarFallback className="rounded-nested-2xl bg-primary/10 text-xl text-primary sm:text-2xl">
             {initials(name)}
           </AvatarFallback>
         </Avatar>

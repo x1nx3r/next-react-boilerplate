@@ -62,6 +62,23 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Nested/concentric radius scale: child radius = parent radius minus inset step. */
+@utility rounded-nested-sm {
+  border-radius: calc(var(--radius) * 0.6 - 0.125rem);
+}
+@utility rounded-nested-md {
+  border-radius: calc(var(--radius) * 0.8 - 0.125rem);
+}
+@utility rounded-nested-lg {
+  border-radius: calc(var(--radius) - 0.25rem);
+}
+@utility rounded-nested-xl {
+  border-radius: calc(var(--radius) * 1.4 - 0.25rem);
+}
+@utility rounded-nested-2xl {
+  border-radius: calc(var(--radius) * 1.8 - 0.25rem);
+}
+
 :root {
   --background: #ffffff;
   --foreground: #0d253d;

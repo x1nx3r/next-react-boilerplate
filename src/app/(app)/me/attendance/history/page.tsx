@@ -323,7 +323,7 @@ export default async function AttendanceHistoryPage({
                     aria-label={`${formatCalendarDate(cell.date, localeTag)} · ${statusLabel}`}
                     aria-current={selected ? "date" : undefined}
                     className={cn(
-                      "relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-1.5 text-center transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-16",
+                      "relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-nested-xl border px-1 py-1.5 text-center transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-16",
                       !cell.inMonth && "opacity-35",
                       record
                         ? (STATUS_CELL_CLASS[record.dayStatus] ??

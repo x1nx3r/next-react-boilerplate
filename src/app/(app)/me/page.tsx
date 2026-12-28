@@ -163,17 +163,17 @@ export default async function MePage() {
         hideIntroOnMobile
       />
 
-      <Card size="sm" className="overflow-hidden">
+      <Card size="sm" className="overflow-hidden rounded-2xl">
         <CardContent className="flex items-center gap-4 p-4">
-          <Avatar className="size-14 shrink-0 rounded-2xl ring-1 ring-border/60 sm:size-16">
+          <Avatar className="size-14 shrink-0 rounded-nested-2xl ring-1 ring-border/60 sm:size-16">
             {photoUrl ? (
               <AvatarImage
                 src={photoUrl}
                 alt={t("avatarAlt", { name: session.user.name })}
-                className="rounded-2xl"
+                className="rounded-nested-2xl"
               />
             ) : null}
-            <AvatarFallback className="rounded-2xl bg-primary/10 text-lg text-primary">
+            <AvatarFallback className="rounded-nested-2xl bg-primary/10 text-lg text-primary">
               {initials(session.user.name)}
             </AvatarFallback>
           </Avatar>

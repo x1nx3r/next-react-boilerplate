@@ -26,7 +26,7 @@ export function StatCard({
         </CardTitle>
         {Icon ? (
           <CardAction>
-            <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15 transition-colors group-hover/card:bg-primary/15">
+            <span className="grid size-9 place-items-center rounded-nested-xl bg-primary/10 text-primary ring-1 ring-primary/15 transition-colors group-hover/card:bg-primary/15">
               <Icon className="size-4" />
             </span>
           </CardAction>

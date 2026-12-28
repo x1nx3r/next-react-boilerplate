@@ -210,7 +210,7 @@ export const PunchCamera = forwardRef<
       <div
         className={cn(
           aspectClassName,
-          "relative w-full overflow-hidden rounded-xl border border-border bg-muted",
+          "relative w-full overflow-hidden rounded-nested-2xl border border-border bg-muted",
         )}
       >
         <video

@@ -92,14 +92,18 @@ export default async function DashboardPage() {
             </Button>
           }
         />
-        <Card className="relative gap-0 overflow-hidden">
+        <Card className="relative gap-0 overflow-hidden rounded-2xl">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,color-mix(in_oklab,var(--primary)_14%,transparent),transparent_62%)]" />
           <CardContent className="relative flex flex-col gap-6 p-6 sm:flex-row sm:items-center">
-            <Avatar className="size-16 rounded-2xl ring-1 ring-border/60">
+            <Avatar className="size-16 rounded-nested-2xl ring-1 ring-border/60">
               {photoUrl ? (
-                <AvatarImage src={photoUrl} alt="" className="rounded-2xl" />
+                <AvatarImage
+                  src={photoUrl}
+                  alt=""
+                  className="rounded-nested-2xl"
+                />
               ) : null}
-              <AvatarFallback className="rounded-2xl bg-primary/10 text-xl text-primary">
+              <AvatarFallback className="rounded-nested-2xl bg-primary/10 text-xl text-primary">
                 {initials(session.user.name)}
               </AvatarFallback>
             </Avatar>

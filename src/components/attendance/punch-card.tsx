@@ -347,7 +347,7 @@ export function PunchCard({
       <div
         role="group"
         aria-label={t("workMode")}
-        className="grid grid-cols-2 gap-1 rounded-xl border border-border/70 bg-muted/40 p-1"
+        className="grid grid-cols-2 gap-1 rounded-nested-2xl border border-border/70 bg-muted/40 p-1"
       >
         <button
           type="button"
@@ -550,7 +550,7 @@ export function PunchCard({
   const restingButton = (
     <Button
       type="button"
-      className="h-12 w-full rounded-xl text-sm font-medium sm:w-auto sm:min-w-44 sm:rounded-lg md:h-10"
+      className="h-12 w-full rounded-nested-2xl text-sm font-medium sm:w-auto sm:min-w-44 sm:rounded-nested-xl md:h-10"
       disabled={pending !== null}
       onClick={handleRestingAction}
     >
@@ -629,7 +629,7 @@ export function PunchCard({
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5">
+          <div className="rounded-nested-2xl border border-border/60 bg-muted/30 px-3 py-2.5">
             <dt className="text-[11px] font-medium text-muted-foreground">
               {t("clockIn")}
             </dt>
@@ -637,7 +637,7 @@ export function PunchCard({
               {formatInstant(day?.clockInAt ?? fallbackClockInAt)}
             </dd>
           </div>
-          <div className="rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5">
+          <div className="rounded-nested-2xl border border-border/60 bg-muted/30 px-3 py-2.5">
             <dt className="text-[11px] font-medium text-muted-foreground">
               {t("clockOut")}
             </dt>
@@ -645,7 +645,7 @@ export function PunchCard({
               {formatInstant(day?.clockOutAt ?? fallbackClockOutAt)}
             </dd>
           </div>
-          <div className="rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5">
+          <div className="rounded-nested-2xl border border-border/60 bg-muted/30 px-3 py-2.5">
             <dt className="text-[11px] font-medium text-muted-foreground">
               {t("worked")}
             </dt>
@@ -653,7 +653,7 @@ export function PunchCard({
               {t("minutes", { count: day?.workedMinutes ?? 0 })}
             </dd>
           </div>
-          <div className="rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5">
+          <div className="rounded-nested-2xl border border-border/60 bg-muted/30 px-3 py-2.5">
             <dt className="text-[11px] font-medium text-muted-foreground">
               {t("late")}
             </dt>
@@ -678,7 +678,7 @@ export function PunchCard({
               {restingButton}
             </div>
             {error && workMode === "WFO" && !photoRequired ? (
-              <div className="rounded-lg border border-border p-2">
+              <div className="rounded-nested-xl border border-border p-2">
                 {renderAdvancedLocation("resting")}
               </div>
             ) : null}
