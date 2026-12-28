@@ -90,33 +90,35 @@ export default async function MyAttendancePage() {
   const canRequestLeave = can(actor, "hris.leave.request");
   const quote = dailyQuoteForDate(context.today);
   return (
-    <div className="flex flex-col md:flex-1 md:gap-6">
+    <div className="flex flex-1 flex-col md:gap-6">
       <PageHeader
         title={t("title")}
         description={t("description")}
         hideIntroOnMobile
       />
-      <AttendanceMobileHero
-        today={context.today}
-        timezone={context.timezone}
-        initialNow={new Date().toISOString()}
-        quote={quote}
-      />
-      <div className="flex flex-col max-md:mt-[clamp(2rem,8dvh,5rem)]">
-        {workDayStatus && !workDayStatus.isWorkingDay ? (
-          <NonWorkingDayCard today={context.today} workDay={workDayStatus} />
-        ) : (
-          <PunchCard
-            today={context.today}
-            timezone={context.timezone}
-            day={todayDay}
-            openCheckIn={punchState.openCheckIn}
-            fallbackClockInAt={punchState.clockInAt}
-            fallbackClockOutAt={punchState.clockOutAt}
-            photoRequired={photoRequired ?? true}
-            wfhEnabled={wfhEnabled ?? true}
-          />
-        )}
+      <div className="flex flex-col max-md:my-auto md:contents">
+        <AttendanceMobileHero
+          today={context.today}
+          timezone={context.timezone}
+          initialNow={new Date().toISOString()}
+          quote={quote}
+        />
+        <div className="flex flex-col max-md:mt-[clamp(2rem,8dvh,5rem)]">
+          {workDayStatus && !workDayStatus.isWorkingDay ? (
+            <NonWorkingDayCard today={context.today} workDay={workDayStatus} />
+          ) : (
+            <PunchCard
+              today={context.today}
+              timezone={context.timezone}
+              day={todayDay}
+              openCheckIn={punchState.openCheckIn}
+              fallbackClockInAt={punchState.clockInAt}
+              fallbackClockOutAt={punchState.clockOutAt}
+              photoRequired={photoRequired ?? true}
+              wfhEnabled={wfhEnabled ?? true}
+            />
+          )}
+        </div>
       </div>
       <section className="hidden flex-col gap-3 md:flex">
         <h2 className="text-xl font-medium tracking-tight">

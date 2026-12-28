@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Stars01Icon } from "@x1nx3r/altics-react-icons";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { DailyQuote } from "@/lib/fortune/daily";
@@ -54,23 +53,19 @@ export function AttendanceMobileHero({
       aria-label={t("fortuneLabel")}
       className="flex flex-col items-center text-center md:hidden"
     >
-      <time
-        dateTime={now.toISOString()}
-        className="w-full text-center text-[length:calc((100vw-2rem)/2.6)] leading-[0.85] font-semibold tracking-[-0.06em] whitespace-nowrap text-foreground tabular-nums"
-      >
-        {hours}:{minutes}
-      </time>
-      <p className="mt-[clamp(0.65rem,2.5vw,1rem)] text-[clamp(1rem,4vw,1.2rem)] leading-snug font-medium text-muted-foreground">
+      <p className="text-[clamp(1rem,4vw,1.2rem)] leading-snug font-medium text-muted-foreground">
         <span className="block">
           {weekday} {monthDay}
         </span>
         <span className="block">{year}</span>
       </p>
+      <time
+        dateTime={now.toISOString()}
+        className="mt-[clamp(0.35rem,1.5vw,0.75rem)] w-full text-center text-[length:calc((100vw-2rem)/2.6)] leading-[0.85] font-semibold tracking-[-0.06em] whitespace-nowrap text-foreground tabular-nums"
+      >
+        {hours}:{minutes}
+      </time>
       <figure className="mt-[clamp(1rem,4vw,1.5rem)] flex max-w-[min(25rem,100%)] flex-col items-center gap-2">
-        <Stars01Icon
-          aria-hidden="true"
-          className="size-4 shrink-0 text-primary"
-        />
         <blockquote className="font-display text-[clamp(1.35rem,5.4vw,1.85rem)] leading-snug text-balance text-foreground">
           “{quote.text}”
         </blockquote>
