@@ -38,7 +38,8 @@ The mobile redesign targets the employee daily loop on phone-sized viewports
   radial gradient anchored at the bottom-right corner that bleeds from below
   the header to the bottom nav, then a deterministic
   daily motivational quote (in the display serif) with author, selected from
-  `success-motivational-quotes` by date. The hero and action area are centered
+  `success-motivational-quotes` with a per-user sequence seeded by the user ID
+  and advanced by date, so each user sees their own stable quote for the day. The hero and action area are centered
   between the app header and bottom navigation for balanced top/bottom
   margins. The clock uses an animated aurora-like text gradient: layered radial
   blobs from the theme accents (`--info`/`--success`, `--primary`/`--chart-3`,

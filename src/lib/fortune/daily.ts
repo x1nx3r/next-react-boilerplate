@@ -31,15 +31,29 @@ function parseDateKey(dateKey: string): number | null {
   return Number.isNaN(timestamp) ? null : Math.floor(timestamp / MS_PER_DAY);
 }
 
-/** Picks a deterministic motivational quote for an ISO date (YYYY-MM-DD). */
-export function dailyQuoteForDate(dateKey: string): DailyQuote {
+function hashUserSeed(seed: string): number {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash ^= seed.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
+/**
+ * Picks a deterministic daily quote for an ISO date (YYYY-MM-DD). A user seed
+ * (for example the user ID) gives each user their own daily sequence while
+ * keeping the quote stable for that user throughout the day.
+ */
+export function dailyQuoteForDate(dateKey: string, seed?: string): DailyQuote {
   if (DAILY_QUOTES.length === 0) {
     return { text: "Make today count.", author: "Daily motivation" };
   }
   const dayNumber =
     parseDateKey(dateKey) ?? Math.floor(Date.now() / MS_PER_DAY);
+  const offset = seed ? hashUserSeed(seed) : 0;
   const index =
-    ((dayNumber % DAILY_QUOTES.length) + DAILY_QUOTES.length) %
+    (((dayNumber + offset) % DAILY_QUOTES.length) + DAILY_QUOTES.length) %
     DAILY_QUOTES.length;
   return DAILY_QUOTES[index] ?? DAILY_QUOTES[0]!;
 }

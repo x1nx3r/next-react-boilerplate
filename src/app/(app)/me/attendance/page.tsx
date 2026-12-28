@@ -88,7 +88,7 @@ export default async function MyAttendancePage() {
     getOwnTodayWorkDayStatus(actor, context),
   ]);
   const canRequestLeave = can(actor, "hris.leave.request");
-  const quote = dailyQuoteForDate(context.today);
+  const quote = dailyQuoteForDate(context.today, actor.userId);
   return (
     <div className="relative isolate flex flex-1 flex-col md:gap-6">
       <div
