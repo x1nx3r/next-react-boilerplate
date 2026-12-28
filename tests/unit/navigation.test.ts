@@ -82,6 +82,7 @@ describe("navigation configuration", () => {
       "/approvals",
       "/notifications",
       "/payroll",
+      "/payroll/components",
       "/payroll/adjustments",
       "/payroll/payslips",
       "/me/payslips",
@@ -397,6 +398,7 @@ describe("navigation configuration", () => {
   it("shows payroll items in the payroll group in order and by token", () => {
     expect(payrollNavItems.map((item) => item.href)).toEqual([
       "/payroll",
+      "/payroll/components",
       "/payroll/adjustments",
       "/payroll/payslips",
     ]);
@@ -404,6 +406,7 @@ describe("navigation configuration", () => {
       permissions: [
         "hris.payroll.period.read",
         "hris.payroll.run.read",
+        "hris.payroll.component.read",
         "hris.payroll.adjustment.read",
         "hris.payroll.payslip.read",
       ],
@@ -417,6 +420,7 @@ describe("navigation configuration", () => {
     const payroll = groups.find((group) => group.key === "payroll");
     expect(payroll?.items.map((item) => item.href)).toEqual([
       "/payroll",
+      "/payroll/components",
       "/payroll/adjustments",
       "/payroll/payslips",
     ]);
@@ -638,6 +642,7 @@ describe("active navigation matching", () => {
   it("keeps root payroll inactive on sibling payroll pages", () => {
     const payrollItems = [
       { href: "/payroll" },
+      { href: "/payroll/components" },
       { href: "/payroll/adjustments" },
       { href: "/payroll/payslips" },
     ];

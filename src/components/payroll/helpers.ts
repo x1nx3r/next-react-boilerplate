@@ -47,6 +47,20 @@ export function parsePayrollRunTab(
     : "review";
 }
 
+const SALARY_COMPONENT_STATUS_FILTERS = ["ACTIVE", "ARCHIVED", "ALL"] as const;
+export type SalaryComponentStatusFilter =
+  (typeof SALARY_COMPONENT_STATUS_FILTERS)[number];
+
+export function parseSalaryComponentStatusFilter(
+  value: string | string[] | undefined,
+): SalaryComponentStatusFilter {
+  const candidate = payrollSearchParam(value)?.toUpperCase();
+  return candidate &&
+    (SALARY_COMPONENT_STATUS_FILTERS as readonly string[]).includes(candidate)
+    ? (candidate as SalaryComponentStatusFilter)
+    : "ACTIVE";
+}
+
 export type PayrollRunStepAction =
   | "calculate"
   | "verify"

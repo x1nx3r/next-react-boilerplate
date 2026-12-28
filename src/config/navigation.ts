@@ -22,6 +22,7 @@ import {
   RouteIcon as Career,
   Scale01Icon as Scale,
   ShieldTickIcon as ShieldCheck,
+  Sliders02Icon as SalaryComponents,
   Target03Icon as MyPerformance,
   Wallet01Icon as Wallet,
   UserCircleIcon as UserCircle,
@@ -44,6 +45,7 @@ export type NavTitleKey =
   | "myPayslips"
   | "approvals"
   | "periodsRuns"
+  | "salaryComponents"
   | "payrollAdjustments"
   | "payslips"
   | "users"
@@ -176,6 +178,12 @@ export const payrollNavItems: NavItem[] = [
     href: "/payroll",
     icon: Wallet,
     permissions: ["hris.payroll.period.read", "hris.payroll.run.read"],
+  },
+  {
+    titleKey: "salaryComponents",
+    href: "/payroll/components",
+    icon: SalaryComponents,
+    permissions: ["hris.payroll.component.read"],
   },
   {
     titleKey: "payrollAdjustments",

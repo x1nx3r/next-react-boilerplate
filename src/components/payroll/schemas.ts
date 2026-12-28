@@ -151,3 +151,72 @@ export const adjustmentFormSchema = z.object({
   clientRequestId,
 });
 export type AdjustmentFormValues = z.infer<typeof adjustmentFormSchema>;
+
+export const SALARY_COMPONENT_TYPE_VALUES = [
+  "EARNING",
+  "DEDUCTION",
+  "EMPLOYER_COST",
+] as const;
+export type SalaryComponentTypeFormValue =
+  (typeof SALARY_COMPONENT_TYPE_VALUES)[number];
+
+export const SALARY_COMPONENT_STATUS_VALUES = ["ACTIVE", "ARCHIVED"] as const;
+export type SalaryComponentStatusValue =
+  (typeof SALARY_COMPONENT_STATUS_VALUES)[number];
+
+export const BPJS_CATEGORY_FORM_VALUES = [
+  "NONE",
+  "KESEHATAN",
+  "JHT",
+  "JP",
+] as const;
+export type BpjsCategoryFormValue = (typeof BPJS_CATEGORY_FORM_VALUES)[number];
+
+export const salaryComponentFormSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1, "payroll.field.required")
+    .max(64, "payroll.field.tooLong")
+    .transform((value) => value.toUpperCase())
+    .refine((value) => /^[A-Z0-9_]+$/.test(value), {
+      message: "payroll.field.invalidCode",
+    }),
+  name: z
+    .string()
+    .trim()
+    .min(1, "payroll.field.required")
+    .max(160, "payroll.field.tooLong"),
+  type: z.enum(SALARY_COMPONENT_TYPE_VALUES, {
+    message: "payroll.field.invalidValue",
+  }),
+  taxable: z.boolean(),
+  defaultAmount: z
+    .string()
+    .trim()
+    .refine((value) => value === "" || /^\d+(\.\d{1,2})?$/.test(value), {
+      message: "payroll.field.invalidMoney",
+    }),
+  bpjsCategory: z.enum(BPJS_CATEGORY_FORM_VALUES, {
+    message: "payroll.field.invalidValue",
+  }),
+  pph21Flag: z.boolean(),
+  clientRequestId,
+});
+export type SalaryComponentFormValues = z.infer<
+  typeof salaryComponentFormSchema
+>;
+
+export const updateSalaryComponentFormSchema = salaryComponentFormSchema.extend(
+  {
+    componentId: requiredId,
+  },
+);
+
+export const setSalaryComponentStatusFormSchema = z.object({
+  componentId: requiredId,
+  status: z.enum(SALARY_COMPONENT_STATUS_VALUES, {
+    message: "payroll.field.invalidValue",
+  }),
+  clientRequestId,
+});

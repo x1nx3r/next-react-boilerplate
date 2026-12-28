@@ -111,7 +111,8 @@
     "exports": "Ekspor",
     "myAttendance": "Kehadiran saya",
     "myLeave": "Cuti saya",
-    "approvals": "Persetujuan"
+    "approvals": "Persetujuan",
+    "salaryComponents": "Komponen gaji"
   },
   "auth": {
     "brand": {
@@ -2111,7 +2112,8 @@
       "invalidMonth": "Gunakan format YYYY-MM.",
       "invalidDate": "Masukkan tanggal yang valid.",
       "reasonRequired": "Alasan wajib diisi untuk proses khusus.",
-      "mustBePositive": "Nominal harus lebih besar dari nol."
+      "mustBePositive": "Nominal harus lebih besar dari nol.",
+      "invalidCode": "Gunakan huruf kapital, angka, dan garis bawah saja."
     },
     "periods": {
       "description": "Buka periode bulanan, lalu tutup untuk mengambil snapshot populasi yang memenuhi syarat.",
@@ -2382,6 +2384,74 @@
     "tabs": {
       "runs": "Run",
       "periods": "Periode"
+    },
+    "components": {
+      "title": "Komponen gaji",
+      "description": "Tentukan komponen pendapatan, potongan, dan biaya pemberi kerja yang dipakai perhitungan penggajian.",
+      "new": "Komponen baru",
+      "createTitle": "Komponen gaji baru",
+      "createDescription": "Tambahkan komponen yang dapat dipakai proses penggajian untuk pendapatan, potongan, atau biaya pemberi kerja.",
+      "editTitle": "Ubah komponen gaji",
+      "editDescription": "Perbarui klasifikasi dan cara komponen ini dihitung.",
+      "filterStatus": "Saring berdasarkan status",
+      "table": {
+        "code": "Kode",
+        "name": "Nama",
+        "type": "Jenis",
+        "taxable": "Kena pajak",
+        "defaultAmount": "Nominal bawaan",
+        "mapping": "BPJS / PPh 21",
+        "status": "Status"
+      },
+      "types": {
+        "EARNING": "Pendapatan",
+        "DEDUCTION": "Potongan",
+        "EMPLOYER_COST": "Biaya pemberi kerja"
+      },
+      "statuses": {
+        "ACTIVE": "Aktif",
+        "ARCHIVED": "Diarsipkan"
+      },
+      "yes": "Ya",
+      "no": "Tidak",
+      "bpjsCategories": {
+        "KESEHATAN": "BPJS Kesehatan",
+        "JHT": "BPJS JHT",
+        "JP": "BPJS JP"
+      },
+      "actions": {
+        "archive": "Arsipkan",
+        "restore": "Pulihkan",
+        "submitCreate": "Buat komponen",
+        "submitSave": "Simpan perubahan"
+      },
+      "archiveConfirm": {
+        "title": "Arsipkan komponen gaji?",
+        "description": "{name} tetap tersimpan dalam riwayat, tetapi proses penggajian berhenti memakainya untuk perhitungan baru."
+      },
+      "messages": {
+        "created": "Komponen gaji dibuat.",
+        "updated": "Komponen gaji diperbarui.",
+        "archived": "Komponen gaji diarsipkan.",
+        "restored": "Komponen gaji dipulihkan."
+      },
+      "emptyTitle": "Belum ada komponen gaji",
+      "emptyHelper": "Buat komponen seperti BASIC, ALLOWANCE_* dan DEDUCTION_* untuk menjalankan perhitungan penggajian.",
+      "fields": {
+        "code": "Kode",
+        "codeHint": "Huruf kapital, angka, dan garis bawah. Tidak dapat diubah setelah dibuat.",
+        "name": "Nama",
+        "type": "Jenis",
+        "taxable": "Kena pajak",
+        "taxableHint": "Masukkan komponen ini ke penghasilan kena pajak bila berlaku.",
+        "defaultAmount": "Nominal bawaan",
+        "defaultAmountHint": "Opsional. Kosongkan bila nominal berasal dari kompensasi atau sumber lain.",
+        "bpjsCategory": "Kategori BPJS",
+        "bpjsCategoryNone": "Bukan komponen BPJS",
+        "bpjsCategoryHint": "Dipakai komponen potongan dan biaya pemberi kerja dalam perhitungan BPJS.",
+        "pph21Flag": "Komponen PPh 21",
+        "pph21FlagHint": "Pakai komponen potongan ini untuk menyimpan hasil perhitungan PPh 21."
+      }
     }
   },
   "performance": {

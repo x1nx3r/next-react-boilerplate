@@ -10,6 +10,9 @@ import {
   openPeriodFormSchema,
   payoutFormSchema,
   runActionFormSchema,
+  salaryComponentFormSchema,
+  setSalaryComponentStatusFormSchema,
+  updateSalaryComponentFormSchema,
   verifyRunFormSchema,
 } from "@/components/payroll/schemas";
 import { resolvePayrollActionError } from "@/components/payroll/helpers";
@@ -30,6 +33,10 @@ import {
 } from "./lifecycle";
 import { closePeriod, openPeriod } from "./periods";
 import { calculateRun, createRun } from "./runs";
+import {
+  updateSalaryComponent,
+  upsertSalaryComponent,
+} from "./salary-components";
 
 function rethrowPayrollActionError(error: unknown): never {
   if (error instanceof PermissionError) {
@@ -284,4 +291,96 @@ export const createAdjustmentAction = permissionActionClient(
     revalidatePath("/payroll/adjustments");
     revalidateRun(parsedInput.runId);
     return { ok: true, adjustmentId };
+  });
+
+function salaryComponentPayload(values: {
+  name: string;
+  type: "EARNING" | "DEDUCTION" | "EMPLOYER_COST";
+  taxable: boolean;
+  defaultAmount: string;
+  bpjsCategory: "NONE" | "KESEHATAN" | "JHT" | "JP";
+  pph21Flag: boolean;
+}) {
+  return {
+    name: values.name,
+    type: values.type,
+    taxable: values.taxable,
+    defaultAmount:
+      values.defaultAmount.trim() === "" ? null : values.defaultAmount.trim(),
+    bpjsCategory:
+      values.type === "EARNING" || values.bpjsCategory === "NONE"
+        ? null
+        : values.bpjsCategory,
+    pph21Flag: values.type === "DEDUCTION" ? values.pph21Flag : false,
+  };
+}
+
+export const createSalaryComponentAction = permissionActionClient(
+  "hris.payroll.component.manage",
+)
+  .inputSchema(salaryComponentFormSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    const { clientRequestId, code, ...values } = parsedInput;
+    try {
+      await upsertSalaryComponent(
+        ctx.actor,
+        {
+          code,
+          ...salaryComponentPayload(values),
+        },
+        {
+          idempotencyKey: clientRequestId,
+          scopeKey: "POST /api/v1/payroll/salary-components",
+        },
+      );
+    } catch (error) {
+      rethrowPayrollActionError(error);
+    }
+    revalidatePath("/payroll/components");
+    return { ok: true };
+  });
+
+export const updateSalaryComponentAction = permissionActionClient(
+  "hris.payroll.component.manage",
+)
+  .inputSchema(updateSalaryComponentFormSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    const { clientRequestId, componentId, ...values } = parsedInput;
+    try {
+      await updateSalaryComponent(
+        ctx.actor,
+        componentId,
+        salaryComponentPayload(values),
+        {
+          idempotencyKey: clientRequestId,
+          scopeKey: `PATCH /api/v1/payroll/salary-components/${componentId}`,
+        },
+      );
+    } catch (error) {
+      rethrowPayrollActionError(error);
+    }
+    revalidatePath("/payroll/components");
+    return { ok: true };
+  });
+
+export const setSalaryComponentStatusAction = permissionActionClient(
+  "hris.payroll.component.manage",
+)
+  .inputSchema(setSalaryComponentStatusFormSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    try {
+      await updateSalaryComponent(
+        ctx.actor,
+        parsedInput.componentId,
+        { status: parsedInput.status },
+        {
+          idempotencyKey: parsedInput.clientRequestId,
+          scopeKey: `PATCH /api/v1/payroll/salary-components/${parsedInput.componentId}`,
+        },
+      );
+    } catch (error) {
+      rethrowPayrollActionError(error);
+    }
+    revalidatePath("/payroll/components");
+    return { ok: true };
   });

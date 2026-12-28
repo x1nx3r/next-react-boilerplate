@@ -9,6 +9,7 @@ import {
   parsePayrollRunTab,
   parsePayrollTab,
   parsePayslipDeductions,
+  parseSalaryComponentStatusFilter,
   periodMonthLabel,
   resolvePayrollActionError,
   resolveRunStepAvailability,
@@ -22,6 +23,7 @@ import {
   financeSignOffFormSchema,
   openPeriodFormSchema,
   payoutFormSchema,
+  salaryComponentFormSchema,
   verifyRunFormSchema,
 } from "@/components/payroll/schemas";
 import type { PayrollRunStepState } from "@/components/payroll/types";
@@ -70,6 +72,45 @@ function makeRun(
   };
 }
 
+describe("salary component form schema", () => {
+  it("normalizes codes and validates amount formatting", () => {
+    const valid = salaryComponentFormSchema.safeParse({
+      code: " deduction_custom ",
+      name: "Custom deduction",
+      type: "DEDUCTION",
+      taxable: false,
+      defaultAmount: "125000.50",
+      bpjsCategory: "NONE",
+      pph21Flag: false,
+      clientRequestId: "req-1",
+    });
+    expect(valid.success).toBe(true);
+    if (valid.success) expect(valid.data.code).toBe("DEDUCTION_CUSTOM");
+    const invalidCode = salaryComponentFormSchema.safeParse({
+      code: "bad code!",
+      name: "Custom deduction",
+      type: "DEDUCTION",
+      taxable: false,
+      defaultAmount: "",
+      bpjsCategory: "NONE",
+      pph21Flag: false,
+      clientRequestId: "req-2",
+    });
+    expect(invalidCode.success).toBe(false);
+    const invalidAmount = salaryComponentFormSchema.safeParse({
+      code: "DEDUCTION_OK",
+      name: "Custom deduction",
+      type: "DEDUCTION",
+      taxable: false,
+      defaultAmount: "12.345",
+      bpjsCategory: "NONE",
+      pph21Flag: false,
+      clientRequestId: "req-3",
+    });
+    expect(invalidAmount.success).toBe(false);
+  });
+});
+
 describe("payroll page tabs", () => {
   it("parses tab query values with safe defaults", () => {
     expect(parsePayrollTab("periods")).toBe("periods");
@@ -78,6 +119,9 @@ describe("payroll page tabs", () => {
     expect(parsePayrollRunTab("monthly")).toBe("monthly");
     expect(parsePayrollRunTab("adjustments")).toBe("adjustments");
     expect(parsePayrollRunTab("unknown")).toBe("review");
+    expect(parseSalaryComponentStatusFilter("archived")).toBe("ARCHIVED");
+    expect(parseSalaryComponentStatusFilter("all")).toBe("ALL");
+    expect(parseSalaryComponentStatusFilter("unknown")).toBe("ACTIVE");
   });
 });
 

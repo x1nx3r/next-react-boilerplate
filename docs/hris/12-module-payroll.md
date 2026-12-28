@@ -102,6 +102,9 @@ manager access to another employee's payslip or salary returns
 - `/payroll`: periods and runs list; open/close period dialog; create run.
 - `/payroll/runs/[id]`: review table per employee, variance flags, verify,
   approve, finance sign-off, finalize, payout controls (visible per token).
+- `/payroll/components`: salary component configuration list, status filter,
+  create/edit dialog, archive and restore actions (`hris.payroll.component.read`
+  / `.manage`).
 - `/payroll/adjustments`: list + create (post-final).
 - `/payroll/payslips` and `/payslips/[id]`: own payslips (employee), scope
   list (HR/Payroll), printable HTML view, download via signed token.

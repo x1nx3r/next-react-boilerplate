@@ -135,3 +135,15 @@ export type PayrollAdjustmentView = {
   createdAt: string;
   appliedAt: string | null;
 };
+
+export type SalaryComponentView = {
+  id: string;
+  code: string;
+  name: string;
+  type: "EARNING" | "DEDUCTION" | "EMPLOYER_COST";
+  taxable: boolean;
+  defaultAmount: string | null;
+  bpjsCategory: string | null;
+  pph21Flag: boolean;
+  status: "ACTIVE" | "ARCHIVED";
+};

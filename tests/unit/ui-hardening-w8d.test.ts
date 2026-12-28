@@ -245,6 +245,58 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "hiring.vacancyDetail.tabs.overview",
       "hiring.vacancyDetail.tabs.pipeline",
       "hiring.vacancyDetail.tabs.scorecard",
+      "nav.salaryComponents",
+      "payroll.field.invalidCode",
+      "payroll.components.title",
+      "payroll.components.description",
+      "payroll.components.new",
+      "payroll.components.createTitle",
+      "payroll.components.createDescription",
+      "payroll.components.editTitle",
+      "payroll.components.editDescription",
+      "payroll.components.filterStatus",
+      "payroll.components.table.code",
+      "payroll.components.table.name",
+      "payroll.components.table.type",
+      "payroll.components.table.taxable",
+      "payroll.components.table.defaultAmount",
+      "payroll.components.table.mapping",
+      "payroll.components.table.status",
+      "payroll.components.types.EARNING",
+      "payroll.components.types.DEDUCTION",
+      "payroll.components.types.EMPLOYER_COST",
+      "payroll.components.statuses.ACTIVE",
+      "payroll.components.statuses.ARCHIVED",
+      "payroll.components.yes",
+      "payroll.components.no",
+      "payroll.components.bpjsCategories.KESEHATAN",
+      "payroll.components.bpjsCategories.JHT",
+      "payroll.components.bpjsCategories.JP",
+      "payroll.components.actions.archive",
+      "payroll.components.actions.restore",
+      "payroll.components.actions.submitCreate",
+      "payroll.components.actions.submitSave",
+      "payroll.components.archiveConfirm.title",
+      "payroll.components.archiveConfirm.description",
+      "payroll.components.messages.created",
+      "payroll.components.messages.updated",
+      "payroll.components.messages.archived",
+      "payroll.components.messages.restored",
+      "payroll.components.emptyTitle",
+      "payroll.components.emptyHelper",
+      "payroll.components.fields.code",
+      "payroll.components.fields.codeHint",
+      "payroll.components.fields.name",
+      "payroll.components.fields.type",
+      "payroll.components.fields.taxable",
+      "payroll.components.fields.taxableHint",
+      "payroll.components.fields.defaultAmount",
+      "payroll.components.fields.defaultAmountHint",
+      "payroll.components.fields.bpjsCategory",
+      "payroll.components.fields.bpjsCategoryNone",
+      "payroll.components.fields.bpjsCategoryHint",
+      "payroll.components.fields.pph21Flag",
+      "payroll.components.fields.pph21FlagHint",
     ];
     for (const key of added) {
       expect(enKeys, key).toContain(key);
@@ -258,8 +310,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "de62394b43f1c0d2907b679deac9fa9f34570f286e7a57d4f3a7b2cb1c1aef9a",
     );
-    expect(enKeys).toHaveLength(3039);
-    expect(idKeys).toHaveLength(3039);
+    expect(enKeys).toHaveLength(3091);
+    expect(idKeys).toHaveLength(3091);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 

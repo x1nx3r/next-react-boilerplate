@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   getPayslip: vi.fn(),
   listPayslips: vi.fn(),
   listAdjustments: vi.fn(),
+  listSalaryComponents: vi.fn(),
   getPayrollCompanyMap: vi.fn(),
   listPayrollCompanies: vi.fn(),
   listPayrollPeriodOptions: vi.fn(),
@@ -65,6 +66,10 @@ vi.mock("@/lib/payroll/payslips", () => ({
 }));
 vi.mock("@/lib/payroll/adjustments", () => ({
   listAdjustments: (...args: unknown[]) => mocks.listAdjustments(...args),
+}));
+vi.mock("@/lib/payroll/salary-components", () => ({
+  listSalaryComponents: (...args: unknown[]) =>
+    mocks.listSalaryComponents(...args),
 }));
 vi.mock("@/components/payroll/queries", () => ({
   getPayrollCompanyMap: (...args: unknown[]) =>
@@ -109,11 +114,18 @@ vi.mock("@/components/payroll/payslips-table", () => ({
 vi.mock("@/components/payroll/download-payslip-document-button", () => ({
   DownloadPayslipDocumentButton: () => null,
 }));
+vi.mock("@/components/payroll/salary-component-dialog", () => ({
+  SalaryComponentDialog: () => null,
+}));
+vi.mock("@/components/payroll/salary-component-status-button", () => ({
+  SalaryComponentStatusButton: () => null,
+}));
 
 import { PermissionError } from "@/lib/identity/authorize";
 import { DomainError } from "@/lib/platform/errors";
 import PayrollAdjustmentsPage from "@/app/(app)/payroll/adjustments/page";
 import MyPayslipsPage from "@/app/(app)/me/payslips/page";
+import PayrollComponentsPage from "@/app/(app)/payroll/components/page";
 import PayrollPage from "@/app/(app)/payroll/page";
 import PayrollPayslipDetailPage from "@/app/(app)/payroll/payslips/[id]/page";
 import PayrollPayslipsPage from "@/app/(app)/payroll/payslips/page";
@@ -151,6 +163,29 @@ describe("payroll page guards", () => {
     const error = await capture(PayrollPage());
     expect(error).toBeInstanceOf(RedirectSignal);
     expect((error as RedirectSignal).url).toBe("/403");
+  });
+
+  it("redirects /payroll/components to /403 without component.read", async () => {
+    mocks.requireActor.mockResolvedValue(actor(["hris.payroll.run.read"]));
+    const error = await capture(
+      PayrollComponentsPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(error).toBeInstanceOf(RedirectSignal);
+    expect((error as RedirectSignal).url).toBe("/403");
+  });
+
+  it("renders /payroll/components for a component reader", async () => {
+    mocks.requireActor.mockResolvedValue(
+      actor(["hris.payroll.component.read"]),
+    );
+    mocks.listSalaryComponents.mockResolvedValue({
+      data: [],
+      nextCursor: null,
+    });
+    const page = await capture(
+      PayrollComponentsPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(page).not.toBeInstanceOf(RedirectSignal);
   });
 
   it("redirects /payroll/adjustments to /403 without read or adjust tokens", async () => {

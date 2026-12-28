@@ -111,7 +111,8 @@
     "exports": "Exports",
     "myAttendance": "My attendance",
     "myLeave": "My leave",
-    "approvals": "Approvals"
+    "approvals": "Approvals",
+    "salaryComponents": "Salary components"
   },
   "auth": {
     "brand": {
@@ -2111,7 +2112,8 @@
       "invalidMonth": "Use YYYY-MM format.",
       "invalidDate": "Enter a valid date.",
       "reasonRequired": "A reason is required for special runs.",
-      "mustBePositive": "Amount must be greater than zero."
+      "mustBePositive": "Amount must be greater than zero.",
+      "invalidCode": "Use uppercase letters, numbers and underscores only."
     },
     "periods": {
       "description": "Open a monthly period, then close it to snapshot the eligible population.",
@@ -2382,6 +2384,74 @@
     "tabs": {
       "runs": "Runs",
       "periods": "Periods"
+    },
+    "components": {
+      "title": "Salary components",
+      "description": "Define earnings, deductions and employer-cost components used by payroll calculations.",
+      "new": "New component",
+      "createTitle": "New salary component",
+      "createDescription": "Add a component that payroll runs can use for earnings, deductions or employer cost.",
+      "editTitle": "Edit salary component",
+      "editDescription": "Update how this component is classified and calculated.",
+      "filterStatus": "Filter by status",
+      "table": {
+        "code": "Code",
+        "name": "Name",
+        "type": "Type",
+        "taxable": "Taxable",
+        "defaultAmount": "Default amount",
+        "mapping": "BPJS / PPh 21",
+        "status": "Status"
+      },
+      "types": {
+        "EARNING": "Earning",
+        "DEDUCTION": "Deduction",
+        "EMPLOYER_COST": "Employer cost"
+      },
+      "statuses": {
+        "ACTIVE": "Active",
+        "ARCHIVED": "Archived"
+      },
+      "yes": "Yes",
+      "no": "No",
+      "bpjsCategories": {
+        "KESEHATAN": "BPJS Kesehatan",
+        "JHT": "BPJS JHT",
+        "JP": "BPJS JP"
+      },
+      "actions": {
+        "archive": "Archive",
+        "restore": "Restore",
+        "submitCreate": "Create component",
+        "submitSave": "Save changes"
+      },
+      "archiveConfirm": {
+        "title": "Archive salary component?",
+        "description": "{name} will stay in history but payroll runs will stop using it for new calculations."
+      },
+      "messages": {
+        "created": "Salary component created.",
+        "updated": "Salary component updated.",
+        "archived": "Salary component archived.",
+        "restored": "Salary component restored."
+      },
+      "emptyTitle": "No salary components",
+      "emptyHelper": "Create components such as BASIC, ALLOWANCE_* and DEDUCTION_* to drive payroll calculations.",
+      "fields": {
+        "code": "Code",
+        "codeHint": "Uppercase letters, numbers and underscores. Cannot change after creation.",
+        "name": "Name",
+        "type": "Type",
+        "taxable": "Taxable",
+        "taxableHint": "Include this component in taxable gross when applicable.",
+        "defaultAmount": "Default amount",
+        "defaultAmountHint": "Optional. Leave empty when the amount comes from compensation or another source.",
+        "bpjsCategory": "BPJS category",
+        "bpjsCategoryNone": "Not a BPJS component",
+        "bpjsCategoryHint": "Used by deduction and employer-cost components in BPJS calculations.",
+        "pph21Flag": "PPh 21 component",
+        "pph21FlagHint": "Use this deduction component to store calculated PPh 21."
+      }
     }
   },
   "performance": {
