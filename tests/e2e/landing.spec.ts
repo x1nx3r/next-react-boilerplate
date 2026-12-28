@@ -2,34 +2,18 @@ import { expect, test } from "@playwright/test";
 
 import { loginAs } from "./helpers";
 
-test("the public landing page previews themes and links to the demo", async ({
-  page,
-}) => {
+test("guests visiting root are sent to login", async ({ page }) => {
   await page.goto("/");
-
-  await expect(
-    page.getByRole("heading", {
-      level: 1,
-      name: /Mulai dari bagian/,
-    }),
-  ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Buka demo" })).toBeVisible();
-
-  await page.getByRole("button", { name: "Dracula" }).first().click();
-  await expect(page.locator("html")).toHaveAttribute(
-    "data-color-theme",
-    "dracula",
-  );
-
-  await page.getByRole("link", { name: "Buka demo" }).click();
   await expect(page).toHaveURL(/\/login$/);
+  await expect(
+    page.getByRole("heading", { name: "Masuk", exact: true }),
+  ).toBeVisible();
 });
 
-test("signed-in visitors see the dashboard link", async ({ page }) => {
+test("signed-in users visiting root land on the dashboard", async ({
+  page,
+}) => {
   await loginAs(page);
   await page.goto("/");
-
-  await expect(
-    page.getByRole("link", { name: "Buka dasbor" }).first(),
-  ).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard$/);
 });

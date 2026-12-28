@@ -1,5 +1,5 @@
 export const APP_NAME =
-  process.env.NEXT_PUBLIC_APP_NAME ?? "Next React Boilerplate";
+  process.env.NEXT_PUBLIC_APP_NAME ?? "Employee Platform - STC";
 
 export const APP_DESCRIPTION =
-  "A Next.js 16 + Prisma + Better Auth boilerplate with RBAC, i18n and a shadcn/ui shell.";
+  "Employee administration, attendance, payroll and performance for STC.";

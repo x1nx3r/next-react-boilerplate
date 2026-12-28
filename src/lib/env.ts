@@ -23,7 +23,7 @@ export const env = createEnv({
     GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
   },
   client: {
-    NEXT_PUBLIC_APP_NAME: z.string().min(1).default("Next React Boilerplate"),
+    NEXT_PUBLIC_APP_NAME: z.string().min(1).default("Employee Platform - STC"),
     NEXT_PUBLIC_APP_URL: z.url(),
   },
   runtimeEnv: {
