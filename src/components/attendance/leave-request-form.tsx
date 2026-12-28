@@ -253,7 +253,7 @@ export function LeaveRequestForm({
                   }
                 }}
               >
-                <SelectTrigger id="leave-type" className="w-full">
+                <SelectTrigger id="leave-type" className="h-11 w-full md:h-9">
                   <SelectValue placeholder={t("leaveTypePlaceholder")} />
                 </SelectTrigger>
                 <SelectContent>
@@ -275,6 +275,7 @@ export function LeaveRequestForm({
               <Input
                 id="leave-start-date"
                 type="date"
+                className="h-11 md:h-9"
                 aria-invalid={!!form.formState.errors.startDate}
                 {...form.register("startDate")}
               />
@@ -287,6 +288,7 @@ export function LeaveRequestForm({
               <Input
                 id="leave-end-date"
                 type="date"
+                className="h-11 md:h-9"
                 aria-invalid={!!form.formState.errors.endDate}
                 {...form.register("endDate")}
               />
@@ -303,6 +305,7 @@ export function LeaveRequestForm({
                   min="0.25"
                   max="24"
                   step="0.25"
+                  className="h-11 md:h-9"
                   aria-invalid={!!form.formState.errors.hours}
                   {...form.register("hours")}
                 />
@@ -348,6 +351,7 @@ export function LeaveRequestForm({
                 id="leave-attachment"
                 type="file"
                 accept=".pdf,image/png,image/jpeg,.docx,.xlsx,.txt"
+                className="h-11 py-2 md:h-9"
                 onChange={(event) =>
                   setAttachmentFile(event.target.files?.[0] ?? null)
                 }
@@ -359,7 +363,7 @@ export function LeaveRequestForm({
               </p>
             </Field>
           </FieldGroup>
-          <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm">
+          <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-4 text-sm">
             <p className="font-medium">{t("previewTitle")}</p>
             {preview && preview.daysRequested > 0 ? (
               <>
@@ -391,8 +395,12 @@ export function LeaveRequestForm({
               <p className="text-muted-foreground">{t("previewNoDates")}</p>
             )}
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={action.isPending || uploading}>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            <Button
+              type="submit"
+              className="h-11 w-full sm:h-9 sm:w-auto"
+              disabled={action.isPending || uploading}
+            >
               {action.isPending || uploading ? (
                 <Spinner />
               ) : (
@@ -400,7 +408,11 @@ export function LeaveRequestForm({
               )}
               {action.isPending || uploading ? t("submitting") : t("submit")}
             </Button>
-            <Button asChild variant="outline">
+            <Button
+              asChild
+              variant="outline"
+              className="h-11 w-full sm:h-9 sm:w-auto"
+            >
               <Link href={"/me/leave" as Route}>{t("back")}</Link>
             </Button>
           </div>

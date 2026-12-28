@@ -166,13 +166,13 @@ export default async function SelfProfilePage() {
           </AlertDescription>
         </Alert>
       ) : null}
-      <Card>
+      <Card size="sm">
         <CardHeader>
           <CardTitle>{t("summaryTitle")}</CardTitle>
           <CardDescription>{t("summaryDescription")}</CardDescription>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <dl className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
             <ProfileField
               label={tFields("legalName")}
               field="legalName"

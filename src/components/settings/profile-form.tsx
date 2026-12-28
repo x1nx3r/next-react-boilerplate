@@ -99,6 +99,7 @@ export function ProfileForm({
               <FieldLabel htmlFor="profile-name">{t("name")}</FieldLabel>
               <Input
                 id="profile-name"
+                className="h-11 md:h-9"
                 autoComplete="name"
                 aria-invalid={!!form.formState.errors.name}
                 {...form.register("name")}
@@ -111,6 +112,7 @@ export function ProfileForm({
               <FieldLabel htmlFor="profile-email">{t("email")}</FieldLabel>
               <Input
                 id="profile-email"
+                className="h-11 md:h-9"
                 type="email"
                 autoComplete="email"
                 aria-invalid={!!form.formState.errors.email}
@@ -125,6 +127,7 @@ export function ProfileForm({
               <FieldLabel htmlFor="profile-phone">{t("phone")}</FieldLabel>
               <Input
                 id="profile-phone"
+                className="h-11 md:h-9"
                 autoComplete="tel"
                 {...form.register("phone")}
               />
@@ -133,12 +136,20 @@ export function ProfileForm({
               <FieldLabel htmlFor="profile-job-title">
                 {t("jobTitle")}
               </FieldLabel>
-              <Input id="profile-job-title" {...form.register("jobTitle")} />
+              <Input
+                id="profile-job-title"
+                className="h-11 md:h-9"
+                {...form.register("jobTitle")}
+              />
             </Field>
           </FieldGroup>
         </CardContent>
         <CardFooter className="justify-end border-t">
-          <Button type="submit" disabled={isPending}>
+          <Button
+            type="submit"
+            className="h-11 w-full sm:h-9 sm:w-auto"
+            disabled={isPending}
+          >
             {isPending ? (
               <Spinner data-icon="inline-start" />
             ) : (

@@ -149,7 +149,7 @@ export function ProfilePhotoCard({
   }
 
   return (
-    <Card>
+    <Card size="sm">
       <CardHeader>
         <CardTitle>{t("title")}</CardTitle>
         <CardDescription>
@@ -158,60 +158,59 @@ export function ProfilePhotoCard({
             : t("managed")}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <Avatar className="size-24 rounded-2xl ring-1 ring-border/60">
-            {currentUrl ? (
-              <AvatarImage
-                key={currentUrl}
-                src={currentUrl}
-                alt={t("alt", { name })}
-                className="rounded-2xl"
+      <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <Avatar className="size-16 shrink-0 rounded-2xl ring-1 ring-border/60 sm:size-20">
+          {currentUrl ? (
+            <AvatarImage
+              key={currentUrl}
+              src={currentUrl}
+              alt={t("alt", { name })}
+              className="rounded-2xl"
+            />
+          ) : null}
+          <AvatarFallback className="rounded-2xl bg-primary/10 text-xl text-primary sm:text-2xl">
+            {initials(name)}
+          </AvatarFallback>
+        </Avatar>
+        <div className="flex min-w-0 flex-1 flex-col items-stretch gap-2 sm:items-start">
+          {canEdit ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-11 w-full sm:h-8 sm:w-auto"
+                disabled={pending}
+                onClick={() => inputRef.current?.click()}
+              >
+                {pending ? (
+                  <Spinner data-icon="inline-start" />
+                ) : (
+                  <Camera data-icon="inline-start" />
+                )}
+                {pending
+                  ? t("uploading")
+                  : currentUrl
+                    ? t("change")
+                    : t("upload")}
+              </Button>
+              <input
+                ref={inputRef}
+                type="file"
+                accept="image/png,image/jpeg"
+                className="sr-only"
+                aria-label={t("upload")}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void uploadFile(file);
+                }}
               />
-            ) : null}
-            <AvatarFallback className="rounded-2xl bg-primary/10 text-2xl text-primary">
-              {initials(name)}
-            </AvatarFallback>
-          </Avatar>
-          <div className="flex flex-col items-start gap-2">
-            {canEdit ? (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={pending}
-                  onClick={() => inputRef.current?.click()}
-                >
-                  {pending ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : (
-                    <Camera data-icon="inline-start" />
-                  )}
-                  {pending
-                    ? t("uploading")
-                    : currentUrl
-                      ? t("change")
-                      : t("upload")}
-                </Button>
-                <input
-                  ref={inputRef}
-                  type="file"
-                  accept="image/png,image/jpeg"
-                  className="sr-only"
-                  aria-label={t("upload")}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (file) void uploadFile(file);
-                  }}
-                />
-              </>
-            ) : null}
-            {!currentUrl && !canEdit ? (
-              <p className="text-sm text-muted-foreground">{t("empty")}</p>
-            ) : null}
-            <FormAlert message={formError} />
-          </div>
+            </>
+          ) : null}
+          {!currentUrl && !canEdit ? (
+            <p className="text-sm text-muted-foreground">{t("empty")}</p>
+          ) : null}
+          <FormAlert message={formError} />
         </div>
       </CardContent>
     </Card>

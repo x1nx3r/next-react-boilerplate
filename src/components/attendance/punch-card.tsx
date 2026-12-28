@@ -1,13 +1,14 @@
 "use client";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Route } from "next";
 import {
   AlarmClockCheckIcon,
   AlertCircleIcon,
   CameraPlusIcon,
+  ChevronDownIcon,
+  LocationCrosshairsIcon,
 } from "@x1nx3r/altics-react-icons";
-import Link from "next/link";
+import { cn } from "cn";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
@@ -20,6 +21,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -29,6 +35,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
 import { resolveAttendanceActionError } from "./schemas";
 import { generateClientRequestId } from "./helpers";
@@ -73,7 +87,6 @@ export function PunchCard({
   hasTodayEvents,
   photoRequired,
   wfhEnabled,
-  canReadLeave,
 }: {
   today: string;
   timezone: string;
@@ -84,7 +97,7 @@ export function PunchCard({
   hasTodayEvents: boolean;
   photoRequired: boolean;
   wfhEnabled: boolean;
-  canReadLeave: boolean;
+  canReadLeave?: boolean;
 }) {
   const router = useRouter();
   const locale = useLocale();
@@ -96,12 +109,13 @@ export function PunchCard({
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
   const [pending, setPending] = useState<"CLOCK_IN" | "CLOCK_OUT" | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const contextKey = `${today}:${day?.computedAt ?? ""}:${openCheckIn}`;
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [errorState, setErrorState] = useState<{
     key: string;
     message: string;
   } | null>(null);
+  const contextKey = `${today}:${day?.computedAt ?? ""}:${openCheckIn}`;
   const [openState, setOpenState] = useState<{
     key: string;
     value: boolean;
@@ -111,6 +125,9 @@ export function PunchCard({
     setErrorState(message ? { key: contextKey, message } : null);
   const hasOpenCheckIn =
     openState?.key === contextKey ? openState.value : openCheckIn;
+  const primaryEvent: "CLOCK_IN" | "CLOCK_OUT" = hasOpenCheckIn
+    ? "CLOCK_OUT"
+    : "CLOCK_IN";
   const translateError = (code: string | null | undefined): string =>
     (tAll as unknown as (key: string) => string)(
       resolveAttendanceActionError(code),
@@ -204,7 +221,7 @@ export function PunchCard({
       setOpenState({ key: contextKey, value: eventType === "CLOCK_IN" });
       setPhotoFile(null);
       setPhotoInputKey((value) => value + 1);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      setSheetOpen(false);
       router.refresh();
     } catch {
       setError(translateError(null));
@@ -212,6 +229,133 @@ export function PunchCard({
       setPending(null);
     }
   }
+
+  function renderPunchFields(idPrefix: string) {
+    return (
+      <FieldGroup className="gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor={`${idPrefix}-attendance-work-mode`}>
+              {t("workMode")}
+            </FieldLabel>
+            <Select
+              value={workMode}
+              onValueChange={(value) =>
+                setWorkMode(value === "WFH" ? "WFH" : "WFO")
+              }
+            >
+              <SelectTrigger
+                id={`${idPrefix}-attendance-work-mode`}
+                className="h-11 w-full md:h-9"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="WFO">{t("workModeWfo")}</SelectItem>
+                <SelectItem value="WFH" disabled={!wfhEnabled}>
+                  {t("workModeWfh")}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          {photoRequired ? (
+            <Field>
+              <FieldLabel htmlFor={`${idPrefix}-attendance-photo`}>
+                {t("photo")}
+              </FieldLabel>
+              <Input
+                key={photoInputKey}
+                id={`${idPrefix}-attendance-photo`}
+                type="file"
+                accept="image/jpeg,image/png"
+                capture="user"
+                className="h-11 md:h-9"
+                onChange={(event) =>
+                  setPhotoFile(event.target.files?.[0] ?? null)
+                }
+              />
+              <p className="text-xs text-muted-foreground">{t("photoHint")}</p>
+            </Field>
+          ) : null}
+          {workMode === "WFO" ? (
+            <>
+              <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground sm:col-span-2">
+                <LocationCrosshairsIcon
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0 text-primary"
+                />
+                <p>{t("locationAutoHint")}</p>
+              </div>
+              <div className="sm:col-span-2">
+                <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
+                  <CollapsibleTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-11 w-full justify-between px-2 sm:h-9"
+                    >
+                      <span className="flex items-center gap-2">
+                        <AlertCircleIcon
+                          aria-hidden="true"
+                          className="size-4"
+                        />
+                        {t("advancedLocation")}
+                      </span>
+                      <ChevronDownIcon
+                        aria-hidden="true"
+                        className={cn(
+                          "size-4 motion-safe:transition-transform",
+                          advancedOpen && "rotate-180",
+                        )}
+                      />
+                    </Button>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <div className="grid gap-4 pt-3 sm:grid-cols-2">
+                      <Field>
+                        <FieldLabel htmlFor={`${idPrefix}-attendance-latitude`}>
+                          {t("latitude")}
+                        </FieldLabel>
+                        <Input
+                          id={`${idPrefix}-attendance-latitude`}
+                          inputMode="decimal"
+                          className="h-11 md:h-9"
+                          value={latitude}
+                          onChange={(event) => setLatitude(event.target.value)}
+                        />
+                      </Field>
+                      <Field>
+                        <FieldLabel
+                          htmlFor={`${idPrefix}-attendance-longitude`}
+                        >
+                          {t("longitude")}
+                        </FieldLabel>
+                        <Input
+                          id={`${idPrefix}-attendance-longitude`}
+                          inputMode="decimal"
+                          className="h-11 md:h-9"
+                          value={longitude}
+                          onChange={(event) => setLongitude(event.target.value)}
+                        />
+                      </Field>
+                      <p className="text-xs text-muted-foreground sm:col-span-2">
+                        {t("coordinatesHint")}
+                      </p>
+                    </div>
+                  </CollapsibleContent>
+                </Collapsible>
+              </div>
+            </>
+          ) : null}
+        </div>
+      </FieldGroup>
+    );
+  }
+
+  const primaryLabel =
+    primaryEvent === "CLOCK_IN" ? t("checkInButton") : t("checkOutButton");
+  const pendingLabel =
+    primaryEvent === "CLOCK_IN" ? t("checkingIn") : t("checkingOut");
 
   return (
     <Card>
@@ -232,142 +376,83 @@ export function PunchCard({
           )}
         </div>
       </CardHeader>
-      <CardContent className="flex flex-col gap-5">
+      <CardContent className="flex flex-col gap-4">
         <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border p-3 text-sm sm:grid-cols-4">
           <div className="flex flex-col gap-1">
             <dt className="text-muted-foreground">{t("clockIn")}</dt>
-            <dd className="font-medium">
+            <dd className="font-medium tabular-nums">
               {formatInstant(day?.clockInAt ?? fallbackClockInAt)}
             </dd>
           </div>
           <div className="flex flex-col gap-1">
             <dt className="text-muted-foreground">{t("clockOut")}</dt>
-            <dd className="font-medium">
+            <dd className="font-medium tabular-nums">
               {formatInstant(day?.clockOutAt ?? fallbackClockOutAt)}
             </dd>
           </div>
           <div className="flex flex-col gap-1">
             <dt className="text-muted-foreground">{t("worked")}</dt>
-            <dd className="font-medium">
+            <dd className="font-medium tabular-nums">
               {t("minutes", { count: day?.workedMinutes ?? 0 })}
             </dd>
           </div>
           <div className="flex flex-col gap-1">
             <dt className="text-muted-foreground">{t("late")}</dt>
-            <dd className="font-medium">
+            <dd className="font-medium tabular-nums">
               {t("minutes", { count: day?.lateMinutes ?? 0 })}
             </dd>
           </div>
         </dl>
-        {error ? <FormAlert message={error} /> : null}
-        <FieldGroup className="gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor="attendance-work-mode">
-                {t("workMode")}
-              </FieldLabel>
-              <Select
-                value={workMode}
-                onValueChange={(value) =>
-                  setWorkMode(value === "WFH" ? "WFH" : "WFO")
-                }
-              >
-                <SelectTrigger id="attendance-work-mode" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="WFO">{t("workModeWfo")}</SelectItem>
-                  <SelectItem value="WFH" disabled={!wfhEnabled}>
-                    {t("workModeWfh")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
-            {photoRequired ? (
-              <Field>
-                <FieldLabel htmlFor="attendance-photo">{t("photo")}</FieldLabel>
-                <Input
-                  key={photoInputKey}
-                  ref={fileInputRef}
-                  id="attendance-photo"
-                  type="file"
-                  accept="image/jpeg,image/png"
-                  capture="user"
-                  onChange={(event) =>
-                    setPhotoFile(event.target.files?.[0] ?? null)
-                  }
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t("photoHint")}
-                </p>
-              </Field>
-            ) : null}
-            {workMode === "WFO" ? (
-              <>
-                <Field>
-                  <FieldLabel htmlFor="attendance-latitude">
-                    {t("latitude")}
-                  </FieldLabel>
-                  <Input
-                    id="attendance-latitude"
-                    inputMode="decimal"
-                    value={latitude}
-                    onChange={(event) => setLatitude(event.target.value)}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="attendance-longitude">
-                    {t("longitude")}
-                  </FieldLabel>
-                  <Input
-                    id="attendance-longitude"
-                    inputMode="decimal"
-                    value={longitude}
-                    onChange={(event) => setLongitude(event.target.value)}
-                  />
-                </Field>
-                <p className="text-xs text-muted-foreground sm:col-span-2">
-                  {t("coordinatesHint")}
-                </p>
-              </>
-            ) : null}
-          </div>
-        </FieldGroup>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Button
-            type="button"
-            className="w-full sm:w-auto"
-            disabled={pending !== null || hasOpenCheckIn}
-            onClick={() => submitPunch("CLOCK_IN")}
-          >
-            {pending === "CLOCK_IN" ? <Spinner /> : <AlarmClockCheckIcon />}
-            {pending === "CLOCK_IN" ? t("checkingIn") : t("checkInButton")}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full sm:w-auto"
-            disabled={pending !== null || !hasOpenCheckIn}
-            onClick={() => submitPunch("CLOCK_OUT")}
-          >
-            {pending === "CLOCK_OUT" ? <Spinner /> : <CameraPlusIcon />}
-            {pending === "CLOCK_OUT" ? t("checkingOut") : t("checkOutButton")}
-          </Button>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Button asChild variant="outline" size="sm">
-            <Link href={"/me/attendance/corrections" as Route}>
-              <AlertCircleIcon />
-              {t("openCorrections")}
-            </Link>
-          </Button>
-          {canReadLeave ? (
-            <Button asChild variant="ghost" size="sm">
-              <Link href={"/me/leave" as Route}>{t("openLeave")}</Link>
-            </Button>
-          ) : null}
-        </div>
+
+        <Button
+          type="button"
+          className="h-12 w-full text-base"
+          disabled={pending !== null}
+          onClick={() => setSheetOpen(true)}
+        >
+          {primaryEvent === "CLOCK_IN" ? (
+            <AlarmClockCheckIcon aria-hidden="true" />
+          ) : (
+            <CameraPlusIcon aria-hidden="true" />
+          )}
+          {primaryLabel}
+        </Button>
       </CardContent>
+
+      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+        <SheetContent
+          side="bottom"
+          className="max-h-[90dvh] gap-0 overflow-hidden p-0 pb-[env(safe-area-inset-bottom)] sm:mx-auto sm:max-w-xl"
+        >
+          <SheetHeader className="shrink-0 border-b border-border pr-12">
+            <SheetTitle>{primaryLabel}</SheetTitle>
+            <SheetDescription>{t("punchSheetDescription")}</SheetDescription>
+          </SheetHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            <div className="flex flex-col gap-4">
+              {error ? <FormAlert message={error} /> : null}
+              {renderPunchFields("punch")}
+            </div>
+          </div>
+          <SheetFooter className="shrink-0 border-t border-border bg-background p-4">
+            <Button
+              type="button"
+              className="h-12 w-full text-base"
+              disabled={pending !== null}
+              onClick={() => submitPunch(primaryEvent)}
+            >
+              {pending === primaryEvent ? (
+                <Spinner />
+              ) : primaryEvent === "CLOCK_IN" ? (
+                <AlarmClockCheckIcon />
+              ) : (
+                <CameraPlusIcon />
+              )}
+              {pending === primaryEvent ? pendingLabel : primaryLabel}
+            </Button>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
     </Card>
   );
 }
