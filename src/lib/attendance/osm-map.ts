@@ -78,21 +78,101 @@ export function osmMapBounds(view: MapView): MapBounds {
   };
 }
 
-export function osmEmbedUrl(view: MapView, marker: MapPoint | null): string {
+export type OsmTilePlacement = {
+  key: string;
+  z: number;
+  x: number;
+  y: number;
+  leftPct: number;
+  topPct: number;
+  widthPct: number;
+  heightPct: number;
+};
+
+function lonToTileX(lon: number, zoom: number): number {
+  return ((lon + 180) / 360) * 2 ** zoom;
+}
+
+function latToTileY(lat: number, zoom: number): number {
+  const radians = (clamp(lat, -85.05112878, 85.05112878) * Math.PI) / 180;
+  return ((1 - Math.asinh(Math.tan(radians)) / Math.PI) / 2) * 2 ** zoom;
+}
+
+/**
+ * Tile placements for the OSM raster layer covering the current fixed-aspect
+ * view, expressed as percentages of the map container.
+ */
+export function osmTileLayout(view: MapView): OsmTilePlacement[] {
+  const zoom = clamp(Math.round(view.zoom), MIN_MAP_ZOOM, MAX_MAP_ZOOM);
   const bounds = osmMapBounds(view);
-  const params = new URLSearchParams({
-    bbox: [
-      bounds.west.toFixed(6),
-      bounds.south.toFixed(6),
-      bounds.east.toFixed(6),
-      bounds.north.toFixed(6),
-    ].join(","),
-    layer: "mapnik",
-  });
-  if (marker && isValidCoordinatePair(marker.lat, marker.lon)) {
-    params.set("marker", `${marker.lat.toFixed(6)},${marker.lon.toFixed(6)}`);
+  const westX = lonToTileX(bounds.west, zoom);
+  const eastX = lonToTileX(bounds.east, zoom);
+  const northY = latToTileY(bounds.north, zoom);
+  const southY = latToTileY(bounds.south, zoom);
+  const widthTiles = eastX - westX;
+  const heightTiles = southY - northY;
+  if (widthTiles <= 0 || heightTiles <= 0) return [];
+  const maxTile = 2 ** zoom - 1;
+  const xMin = clamp(Math.floor(westX), 0, maxTile);
+  const xMax = clamp(Math.ceil(eastX) - 1, 0, maxTile);
+  const yMin = clamp(Math.floor(northY), 0, maxTile);
+  const yMax = clamp(Math.ceil(southY) - 1, 0, maxTile);
+  const tiles: OsmTilePlacement[] = [];
+  for (let x = xMin; x <= xMax; x += 1) {
+    for (let y = yMin; y <= yMax; y += 1) {
+      tiles.push({
+        key: `${zoom}/${x}/${y}`,
+        z: zoom,
+        x,
+        y,
+        leftPct: ((x - westX) / widthTiles) * 100,
+        topPct: ((y - northY) / heightTiles) * 100,
+        widthPct: (1 / widthTiles) * 100,
+        heightPct: (1 / heightTiles) * 100,
+      });
+    }
   }
-  return `https://www.openstreetmap.org/export/embed.html?${params.toString()}`;
+  return tiles;
+}
+
+export function osmMapMarkerPercent(
+  view: MapView,
+  point: MapPoint,
+): { leftPct: number; topPct: number } | null {
+  if (!isValidCoordinatePair(point.lat, point.lon)) return null;
+  const bounds = osmMapBounds(view);
+  const leftPct =
+    ((point.lon - bounds.west) / (bounds.east - bounds.west)) * 100;
+  const northY = mercatorY(bounds.north);
+  const southY = mercatorY(bounds.south);
+  const topPct = ((northY - mercatorY(point.lat)) / (northY - southY)) * 100;
+  if (leftPct < 0 || leftPct > 100 || topPct < 0 || topPct > 100) {
+    return null;
+  }
+  return { leftPct, topPct };
+}
+
+/** Geofence radius as a percentage of the map width at the selected point. */
+export function osmRadiusWidthPercent(
+  view: MapView,
+  point: MapPoint,
+  radiusMeters: number,
+): number | null {
+  if (
+    !Number.isFinite(radiusMeters) ||
+    radiusMeters <= 0 ||
+    !isValidCoordinatePair(point.lat, point.lon)
+  ) {
+    return null;
+  }
+  const bounds = osmMapBounds(view);
+  const lonSpan = bounds.east - bounds.west;
+  if (lonSpan <= 0) return null;
+  const metersPerDegree =
+    111_320 * Math.max(0.01, Math.cos((point.lat * Math.PI) / 180));
+  const widthMeters = lonSpan * metersPerDegree;
+  if (widthMeters <= 0) return null;
+  return (radiusMeters / widthMeters) * 100;
 }
 
 export function osmMapLink(view: MapView, marker: MapPoint | null): string {

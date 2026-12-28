@@ -2421,7 +2421,6 @@
       }
     },
     "siteMap": {
-      "iframeTitle": "OpenStreetMap location preview",
       "pickLabel": "Pick site location on OpenStreetMap",
       "pickHint": "Click the map to set the site latitude and longitude.",
       "zoomIn": "Zoom in",

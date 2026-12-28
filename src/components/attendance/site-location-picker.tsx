@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import Image from "next/image";
 import {
   LocationCrosshairsIcon,
+  MapMarkerIcon,
   MinusIcon,
   PlusIcon,
 } from "@x1nx3r/altics-react-icons";
@@ -12,8 +14,10 @@ import {
   DEFAULT_SITE_MAP_VIEW,
   MAX_MAP_ZOOM,
   MIN_MAP_ZOOM,
-  osmEmbedUrl,
   osmMapLink,
+  osmMapMarkerPercent,
+  osmRadiusWidthPercent,
+  osmTileLayout,
   pickLatLngFromMapClick,
   toValidMapPoint,
   type MapView,
@@ -32,13 +36,17 @@ export function SiteLocationPicker({
 }) {
   const t = useTranslations("attendance.siteMap");
   const marker = toValidMapPoint(latitude, longitude);
-  const hasPoint = marker !== null;
   const [view, setView] = useState<MapView>(() =>
     marker
       ? { lat: marker.lat, lon: marker.lon, zoom: DEFAULT_SITE_MAP_VIEW.zoom }
       : DEFAULT_SITE_MAP_VIEW,
   );
-  const embedUrl = osmEmbedUrl(view, marker);
+  const tiles = useMemo(() => osmTileLayout(view), [view]);
+  const markerPercent = marker ? osmMapMarkerPercent(view, marker) : null;
+  const radiusPercent =
+    marker && typeof radiusM === "number"
+      ? osmRadiusWidthPercent(view, marker, radiusM)
+      : null;
   const openMapUrl = osmMapLink(view, marker);
 
   function zoomBy(delta: number) {
@@ -74,22 +82,63 @@ export function SiteLocationPicker({
   return (
     <div className="flex flex-col gap-2">
       <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg border border-border bg-muted">
-        <iframe
-          key={embedUrl}
-          src={embedUrl}
-          title={t("iframeTitle")}
-          loading="lazy"
-          className="pointer-events-none absolute inset-0 size-full border-0"
-        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+        >
+          {tiles.map((tile) => (
+            <Image
+              key={tile.key}
+              src={`https://tile.openstreetmap.org/${tile.z}/${tile.x}/${tile.y}.png`}
+              alt=""
+              width={256}
+              height={256}
+              unoptimized
+              draggable={false}
+              className="absolute max-w-none select-none"
+              style={{
+                left: `${tile.leftPct}%`,
+                top: `${tile.topPct}%`,
+                width: `${tile.widthPct}%`,
+                height: `${tile.heightPct}%`,
+              }}
+            />
+          ))}
+        </div>
+        {markerPercent && radiusPercent !== null && radiusPercent > 0 ? (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute z-10 rounded-full border border-primary/60 bg-primary/10"
+            style={{
+              left: `${markerPercent.leftPct}%`,
+              top: `${markerPercent.topPct}%`,
+              width: `${Math.min(200, radiusPercent * 2)}%`,
+              aspectRatio: "1",
+              transform: "translate(-50%, -50%)",
+            }}
+          />
+        ) : null}
+        {markerPercent ? (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full text-primary drop-shadow"
+            style={{
+              left: `${markerPercent.leftPct}%`,
+              top: `${markerPercent.topPct}%`,
+            }}
+          >
+            <MapMarkerIcon className="size-7" />
+          </span>
+        ) : null}
         <button
           type="button"
           aria-label={t("pickLabel")}
           onClick={handlePick}
-          className="absolute inset-0 z-10 cursor-crosshair outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"
+          className="absolute inset-0 z-30 cursor-crosshair outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"
         >
           <span className="sr-only">{t("pickHint")}</span>
         </button>
-        <div className="pointer-events-none absolute top-2 right-2 z-20 flex flex-col gap-1">
+        <div className="pointer-events-none absolute top-2 right-2 z-40 flex flex-col gap-1">
           <Button
             type="button"
             size="icon-sm"
@@ -116,13 +165,13 @@ export function SiteLocationPicker({
             variant="secondary"
             className="pointer-events-auto shadow-sm"
             aria-label={t("recenter")}
-            disabled={!hasPoint}
+            disabled={!marker}
             onClick={recenter}
           >
             <LocationCrosshairsIcon />
           </Button>
         </div>
-        <div className="pointer-events-none absolute bottom-2 left-2 z-20 max-w-[calc(100%-1rem)] rounded-md bg-background/90 px-2 py-1 text-[11px] font-medium text-foreground shadow-sm">
+        <div className="pointer-events-none absolute bottom-2 left-2 z-40 max-w-[calc(100%-1rem)] rounded-md bg-background/90 px-2 py-1 text-[11px] font-medium text-foreground shadow-sm">
           {marker
             ? t("selected", {
                 lat: marker.lat.toFixed(6),

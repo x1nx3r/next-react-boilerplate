@@ -2421,7 +2421,6 @@
       }
     },
     "siteMap": {
-      "iframeTitle": "Pratinjau lokasi OpenStreetMap",
       "pickLabel": "Pilih lokasi situs di OpenStreetMap",
       "pickHint": "Klik peta untuk mengisi lintang dan bujur situs.",
       "zoomIn": "Perbesar",

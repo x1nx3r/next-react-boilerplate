@@ -13,14 +13,16 @@ describe("security headers", () => {
     expect(prod).toContain("script-src 'self' 'unsafe-inline'");
     expect(prod).not.toContain("'unsafe-eval'");
     expect(prod).toContain("style-src 'self' 'unsafe-inline'");
-    expect(prod).toContain("img-src 'self' data: blob:");
+    expect(prod).toContain(
+      "img-src 'self' data: blob: https://tile.openstreetmap.org",
+    );
     expect(prod).toContain("font-src 'self' data:");
     expect(prod).toContain("connect-src 'self'");
     expect(prod).toContain("object-src 'none'");
     expect(prod).toContain("base-uri 'self'");
     expect(prod).toContain("form-action 'self'");
     expect(prod).toContain("frame-ancestors 'self'");
-    expect(prod).toContain("frame-src 'self' https://www.openstreetmap.org");
+    expect(prod).toContain("frame-src 'self'");
 
     const dev = buildContentSecurityPolicy({ isDev: true });
     expect(dev).toContain("'unsafe-eval'");

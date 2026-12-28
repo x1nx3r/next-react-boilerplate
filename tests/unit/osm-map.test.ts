@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SITE_MAP_VIEW,
   isValidCoordinatePair,
-  osmEmbedUrl,
   osmMapBounds,
   osmMapLink,
+  osmMapMarkerPercent,
+  osmRadiusWidthPercent,
+  osmTileLayout,
   pickLatLngFromMapClick,
 } from "@/lib/attendance/osm-map";
 
@@ -21,14 +23,33 @@ describe("OSM site map helpers", () => {
     expect(bounds.east).toBeGreaterThan(DEFAULT_SITE_MAP_VIEW.lon);
     expect(bounds.west).toBeLessThan(DEFAULT_SITE_MAP_VIEW.lon);
 
-    const url = new URL(
-      osmEmbedUrl(DEFAULT_SITE_MAP_VIEW, { lat: -6.3047, lon: 107.3 }),
+    const tiles = osmTileLayout(DEFAULT_SITE_MAP_VIEW);
+    expect(tiles.length).toBeGreaterThan(0);
+    expect(tiles.every((tile) => tile.z === DEFAULT_SITE_MAP_VIEW.zoom)).toBe(
+      true,
     );
-    expect(url.origin).toBe("https://www.openstreetmap.org");
-    expect(url.pathname).toBe("/export/embed.html");
-    expect(url.searchParams.get("layer")).toBe("mapnik");
-    expect(url.searchParams.get("marker")).toBe("-6.304700,107.300000");
-    expect(url.searchParams.get("bbox")?.split(",")).toHaveLength(4);
+    for (const tile of tiles) {
+      expect(tile.x).toBeGreaterThanOrEqual(0);
+      expect(tile.y).toBeGreaterThanOrEqual(0);
+      expect(tile.widthPct).toBeGreaterThan(0);
+      expect(tile.heightPct).toBeGreaterThan(0);
+    }
+    const marker = osmMapMarkerPercent(DEFAULT_SITE_MAP_VIEW, {
+      lat: DEFAULT_SITE_MAP_VIEW.lat,
+      lon: DEFAULT_SITE_MAP_VIEW.lon,
+    });
+    expect(marker?.leftPct).toBeCloseTo(50, 4);
+    expect(marker?.topPct).toBeCloseTo(50, 4);
+    expect(
+      osmMapMarkerPercent(DEFAULT_SITE_MAP_VIEW, { lat: 10, lon: 10 }),
+    ).toBeNull();
+    expect(
+      osmRadiusWidthPercent(
+        DEFAULT_SITE_MAP_VIEW,
+        { lat: DEFAULT_SITE_MAP_VIEW.lat, lon: DEFAULT_SITE_MAP_VIEW.lon },
+        150,
+      ),
+    ).toBeGreaterThan(0);
   });
 
   it("maps map clicks back to coordinates and narrows bounds on zoom in", () => {
