@@ -90,7 +90,15 @@ export default async function MyAttendancePage() {
   const canRequestLeave = can(actor, "hris.leave.request");
   const quote = dailyQuoteForDate(context.today);
   return (
-    <div className="flex flex-1 flex-col md:gap-6">
+    <div className="relative isolate flex flex-1 flex-col md:gap-6">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-x-4 -top-4 -bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] -z-10 md:hidden"
+        style={{
+          backgroundImage:
+            "radial-gradient(70% 42% at 50% 0%, color-mix(in oklab, var(--primary) 18%, transparent) 0%, transparent 72%), linear-gradient(180deg, color-mix(in oklab, var(--primary) 7%, var(--background)) 0%, var(--background) 44%, color-mix(in oklab, var(--primary) 5%, var(--background)) 100%)",
+        }}
+      />
       <PageHeader
         title={t("title")}
         description={t("description")}
