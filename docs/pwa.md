@@ -10,6 +10,9 @@ window.
   - name: `Employee Platform - STC`
   - short name: `STC Employee`
   - standalone display, `start_url` `/me/attendance`, `scope` `/`
+  - root `/` resolves the signed-in launch destination on the client so
+    installs with a cached `/` start URL still open `/me/attendance`;
+    post-login also treats standalone mode as mobile for the default path
   - icons: `/icons/icon-192.png`, `/icons/icon-512.png`,
     `/icons/icon-maskable-512.png`
 - Apple touch icon: `src/app/apple-icon.png` (180×180, white background)

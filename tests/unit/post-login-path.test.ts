@@ -63,6 +63,7 @@ import { LoginForm } from "@/components/auth/login-form";
 import {
   defaultPostLoginPath,
   isMobileViewport,
+  isStandalonePwa,
   POST_LOGIN_DESKTOP_PATH,
   POST_LOGIN_MOBILE_PATH,
 } from "@/lib/auth/post-login-path";
@@ -87,10 +88,33 @@ function setViewportWidth(width: number) {
 }
 
 const originalWidth = window.innerWidth;
+const originalMatchMedia = window.matchMedia;
+
+function setStandaloneDisplayMode(matches: boolean) {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: query.includes("display-mode: standalone") ? matches : false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  });
+}
 
 afterEach(() => {
   cleanup();
   setViewportWidth(originalWidth);
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: originalMatchMedia,
+  });
   mocks.push.mockReset();
   mocks.refresh.mockReset();
   mocks.signInEmail.mockReset();
@@ -109,6 +133,13 @@ describe("post-login destination", () => {
     setViewportWidth(1024);
     expect(isMobileViewport()).toBe(false);
     expect(defaultPostLoginPath()).toBe("/dashboard");
+  });
+
+  it("uses attendance for standalone PWA even on a desktop viewport", () => {
+    setViewportWidth(1024);
+    setStandaloneDisplayMode(true);
+    expect(isStandalonePwa()).toBe(true);
+    expect(defaultPostLoginPath()).toBe(POST_LOGIN_MOBILE_PATH);
   });
 
   it("sends password login to attendance on mobile", async () => {
