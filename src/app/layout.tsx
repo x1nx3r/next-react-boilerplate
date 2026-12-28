@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Serif, Inter } from "next/font/google";
+import { Geist, Instrument_Serif, Inter } from "next/font/google";
 import { cookies } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
@@ -21,6 +21,12 @@ import "./themes.css";
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
+  display: "swap",
+});
+
+const geist = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist",
   display: "swap",
 });
 
@@ -79,7 +85,7 @@ export default async function RootLayout({
       suppressHydrationWarning
       data-color-theme={colorTheme === "default" ? undefined : colorTheme}
       data-scroll-behavior="smooth"
-      className={`${inter.variable} ${instrumentSerif.variable} h-full`}
+      className={`${inter.variable} ${geist.variable} ${instrumentSerif.variable} h-full`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

@@ -31,7 +31,7 @@ The mobile redesign targets the employee daily loop on phone-sized viewports
   Leave, Payslips), account settings links, sign out.
 - `/me/attendance`: focused mobile today screen. The top area is borderless on
   the page canvas and centered: localized weekday/month-day/year on top, a
-  full-width live clock scaled to the viewport width over a soft primary-tinted
+  full-width Geist live clock scaled to the viewport width over a soft primary-tinted
   radial gradient anchored at the bottom-right corner that bleeds from below
   the header to the bottom nav, then a deterministic
   daily motivational quote (in the display serif) with author, selected from
