@@ -55,7 +55,7 @@ describe("mobile me components", () => {
       }),
     );
     const trigger = screen.getByRole("button", { name: "checkInButton" });
-    expect(trigger.className).toContain("h-12");
+    expect(trigger.className).toContain("h-11");
     fireEvent.click(trigger);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("punchSheetDescription")).toBeInTheDocument();
@@ -67,7 +67,7 @@ describe("mobile me components", () => {
     expect(screen.getByLabelText("latitude")).toBeInTheDocument();
   });
 
-  it("renders inline punch fields instead of a bottom sheet on desktop", () => {
+  it("renders an inline verification stage instead of a bottom sheet on desktop", () => {
     window.innerWidth = 1024;
     render(
       createElement(PunchCard, {
@@ -82,10 +82,7 @@ describe("mobile me components", () => {
         wfhEnabled: true,
       }),
     );
-    expect(
-      screen.queryByRole("button", { name: "checkInButton" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("punchSheetDescription")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "checkInButton" }));
     expect(screen.getByLabelText("photo")).toBeInTheDocument();
     expect(screen.queryByLabelText("latitude")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /advancedLocation/ }));
@@ -93,7 +90,7 @@ describe("mobile me components", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("does not start the camera automatically", () => {
+  it("does not start the camera automatically while idle", () => {
     const getUserMedia = vi.fn();
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
@@ -114,12 +111,13 @@ describe("mobile me components", () => {
       }),
     );
     expect(
-      screen.getByRole("button", { name: "startCamera" }),
+      screen.getByRole("button", { name: "checkInButton" }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "takePhoto" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("photo")).not.toBeInTheDocument();
     expect(getUserMedia).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "checkInButton" }));
+    expect(screen.getByLabelText("photo")).toBeInTheDocument();
+    expect(getUserMedia).toHaveBeenCalled();
   });
 
   it("opens a bottom sheet for cancel on mobile", () => {

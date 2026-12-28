@@ -1,10 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ChangeEvent } from "react";
 import Image from "next/image";
 import {
-  Camera01Icon,
   CameraOffIcon,
   RefreshCw01Icon,
   Upload01Icon,
@@ -15,25 +22,39 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
-type CameraState = "idle" | "starting" | "live" | "unavailable";
+export type PunchCameraState = "starting" | "live" | "unavailable";
+export type PunchCameraHandle = {
+  capture: () => Promise<File | null>;
+};
+
 type CameraError = "denied" | "unavailable" | "capture" | null;
 
-export function PunchCamera({
-  idPrefix,
-  photo,
-  photoRequired,
-  disabled = false,
-  onPhotoChange,
-}: {
-  idPrefix: string;
-  photo: File | null;
-  photoRequired: boolean;
-  disabled?: boolean;
-  onPhotoChange: (file: File | null) => void;
-}) {
+export const PunchCamera = forwardRef<
+  PunchCameraHandle,
+  {
+    idPrefix: string;
+    photo: File | null;
+    photoRequired: boolean;
+    disabled?: boolean;
+    aspectClassName?: string;
+    onPhotoChange: (file: File | null) => void;
+    onStateChange?: (state: PunchCameraState) => void;
+  }
+>(function PunchCamera(
+  {
+    idPrefix,
+    photo,
+    photoRequired,
+    disabled = false,
+    aspectClassName = "aspect-square",
+    onPhotoChange,
+    onStateChange,
+  },
+  ref,
+) {
   const t = useTranslations("me.attendance.camera");
   const tAttendance = useTranslations("me.attendance");
-  const [state, setState] = useState<CameraState>("idle");
+  const [state, setStateInternal] = useState<PunchCameraState>("starting");
   const [error, setError] = useState<CameraError>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -44,25 +65,21 @@ export function PunchCamera({
     [photo],
   );
 
+  const updateState = useCallback(
+    (next: PunchCameraState) => {
+      setStateInternal(next);
+      onStateChange?.(next);
+    },
+    [onStateChange],
+  );
+
   useEffect(() => {
     return () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
   }, [previewUrl]);
 
-  useEffect(() => {
-    return () => {
-      requestIdRef.current += 1;
-      const stream = streamRef.current;
-      if (stream) {
-        stream.getTracks().forEach((track) => track.stop());
-      }
-      streamRef.current = null;
-    };
-  }, []);
-
-  function stopStream() {
-    requestIdRef.current += 1;
+  const stopStream = useCallback(() => {
     const stream = streamRef.current;
     if (stream) {
       stream.getTracks().forEach((track) => track.stop());
@@ -70,20 +87,20 @@ export function PunchCamera({
     }
     const video = videoRef.current;
     if (video) video.srcObject = null;
-  }
+  }, []);
 
-  async function startCamera() {
-    setError(null);
+  const startCamera = useCallback(async () => {
+    stopStream();
     const mediaDevices =
       typeof navigator !== "undefined" ? navigator.mediaDevices : undefined;
     if (!mediaDevices || typeof mediaDevices.getUserMedia !== "function") {
-      setState("unavailable");
+      await Promise.resolve();
+      updateState("unavailable");
       setError("unavailable");
       return;
     }
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;
-    setState("starting");
     try {
       const mediaStream = await mediaDevices.getUserMedia({
         video: {
@@ -103,14 +120,15 @@ export function PunchCamera({
         video.srcObject = mediaStream;
         void video.play().catch(() => undefined);
       }
-      setState("live");
+      updateState("live");
+      setError(null);
     } catch (reason: unknown) {
       if (requestId !== requestIdRef.current) return;
       const name =
         reason && typeof reason === "object"
           ? (reason as { name?: unknown }).name
           : "";
-      setState("unavailable");
+      updateState("unavailable");
       setError(
         name === "NotAllowedError" ||
           name === "SecurityError" ||
@@ -119,11 +137,21 @@ export function PunchCamera({
           : "unavailable",
       );
     }
-  }
+  }, [stopStream, updateState]);
 
-  async function takePhoto() {
+  useEffect(() => {
+    void startCamera();
+    return () => {
+      requestIdRef.current += 1;
+      stopStream();
+    };
+  }, [startCamera, stopStream]);
+
+  const capturePhoto = useCallback(async (): Promise<File | null> => {
     const video = videoRef.current;
-    if (!video || video.videoWidth === 0 || video.videoHeight === 0) return;
+    if (!video || video.videoWidth === 0 || video.videoHeight === 0) {
+      return null;
+    }
     const scale = Math.min(
       1,
       720 / Math.max(video.videoWidth, video.videoHeight),
@@ -134,7 +162,7 @@ export function PunchCamera({
     const context = canvas.getContext("2d");
     if (!context) {
       setError("capture");
-      return;
+      return null;
     }
     context.drawImage(video, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise<Blob | null>((resolve) => {
@@ -142,27 +170,27 @@ export function PunchCamera({
     });
     if (!blob) {
       setError("capture");
-      return;
+      return null;
     }
     setError(null);
     stopStream();
-    setState("idle");
-    onPhotoChange(
-      new File([blob], "attendance-photo.jpg", { type: "image/jpeg" }),
-    );
-  }
+    return new File([blob], "attendance-photo.jpg", { type: "image/jpeg" });
+  }, [stopStream]);
+
+  useImperativeHandle(ref, () => ({ capture: capturePhoto }), [capturePhoto]);
 
   function retake() {
-    stopStream();
-    setState("idle");
     setError(null);
+    updateState("starting");
     if (fileInputRef.current) fileInputRef.current.value = "";
     onPhotoChange(null);
+    void startCamera();
   }
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] ?? null;
     if (!file) return;
+    stopStream();
     setError(null);
     onPhotoChange(file);
   }
@@ -171,9 +199,30 @@ export function PunchCamera({
     fileInputRef.current?.click();
   }
 
+  function tryAgain() {
+    setError(null);
+    updateState("starting");
+    void startCamera();
+  }
+
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-border bg-muted">
+      <div
+        className={cn(
+          aspectClassName,
+          "relative w-full overflow-hidden rounded-xl border border-border bg-muted",
+        )}
+      >
+        <video
+          ref={videoRef}
+          autoPlay
+          muted
+          playsInline
+          className={cn(
+            "size-full scale-x-[-1] object-cover",
+            state === "live" && !photo ? "opacity-100" : "hidden",
+          )}
+        />
         {photo && previewUrl ? (
           <Image
             src={previewUrl}
@@ -182,52 +231,30 @@ export function PunchCamera({
             unoptimized
             className="object-cover"
           />
-        ) : (
-          <>
-            <video
-              ref={videoRef}
-              autoPlay
-              muted
-              playsInline
-              className={cn(
-                "size-full scale-x-[-1] object-cover",
-                state === "live" ? "opacity-100" : "hidden",
-              )}
-            />
-            {state === "idle" ? (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center text-xs leading-relaxed text-muted-foreground">
-                <CameraOffIcon aria-hidden="true" className="size-7" />
-                <span className="font-medium text-foreground">
-                  {t("cameraOff")}
-                </span>
-                <span>{t("cameraOffHint")}</span>
-              </div>
-            ) : null}
-            {state === "starting" ? (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center text-xs text-muted-foreground">
-                <Spinner />
-                <span>{t("starting")}</span>
-              </div>
-            ) : null}
-            {state === "unavailable" ? (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center text-xs leading-relaxed text-muted-foreground">
-                <CameraOffIcon aria-hidden="true" className="size-7" />
-                <span className="font-medium text-foreground">
-                  {error === "denied" ? t("denied") : t("unavailable")}
-                </span>
-                <span>{t("hint")}</span>
-              </div>
-            ) : null}
-            {state === "live" ? (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-              >
-                <div className="absolute inset-5 rounded-full border-2 border-dashed border-primary/50" />
-              </div>
-            ) : null}
-          </>
-        )}
+        ) : null}
+        {!photo && state === "starting" ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center text-xs text-muted-foreground">
+            <Spinner />
+            <span>{t("starting")}</span>
+          </div>
+        ) : null}
+        {!photo && state === "unavailable" ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center text-xs leading-relaxed text-muted-foreground">
+            <CameraOffIcon aria-hidden="true" className="size-7" />
+            <span className="font-medium text-foreground">
+              {error === "denied" ? t("denied") : t("unavailable")}
+            </span>
+            <span>{t("hint")}</span>
+          </div>
+        ) : null}
+        {!photo && state === "live" ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+          >
+            <div className="absolute inset-5 rounded-full border-2 border-dashed border-primary/50" />
+          </div>
+        ) : null}
         {photo ? (
           <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-background/90 px-2 py-1 text-[10px] font-medium text-foreground shadow-xs">
             <span className="size-1.5 rounded-full bg-success" />
@@ -252,41 +279,6 @@ export function PunchCamera({
           <RefreshCw01Icon />
           {t("retake")}
         </Button>
-      ) : state === "live" ? (
-        <>
-          <Button
-            type="button"
-            size="sm"
-            className="h-10 w-full"
-            disabled={disabled}
-            onClick={() => void takePhoto()}
-          >
-            <Camera01Icon />
-            {t("takePhoto")}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-9 w-full"
-            disabled={disabled}
-            onClick={openFilePicker}
-          >
-            <Upload01Icon />
-            {t("uploadPhoto")}
-          </Button>
-        </>
-      ) : state === "starting" ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-10 w-full"
-          disabled
-        >
-          <Spinner />
-          {t("starting")}
-        </Button>
       ) : state === "unavailable" ? (
         <>
           <Button
@@ -306,38 +298,14 @@ export function PunchCamera({
             size="sm"
             className="h-9 w-full"
             disabled={disabled}
-            onClick={() => void startCamera()}
+            onClick={tryAgain}
           >
             <RefreshCw01Icon />
             {t("tryAgain")}
           </Button>
         </>
-      ) : (
-        <>
-          <Button
-            type="button"
-            size="sm"
-            className="h-10 w-full"
-            disabled={disabled}
-            onClick={() => void startCamera()}
-          >
-            <Camera01Icon />
-            {t("startCamera")}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-10 w-full"
-            disabled={disabled}
-            onClick={openFilePicker}
-          >
-            <Upload01Icon />
-            {t("uploadPhoto")}
-          </Button>
-        </>
-      )}
-      {!photo && photoRequired ? (
+      ) : null}
+      {!photo && photoRequired && state !== "live" ? (
         <p className="text-xs leading-relaxed text-muted-foreground">
           {tAttendance("photoHint")}
         </p>
@@ -358,4 +326,4 @@ export function PunchCamera({
       />
     </div>
   );
-}
+});

@@ -1662,7 +1662,7 @@
       "quickActionsTitle": "Quick actions",
       "requestCorrection": "Request correction",
       "requestLeave": "Request leave",
-      "punchSheetDescription": "Confirm your work mode, photo and location to record this punch.",
+      "punchSheetDescription": "Take a photo and confirm your work mode to record this punch.",
       "locationAutoHint": "We use your device location automatically when you work from the office.",
       "advancedLocation": "Location trouble? Enter coordinates",
       "latitude": "Latitude (optional)",
@@ -1703,7 +1703,9 @@
         "cameraOff": "Camera is off",
         "cameraOffHint": "Tap Start camera to take an attendance photo, or upload one.",
         "tryAgain": "Try again"
-      }
+      },
+      "takePhotoAndCheckIn": "Take photo & check in",
+      "takePhotoAndCheckOut": "Take photo & check out"
     },
     "leave": {
       "title": "My leave",

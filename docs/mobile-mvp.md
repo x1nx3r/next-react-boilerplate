@@ -26,13 +26,16 @@ The mobile redesign targets the employee daily loop on phone-sized viewports
 
 - `/me` hub: identity card with photo, quick links (Profile, Attendance,
   Leave, Payslips), account settings links, sign out.
-- `/me/attendance`: compact today card and one primary check-in/check-out
-  action. The punch widget uses a left camera box and right controls (work
-  mode, location guidance, advanced coordinates, check-in button). The camera
-  offers a Start camera button that opens a `getUserMedia` preview with face
-  guide, capture/retake and file upload fallback (the camera never starts
-  automatically); mobile opens the layout in a bottom sheet on demand, desktop
-  keeps it inline without mounting the mobile sheet. Leave balances
+- `/me/attendance`: compact today card with work mode segmented control and
+  one primary check-in/check-out action. The camera never starts while idle.
+  Pressing the primary action reveals the verification stage: desktop expands
+  inline with a left camera box and right controls; mobile opens a bottom
+  sheet with a full-width camera and sticky action. The camera starts from that
+  user action, offers a face guide, and one combined action captures the photo
+  and submits the punch (auto-submit). If the camera is denied or unavailable,
+  the stage offers upload fallback and retry. Check-out follows the same
+  photo-required flow. Location failures keep the captured photo and expose
+  manual coordinates inline. Leave balances
   are mobile-friendly rows/cards; attendance history lives on its own page.
 - `/me/attendance/history`: month calendar with status-colored days, month
   navigation, legend, selected-day detail panel and monthly summary. Date-only

@@ -1662,7 +1662,7 @@
       "quickActionsTitle": "Aksi cepat",
       "requestCorrection": "Ajukan koreksi",
       "requestLeave": "Ajukan cuti",
-      "punchSheetDescription": "Konfirmasi mode kerja, foto, dan lokasi Anda untuk mencatat absensi ini.",
+      "punchSheetDescription": "Ambil foto dan konfirmasi mode kerja Anda untuk mencatat absensi ini.",
       "locationAutoHint": "Kami memakai lokasi perangkat Anda secara otomatis saat Anda bekerja di kantor.",
       "advancedLocation": "Kendala lokasi? Masukkan koordinat",
       "latitude": "Lintang (opsional)",
@@ -1703,7 +1703,9 @@
         "cameraOff": "Kamera nonaktif",
         "cameraOffHint": "Tekan Aktifkan kamera untuk mengambil foto absensi, atau unggah foto.",
         "tryAgain": "Coba lagi"
-      }
+      },
+      "takePhotoAndCheckIn": "Ambil foto & check-in",
+      "takePhotoAndCheckOut": "Ambil foto & check-out"
     },
     "leave": {
       "title": "Cuti saya",
