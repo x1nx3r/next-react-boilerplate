@@ -10,6 +10,7 @@ import type {
 } from "@/lib/identity/actor-core";
 import { PermissionError } from "@/lib/identity/authorize";
 import { getPlatformPrisma } from "@/lib/platform/db";
+import { setEmployeeLeaveQuotaOverride } from "@/lib/attendance/employee-policies";
 import { DomainError } from "@/lib/platform/errors";
 import {
   cancelLeave,
@@ -813,6 +814,38 @@ describe("leave request submission and validation", () => {
     TEST_TIMEOUT,
   );
 
+  it(
+    "enforces an employee leave quota override on a non-quota leave type",
+    async () => {
+      await withRollback(async (tx) => {
+        await setEmployeeLeaveQuotaOverride(
+          hrdActor(),
+          {
+            employeeId: requesterEmployeeId,
+            leaveTypeId: sickTypeId,
+            periodYear: 2026,
+            annualQuota: 1,
+            reason: "Test sick quota override",
+          },
+          { tx },
+        );
+        const result = await captureError(
+          submitLeave(
+            requesterActor(),
+            submitInput({
+              leaveTypeId: sickTypeId,
+              startDate: "2026-02-02",
+              endDate: "2026-02-02",
+              reason: "Sick day",
+            }),
+            { tx },
+          ),
+        );
+        expect(result.code).toBe("INSUFFICIENT_LEAVE_BALANCE");
+      });
+    },
+    TEST_TIMEOUT,
+  );
   it(
     "rejects invalid inputs, inactive/ineligible types, half-day misuse and missing attachments",
     async () => {

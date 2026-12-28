@@ -35,6 +35,7 @@ const mocks = vi.hoisted(() => ({
     leaveBalance: { findMany: vi.fn() },
     leaveRequest: { findMany: vi.fn() },
     leaveType: { findMany: vi.fn() },
+    employeeLeaveQuotaOverride: { findMany: vi.fn().mockResolvedValue([]) },
   },
 }));
 

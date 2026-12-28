@@ -1304,7 +1304,8 @@
         "profile": "Profil",
         "timeline": "Linimasa",
         "documents": "Dokumen",
-        "onboarding": "Onboarding"
+        "onboarding": "Onboarding",
+        "attendanceLeave": "Kehadiran & cuti"
       },
       "sections": {
         "identity": "Identitas",
@@ -1942,7 +1943,7 @@
       "GEOFENCE_NOT_CONFIGURED": "Lokasi kerja belum memiliki geofence.",
       "NO_OPEN_CHECK_IN": "Belum ada check-in yang terbuka untuk check-out.",
       "WFH_NOT_ELIGIBLE": "Kerja dari rumah tidak tersedia untuk karyawan ini.",
-      "WFH_QUOTA_EXCEEDED": "Kuota kerja dari rumah bulan ini sudah habis.",
+      "WFH_QUOTA_EXCEEDED": "Kuota kerja dari rumah untuk periode ini sudah habis.",
       "CAMERA_PERMISSION_REQUIRED": "Foto diperlukan untuk absensi ini.",
       "CORRECTION_WINDOW_EXPIRED": "Tanggal ini berada di luar jendela koreksi.",
       "CORRECTION_ALREADY_EXISTS": "Koreksi yang menunggu sudah ada untuk tanggal dan jenis ini.",
@@ -2137,7 +2138,7 @@
         "wfhEnabled": "Work from home aktif",
         "wfhEnabledHint": "Izinkan punch WFH bila karyawan masih memiliki kuota.",
         "wfhMonthlyQuotaDays": "Kuota WFH bulanan (hari)",
-        "wfhMonthlyQuotaHint": "Nol menonaktifkan penegakan kuota.",
+        "wfhMonthlyQuotaHint": "Direset bulanan; sisa hari tidak dibawa. Nol menonaktifkan penegakan kuota.",
         "holidays": "Hari libur",
         "holidaysHint": "Hari libur yang dikecualikan dari perhitungan hari kerja.",
         "holidayDate": "Tanggal libur",
@@ -2160,7 +2161,11 @@
         "allowBackdatedHint": "Izinkan pengajuan cuti dengan tanggal mulai sebelum hari ini.",
         "effectiveFrom": "Berlaku sejak",
         "reason": "Alasan",
-        "reasonPlaceholder": "Jelaskan alasan perubahan kebijakan ini."
+        "reasonPlaceholder": "Jelaskan alasan perubahan kebijakan ini.",
+        "wfhQuotaPeriod": "Periode kuota WFH",
+        "wfhQuotaPeriodHint": "Kuota direset tiap periode. Sisa hari tidak dibawa ke periode berikutnya.",
+        "wfhWeeklyQuotaDays": "Kuota WFH mingguan (hari)",
+        "wfhWeeklyQuotaHint": "Direset tiap minggu Senin–Minggu; sisa hari tidak dibawa. Nol menonaktifkan penegakan kuota."
       },
       "options": {
         "tiers": {
@@ -2197,7 +2202,12 @@
         "duplicateHoliday": "Hari libur ini sudah tercantum.",
         "duplicateDevice": "Perangkat ini sudah tercantum.",
         "invalidTier": "Pilih jenjang persetujuan yang valid.",
-        "duplicateTier": "Setiap jenjang persetujuan hanya boleh muncul sekali."
+        "duplicateTier": "Setiap jenjang persetujuan hanya boleh muncul sekali.",
+        "invalidQuotaPeriod": "Pilih periode kuota yang valid."
+      },
+      "wfhQuotaPeriods": {
+        "MONTHLY": "Bulanan",
+        "WEEKLY": "Mingguan"
       }
     },
     "leaveTypes": {
@@ -2306,6 +2316,78 @@
       "validation": {
         "invalidYear": "Masukkan tahun antara 2000 dan 2100.",
         "invalidDelta": "Masukkan nominal bukan nol dengan maksimal 2 desimal."
+      }
+    },
+    "employeePolicy": {
+      "fields": {
+        "effectiveFrom": "Berlaku sejak",
+        "reason": "Alasan"
+      },
+      "options": {
+        "inherit": "Pakai bawaan kebijakan",
+        "allowed": "Diizinkan",
+        "notAllowed": "Tidak diizinkan",
+        "inheritPlaceholder": "Ikuti kebijakan"
+      },
+      "periods": {
+        "MONTHLY": "Bulanan",
+        "WEEKLY": "Mingguan"
+      },
+      "wfh": {
+        "trigger": "Atur override WFH",
+        "title": "Override WFH karyawan",
+        "description": "Timpa akses WFH atau kuota untuk karyawan ini. Kolom yang memakai bawaan kebijakan mengikuti kebijakan perusahaan.",
+        "cardTitle": "Kebijakan WFH",
+        "cardDescription": "Akses WFH efektif dan periode reset untuk karyawan ini.",
+        "effectiveLabel": "Efektif:",
+        "effectiveSummary": "{access} · {period} · Batas {days}",
+        "sourceEmployee": "Override karyawan",
+        "sourcePolicy": "Kebijakan perusahaan",
+        "historyTitle": "Riwayat override",
+        "historyEffective": "Berlaku {date}",
+        "historyValues": "{access} · {period} · Batas {days}",
+        "empty": "Belum ada override WFH karyawan. Kebijakan perusahaan berlaku.",
+        "unlimited": "tanpa batas",
+        "fields": {
+          "access": "Akses WFH",
+          "quotaPeriod": "Periode kuota",
+          "quotaDays": "Batas kuota (hari)",
+          "quotaDaysHint": "Biarkan kosong untuk mengikuti batas kebijakan. Nol berarti tanpa batas."
+        },
+        "messages": {
+          "saved": "Override WFH disimpan."
+        }
+      },
+      "leave": {
+        "cardTitle": "Kuota cuti",
+        "cardDescription": "Override kuota tahunan per jenis cuti dan tahun periode. Jenis tanpa override memakai bawaan jenis cuti.",
+        "description": "Pilih tahun untuk meninjau dan menimpa kuota cuti karyawan.",
+        "descriptionDialog": "Atur kuota tahunan untuk {leaveType}.",
+        "year": "Tahun periode",
+        "trigger": "Atur override",
+        "title": "Override kuota cuti karyawan",
+        "sourceOverride": "Override karyawan",
+        "sourceDefault": "Bawaan jenis cuti",
+        "table": {
+          "leaveType": "Jenis cuti",
+          "defaultQuota": "Kuota bawaan",
+          "effectiveQuota": "Kuota efektif",
+          "source": "Sumber",
+          "action": "Aksi"
+        },
+        "fields": {
+          "periodYear": "Tahun periode",
+          "annualQuota": "Kuota tahunan (hari)",
+          "annualQuotaHint": "Menimpa kuota tahunan jenis cuti untuk karyawan dan tahun ini."
+        },
+        "messages": {
+          "saved": "Override kuota cuti disimpan."
+        }
+      },
+      "validation": {
+        "invalidQuotaDays": "Masukkan bilangan bulat antara 0 dan 31.",
+        "invalidQuota": "Masukkan kuota tahunan antara 0 dan 366.",
+        "overrideRequired": "Isi minimal satu kolom override WFH."
       }
     }
   },

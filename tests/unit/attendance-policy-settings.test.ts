@@ -56,7 +56,9 @@ const attendanceDefaults = {
   geofence_radius_m: 150,
   correction_window_days: 7,
   wfh_enabled: true,
+  wfh_quota_period: "MONTHLY",
   wfh_monthly_quota_days: 4,
+  wfh_weekly_quota_days: 1,
   holidays: [] as string[],
   offline_enabled: false,
   device_registry: [] as string[],
@@ -116,6 +118,8 @@ describe("attendance and leave policy mapping", () => {
       device_registry: ["device-a"],
     });
     expect(attendanceFields.late_tolerance_minutes).toBe("5");
+    expect(attendanceFields.wfh_quota_period).toBe("MONTHLY");
+    expect(attendanceFields.wfh_weekly_quota_days).toBe("1");
     expect(attendanceFields.holidays).toEqual([{ date: "2026-01-01" }]);
     expect(
       attendancePolicyConfigValuesFromFields(attendanceFields),
@@ -148,6 +152,19 @@ describe("attendance and leave policy mapping", () => {
         attendanceInput({ device_registry: [{ deviceId: "device-a" }] }),
       ).success,
     ).toBe(true);
+    expect(
+      attendancePolicyFormSchema.safeParse(
+        attendanceInput({
+          wfh_quota_period: "WEEKLY",
+          wfh_weekly_quota_days: "2",
+        }),
+      ).success,
+    ).toBe(true);
+    expect(
+      attendancePolicyFormSchema.safeParse(
+        attendanceInput({ wfh_quota_period: "DAILY" }),
+      ).success,
+    ).toBe(false);
     expect(
       attendancePolicyFormSchema.safeParse(
         attendanceInput({
@@ -249,6 +266,20 @@ describe("policy settings save", () => {
       {},
     );
     expect(mocks.invalidateConfigCache).toHaveBeenCalledWith("tenant-1");
+  });
+
+  it("saves weekly WFH quota settings alongside the quota period", async () => {
+    const result = await saveAttendancePolicySettings(
+      actor,
+      attendanceInput({
+        wfh_quota_period: "WEEKLY",
+        wfh_weekly_quota_days: "2",
+      }),
+    );
+    expect(result).toMatchObject({
+      saved: 2,
+      savedKeys: ["wfh_quota_period", "wfh_weekly_quota_days"],
+    });
   });
 
   it("writes only changed leave keys and supports no-op saves", async () => {

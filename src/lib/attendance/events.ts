@@ -19,6 +19,8 @@ import {
   type AttendanceEmployee,
 } from "./context";
 import { classifyAttendanceWorkDate, recomputeAttendanceDay } from "./day";
+import { resolveWfhPolicy } from "./employee-policies";
+import { countUsedWfhDaysInPeriod } from "./wfh-quota";
 import { checkGeofence } from "./rules";
 import {
   assertActorWritable,
@@ -38,12 +40,7 @@ import {
   type AttendanceDayView,
   type AttendanceEventView,
 } from "./serialize";
-import {
-  dateOnlyStringFromUtcDate,
-  localMidnightUtc,
-  resolveWorkDateForInstant,
-  utcDateFromDateOnly,
-} from "./time";
+import { utcDateFromDateOnly } from "./time";
 
 export type AttendancePhotoInput = {
   fileName: string;
@@ -208,45 +205,6 @@ async function storeAttendancePhoto(
   }
 }
 
-async function countWfhDaysInMonth(
-  db: AttendanceDb,
-  input: {
-    tenantId: string;
-    employeeId: string;
-    workDate: string;
-    timezone: string;
-    shift: { crossesMidnight: boolean; endMinute: number } | null;
-  },
-): Promise<number> {
-  const monthStart = `${input.workDate.slice(0, 8)}01`;
-  const [year, month] = monthStart.split("-").map(Number);
-  const nextMonth = new Date(Date.UTC(year, month, 1));
-  const nextMonthString = dateOnlyStringFromUtcDate(nextMonth);
-  const events = await db.attendanceEvent.findMany({
-    where: {
-      tenantId: input.tenantId,
-      employeeId: input.employeeId,
-      workMode: "WFH",
-      normalizedStatus: "VALID",
-      occurredAt: {
-        gte: localMidnightUtc(monthStart, input.timezone),
-        lt: localMidnightUtc(nextMonthString, input.timezone),
-      },
-    },
-    select: { occurredAt: true },
-  });
-  const dates = new Set<string>();
-  for (const event of events) {
-    const resolved = resolveWorkDateForInstant(
-      event.occurredAt,
-      input.timezone,
-      input.shift,
-    );
-    if (resolved !== input.workDate) dates.add(resolved);
-  }
-  return dates.size;
-}
-
 async function punchEvent(
   actor: ActorContext,
   eventType: "CLOCK_IN" | "CLOCK_OUT",
@@ -388,28 +346,15 @@ async function punchEvent(
       siteId = site.id;
       geofenceResult = "INSIDE";
     } else {
-      const wfhEnabled = await getConfig<boolean>(
-        employee.tenantId,
-        employee.companyId,
-        "ATTENDANCE",
-        "wfh_enabled",
-        db,
-      );
-      if (wfhEnabled !== true) {
+      const wfhPolicy = await resolveWfhPolicy(db, employee, context.workDate);
+      if (!wfhPolicy.enabled) {
         throw attendanceErrorWithStatus("WFH_NOT_ELIGIBLE", 422, {
           workMode: "not_eligible",
         });
       }
-      const quota =
-        (await getConfig<number>(
-          employee.tenantId,
-          employee.companyId,
-          "ATTENDANCE",
-          "wfh_monthly_quota_days",
-          db,
-        )) ?? 4;
+      const quota = wfhPolicy.quotaDays;
       if (Number.isFinite(quota) && quota > 0) {
-        const used = await countWfhDaysInMonth(db, {
+        const used = await countUsedWfhDaysInPeriod(db, {
           tenantId: employee.tenantId,
           employeeId: employee.id,
           workDate: context.workDate,
@@ -420,10 +365,12 @@ async function punchEvent(
                 endMinute: context.shift.endMinute,
               }
             : null,
+          period: wfhPolicy.quotaPeriod,
         });
         if (used >= quota) {
           throw attendanceErrorWithStatus("WFH_QUOTA_EXCEEDED", 422, {
             quota: String(quota),
+            period: wfhPolicy.quotaPeriod.toLowerCase(),
           });
         }
       }

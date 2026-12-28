@@ -262,6 +262,17 @@ export async function runLeaveAccrualJob(
     currentTenantStats.employees += 1;
     const employmentTypeCode =
       employee.employment?.employmentType?.code ?? null;
+    const quotaOverrides = await db.employeeLeaveQuotaOverride.findMany({
+      where: {
+        tenantId: employee.tenantId,
+        employeeId: employee.id,
+        periodYear: parts.year,
+      },
+      select: { leaveTypeId: true, annualQuota: true },
+    });
+    const overrideMap = new Map(
+      quotaOverrides.map((row) => [row.leaveTypeId, row.annualQuota]),
+    );
     for (const type of types) {
       if (
         !isEmploymentTypeEligible(
@@ -271,10 +282,15 @@ export async function runLeaveAccrualJob(
       ) {
         continue;
       }
-      const annualQuota =
+      const baseAnnualQuota =
         type.annualQuota === null || type.annualQuota === undefined
           ? null
           : toLeaveNumber(type.annualQuota);
+      const overrideQuota = overrideMap.get(type.id);
+      const annualQuota =
+        overrideQuota === undefined
+          ? baseAnnualQuota
+          : toLeaveNumber(overrideQuota);
       const carryCap =
         type.carryForwardCap === null || type.carryForwardCap === undefined
           ? null

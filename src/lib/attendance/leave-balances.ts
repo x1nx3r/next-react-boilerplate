@@ -16,6 +16,7 @@ import {
   toLeaveNumber,
   type LeaveBalanceAmounts,
 } from "@/lib/attendance/leave-calc";
+import { resolveEffectiveLeaveQuota } from "@/lib/attendance/employee-policies";
 import {
   assertLeaveWritable,
   leaveError,
@@ -454,15 +455,22 @@ function formatLeaveBalance(
   balance: LeaveBalanceLike,
   leaveType: LeaveTypeLike,
   asOf: Date,
+  effectiveAnnualQuota?: number | null,
 ) {
   const amounts = balanceAmounts(balance);
   const available = computeAvailable(amounts);
+  const quota =
+    effectiveAnnualQuota !== undefined
+      ? effectiveAnnualQuota
+      : leaveType.annualQuota === null || leaveType.annualQuota === undefined
+        ? null
+        : toLeaveNumber(leaveType.annualQuota);
   const entitlement =
-    leaveType.annualQuota === null || leaveType.annualQuota === undefined
+    quota === null
       ? roundLeaveAmount(
           amounts.opening + amounts.granted + amounts.carriedForward,
         )
-      : toLeaveNumber(leaveType.annualQuota);
+      : quota;
   const expiring = computeExpiring({
     carriedForward: amounts.carriedForward,
     expired: amounts.expired,
@@ -571,8 +579,43 @@ export async function listLeaveBalances(
     paginated ? db.leaveBalance.count({ where }) : Promise.resolve(0),
   ]);
   const asOf = new Date();
+  const employeeIds = [...new Set(rows.map((row) => row.employeeId))];
+  const leaveTypeIds = [...new Set(rows.map((row) => row.leaveTypeId))];
+  const periodYears = [...new Set(rows.map((row) => row.periodYear))];
+  const overrides =
+    rows.length === 0
+      ? []
+      : await db.employeeLeaveQuotaOverride.findMany({
+          where: {
+            tenantId: actor.tenantId,
+            employeeId: { in: employeeIds },
+            leaveTypeId: { in: leaveTypeIds },
+            periodYear: { in: periodYears },
+          },
+          select: {
+            employeeId: true,
+            leaveTypeId: true,
+            periodYear: true,
+            annualQuota: true,
+          },
+        });
+  const overrideMap = new Map(
+    overrides.map((row) => [
+      `${row.employeeId}|${row.leaveTypeId}|${row.periodYear}`,
+      toLeaveNumber(row.annualQuota),
+    ]),
+  );
   return {
-    data: rows.map((row) => formatLeaveBalance(row, row.leaveType, asOf)),
+    data: rows.map((row) =>
+      formatLeaveBalance(
+        row,
+        row.leaveType,
+        asOf,
+        overrideMap.get(
+          `${row.employeeId}|${row.leaveTypeId}|${row.periodYear}`,
+        ),
+      ),
+    ),
     asOf: asOf.toISOString(),
     total: paginated ? total : rows.length,
   };
@@ -754,6 +797,18 @@ export async function adjustLeaveBalance(
       after: balanceAuditSnapshot(updated),
       reason,
     });
-    return formatLeaveBalance(updated, leaveType, new Date());
+    const effectiveQuota = await resolveEffectiveLeaveQuota(tx, {
+      tenantId: actor.tenantId,
+      employeeId: employee.id,
+      leaveTypeId: leaveType.id,
+      periodYear,
+      leaveTypeAnnualQuota: leaveType.annualQuota,
+    });
+    return formatLeaveBalance(
+      updated,
+      leaveType,
+      new Date(),
+      effectiveQuota.annualQuota,
+    );
   });
 }

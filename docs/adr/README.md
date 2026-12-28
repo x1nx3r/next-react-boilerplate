@@ -23,3 +23,4 @@ decision and its consequences. Supersede a record instead of rewriting history.
 | [0016](0016-upload-body-cap-and-tooling-config-freeze.md) | Upload boundary, proxy body cap and tooling config freeze |
 | [0017](0017-pwa-installable-baseline.md)                  | Installable PWA baseline (config first)                   |
 | [0018](0018-mobile-shell-and-bottom-sheets.md)            | Mobile shell, Me/Work MVP and bottom sheets               |
+| [0019](0019-employee-policy-overrides.md)                 | Per-employee WFH and leave quota overrides                |

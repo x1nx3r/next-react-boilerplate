@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import {
   adjustLeaveBalanceFormSchema,
   archiveScheduleInputSchema,
+  employeeLeaveQuotaFormSchema,
+  employeeWfhPolicyFormSchema,
   archiveShiftInputSchema,
   archiveSiteInputSchema,
   leaveTypeFormSchema,
@@ -33,6 +35,10 @@ import { archiveSchedule, createSchedule, updateSchedule } from "./schedules";
 import { archiveShift, createShift, updateShift } from "./shifts";
 import { archiveSite, createSite, updateSite } from "./sites";
 import { adjustLeaveBalance } from "./leave-balances";
+import {
+  setEmployeeLeaveQuotaOverride,
+  setEmployeeWfhPolicy,
+} from "./employee-policies";
 import {
   createLeaveType,
   deactivateLeaveType,
@@ -422,4 +428,59 @@ export const updateLeavePolicySettingsAction = authActionClient
     } catch (error) {
       rethrowActionError(error);
     }
+  });
+
+export const setEmployeeWfhPolicyAction = authActionClient
+  .inputSchema(employeeWfhPolicyFormSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    try {
+      await setEmployeeWfhPolicy(ctx.actor, {
+        employeeId: parsedInput.employeeId,
+        effectiveFrom: parsedInput.effectiveFrom,
+        wfhEnabled:
+          parsedInput.wfhEnabled === "INHERIT"
+            ? null
+            : parsedInput.wfhEnabled === "ALLOWED",
+        quotaPeriod:
+          parsedInput.quotaPeriod === "INHERIT"
+            ? null
+            : parsedInput.quotaPeriod,
+        quotaDays:
+          parsedInput.quotaDays.trim() === ""
+            ? null
+            : Number(parsedInput.quotaDays),
+        reason: parsedInput.reason,
+      });
+    } catch (error) {
+      rethrowActionError(error);
+    }
+    revalidatePath(`/people/${parsedInput.employeeId}`);
+    revalidatePath("/attendance/settings");
+    return { ok: true };
+  });
+
+export const setEmployeeLeaveQuotaOverrideAction = authActionClient
+  .inputSchema(employeeLeaveQuotaFormSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    try {
+      const expectedVersion =
+        parsedInput.expectedVersion && parsedInput.expectedVersion.trim() !== ""
+          ? Number(parsedInput.expectedVersion)
+          : undefined;
+      await setEmployeeLeaveQuotaOverride(ctx.actor, {
+        employeeId: parsedInput.employeeId,
+        leaveTypeId: parsedInput.leaveTypeId,
+        periodYear: Number(parsedInput.periodYear),
+        annualQuota: Number(parsedInput.annualQuota),
+        reason: parsedInput.reason,
+        expectedVersion,
+      });
+    } catch (error) {
+      rethrowActionError(error);
+    }
+    revalidatePath(`/people/${parsedInput.employeeId}`);
+    revalidatePath("/me/leave");
+    revalidatePath("/me/leave/balances");
+    revalidatePath("/leave/types");
+    return { ok: true };
   });

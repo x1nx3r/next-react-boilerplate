@@ -10,6 +10,10 @@ import type {
 } from "@/lib/identity/actor-core";
 import { PermissionError } from "@/lib/identity/authorize";
 import { getPlatformPrisma } from "@/lib/platform/db";
+import {
+  resolveEffectiveLeaveQuota,
+  setEmployeeLeaveQuotaOverride,
+} from "@/lib/attendance/employee-policies";
 import { DomainError } from "@/lib/platform/errors";
 import {
   adjustLeaveBalance,
@@ -304,6 +308,66 @@ afterAll(async () => {
   });
   await prisma.group.delete({ where: { id: groupId } });
 });
+describe("employee leave quota overrides", () => {
+  it(
+    "overrides entitlement and resolution for employee, leave type and year",
+    async () => {
+      await withRollback(async (tx) => {
+        const actorWithPolicyOnly = makeActor({
+          permissions: new Set(["hris.leave.read", "hris.leave.policy.manage"]),
+        });
+        const saved = await setEmployeeLeaveQuotaOverride(
+          actorWithPolicyOnly,
+          {
+            employeeId,
+            leaveTypeId,
+            periodYear: PERIOD_YEAR,
+            annualQuota: 20,
+            reason: "Tenure increase",
+          },
+          { tx },
+        );
+        expect(saved.annualQuota).toBe(20);
+        expect(saved.version).toBe(0);
+
+        const resolved = await resolveEffectiveLeaveQuota(tx, {
+          tenantId,
+          employeeId,
+          leaveTypeId,
+          periodYear: PERIOD_YEAR,
+          leaveTypeAnnualQuota: "12",
+        });
+        expect(resolved).toEqual({
+          annualQuota: 20,
+          source: "EMPLOYEE",
+          overrideId: saved.id,
+        });
+
+        const listed = await listLeaveBalances(
+          actorWithPolicyOnly,
+          { employeeId, periodYear: PERIOD_YEAR },
+          tx,
+        );
+        const row = listed.data.find(
+          (item) => item.leaveTypeId === leaveTypeId,
+        );
+        expect(row?.entitlement).toBe(20);
+        expect(row?.leaveType.annualQuota).toBe(12);
+
+        const audit = await tx.auditEvent.findFirst({
+          where: {
+            tenantId,
+            action: "EMPLOYEE_LEAVE_QUOTA_UPDATED",
+            entityId: saved.id,
+          },
+        });
+        expect(audit).not.toBeNull();
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+});
+
 describe("leave balance primitives and ledger", () => {
   it(
     "reserves, consumes, releases, grants, carries forward and expires with ledger rows",

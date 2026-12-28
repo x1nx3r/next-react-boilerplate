@@ -48,6 +48,10 @@ import {
   type LeavePolicyFormValues,
   type LeaveApprovalTier,
 } from "./policy-settings";
+import {
+  WFH_QUOTA_PERIODS,
+  type WfhQuotaPeriodValue,
+} from "@/lib/attendance/wfh-quota";
 
 type Translate = (key: string) => string;
 
@@ -155,6 +159,10 @@ export function AttendancePolicyForm({
     name: "photo_required",
   });
   const wfhEnabled = useWatch({ control: form.control, name: "wfh_enabled" });
+  const wfhQuotaPeriod = useWatch({
+    control: form.control,
+    name: "wfh_quota_period",
+  });
   const offlineEnabled = useWatch({
     control: form.control,
     name: "offline_enabled",
@@ -203,7 +211,7 @@ export function AttendancePolicyForm({
             <CardDescription>{t("descriptions.attendance")}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <Field
                 data-invalid={!!form.formState.errors.late_tolerance_minutes}
               >
@@ -260,29 +268,92 @@ export function AttendancePolicyForm({
                   )}
                 </FieldError>
               </Field>
-              <Field
-                data-invalid={!!form.formState.errors.wfh_monthly_quota_days}
-              >
-                <FieldLabel htmlFor="policy-wfh-quota">
-                  {t("fields.wfhMonthlyQuotaDays")}
+              <Field data-invalid={!!form.formState.errors.wfh_quota_period}>
+                <FieldLabel htmlFor="policy-wfh-quota-period">
+                  {t("fields.wfhQuotaPeriod")}
                 </FieldLabel>
-                <Input
-                  id="policy-wfh-quota"
-                  type="number"
-                  min={0}
-                  step="1"
-                  aria-invalid={!!form.formState.errors.wfh_monthly_quota_days}
-                  {...form.register("wfh_monthly_quota_days")}
-                />
+                <Select
+                  value={wfhQuotaPeriod}
+                  onValueChange={(value) =>
+                    form.setValue(
+                      "wfh_quota_period",
+                      value as WfhQuotaPeriodValue,
+                      { shouldValidate: true },
+                    )
+                  }
+                >
+                  <SelectTrigger
+                    id="policy-wfh-quota-period"
+                    className="w-full"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {WFH_QUOTA_PERIODS.map((period) => (
+                      <SelectItem key={period} value={period}>
+                        {t(`wfhQuotaPeriods.${period}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <p className="text-xs text-muted-foreground">
-                  {t("fields.wfhMonthlyQuotaHint")}
+                  {t("fields.wfhQuotaPeriodHint")}
                 </p>
                 <FieldError>
-                  {fieldError(
-                    form.formState.errors.wfh_monthly_quota_days?.message,
-                  )}
+                  {fieldError(form.formState.errors.wfh_quota_period?.message)}
                 </FieldError>
               </Field>
+              {wfhQuotaPeriod === "WEEKLY" ? (
+                <Field
+                  data-invalid={!!form.formState.errors.wfh_weekly_quota_days}
+                >
+                  <FieldLabel htmlFor="policy-wfh-weekly-quota">
+                    {t("fields.wfhWeeklyQuotaDays")}
+                  </FieldLabel>
+                  <Input
+                    id="policy-wfh-weekly-quota"
+                    type="number"
+                    min={0}
+                    step="1"
+                    aria-invalid={!!form.formState.errors.wfh_weekly_quota_days}
+                    {...form.register("wfh_weekly_quota_days")}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {t("fields.wfhWeeklyQuotaHint")}
+                  </p>
+                  <FieldError>
+                    {fieldError(
+                      form.formState.errors.wfh_weekly_quota_days?.message,
+                    )}
+                  </FieldError>
+                </Field>
+              ) : (
+                <Field
+                  data-invalid={!!form.formState.errors.wfh_monthly_quota_days}
+                >
+                  <FieldLabel htmlFor="policy-wfh-quota">
+                    {t("fields.wfhMonthlyQuotaDays")}
+                  </FieldLabel>
+                  <Input
+                    id="policy-wfh-quota"
+                    type="number"
+                    min={0}
+                    step="1"
+                    aria-invalid={
+                      !!form.formState.errors.wfh_monthly_quota_days
+                    }
+                    {...form.register("wfh_monthly_quota_days")}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {t("fields.wfhMonthlyQuotaHint")}
+                  </p>
+                  <FieldError>
+                    {fieldError(
+                      form.formState.errors.wfh_monthly_quota_days?.message,
+                    )}
+                  </FieldError>
+                </Field>
+              )}
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="flex items-start justify-between gap-3 rounded-lg border border-border p-3">

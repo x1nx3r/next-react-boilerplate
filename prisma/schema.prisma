@@ -227,6 +227,11 @@ enum WorkMode {
   HYBRID
 }
 
+enum WfhQuotaPeriod {
+  MONTHLY
+  WEEKLY
+}
+
 enum GeofenceResult {
   INSIDE
   OUTSIDE
@@ -580,6 +585,8 @@ model Tenant {
   attendanceDays            AttendanceDay[]
   attendanceExceptions      AttendanceException[]
   attendanceCorrections     AttendanceCorrection[]
+  wfhPolicies               EmployeeWfhPolicy[]
+  quotaOverrides            EmployeeLeaveQuotaOverride[]
   leaveTypes                LeaveType[]
   leaveBalances             LeaveBalance[]
   leaveBalanceLedgers       LeaveBalanceLedger[]
@@ -1327,6 +1334,8 @@ model Employee {
   attendanceDays       AttendanceDay[]
   attendanceExceptions AttendanceException[]
   attendanceCorrections AttendanceCorrection[]
+  wfhPolicies          EmployeeWfhPolicy[]
+  quotaOverrides       EmployeeLeaveQuotaOverride[]
   leaveBalances        LeaveBalance[]
   leaveBalanceLedgers  LeaveBalanceLedger[]
   leaveRequests        LeaveRequest[]
@@ -1831,6 +1840,7 @@ model LeaveType {
   balances       LeaveBalance[]
   ledgerEntries  LeaveBalanceLedger[]
   requests       LeaveRequest[]
+  quotaOverrides EmployeeLeaveQuotaOverride[]
 
   @@unique([tenantId, code])
   @@map("leave_types")
@@ -1882,6 +1892,48 @@ model LeaveBalanceLedger {
 
   @@index([tenantId, employeeId, createdAt])
   @@map("leave_balance_ledger")
+}
+
+model EmployeeWfhPolicy {
+  id            String          @id @default(ulid())
+  tenantId      String          @map("tenant_id")
+  employeeId    String          @map("employee_id")
+  effectiveFrom DateTime        @map("effective_from") @db.Date
+  wfhEnabled    Boolean?        @map("wfh_enabled")
+  quotaPeriod   WfhQuotaPeriod? @map("quota_period")
+  quotaDays     Int?            @map("quota_days")
+  reason        String
+  createdBy     String          @map("created_by")
+  createdAt     DateTime        @default(now()) @map("created_at")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@unique([employeeId, effectiveFrom])
+  @@index([tenantId, employeeId, effectiveFrom])
+  @@map("employee_wfh_policies")
+}
+
+model EmployeeLeaveQuotaOverride {
+  id          String   @id @default(ulid())
+  tenantId    String   @map("tenant_id")
+  employeeId  String   @map("employee_id")
+  leaveTypeId String   @map("leave_type_id")
+  periodYear  Int      @map("period_year")
+  annualQuota Decimal  @map("annual_quota") @db.Decimal(9, 2)
+  reason      String
+  createdBy   String   @map("created_by")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  version     Int      @default(0)
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  employee  Employee  @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  leaveType LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+
+  @@unique([employeeId, leaveTypeId, periodYear])
+  @@index([tenantId, employeeId, periodYear])
+  @@map("employee_leave_quota_overrides")
 }
 
 model LeaveRequest {

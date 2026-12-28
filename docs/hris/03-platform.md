@@ -158,7 +158,9 @@ createdBy, reason?)`. `getConfig(tenantId, companyId, area, key)` returns the
 | ATTENDANCE   | `geofence_radius_m`          | 150                                                                              |
 | ATTENDANCE   | `correction_window_days`     | 7                                                                                |
 | ATTENDANCE   | `wfh_enabled`                | true                                                                             |
+| ATTENDANCE   | `wfh_quota_period`           | `MONTHLY` (or `WEEKLY`); resets each period with no carry-forward                |
 | ATTENDANCE   | `wfh_monthly_quota_days`     | 4                                                                                |
+| ATTENDANCE   | `wfh_weekly_quota_days`      | 1                                                                                |
 | ATTENDANCE   | `holidays`                   | `[]` (list of `YYYY-MM-DD` per company)                                          |
 | ATTENDANCE   | `offline_enabled`            | false                                                                            |
 | LEAVE        | `approval_tiers`             | `["MANAGER","HRD"]`                                                              |

@@ -1304,7 +1304,8 @@
         "profile": "Profile",
         "timeline": "Timeline",
         "documents": "Documents",
-        "onboarding": "Onboarding"
+        "onboarding": "Onboarding",
+        "attendanceLeave": "Attendance & leave"
       },
       "sections": {
         "identity": "Identity",
@@ -1942,7 +1943,7 @@
       "GEOFENCE_NOT_CONFIGURED": "The work site has no geofence configured.",
       "NO_OPEN_CHECK_IN": "There is no open check-in to check out from.",
       "WFH_NOT_ELIGIBLE": "Work from home is not available for this employee.",
-      "WFH_QUOTA_EXCEEDED": "The monthly work-from-home quota has been used.",
+      "WFH_QUOTA_EXCEEDED": "The work-from-home quota for this period has been used.",
       "CAMERA_PERMISSION_REQUIRED": "A photo is required for this punch.",
       "CORRECTION_WINDOW_EXPIRED": "This date is outside the correction window.",
       "CORRECTION_ALREADY_EXISTS": "A pending correction already exists for this date and type.",
@@ -2137,7 +2138,7 @@
         "wfhEnabled": "Work from home enabled",
         "wfhEnabledHint": "Allow WFH punches when the employee has remaining quota.",
         "wfhMonthlyQuotaDays": "WFH monthly quota (days)",
-        "wfhMonthlyQuotaHint": "Zero disables quota enforcement.",
+        "wfhMonthlyQuotaHint": "Resets monthly; unused days do not carry over. Zero disables quota enforcement.",
         "holidays": "Public holidays",
         "holidaysHint": "Holidays excluded from working-day calculations.",
         "holidayDate": "Holiday date",
@@ -2160,7 +2161,11 @@
         "allowBackdatedHint": "Permit leave requests with a start date before today.",
         "effectiveFrom": "Effective from",
         "reason": "Reason",
-        "reasonPlaceholder": "Explain why these policies are changing."
+        "reasonPlaceholder": "Explain why these policies are changing.",
+        "wfhQuotaPeriod": "WFH quota period",
+        "wfhQuotaPeriodHint": "Quota resets each period. Unused days do not carry over.",
+        "wfhWeeklyQuotaDays": "WFH weekly quota (days)",
+        "wfhWeeklyQuotaHint": "Resets every Monday–Sunday week; unused days do not carry over. Zero disables quota enforcement."
       },
       "options": {
         "tiers": {
@@ -2197,7 +2202,12 @@
         "duplicateHoliday": "This holiday is already listed.",
         "duplicateDevice": "This device is already listed.",
         "invalidTier": "Choose a valid approval tier.",
-        "duplicateTier": "Each approval tier can appear only once."
+        "duplicateTier": "Each approval tier can appear only once.",
+        "invalidQuotaPeriod": "Choose a valid quota period."
+      },
+      "wfhQuotaPeriods": {
+        "MONTHLY": "Monthly",
+        "WEEKLY": "Weekly"
       }
     },
     "leaveTypes": {
@@ -2306,6 +2316,78 @@
       "validation": {
         "invalidYear": "Enter a year between 2000 and 2100.",
         "invalidDelta": "Enter a non-zero amount with up to 2 decimals."
+      }
+    },
+    "employeePolicy": {
+      "fields": {
+        "effectiveFrom": "Effective from",
+        "reason": "Reason"
+      },
+      "options": {
+        "inherit": "Use policy default",
+        "allowed": "Allowed",
+        "notAllowed": "Not allowed",
+        "inheritPlaceholder": "Inherit"
+      },
+      "periods": {
+        "MONTHLY": "Monthly",
+        "WEEKLY": "Weekly"
+      },
+      "wfh": {
+        "trigger": "Set WFH override",
+        "title": "Employee WFH override",
+        "description": "Override WFH access or quota for this employee. Fields left on policy default inherit company policy.",
+        "cardTitle": "WFH policy",
+        "cardDescription": "Effective WFH access and reset period for this employee.",
+        "effectiveLabel": "Effective:",
+        "effectiveSummary": "{access} · {period} · Limit {days}",
+        "sourceEmployee": "Employee override",
+        "sourcePolicy": "Company policy",
+        "historyTitle": "Override history",
+        "historyEffective": "Effective {date}",
+        "historyValues": "{access} · {period} · Limit {days}",
+        "empty": "No employee WFH override. Company policy applies.",
+        "unlimited": "unlimited",
+        "fields": {
+          "access": "WFH access",
+          "quotaPeriod": "Quota period",
+          "quotaDays": "Quota limit (days)",
+          "quotaDaysHint": "Leave blank to inherit the policy limit. Zero means unlimited."
+        },
+        "messages": {
+          "saved": "WFH override saved."
+        }
+      },
+      "leave": {
+        "cardTitle": "Leave quotas",
+        "cardDescription": "Annual quota overrides per leave type and period year. Unoverridden types use the leave type default.",
+        "description": "Select a year to review and override employee leave quotas.",
+        "descriptionDialog": "Set the annual quota for {leaveType}.",
+        "year": "Period year",
+        "trigger": "Set override",
+        "title": "Employee leave quota override",
+        "sourceOverride": "Employee override",
+        "sourceDefault": "Leave type default",
+        "table": {
+          "leaveType": "Leave type",
+          "defaultQuota": "Default quota",
+          "effectiveQuota": "Effective quota",
+          "source": "Source",
+          "action": "Action"
+        },
+        "fields": {
+          "periodYear": "Period year",
+          "annualQuota": "Annual quota (days)",
+          "annualQuotaHint": "Overrides the leave type annual quota for this employee and year."
+        },
+        "messages": {
+          "saved": "Leave quota override saved."
+        }
+      },
+      "validation": {
+        "invalidQuotaDays": "Enter a whole number between 0 and 31.",
+        "invalidQuota": "Enter an annual quota between 0 and 366.",
+        "overrideRequired": "Set at least one WFH override field."
       }
     }
   },

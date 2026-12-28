@@ -28,6 +28,10 @@ import {
 } from "@/lib/attendance/queries";
 import { localDateTimeToUtc } from "@/lib/attendance/time";
 import { getWorkDayStatus } from "@/lib/attendance/day";
+import {
+  resolveWfhPolicy,
+  setEmployeeWfhPolicy,
+} from "@/lib/attendance/employee-policies";
 
 process.env.DATABASE_URL ??=
   "postgresql://postgres:postgres@127.0.0.1:5432/next_boilerplate?schema=public";
@@ -585,6 +589,81 @@ describe("W2.2 punch events and day computation", () => {
         where: { tenantId, action: "ATTENDANCE_CHECKED_IN" },
       });
       expect(audit).not.toBeNull();
+    });
+  });
+
+  it("applies employee WFH overrides with weekly quota reset and precedence over company disable", async () => {
+    await withRollback(async (tx) => {
+      const actor = ownEmployeeActor();
+      const policyAdmin = makeActor({
+        permissions: new Set([
+          ...makeActor().permissions,
+          "hris.attendance.policy.manage",
+        ]),
+      });
+      await tx.configEntry.create({
+        data: {
+          tenantId,
+          companyId: companyAId,
+          area: "ATTENDANCE",
+          key: "wfh_enabled",
+          value: false,
+          effectiveFrom: new Date("2020-01-01T00:00:00.000Z"),
+          createdBy: "test",
+        },
+      });
+      const saved = await setEmployeeWfhPolicy(
+        policyAdmin,
+        {
+          employeeId: employee1Id,
+          effectiveFrom: "2026-12-01",
+          wfhEnabled: true,
+          quotaPeriod: "WEEKLY",
+          quotaDays: 1,
+          reason: "Approved weekly WFH exception",
+        },
+        { tx },
+      );
+      expect(saved.quotaPeriod).toBe("WEEKLY");
+      expect(saved.quotaDays).toBe(1);
+
+      const resolved = await resolveWfhPolicy(
+        tx,
+        { id: employee1Id, tenantId, companyId: companyAId },
+        WORK_DATE,
+      );
+      expect(resolved).toMatchObject({
+        enabled: true,
+        quotaPeriod: "WEEKLY",
+        quotaDays: 1,
+        source: "EMPLOYEE",
+      });
+
+      const first = await checkIn(
+        actor,
+        { workMode: "WFH" },
+        { tx, now: AT_0800, key: `wfh-week-1-${runMarker}` },
+      );
+      expect(first.event.workMode).toBe("WFH");
+
+      const friday = localDateTimeToUtc(NEXT_DATE, 8 * 60, TZ);
+      const blocked = await captureDomainError(
+        checkIn(
+          actor,
+          { workMode: "WFH" },
+          { tx, now: friday, key: `wfh-week-2-${runMarker}` },
+        ),
+      );
+      expect(blocked.code).toBe("WFH_QUOTA_EXCEEDED");
+      expect(blocked.fields?.period).toBe("weekly");
+
+      const nextMonday = localDateTimeToUtc("2026-12-28", 8 * 60, TZ);
+      const nextWeek = await checkIn(
+        actor,
+        { workMode: "WFH" },
+        { tx, now: nextMonday, key: `wfh-week-3-${runMarker}` },
+      );
+      expect(nextWeek.event.workMode).toBe("WFH");
     });
   });
 

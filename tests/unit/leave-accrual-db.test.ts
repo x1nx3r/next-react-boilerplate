@@ -205,6 +205,45 @@ describe("leave.accrual job", () => {
     DB_TEST_TIMEOUT,
   );
   it(
+    "uses employee leave quota overrides for monthly accrual",
+    async () => {
+      await withRollback(async (tx) => {
+        const employeeId = await createActiveEmployee(tx, "OVERRIDE");
+        const leaveTypeId = await createLeaveType(tx, {
+          code: "OVERRIDE_ACCRUAL",
+          accrualMethod: "MONTHLY",
+          annualQuota: "12",
+        });
+        await tx.employeeLeaveQuotaOverride.create({
+          data: {
+            tenantId,
+            employeeId,
+            leaveTypeId,
+            periodYear: 2026,
+            annualQuota: 24,
+            reason: "Approved employee quota",
+            createdBy: "test-admin",
+          },
+        });
+        await runLeaveAccrualJob(new Date("2026-02-01T06:00:00.000Z"), {
+          tenantId,
+          tx,
+        });
+        const balance = await tx.leaveBalance.findUniqueOrThrow({
+          where: {
+            employeeId_leaveTypeId_periodYear: {
+              employeeId,
+              leaveTypeId,
+              periodYear: 2026,
+            },
+          },
+        });
+        expect(Number(balance.granted)).toBe(2);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+  it(
     "caps monthly accrual at the annual quota",
     async () => {
       await withRollback(async (tx) => {

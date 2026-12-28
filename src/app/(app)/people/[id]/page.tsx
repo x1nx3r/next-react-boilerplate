@@ -8,6 +8,7 @@ import {
 } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { LeaveBalanceDialog } from "@/components/attendance/leave-balance-dialog";
+import { ProfilePolicyTab } from "@/components/attendance/profile-policy-tab";
 import { EditEmployeeDialog } from "@/components/people/edit-employee-dialog";
 import { ProfileDocumentsTab } from "@/components/people/profile-documents-tab";
 import { ProfileField } from "@/components/people/profile-field";
@@ -35,6 +36,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { requireActor } from "@/lib/identity/actor";
 import { can, PermissionError } from "@/lib/identity/authorize";
 import { resolveActorEmployeeId } from "@/lib/identity/scope";
+import {
+  getEmployeeWfhPolicySnapshot,
+  listEmployeeLeaveQuotaOverrides,
+} from "@/lib/attendance/employee-policies";
+import { toLeaveNumber } from "@/lib/attendance/leave-calc";
 import { listLeaveTypes } from "@/lib/attendance/leave-types";
 import { listOnboardingTasks } from "@/lib/onboarding/tasks";
 import { EMPLOYMENT_STATUS_VALUES } from "@/lib/people/employee-schemas";
@@ -63,7 +69,13 @@ import {
 import { profilePhotoUrl } from "@/lib/people/profile-photo-url";
 
 type SearchParams = Record<string, string | string[] | undefined>;
-const TAB_VALUES = new Set(["profile", "timeline", "documents", "onboarding"]);
+const TAB_VALUES = new Set([
+  "profile",
+  "timeline",
+  "documents",
+  "onboarding",
+  "attendance-leave",
+]);
 
 function firstParam(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return (value[0] ?? "").trim();
@@ -150,10 +162,18 @@ export default async function EmployeeDetailPage({
     ]);
   const isSelf = actorEmployeeId === detail.employeeId;
   const canOnboarding = canReadOnboarding || isSelf;
+  const canManageWfhPolicy =
+    can(actor, "hris.config.manage") ||
+    can(actor, "hris.attendance.policy.manage");
+  const canManageLeavePolicy =
+    can(actor, "hris.leave.policy.manage") ||
+    can(actor, "hris.leave.balance.adjust");
+  const canViewPolicyTab = canManageWfhPolicy || canManageLeavePolicy;
   if (
     (initialTab === "timeline" && !canTimeline) ||
     (initialTab === "documents" && !canReadDocuments) ||
-    (initialTab === "onboarding" && !canOnboarding)
+    (initialTab === "onboarding" && !canOnboarding) ||
+    (initialTab === "attendance-leave" && !canViewPolicyTab)
   ) {
     redirect("/403");
   }
@@ -173,6 +193,8 @@ export default async function EmployeeDetailPage({
     gateInfo,
     eventOptions,
     leaveTypes,
+    wfhSnapshot,
+    leaveQuotaOverrides,
   ] = await Promise.all([
     canTimeline
       ? withAccess(getEmployeeTimeline(actor, detail.employeeId))
@@ -198,16 +220,34 @@ export default async function EmployeeDetailPage({
           companies: [],
           employmentTypes: [],
         }),
-    canAdjustLeaveBalance
+    canManageLeavePolicy
       ? listLeaveTypes(actor, { active: true, limit: 200 })
           .then((result) => result.data)
           .catch(() => [])
+      : Promise.resolve([]),
+    canManageWfhPolicy
+      ? withAccess(getEmployeeWfhPolicySnapshot(actor, detail.employeeId))
+      : Promise.resolve(null),
+    canManageLeavePolicy
+      ? withAccess(listEmployeeLeaveQuotaOverrides(actor, detail.employeeId))
       : Promise.resolve([]),
   ]);
   const leaveTypeOptions = leaveTypes.map((leaveType) => ({
     id: leaveType.id,
     label: `${leaveType.code} — ${leaveType.name}`,
   }));
+  const policyLeaveTypes = leaveTypes
+    .filter((leaveType) => leaveType.active)
+    .map((leaveType) => ({
+      id: leaveType.id,
+      code: leaveType.code,
+      name: leaveType.name,
+      annualQuota:
+        leaveType.annualQuota === null || leaveType.annualQuota === undefined
+          ? null
+          : toLeaveNumber(leaveType.annualQuota),
+    }));
+  const currentPolicyYear = new Date().getUTCFullYear();
   const documentOptions = documents.map((document) => ({
     id: document.id,
     label: `${document.title || document.documentTypeName} (${document.fileName ?? document.documentTypeCode})`,
@@ -370,6 +410,11 @@ export default async function EmployeeDetailPage({
           <TabsTrigger value="onboarding">
             {tDetail("tabs.onboarding")}
           </TabsTrigger>
+          {canViewPolicyTab ? (
+            <TabsTrigger value="attendance-leave">
+              {tDetail("tabs.attendanceLeave")}
+            </TabsTrigger>
+          ) : null}
         </TabsList>
         <TabsContent value="profile" className="flex flex-col gap-4">
           <Card>
@@ -670,6 +715,19 @@ export default async function EmployeeDetailPage({
               </CardContent>
             </Card>
           )}
+        </TabsContent>
+        <TabsContent value="attendance-leave">
+          {canViewPolicyTab ? (
+            <ProfilePolicyTab
+              employeeId={detail.employeeId}
+              canManageWfh={canManageWfhPolicy}
+              wfhSnapshot={wfhSnapshot}
+              canManageLeave={canManageLeavePolicy}
+              leaveTypes={policyLeaveTypes}
+              overrides={leaveQuotaOverrides}
+              currentYear={currentPolicyYear}
+            />
+          ) : null}
         </TabsContent>
         <TabsContent value="onboarding">
           {canOnboarding ? (

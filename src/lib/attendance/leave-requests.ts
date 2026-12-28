@@ -25,6 +25,7 @@ import {
   roundLeaveAmount,
   toLeaveNumber,
 } from "@/lib/attendance/leave-calc";
+import { resolveEffectiveLeaveQuota } from "@/lib/attendance/employee-policies";
 import {
   assertLeaveWritable,
   leaveError,
@@ -36,7 +37,6 @@ import {
   formatCalendarDate,
   isHalfDayValidForRange,
   isLeaveAttachmentRequired,
-  isLeaveBalanceEnforced,
   isLeaveEmploymentTypeEligible,
   MAX_LEAVE_RANGE_DAYS,
   normalizeLeaveHolidays,
@@ -729,8 +729,15 @@ export async function submitLeave(
         requestedBy: actor.userId,
       },
     });
-    const enforceBalance = isLeaveBalanceEnforced(leaveType);
     for (const allocation of calculation.perYear) {
+      const effectiveQuota = await resolveEffectiveLeaveQuota(tx, {
+        tenantId: actor.tenantId,
+        employeeId: employee.id,
+        leaveTypeId: leaveType.id,
+        periodYear: allocation.periodYear,
+        leaveTypeAnnualQuota: leaveType.annualQuota,
+      });
+      const enforceBalance = effectiveQuota.annualQuota !== null;
       const balance = await getOrCreateLeaveBalance(tx, {
         tenantId: actor.tenantId,
         employeeId: employee.id,

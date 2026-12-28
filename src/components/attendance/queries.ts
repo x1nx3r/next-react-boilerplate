@@ -231,6 +231,30 @@ export async function listOwnLeaveBalances(
     take: 100,
   });
   const asOf = new Date();
+  const overrides =
+    rows.length === 0
+      ? []
+      : await prisma.employeeLeaveQuotaOverride.findMany({
+          where: {
+            tenantId: actor.tenantId,
+            employeeId: context.employeeId,
+            leaveTypeId: {
+              in: [...new Set(rows.map((row) => row.leaveTypeId))],
+            },
+            periodYear: { in: [...new Set(rows.map((row) => row.periodYear))] },
+          },
+          select: {
+            leaveTypeId: true,
+            periodYear: true,
+            annualQuota: true,
+          },
+        });
+  const overrideMap = new Map(
+    overrides.map((row) => [
+      `${row.leaveTypeId}|${row.periodYear}`,
+      toLeaveNumber(row.annualQuota),
+    ]),
+  );
   return rows.map((row) => {
     const amounts = {
       opening: toLeaveNumber(row.opening),
@@ -241,11 +265,14 @@ export async function listOwnLeaveBalances(
       expired: toLeaveNumber(row.expired),
     };
     const available = computeAvailable(amounts);
-    const annualQuota =
+    const baseAnnualQuota =
       row.leaveType.annualQuota === null ||
       row.leaveType.annualQuota === undefined
         ? null
         : toLeaveNumber(row.leaveType.annualQuota);
+    const annualQuota =
+      overrideMap.get(`${row.leaveTypeId}|${row.periodYear}`) ??
+      baseAnnualQuota;
     const entitlement =
       annualQuota === null
         ? roundLeaveAmount(

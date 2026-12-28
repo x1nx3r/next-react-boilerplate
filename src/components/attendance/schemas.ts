@@ -433,3 +433,82 @@ export const adjustLeaveBalanceFormSchema = z.object({
 export type AdjustLeaveBalanceFormValues = z.infer<
   typeof adjustLeaveBalanceFormSchema
 >;
+
+export const employeeWfhPolicyFormSchema = z
+  .object({
+    employeeId: requiredId,
+    effectiveFrom: dateOnly,
+    wfhEnabled: z.enum(["INHERIT", "ALLOWED", "NOT_ALLOWED"], {
+      message: "validation.invalid",
+    }),
+    quotaPeriod: z.enum(["INHERIT", "MONTHLY", "WEEKLY"], {
+      message: "validation.invalid",
+    }),
+    quotaDays: z
+      .string()
+      .trim()
+      .refine(
+        (value) => value === "" || /^\d+$/.test(value),
+        "attendance.employeePolicy.validation.invalidQuotaDays",
+      )
+      .refine(
+        (value) => value === "" || (Number(value) >= 0 && Number(value) <= 31),
+        "attendance.employeePolicy.validation.invalidQuotaDays",
+      ),
+    reason: requiredText(500),
+  })
+  .superRefine((values, ctx) => {
+    if (
+      values.wfhEnabled === "INHERIT" &&
+      values.quotaPeriod === "INHERIT" &&
+      values.quotaDays.trim() === ""
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["wfhEnabled"],
+        message: "attendance.employeePolicy.validation.overrideRequired",
+      });
+    }
+    if (
+      values.quotaPeriod === "WEEKLY" &&
+      values.quotaDays.trim() !== "" &&
+      Number(values.quotaDays) > 7
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["quotaDays"],
+        message: "attendance.employeePolicy.validation.invalidQuotaDays",
+      });
+    }
+  });
+export type EmployeeWfhPolicyFormValues = z.infer<
+  typeof employeeWfhPolicyFormSchema
+>;
+
+export const employeeLeaveQuotaFormSchema = z.object({
+  employeeId: requiredId,
+  leaveTypeId: requiredId,
+  periodYear: z
+    .string()
+    .trim()
+    .refine(
+      (value) =>
+        /^\d{4}$/.test(value) && Number(value) >= 2000 && Number(value) <= 2100,
+      "attendance.leaveBalance.validation.invalidYear",
+    ),
+  annualQuota: z
+    .string()
+    .trim()
+    .refine(
+      (value) =>
+        /^\d+(\.\d{1,2})?$/.test(value) &&
+        Number(value) >= 0 &&
+        Number(value) <= 366,
+      "attendance.employeePolicy.validation.invalidQuota",
+    ),
+  reason: requiredText(500),
+  expectedVersion: z.string().trim().optional(),
+});
+export type EmployeeLeaveQuotaFormValues = z.infer<
+  typeof employeeLeaveQuotaFormSchema
+>;

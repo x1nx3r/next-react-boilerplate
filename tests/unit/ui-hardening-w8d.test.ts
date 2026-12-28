@@ -733,6 +733,62 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "me.attendance.historyAction",
       "me.attendance.correctionsAction",
       "attendance.errors.NON_WORKING_DAY",
+      "attendance.employeePolicy.fields.effectiveFrom",
+      "attendance.employeePolicy.fields.reason",
+      "attendance.employeePolicy.leave.cardDescription",
+      "attendance.employeePolicy.leave.cardTitle",
+      "attendance.employeePolicy.leave.description",
+      "attendance.employeePolicy.leave.descriptionDialog",
+      "attendance.employeePolicy.leave.fields.annualQuota",
+      "attendance.employeePolicy.leave.fields.annualQuotaHint",
+      "attendance.employeePolicy.leave.fields.periodYear",
+      "attendance.employeePolicy.leave.messages.saved",
+      "attendance.employeePolicy.leave.sourceDefault",
+      "attendance.employeePolicy.leave.sourceOverride",
+      "attendance.employeePolicy.leave.table.action",
+      "attendance.employeePolicy.leave.table.defaultQuota",
+      "attendance.employeePolicy.leave.table.effectiveQuota",
+      "attendance.employeePolicy.leave.table.leaveType",
+      "attendance.employeePolicy.leave.table.source",
+      "attendance.employeePolicy.leave.title",
+      "attendance.employeePolicy.leave.trigger",
+      "attendance.employeePolicy.leave.year",
+      "attendance.employeePolicy.options.allowed",
+      "attendance.employeePolicy.options.inherit",
+      "attendance.employeePolicy.options.inheritPlaceholder",
+      "attendance.employeePolicy.options.notAllowed",
+      "attendance.employeePolicy.periods.MONTHLY",
+      "attendance.employeePolicy.periods.WEEKLY",
+      "attendance.employeePolicy.validation.invalidQuota",
+      "attendance.employeePolicy.validation.invalidQuotaDays",
+      "attendance.employeePolicy.validation.overrideRequired",
+      "attendance.employeePolicy.wfh.cardDescription",
+      "attendance.employeePolicy.wfh.cardTitle",
+      "attendance.employeePolicy.wfh.description",
+      "attendance.employeePolicy.wfh.effectiveLabel",
+      "attendance.employeePolicy.wfh.effectiveSummary",
+      "attendance.employeePolicy.wfh.empty",
+      "attendance.employeePolicy.wfh.fields.access",
+      "attendance.employeePolicy.wfh.fields.quotaDays",
+      "attendance.employeePolicy.wfh.fields.quotaDaysHint",
+      "attendance.employeePolicy.wfh.fields.quotaPeriod",
+      "attendance.employeePolicy.wfh.historyEffective",
+      "attendance.employeePolicy.wfh.historyTitle",
+      "attendance.employeePolicy.wfh.historyValues",
+      "attendance.employeePolicy.wfh.messages.saved",
+      "attendance.employeePolicy.wfh.sourceEmployee",
+      "attendance.employeePolicy.wfh.sourcePolicy",
+      "attendance.employeePolicy.wfh.title",
+      "attendance.employeePolicy.wfh.trigger",
+      "attendance.employeePolicy.wfh.unlimited",
+      "attendance.policy.fields.wfhQuotaPeriod",
+      "attendance.policy.fields.wfhQuotaPeriodHint",
+      "attendance.policy.fields.wfhWeeklyQuotaDays",
+      "attendance.policy.fields.wfhWeeklyQuotaHint",
+      "attendance.policy.validation.invalidQuotaPeriod",
+      "attendance.policy.wfhQuotaPeriods.MONTHLY",
+      "attendance.policy.wfhQuotaPeriods.WEEKLY",
+      "people.detail.tabs.attendanceLeave",
     ];
     for (const key of added) {
       expect(enKeys, key).toContain(key);
@@ -746,8 +802,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "de62394b43f1c0d2907b679deac9fa9f34570f286e7a57d4f3a7b2cb1c1aef9a",
     );
-    expect(enKeys).toHaveLength(3527);
-    expect(idKeys).toHaveLength(3527);
+    expect(enKeys).toHaveLength(3583);
+    expect(idKeys).toHaveLength(3583);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 

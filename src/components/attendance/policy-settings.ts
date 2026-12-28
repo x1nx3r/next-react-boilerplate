@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  WFH_QUOTA_PERIODS,
+  normalizeWfhQuotaPeriod,
+  type WfhQuotaPeriodValue,
+} from "@/lib/attendance/wfh-quota";
 
 export const ATTENDANCE_POLICY_KEYS = [
   "late_tolerance_minutes",
@@ -6,7 +11,9 @@ export const ATTENDANCE_POLICY_KEYS = [
   "geofence_radius_m",
   "correction_window_days",
   "wfh_enabled",
+  "wfh_quota_period",
   "wfh_monthly_quota_days",
+  "wfh_weekly_quota_days",
   "holidays",
   "offline_enabled",
   "device_registry",
@@ -30,7 +37,9 @@ export type AttendancePolicyFields = {
   geofence_radius_m: string;
   correction_window_days: string;
   wfh_enabled: boolean;
+  wfh_quota_period: WfhQuotaPeriodValue;
   wfh_monthly_quota_days: string;
+  wfh_weekly_quota_days: string;
   holidays: Array<{ date: string }>;
   offline_enabled: boolean;
   device_registry: Array<{ deviceId: string }>;
@@ -48,7 +57,9 @@ export type AttendancePolicyConfigValues = {
   geofence_radius_m: number;
   correction_window_days: number;
   wfh_enabled: boolean;
+  wfh_quota_period: WfhQuotaPeriodValue;
   wfh_monthly_quota_days: number;
+  wfh_weekly_quota_days: number;
   holidays: string[];
   offline_enabled: boolean;
   device_registry: string[];
@@ -125,7 +136,9 @@ export function attendancePolicyFieldsFromConfig(
     geofence_radius_m: integer(raw.geofence_radius_m, 150),
     correction_window_days: integer(raw.correction_window_days, 7),
     wfh_enabled: raw.wfh_enabled !== false,
+    wfh_quota_period: normalizeWfhQuotaPeriod(raw.wfh_quota_period),
     wfh_monthly_quota_days: integer(raw.wfh_monthly_quota_days, 4),
+    wfh_weekly_quota_days: integer(raw.wfh_weekly_quota_days, 1),
     holidays: holidays.map((date) => ({ date })),
     offline_enabled: raw.offline_enabled === true,
     device_registry: devices.map((deviceId) => ({ deviceId })),
@@ -141,7 +154,9 @@ export function attendancePolicyConfigValuesFromFields(
     geofence_radius_m: Number(values.geofence_radius_m),
     correction_window_days: Number(values.correction_window_days),
     wfh_enabled: values.wfh_enabled,
+    wfh_quota_period: normalizeWfhQuotaPeriod(values.wfh_quota_period),
     wfh_monthly_quota_days: Number(values.wfh_monthly_quota_days),
+    wfh_weekly_quota_days: Number(values.wfh_weekly_quota_days),
     holidays: [
       ...new Set(
         values.holidays
@@ -271,7 +286,11 @@ const attendancePolicyFieldsShape = {
   geofence_radius_m: positiveIntegerText,
   correction_window_days: integerText,
   wfh_enabled: z.boolean(),
+  wfh_quota_period: z.enum(WFH_QUOTA_PERIODS, {
+    message: "attendance.policy.validation.invalidQuotaPeriod",
+  }),
   wfh_monthly_quota_days: integerText,
+  wfh_weekly_quota_days: integerText,
   holidays: z.array(z.object({ date: dateText })),
   offline_enabled: z.boolean(),
   device_registry: z.array(
