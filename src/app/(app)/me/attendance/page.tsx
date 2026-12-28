@@ -90,7 +90,7 @@ export default async function MyAttendancePage() {
   const canRequestLeave = can(actor, "hris.leave.request");
   const quote = dailyQuoteForDate(context.today);
   return (
-    <div className="flex flex-1 flex-col gap-4 max-md:pb-[clamp(0px,calc(100dvh-36rem),12rem)] md:gap-6">
+    <div className="flex flex-col md:flex-1 md:gap-6">
       <PageHeader
         title={t("title")}
         description={t("description")}
@@ -102,7 +102,7 @@ export default async function MyAttendancePage() {
         initialNow={new Date().toISOString()}
         quote={quote}
       />
-      <div className="flex flex-col max-md:mt-auto">
+      <div className="flex flex-col max-md:mt-[clamp(2rem,8dvh,5rem)]">
         {workDayStatus && !workDayStatus.isWorkingDay ? (
           <NonWorkingDayCard today={context.today} workDay={workDayStatus} />
         ) : (

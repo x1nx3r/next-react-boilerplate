@@ -542,7 +542,7 @@ export function PunchCard({
   const restingButton = (
     <Button
       type="button"
-      className="h-12 w-full rounded-nested-2xl text-sm font-medium max-md:h-[4.5rem] max-md:rounded-2xl max-md:text-[17px] max-md:font-semibold sm:w-auto sm:min-w-44 sm:rounded-nested-xl md:h-10"
+      className="h-12 w-full rounded-nested-2xl text-sm font-medium max-md:h-[clamp(3.75rem,16vw,4.75rem)] max-md:rounded-2xl max-md:text-[clamp(1rem,4vw,1.15rem)] max-md:font-semibold sm:w-auto sm:min-w-44 sm:rounded-nested-xl md:h-10"
       disabled={pending !== null}
       onClick={handleRestingAction}
     >
@@ -593,34 +593,34 @@ export function PunchCard({
         </div>
         <dl className="order-2 grid grid-cols-4 gap-2 text-center md:order-1 md:text-left">
           <div className="rounded-nested-2xl border border-border/60 bg-muted/30 px-3 py-2.5 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0">
-            <dt className="text-[11px] font-medium text-muted-foreground max-md:text-[11px] max-md:leading-tight">
+            <dt className="text-[11px] font-medium text-muted-foreground max-md:text-[clamp(0.75rem,2.8vw,0.875rem)] max-md:leading-tight">
               {t("clockIn")}
             </dt>
-            <dd className="mt-1 text-base font-medium tabular-nums max-md:mt-1 max-md:text-base max-md:leading-tight max-md:font-semibold md:text-lg">
+            <dd className="mt-1 text-base font-medium tabular-nums max-md:mt-1.5 max-md:text-[clamp(1rem,4vw,1.25rem)] max-md:leading-tight max-md:font-semibold md:text-lg">
               {formatInstant(day?.clockInAt ?? fallbackClockInAt)}
             </dd>
           </div>
           <div className="rounded-nested-2xl border border-border/60 bg-muted/30 px-3 py-2.5 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0">
-            <dt className="text-[11px] font-medium text-muted-foreground max-md:text-[11px] max-md:leading-tight">
+            <dt className="text-[11px] font-medium text-muted-foreground max-md:text-[clamp(0.75rem,2.8vw,0.875rem)] max-md:leading-tight">
               {t("clockOut")}
             </dt>
-            <dd className="mt-1 text-base font-medium tabular-nums max-md:mt-1 max-md:text-base max-md:leading-tight max-md:font-semibold md:text-lg">
+            <dd className="mt-1 text-base font-medium tabular-nums max-md:mt-1.5 max-md:text-[clamp(1rem,4vw,1.25rem)] max-md:leading-tight max-md:font-semibold md:text-lg">
               {formatInstant(day?.clockOutAt ?? fallbackClockOutAt)}
             </dd>
           </div>
           <div className="rounded-nested-2xl border border-border/60 bg-muted/30 px-3 py-2.5 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0">
-            <dt className="text-[11px] font-medium text-muted-foreground max-md:text-[11px] max-md:leading-tight">
+            <dt className="text-[11px] font-medium text-muted-foreground max-md:text-[clamp(0.75rem,2.8vw,0.875rem)] max-md:leading-tight">
               {t("worked")}
             </dt>
-            <dd className="mt-1 text-base font-medium tabular-nums max-md:mt-1 max-md:text-base max-md:leading-tight max-md:font-semibold md:text-lg">
+            <dd className="mt-1 text-base font-medium tabular-nums max-md:mt-1.5 max-md:text-[clamp(1rem,4vw,1.25rem)] max-md:leading-tight max-md:font-semibold md:text-lg">
               {t("minutes", { count: day?.workedMinutes ?? 0 })}
             </dd>
           </div>
           <div className="rounded-nested-2xl border border-border/60 bg-muted/30 px-3 py-2.5 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0">
-            <dt className="text-[11px] font-medium text-muted-foreground max-md:text-[11px] max-md:leading-tight">
+            <dt className="text-[11px] font-medium text-muted-foreground max-md:text-[clamp(0.75rem,2.8vw,0.875rem)] max-md:leading-tight">
               {t("late")}
             </dt>
-            <dd className="mt-1 text-base font-medium tabular-nums max-md:mt-1 max-md:text-base max-md:leading-tight max-md:font-semibold md:text-lg">
+            <dd className="mt-1 text-base font-medium tabular-nums max-md:mt-1.5 max-md:text-[clamp(1rem,4vw,1.25rem)] max-md:leading-tight max-md:font-semibold md:text-lg">
               {t("minutes", { count: day?.lateMinutes ?? 0 })}
             </dd>
           </div>

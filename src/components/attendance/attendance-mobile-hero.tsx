@@ -52,36 +52,32 @@ export function AttendanceMobileHero({
   return (
     <section
       aria-label={t("fortuneLabel")}
-      className="flex items-start gap-4 md:hidden"
+      className="flex flex-col items-center text-center md:hidden"
     >
       <time
         dateTime={now.toISOString()}
-        className="flex shrink-0 flex-col items-start text-[5.25rem] leading-[0.8] font-semibold tracking-[-0.06em] text-foreground tabular-nums"
+        className="w-full text-center text-[length:calc((100vw-2rem)/2.6)] leading-[0.85] font-semibold tracking-[-0.06em] whitespace-nowrap text-foreground tabular-nums"
       >
-        <span>{hours}</span>
-        <span>{minutes}</span>
+        {hours}:{minutes}
       </time>
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <p className="text-sm leading-snug font-semibold text-foreground">
-          <span className="block">{weekday}</span>
-          <span className="block">{monthDay}</span>
-          <span className="block">{year}</span>
-        </p>
-        <figure className="flex items-start gap-2">
-          <Stars01Icon
-            aria-hidden="true"
-            className="mt-1 size-3.5 shrink-0 text-primary"
-          />
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <blockquote className="font-display text-[1.15rem] leading-snug text-foreground">
-              “{quote.text}”
-            </blockquote>
-            <figcaption className="text-xs font-medium text-muted-foreground">
-              {quote.author}
-            </figcaption>
-          </div>
-        </figure>
-      </div>
+      <p className="mt-[clamp(0.65rem,2.5vw,1rem)] text-[clamp(1rem,4vw,1.2rem)] leading-snug font-medium text-muted-foreground">
+        <span className="block">
+          {weekday} {monthDay}
+        </span>
+        <span className="block">{year}</span>
+      </p>
+      <figure className="mt-[clamp(1rem,4vw,1.5rem)] flex max-w-[min(25rem,100%)] flex-col items-center gap-2">
+        <Stars01Icon
+          aria-hidden="true"
+          className="size-4 shrink-0 text-primary"
+        />
+        <blockquote className="font-display text-[clamp(1.35rem,5.4vw,1.85rem)] leading-snug text-balance text-foreground">
+          “{quote.text}”
+        </blockquote>
+        <figcaption className="text-[clamp(0.75rem,2.8vw,0.875rem)] font-medium text-muted-foreground">
+          {quote.author}
+        </figcaption>
+      </figure>
     </section>
   );
 }
