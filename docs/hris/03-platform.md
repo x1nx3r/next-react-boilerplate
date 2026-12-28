@@ -273,7 +273,7 @@ branches. Every transition writes an `ApprovalAction` (append-only).
   valid for 5 minutes. The file route verifies the token, re-checks tenant and
   audit-logs access for sensitive types.
 - `DocumentType` seeds: `CONTRACT`, `SK`, `ID_CARD`, `NPWP`, `BPJS`, `CV`,
-  `CERTIFICATE`, `ATTENDANCE_PHOTO`, `PAYSLIP`, `OFFER_LETTER`, `OTHER`.
+  `CERTIFICATE`, `ATTENDANCE_PHOTO`, `PROFILE_PHOTO`, `PAYSLIP`, `OFFER_LETTER`, `OTHER`.
 - Upload limits: `DOCUMENTS.max_upload_mb` (seeded 10 MB) enforced on the
   decoded file bytes; MIME allowlist (pdf, png, jpeg, docx, xlsx); checksum
   sha256 stored per version. Next 16's proxy default body cap is 10 MB

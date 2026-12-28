@@ -20,6 +20,15 @@ appear when the user holds `hris.self.read`.
 - phone (optional)
 - job title (optional)
 
+Profile photos use `GET/POST /api/v1/employees/[employeeId]/photo`. A user may
+upload or replace their own photo when they hold `hris.self.update` and `photo`
+is enabled in `EMPLOYMENT.self_service_fields` (the default). HR may upload or
+replace an employee photo with `hris.employee.update` and employee scope.
+PNG and JPEG files are capped by `DOCUMENTS.max_upload_mb`, stored as
+`PROFILE_PHOTO` documents, linked through `Person.photoDocumentId`, and audited.
+The current photo is shown in `/me/profile`, `/people/[id]`, the sidebar account
+menu and the personal dashboard card; previous photos are archived on replace.
+
 There is no account-deletion danger zone in the HRIS settings area.
 
 ## Password — `/settings/password`

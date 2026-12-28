@@ -1221,7 +1221,7 @@
       "contractEndDate": "Contract end date",
       "employeeCode": "Employee code",
       "status": "Status",
-      "photoDocumentId": "Photo document",
+      "photoDocumentId": "Profile photo",
       "dependents": "Dependents",
       "companyId": "Company"
     },
@@ -1503,7 +1503,23 @@
       }
     },
     "photoAvailable": "Photo on file",
-    "photoMissing": "No photo on file"
+    "photoMissing": "No photo on file",
+    "photo": {
+      "title": "Profile photo",
+      "hint": "JPG or PNG, up to {max} MB.",
+      "upload": "Upload photo",
+      "change": "Change photo",
+      "uploading": "Uploading...",
+      "managed": "You cannot change this photo.",
+      "empty": "No photo on file.",
+      "updated": "Profile photo updated.",
+      "alt": "{name} profile photo",
+      "errors": {
+        "fileRequired": "Choose an image file.",
+        "invalidImage": "Choose a PNG or JPG image.",
+        "tooLarge": "The image must be {max} MB or smaller."
+      }
+    }
   },
   "me": {
     "profile": {
@@ -1518,7 +1534,7 @@
       "saved": "Profile updated.",
       "save": "Save changes",
       "saving": "Saving...",
-      "noEditableFields": "No self-service fields are editable for your account right now.",
+      "noEditableFields": "No other self-service fields are editable for your account right now.",
       "photoReadOnly": "Photos are managed by HR and are read-only here.",
       "maskedHint": "Some fields are masked for your role: {fields}.",
       "readOnlyNotice": "You can view your profile, but your role does not allow self-service edits."

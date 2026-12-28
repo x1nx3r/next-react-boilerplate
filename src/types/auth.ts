@@ -8,6 +8,7 @@ export type SessionUser = {
     label: string;
   } | null;
   permissions: string[];
+  photoUrl?: string | null;
 };
 
 export type SessionUserWithProfile = SessionUser & {

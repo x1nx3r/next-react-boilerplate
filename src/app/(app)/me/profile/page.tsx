@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
 import { ProfileField } from "@/components/people/profile-field";
+import { ProfilePhotoCard } from "@/components/people/profile-photo-card";
 import { SelfProfileForm } from "@/components/people/self-profile-form";
 import { ProfileForm } from "@/components/settings/profile-form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -31,8 +32,8 @@ import {
   formatDetailValue,
   GENDER_VALUES,
   maskedFieldLabelKey,
-  photoStatusMessageKey,
 } from "@/lib/people/ui-helpers";
+import { profilePhotoUrl } from "@/lib/people/profile-photo-url";
 
 function formatDateLabel(value: unknown, locale: string): string {
   if (value === null || value === undefined || value === "") return "—";
@@ -135,13 +136,28 @@ export default async function SelfProfilePage() {
     rawGender && (GENDER_VALUES as readonly string[]).includes(rawGender)
       ? genderText(rawGender)
       : rawGender;
-  const hasPhoto =
-    photoStatusMessageKey(summary.person.photoDocumentId) ===
-    "people.photoAvailable";
+  const photoUrl = profilePhotoUrl(
+    summary.employeeId,
+    typeof summary.person.photoDocumentId === "string"
+      ? summary.person.photoDocumentId
+      : null,
+  );
+  const photoAllowed = canEdit && allowedFields.includes("photoDocumentId");
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("title")} description={t("description")} />
+      <ProfilePhotoCard
+        key={`${summary.employeeId}:${photoUrl ?? "none"}`}
+        employeeId={summary.employeeId}
+        name={
+          typeof summary.person.legalName === "string"
+            ? summary.person.legalName
+            : "Employee"
+        }
+        photoUrl={photoUrl}
+        canEdit={photoAllowed}
+      />
       {accountForm}
       {maskedFields.length > 0 ? (
         <Alert>
@@ -218,7 +234,6 @@ export default async function SelfProfilePage() {
         <SelfProfileForm
           initialValues={employeeProfileFormDefaults(summary.person)}
           allowedFields={allowedFields}
-          hasPhoto={hasPhoto}
         />
       ) : (
         <Alert>

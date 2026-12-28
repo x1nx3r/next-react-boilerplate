@@ -20,7 +20,6 @@ import {
 } from "@/components/ui/card";
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -41,11 +40,9 @@ import {
 export function SelfProfileForm({
   initialValues,
   allowedFields,
-  hasPhoto,
 }: {
   initialValues: EmployeeProfileFormInput;
   allowedFields: string[];
-  hasPhoto: boolean;
 }) {
   const t = useTranslations("me.profile");
   const tFields = useTranslations("people.fields");
@@ -58,7 +55,6 @@ export function SelfProfileForm({
   const editableFields = SELF_PROFILE_SUPPORTED_FIELDS.filter((field) =>
     allowed.has(field),
   );
-  const photoAllowed = allowed.has("photoDocumentId");
   const form = useForm<EmployeeProfileFormInput>({
     resolver: zodResolver(employeeProfileFormSchema),
     defaultValues: initialValues,
@@ -122,23 +118,6 @@ export function SelfProfileForm({
               <Alert>
                 <AlertDescription>{t("noEditableFields")}</AlertDescription>
               </Alert>
-            ) : null}
-            {photoAllowed ? (
-              <Field>
-                <FieldLabel htmlFor="self-photo-document">
-                  {tFields("photoDocumentId")}
-                </FieldLabel>
-                <Input
-                  id="self-photo-document"
-                  value={translate(
-                    hasPhoto ? "people.photoAvailable" : "people.photoMissing",
-                  )}
-                  readOnly
-                  aria-readonly="true"
-                  className="bg-muted"
-                />
-                <FieldDescription>{t("photoReadOnly")}</FieldDescription>
-              </Field>
             ) : null}
             <FieldGroup className="grid gap-4 md:grid-cols-2">
               {show("phone") ? (

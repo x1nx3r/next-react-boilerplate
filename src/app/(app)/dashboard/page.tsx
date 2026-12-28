@@ -12,7 +12,7 @@ import {
 import { DashboardCharts } from "@/components/dashboard/dashboard-charts";
 import { PageHeader } from "@/components/common/page-header";
 import { StatCard } from "@/components/common/stat-card";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,6 +34,7 @@ import { getDashboardData } from "@/lib/dashboard/queries";
 import { requireActor } from "@/lib/identity/actor";
 import { hasPermission } from "@/lib/identity/actor-core";
 import { requireSession } from "@/lib/identity/session";
+import { getActorProfilePhotoUrl } from "@/lib/people/profile-photo";
 
 function initials(name: string) {
   return name
@@ -79,6 +80,7 @@ export default async function DashboardPage() {
   );
 
   if (!hasPermission(actor, "hris.identity.user.read")) {
+    const photoUrl = await getActorProfilePhotoUrl(actor);
     return (
       <div className="flex flex-col gap-6">
         <PageHeader
@@ -94,6 +96,9 @@ export default async function DashboardPage() {
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,color-mix(in_oklab,var(--primary)_14%,transparent),transparent_62%)]" />
           <CardContent className="relative flex flex-col gap-6 p-6 sm:flex-row sm:items-center">
             <Avatar className="size-16 rounded-2xl ring-1 ring-border/60">
+              {photoUrl ? (
+                <AvatarImage src={photoUrl} alt="" className="rounded-2xl" />
+              ) : null}
               <AvatarFallback className="rounded-2xl bg-primary/10 text-xl text-primary">
                 {initials(session.user.name)}
               </AvatarFallback>

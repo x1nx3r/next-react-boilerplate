@@ -77,7 +77,13 @@ onboarding tasks are open -> `ONBOARDING_INCOMPLETE` (409).
 - Create employee `/people/new` (two-step: identity + employment).
 - Employee detail `/people/[id]`: profile, timeline, documents, onboarding
   checklist tabs; edit mode inline.
-- Self-service profile `/me/profile` (whitelisted fields only).
+- Self-service profile `/me/profile` (whitelisted fields only, including
+  profile photo when enabled by `EMPLOYMENT.self_service_fields`).
+- Employee profile photo `GET/POST /api/v1/employees/{id}/photo`: self-service
+  requires `hris.self.update` plus the `photo` config; HR requires
+  `hris.employee.update` and employee scope. Files are PNG/JPEG up to
+  `DOCUMENTS.max_upload_mb`, stored as `PROFILE_PHOTO` documents linked from
+  `Person.photoDocumentId`, and replacing archives the previous photo document.
 - Organization `/organization`: org tree, positions, masters tabs.
 - Forms for employment events (promotion, transfer, manager change, contract
   change, status change) as dialogs on the employee detail.

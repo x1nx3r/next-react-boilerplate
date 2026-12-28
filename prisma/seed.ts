@@ -1547,6 +1547,7 @@ async function seedDocuments(tenantIds: string[]) {
     ["CV", "CV", false],
     ["CERTIFICATE", "Certificate", false],
     ["ATTENDANCE_PHOTO", "Attendance Photo", false],
+    ["PROFILE_PHOTO", "Profile photo", false],
     ["PAYSLIP", "Payslip", true],
     ["OFFER_LETTER", "Offer Letter", false],
     ["OTHER", "Other", false],

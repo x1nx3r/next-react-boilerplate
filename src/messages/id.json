@@ -1221,7 +1221,7 @@
       "contractEndDate": "Tanggal akhir kontrak",
       "employeeCode": "Kode karyawan",
       "status": "Status",
-      "photoDocumentId": "Dokumen foto",
+      "photoDocumentId": "Foto profil",
       "dependents": "Tanggungan",
       "companyId": "Perusahaan"
     },
@@ -1503,7 +1503,23 @@
       }
     },
     "photoAvailable": "Foto tersedia",
-    "photoMissing": "Foto belum ada"
+    "photoMissing": "Foto belum ada",
+    "photo": {
+      "title": "Foto profil",
+      "hint": "JPG atau PNG, maksimal {max} MB.",
+      "upload": "Unggah foto",
+      "change": "Ganti foto",
+      "uploading": "Mengunggah...",
+      "managed": "Anda tidak dapat mengubah foto ini.",
+      "empty": "Belum ada foto.",
+      "updated": "Foto profil diperbarui.",
+      "alt": "Foto profil {name}",
+      "errors": {
+        "fileRequired": "Pilih file gambar.",
+        "invalidImage": "Pilih gambar PNG atau JPG.",
+        "tooLarge": "Ukuran gambar maksimal {max} MB."
+      }
+    }
   },
   "me": {
     "profile": {
@@ -1518,7 +1534,7 @@
       "saved": "Profil diperbarui.",
       "save": "Simpan perubahan",
       "saving": "Menyimpan...",
-      "noEditableFields": "Belum ada kolom layanan mandiri yang dapat diubah untuk akun Anda saat ini.",
+      "noEditableFields": "Belum ada kolom layanan mandiri lain yang dapat diubah untuk akun Anda saat ini.",
       "photoReadOnly": "Foto dikelola oleh HR dan hanya-baca di sini.",
       "maskedHint": "Beberapa kolom disamarkan untuk peran Anda: {fields}.",
       "readOnlyNotice": "Anda dapat melihat profil, tetapi peran Anda tidak mengizinkan perubahan layanan mandiri."

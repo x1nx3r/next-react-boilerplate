@@ -6,6 +6,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { requireActor } from "@/lib/identity/actor";
 import { getActiveImpersonation } from "@/lib/identity/queries";
 import { requireSession } from "@/lib/identity/session";
+import { getActorProfilePhotoUrl } from "@/lib/people/profile-photo";
 import type { SessionUser } from "@/types/auth";
 export default async function AppLayout({
   children,
@@ -16,9 +17,10 @@ export default async function AppLayout({
     requireSession(),
     requireActor(),
   ]);
-  const [activeImpersonation, unreadCount] = await Promise.all([
+  const [activeImpersonation, unreadCount, photoUrl] = await Promise.all([
     actor.impersonation ? getActiveImpersonation(actor) : Promise.resolve(null),
     getUnreadNotificationCount(actor),
+    getActorProfilePhotoUrl(actor),
   ]);
   const user: SessionUser = {
     id: session.user.id,
@@ -26,6 +28,7 @@ export default async function AppLayout({
     email: session.user.email,
     role: session.user.role,
     permissions: [...actor.permissions],
+    photoUrl,
   };
   return (
     <SidebarProvider>

@@ -11,6 +11,7 @@ import { LeaveBalanceDialog } from "@/components/attendance/leave-balance-dialog
 import { EditEmployeeDialog } from "@/components/people/edit-employee-dialog";
 import { ProfileDocumentsTab } from "@/components/people/profile-documents-tab";
 import { ProfileField } from "@/components/people/profile-field";
+import { ProfilePhotoCard } from "@/components/people/profile-photo-card";
 import { ProfileOnboardingTab } from "@/components/people/profile-onboarding-tab";
 import { ProfileTimelineTab } from "@/components/people/profile-timeline-tab";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -58,8 +59,8 @@ import {
   isMaskedField,
   MASKED_PLACEHOLDER,
   maskedFieldLabelKey,
-  photoStatusMessageKey,
 } from "@/lib/people/ui-helpers";
+import { profilePhotoUrl } from "@/lib/people/profile-photo-url";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 const TAB_VALUES = new Set(["profile", "timeline", "documents", "onboarding"]);
@@ -287,6 +288,15 @@ export default async function EmployeeDetailPage({
   const positionLabel =
     typeof position.title === "string" ? position.title : null;
   const reportingLines = detail.reportingLines;
+  const photoMasked = isMaskedField(maskedFields, "photoDocumentId");
+  const photoUrl = photoMasked
+    ? null
+    : profilePhotoUrl(
+        detail.employeeId,
+        typeof person.photoDocumentId === "string"
+          ? person.photoDocumentId
+          : null,
+      );
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -341,6 +351,15 @@ export default async function EmployeeDetailPage({
           </AlertDescription>
         </Alert>
       ) : null}
+      {!photoMasked ? (
+        <ProfilePhotoCard
+          key={`${detail.employeeId}:${photoUrl ?? "none"}`}
+          employeeId={detail.employeeId}
+          name={legalName}
+          photoUrl={photoUrl}
+          canEdit={canUpdate}
+        />
+      ) : null}
       <Tabs defaultValue={initialTab} className="gap-4">
         <TabsList>
           <TabsTrigger value="profile">{tDetail("tabs.profile")}</TabsTrigger>
@@ -381,12 +400,6 @@ export default async function EmployeeDetailPage({
                   label={tFields("gender")}
                   field="gender"
                   value={genderLabel}
-                  maskedFields={maskedFields}
-                />
-                <ProfileField
-                  label={tFields("photoDocumentId")}
-                  field="photoDocumentId"
-                  value={allText(photoStatusMessageKey(person.photoDocumentId))}
                   maskedFields={maskedFields}
                 />
               </dl>
