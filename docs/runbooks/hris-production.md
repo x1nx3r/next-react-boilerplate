@@ -26,9 +26,10 @@ The app is a standalone Next.js build. The production process runs
 - Database migrations are applied with Prisma migrate deploy.
 - Seeded with `SEED_PROFILE=minimal`, then the extra `TCN` and `TCL` tenants were
   removed. Production has one company, `STC`, with the 12 minimal STC demo
-  accounts (`platform@example.com`, `tenant.admin@example.com`, `hrd@example.com`,
-  etc.). All demo accounts use password `password`; change them before real
-  use.
+  accounts with `@stc.com` emails (`platform@stc.com`, `tenant.admin@stc.com`,
+  `hrd@stc.com`, etc.). The seed source uses `@example.com`; production emails
+  were migrated to `@stc.com` in the database. All demo accounts use password
+  `password`; change them before real use.
 - The `pg_trgm` extension is installed in `hris_prod` by the `postgres`
   superuser. Application migrations run as role `hris`.
 
