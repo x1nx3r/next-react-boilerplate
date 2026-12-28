@@ -1540,7 +1540,8 @@
         "waiveSubmit": "Bebaskan tugas",
         "waivePending": "Membebaskan...",
         "waiveSuccess": "Tugas onboarding dibebaskan."
-      }
+      },
+      "accountPending": "Akun login masih diproses. Muat ulang halaman ini sebentar lagi untuk membuat tautan undangan."
     },
     "photoAvailable": "Foto tersedia",
     "photoMissing": "Foto belum ada",
@@ -1696,11 +1697,6 @@
       "requestLeave": "Ajukan cuti",
       "punchSheetDescription": "Ambil foto dan konfirmasi mode kerja Anda untuk mencatat absensi ini.",
       "locationAutoHint": "Kami memakai lokasi perangkat Anda secara otomatis saat Anda bekerja di kantor.",
-      "advancedLocation": "Kendala lokasi? Masukkan koordinat",
-      "latitude": "Lintang (opsional)",
-      "longitude": "Bujur (opsional)",
-      "coordinatesHint": "Biarkan kosong untuk memakai lokasi perangkat. Bila browser memblokir lokasi, masukkan koordinat secara manual.",
-      "coordinatesError": "Masukkan lintang (-90 sampai 90) dan bujur (-180 sampai 180) yang valid.",
       "calendar": {
         "previousMonth": "Bulan sebelumnya",
         "nextMonth": "Bulan berikutnya",

@@ -48,6 +48,11 @@ export type UserRowView = {
   hasActiveInvitation: boolean;
 };
 
+export type InvitationTarget = Pick<
+  UserRowView,
+  "id" | "name" | "email" | "status" | "hasPassword" | "hasActiveInvitation"
+>;
+
 export type ActiveImpersonationView = {
   id: string;
   actorName: string;

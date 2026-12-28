@@ -3,11 +3,9 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlarmClockCheckIcon,
-  AlertCircleIcon,
   Camera01Icon,
   CameraOffIcon,
   CameraPlusIcon,
-  ChevronDownIcon,
   LocationCrosshairsIcon,
 } from "@x1nx3r/altics-react-icons";
 import { cn } from "cn";
@@ -16,13 +14,7 @@ import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import {
   Sheet,
   SheetContent,
@@ -144,12 +136,9 @@ export function PunchCard({
   const workMode: WorkMode =
     storedWorkMode === "WFH" && wfhEnabled ? "WFH" : "WFO";
   const [photoFile, setPhotoFile] = useState<File | null>(null);
-  const [latitude, setLatitude] = useState("");
-  const [longitude, setLongitude] = useState("");
   const [pending, setPending] = useState<"CLOCK_IN" | "CLOCK_OUT" | null>(null);
   const [stageOpen, setStageOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [cameraState, setCameraState] = useState<PunchCameraState>("starting");
   const cameraRef = useRef<PunchCameraHandle>(null);
   const [errorState, setErrorState] = useState<{
@@ -217,36 +206,11 @@ export function PunchCard({
     }
     let position: GeoPosition | null = null;
     if (workMode === "WFO") {
-      const manualLat = latitude.trim();
-      const manualLng = longitude.trim();
-      if (manualLat.length > 0 || manualLng.length > 0) {
-        const parsedLat = Number(manualLat);
-        const parsedLng = Number(manualLng);
-        if (
-          !Number.isFinite(parsedLat) ||
-          !Number.isFinite(parsedLng) ||
-          parsedLat < -90 ||
-          parsedLat > 90 ||
-          parsedLng < -180 ||
-          parsedLng > 180
-        ) {
-          setAdvancedOpen(true);
-          setError(t("coordinatesError"));
-          return;
-        }
-        position = {
-          latitude: parsedLat,
-          longitude: parsedLng,
-          accuracyM: null,
-        };
-      } else {
-        try {
-          position = await getCurrentPosition();
-        } catch {
-          setAdvancedOpen(true);
-          setError(t("locationError"));
-          return;
-        }
+      try {
+        position = await getCurrentPosition();
+      } catch {
+        setError(t("locationError"));
+        return;
       }
     }
     setPending(eventType);
@@ -286,7 +250,6 @@ export function PunchCard({
       setPhotoFile(null);
       setStageOpen(false);
       setSheetOpen(false);
-      setAdvancedOpen(false);
       setCameraState("starting");
       router.refresh();
     } catch {
@@ -373,65 +336,6 @@ export function PunchCard({
     );
   }
 
-  function renderAdvancedLocation(idPrefix: string) {
-    return (
-      <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
-        <CollapsibleTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-auto min-h-10 w-full justify-between gap-2 px-2 py-2 text-left text-xs whitespace-normal md:min-h-9 md:text-sm"
-          >
-            <span className="flex min-w-0 items-center gap-2">
-              <AlertCircleIcon aria-hidden="true" className="size-4 shrink-0" />
-              <span className="min-w-0 break-words">
-                {t("advancedLocation")}
-              </span>
-            </span>
-            <ChevronDownIcon
-              aria-hidden="true"
-              className={cn(
-                "size-4 shrink-0 motion-safe:transition-transform",
-                advancedOpen && "rotate-180",
-              )}
-            />
-          </Button>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <div className="grid gap-3 pt-2 sm:grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor={`${idPrefix}-attendance-latitude`}>
-                {t("latitude")}
-              </FieldLabel>
-              <Input
-                id={`${idPrefix}-attendance-latitude`}
-                inputMode="decimal"
-                className="h-11 md:h-9"
-                value={latitude}
-                onChange={(event) => setLatitude(event.target.value)}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={`${idPrefix}-attendance-longitude`}>
-                {t("longitude")}
-              </FieldLabel>
-              <Input
-                id={`${idPrefix}-attendance-longitude`}
-                inputMode="decimal"
-                className="h-11 md:h-9"
-                value={longitude}
-                onChange={(event) => setLongitude(event.target.value)}
-              />
-            </Field>
-            <p className="text-xs leading-relaxed text-muted-foreground sm:col-span-2">
-              {t("coordinatesHint")}
-            </p>
-          </div>
-        </CollapsibleContent>
-      </Collapsible>
-    );
-  }
-
   function renderActionButton() {
     const isPending = pending !== null;
     let label = primaryLabel;
@@ -508,16 +412,13 @@ export function PunchCard({
               {renderWorkModeToggle()}
             </Field>
             {workMode === "WFO" ? (
-              <>
-                <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/30 p-2.5 text-xs leading-relaxed text-muted-foreground md:p-3">
-                  <LocationCrosshairsIcon
-                    aria-hidden="true"
-                    className="mt-0.5 size-4 shrink-0 text-primary"
-                  />
-                  <p>{t("locationAutoHint")}</p>
-                </div>
-                {renderAdvancedLocation(idPrefix)}
-              </>
+              <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/30 p-2.5 text-xs leading-relaxed text-muted-foreground md:p-3">
+                <LocationCrosshairsIcon
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0 text-primary"
+                />
+                <p>{t("locationAutoHint")}</p>
+              </div>
             ) : null}
           </FieldGroup>
           {!inSheet ? (
@@ -617,11 +518,6 @@ export function PunchCard({
                 </div>
                 {restingButton}
               </div>
-              {error && workMode === "WFO" && !photoRequired ? (
-                <div className="rounded-nested-xl border border-border p-2">
-                  {renderAdvancedLocation("resting")}
-                </div>
-              ) : null}
             </>
           )}
         </div>

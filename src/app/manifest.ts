@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: APP_SHORT_NAME,
     description: APP_DESCRIPTION,
     lang: "id",
-    start_url: "/",
+    start_url: "/me/attendance",
     scope: "/",
     display: "standalone",
     background_color: "#ffffff",

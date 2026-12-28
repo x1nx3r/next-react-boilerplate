@@ -20,14 +20,14 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { createUserInvitationAction } from "@/lib/identity/actions";
 import { InvitationLinkPanel } from "./invitation-link-panel";
-import type { UserRowView } from "./types";
+import type { InvitationTarget } from "./types";
 
 export function InvitationLinkDialog({
   user,
   open,
   onOpenChange,
 }: {
-  user: UserRowView;
+  user: InvitationTarget;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {

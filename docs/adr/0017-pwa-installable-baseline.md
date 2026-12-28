@@ -15,7 +15,8 @@ baseline and any later offline layer must be handled separately.
 ## Decision
 
 - Add `src/app/manifest.ts` with the STC app name, standalone display, root
-  start URL and scope, theme/background colors and 192/512/maskable icons.
+  scope, theme/background colors and 192/512/maskable icons. (The launch
+  `start_url` was later changed to `/me/attendance` by ADR 0023.)
 - Generate the PWA icons and 180x180 Apple touch icon from the committed STC
   logo with `scripts/generate-pwa-icons.mjs`.
 - Add root `viewport` theme colors and `appleWebApp` metadata so the installed

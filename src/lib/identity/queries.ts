@@ -152,6 +152,74 @@ export async function listIdentityUsers(
     });
 }
 
+export type EmployeeInvitationTarget = {
+  id: string;
+  name: string;
+  email: string;
+  status: string;
+  hasPassword: boolean;
+  hasActiveInvitation: boolean;
+};
+
+/**
+ * Returns the linked login account for an employee when the actor may issue
+ * invitation links. Used by the People employee profile as a shortcut to the
+ * same invitation action exposed on /admin/users.
+ */
+export async function getEmployeeInvitationTarget(
+  actor: ActorContext,
+  employeeId: string,
+): Promise<EmployeeInvitationTarget | null> {
+  requirePermission(actor, "hris.identity.user.manage");
+  const tenantIds = await getAllowedTenantIds(actor);
+  if (!employeeId || tenantIds.length === 0) return null;
+  const now = new Date();
+  const link = await prisma.identityLink.findFirst({
+    where: {
+      employeeId,
+      tenantId: { in: tenantIds },
+      provider: "PASSWORD",
+      revokedAt: null,
+      employee: { tenantId: { in: tenantIds } },
+    },
+    orderBy: { updatedAt: "desc" },
+    select: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          status: true,
+          tenantId: true,
+          accounts: {
+            where: { providerId: "credential" },
+            select: { id: true },
+            take: 1,
+          },
+          userInvitations: {
+            where: {
+              usedAt: null,
+              revokedAt: null,
+              expiresAt: { gt: now },
+            },
+            select: { id: true },
+            take: 1,
+          },
+        },
+      },
+    },
+  });
+  if (!link || !link.user.tenantId) return null;
+  return {
+    id: link.user.id,
+    name: link.user.name,
+    email: link.user.email,
+    status: link.user.status,
+    hasPassword: link.user.accounts.length > 0,
+    hasActiveInvitation: link.user.userInvitations.length > 0,
+  };
+}
+
 /** Roles visible to the actor: system roles plus tenant-local roles in scope. */
 export async function listIdentityRoles(actor: ActorContext) {
   requirePermission(actor, "hris.identity.role.read");

@@ -1540,7 +1540,8 @@
         "waiveSubmit": "Waive task",
         "waivePending": "Waiving...",
         "waiveSuccess": "Onboarding task waived."
-      }
+      },
+      "accountPending": "The login account is still being provisioned. Refresh this page in a minute to generate an invitation link."
     },
     "photoAvailable": "Photo on file",
     "photoMissing": "No photo on file",
@@ -1696,11 +1697,6 @@
       "requestLeave": "Request leave",
       "punchSheetDescription": "Take a photo and confirm your work mode to record this punch.",
       "locationAutoHint": "We use your device location automatically when you work from the office.",
-      "advancedLocation": "Location trouble? Enter coordinates",
-      "latitude": "Latitude (optional)",
-      "longitude": "Longitude (optional)",
-      "coordinatesHint": "Leave blank to use your device location. If the browser blocks location, enter coordinates manually.",
-      "coordinatesError": "Enter a valid latitude (-90 to 90) and longitude (-180 to 180).",
       "calendar": {
         "previousMonth": "Previous month",
         "nextMonth": "Next month",

@@ -9,6 +9,7 @@ import {
 import { PageHeader } from "@/components/common/page-header";
 import { LeaveBalanceDialog } from "@/components/attendance/leave-balance-dialog";
 import { ProfilePolicyTab } from "@/components/attendance/profile-policy-tab";
+import { EmployeeInvitationButton } from "@/components/identity/employee-invitation-button";
 import { EditEmployeeDialog } from "@/components/people/edit-employee-dialog";
 import { ProfileDocumentsTab } from "@/components/people/profile-documents-tab";
 import { ProfileField } from "@/components/people/profile-field";
@@ -35,6 +36,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { requireActor } from "@/lib/identity/actor";
 import { can, PermissionError } from "@/lib/identity/authorize";
+import { getEmployeeInvitationTarget } from "@/lib/identity/queries";
 import { resolveActorEmployeeId } from "@/lib/identity/scope";
 import {
   getEmployeeWfhPolicySnapshot,
@@ -185,6 +187,16 @@ export default async function EmployeeDetailPage({
   const canManageOnboarding = can(actor, "hris.onboarding.manage");
   const canWaiveOnboarding = can(actor, "hris.onboarding.waive");
   const canSelfUpdate = can(actor, "hris.self.update");
+  const canInviteAccount = can(actor, "hris.identity.user.manage");
+  const linkedAccount = canInviteAccount
+    ? await withAccess(getEmployeeInvitationTarget(actor, detail.employeeId))
+    : null;
+  const invitableAccount =
+    linkedAccount &&
+    (linkedAccount.status === "ACTIVE" ||
+      linkedAccount.status === "PENDING_ACTIVATION")
+      ? linkedAccount
+      : null;
   const [
     timelineEvents,
     documents,
@@ -374,6 +386,9 @@ export default async function EmployeeDetailPage({
                 </Link>
               </Button>
             ) : null}
+            {invitableAccount ? (
+              <EmployeeInvitationButton user={invitableAccount} />
+            ) : null}
             {canUpdate ? (
               <EditEmployeeDialog
                 employeeId={detail.employeeId}
@@ -384,6 +399,11 @@ export default async function EmployeeDetailPage({
           </>
         }
       />
+      {canInviteAccount && !linkedAccount ? (
+        <Alert>
+          <AlertDescription>{tDetail("accountPending")}</AlertDescription>
+        </Alert>
+      ) : null}
       {maskedFields.length > 0 ? (
         <Alert>
           <AlertDescription>

@@ -9,7 +9,7 @@ window.
 - Manifest: `src/app/manifest.ts` → `/manifest.webmanifest`
   - name: `Employee Platform - STC`
   - short name: `STC Employee`
-  - standalone display, `start_url` and `scope` `/`
+  - standalone display, `start_url` `/me/attendance`, `scope` `/`
   - icons: `/icons/icon-192.png`, `/icons/icon-512.png`,
     `/icons/icon-maskable-512.png`
 - Apple touch icon: `src/app/apple-icon.png` (180×180, white background)

@@ -19,7 +19,7 @@ describe("PWA manifest configuration", () => {
     expect(result.name).toBe(APP_NAME);
     expect(result.short_name).toBe(APP_SHORT_NAME);
     expect(result.description).toBe(APP_DESCRIPTION);
-    expect(result.start_url).toBe("/");
+    expect(result.start_url).toBe("/me/attendance");
     expect(result.scope).toBe("/");
     expect(result.display).toBe("standalone");
     expect(result.background_color).toBe("#ffffff");

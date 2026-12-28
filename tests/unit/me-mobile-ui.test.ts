@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 describe("mobile me components", () => {
-  it("opens the punch sheet with work mode, photo capture and advanced location", () => {
+  it("opens the punch sheet with work mode and photo capture", () => {
     window.innerWidth = 390;
     render(
       createElement(PunchCard, {
@@ -62,10 +62,10 @@ describe("mobile me components", () => {
     expect(screen.getByText("punchSheetDescription")).toBeInTheDocument();
     const photo = screen.getByLabelText("photo") as HTMLInputElement;
     expect(photo.getAttribute("capture")).toBe("user");
-    expect(screen.getByText("advancedLocation")).toBeInTheDocument();
+    expect(screen.getByText("locationAutoHint")).toBeInTheDocument();
     expect(screen.queryByLabelText("latitude")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /advancedLocation/ }));
-    expect(screen.getByLabelText("latitude")).toBeInTheDocument();
+    expect(screen.queryByLabelText("longitude")).not.toBeInTheDocument();
+    expect(screen.queryByText("advancedLocation")).not.toBeInTheDocument();
   });
 
   it("renders an inline verification stage instead of a bottom sheet on desktop", () => {
@@ -85,8 +85,6 @@ describe("mobile me components", () => {
     fireEvent.click(screen.getByRole("button", { name: "checkInButton" }));
     expect(screen.getByLabelText("photo")).toBeInTheDocument();
     expect(screen.queryByLabelText("latitude")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /advancedLocation/ }));
-    expect(screen.getByLabelText("latitude")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 

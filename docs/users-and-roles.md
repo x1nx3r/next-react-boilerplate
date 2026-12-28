@@ -22,10 +22,12 @@ replaces the boilerplate single-role `users.role_id` model.
 - **Invitation link** (`createUserInvitationAction`): every row action menu
   for an `ACTIVE` or `PENDING_ACTIVATION` account (except yourself) can
   generate `/accept-invitation?token=...` for setting a password without
-  email. The link expires after 7 days, is shown once, and can be regenerated
-  at any time; regenerating invalidates the previous link. Suspended/revoked
-  accounts and platform-admin protection rules apply like other admin actions.
-  The recipient page sets the password and does not change account status.
+  email. The same action is available on an employee profile under People when
+  that employee has a linked login account. The link expires after 7 days, is
+  shown once, and can be regenerated at any time; regenerating invalidates the
+  previous link. Suspended/revoked accounts and platform-admin protection rules
+  apply like other admin actions. The recipient page sets the password and does
+  not change account status.
 - **Edit** (`updateIdentityUserAction`, `setIdentityUserStatusAction`,
   `assignUserRoleAction`, `revokeUserRoleAction`): update profile/email,
   status (`PENDING_ACTIVATION`, `ACTIVE`, `SUSPENDED`, `REVOKED`), account type
