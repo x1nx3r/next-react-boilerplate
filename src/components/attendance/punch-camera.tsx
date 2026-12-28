@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import type { ChangeEvent } from "react";
+import Image from "next/image";
 import {
   Camera01Icon,
   CameraOffIcon,
@@ -15,7 +15,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
-type CameraState = "starting" | "live" | "unavailable";
+type CameraState = "idle" | "starting" | "live" | "unavailable";
 type CameraError = "denied" | "unavailable" | "capture" | null;
 
 export function PunchCamera({
@@ -23,22 +23,21 @@ export function PunchCamera({
   photo,
   photoRequired,
   disabled = false,
-  inSheet = false,
   onPhotoChange,
 }: {
   idPrefix: string;
   photo: File | null;
   photoRequired: boolean;
   disabled?: boolean;
-  inSheet?: boolean;
   onPhotoChange: (file: File | null) => void;
 }) {
   const t = useTranslations("me.attendance.camera");
   const tAttendance = useTranslations("me.attendance");
-  const [state, setState] = useState<CameraState>("starting");
+  const [state, setState] = useState<CameraState>("idle");
   const [error, setError] = useState<CameraError>(null);
-  const [attempt, setAttempt] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const requestIdRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewUrl = useMemo(
     () => (photo ? URL.createObjectURL(photo) : null),
@@ -52,75 +51,75 @@ export function PunchCamera({
   }, [previewUrl]);
 
   useEffect(() => {
-    if (photo) return;
-    const videoElement = videoRef.current;
-    if (
-      !inSheet &&
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(max-width: 767px)").matches
-    ) {
-      return;
-    }
-    let cancelled = false;
-    let stream: MediaStream | null = null;
-
-    const mediaDevices =
-      typeof navigator !== "undefined" ? navigator.mediaDevices : undefined;
-    if (!mediaDevices || typeof mediaDevices.getUserMedia !== "function") {
-      void Promise.resolve().then(() => {
-        if (cancelled) return;
-        setState("unavailable");
-        setError("unavailable");
-      });
-    } else {
-      void mediaDevices
-        .getUserMedia({
-          video: {
-            facingMode: "user",
-            width: { ideal: 720 },
-            height: { ideal: 720 },
-          },
-          audio: false,
-        })
-        .then((mediaStream) => {
-          if (cancelled) {
-            mediaStream.getTracks().forEach((track) => track.stop());
-            return;
-          }
-          stream = mediaStream;
-          if (videoElement) {
-            videoElement.srcObject = mediaStream;
-            void videoElement.play().catch(() => undefined);
-          }
-          setState("live");
-          setError(null);
-        })
-        .catch((reason: unknown) => {
-          if (cancelled) return;
-          const name =
-            reason && typeof reason === "object"
-              ? (reason as { name?: unknown }).name
-              : "";
-          setState("unavailable");
-          setError(
-            name === "NotAllowedError" ||
-              name === "SecurityError" ||
-              name === "PermissionDeniedError"
-              ? "denied"
-              : "unavailable",
-          );
-        });
-    }
-
     return () => {
-      cancelled = true;
+      requestIdRef.current += 1;
+      const stream = streamRef.current;
       if (stream) {
         stream.getTracks().forEach((track) => track.stop());
       }
-      if (videoElement) videoElement.srcObject = null;
+      streamRef.current = null;
     };
-  }, [attempt, inSheet, photo]);
+  }, []);
+
+  function stopStream() {
+    requestIdRef.current += 1;
+    const stream = streamRef.current;
+    if (stream) {
+      stream.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    const video = videoRef.current;
+    if (video) video.srcObject = null;
+  }
+
+  async function startCamera() {
+    setError(null);
+    const mediaDevices =
+      typeof navigator !== "undefined" ? navigator.mediaDevices : undefined;
+    if (!mediaDevices || typeof mediaDevices.getUserMedia !== "function") {
+      setState("unavailable");
+      setError("unavailable");
+      return;
+    }
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+    setState("starting");
+    try {
+      const mediaStream = await mediaDevices.getUserMedia({
+        video: {
+          facingMode: "user",
+          width: { ideal: 720 },
+          height: { ideal: 720 },
+        },
+        audio: false,
+      });
+      if (requestId !== requestIdRef.current) {
+        mediaStream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      streamRef.current = mediaStream;
+      const video = videoRef.current;
+      if (video) {
+        video.srcObject = mediaStream;
+        void video.play().catch(() => undefined);
+      }
+      setState("live");
+    } catch (reason: unknown) {
+      if (requestId !== requestIdRef.current) return;
+      const name =
+        reason && typeof reason === "object"
+          ? (reason as { name?: unknown }).name
+          : "";
+      setState("unavailable");
+      setError(
+        name === "NotAllowedError" ||
+          name === "SecurityError" ||
+          name === "PermissionDeniedError"
+          ? "denied"
+          : "unavailable",
+      );
+    }
+  }
 
   async function takePhoto() {
     const video = videoRef.current;
@@ -146,15 +145,17 @@ export function PunchCamera({
       return;
     }
     setError(null);
+    stopStream();
+    setState("idle");
     onPhotoChange(
       new File([blob], "attendance-photo.jpg", { type: "image/jpeg" }),
     );
   }
 
   function retake() {
-    setState("starting");
+    stopStream();
+    setState("idle");
     setError(null);
-    setAttempt((value) => value + 1);
     if (fileInputRef.current) fileInputRef.current.value = "";
     onPhotoChange(null);
   }
@@ -190,9 +191,18 @@ export function PunchCamera({
               playsInline
               className={cn(
                 "size-full scale-x-[-1] object-cover",
-                state === "live" ? "opacity-100" : "opacity-0",
+                state === "live" ? "opacity-100" : "hidden",
               )}
             />
+            {state === "idle" ? (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center text-xs leading-relaxed text-muted-foreground">
+                <CameraOffIcon aria-hidden="true" className="size-7" />
+                <span className="font-medium text-foreground">
+                  {t("cameraOff")}
+                </span>
+                <span>{t("cameraOffHint")}</span>
+              </div>
+            ) : null}
             {state === "starting" ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center text-xs text-muted-foreground">
                 <Spinner />
@@ -266,18 +276,66 @@ export function PunchCamera({
             {t("uploadPhoto")}
           </Button>
         </>
-      ) : (
+      ) : state === "starting" ? (
         <Button
           type="button"
           variant="outline"
           size="sm"
           className="h-10 w-full"
-          disabled={disabled}
-          onClick={openFilePicker}
+          disabled
         >
-          <Upload01Icon />
-          {t("uploadPhoto")}
+          <Spinner />
+          {t("starting")}
         </Button>
+      ) : state === "unavailable" ? (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-10 w-full"
+            disabled={disabled}
+            onClick={openFilePicker}
+          >
+            <Upload01Icon />
+            {t("uploadPhoto")}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-9 w-full"
+            disabled={disabled}
+            onClick={() => void startCamera()}
+          >
+            <RefreshCw01Icon />
+            {t("tryAgain")}
+          </Button>
+        </>
+      ) : (
+        <>
+          <Button
+            type="button"
+            size="sm"
+            className="h-10 w-full"
+            disabled={disabled}
+            onClick={() => void startCamera()}
+          >
+            <Camera01Icon />
+            {t("startCamera")}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-10 w-full"
+            disabled={disabled}
+            onClick={openFilePicker}
+          >
+            <Upload01Icon />
+            {t("uploadPhoto")}
+          </Button>
+        </>
       )}
       {!photo && photoRequired ? (
         <p className="text-xs leading-relaxed text-muted-foreground">

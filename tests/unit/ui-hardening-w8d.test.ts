@@ -714,6 +714,10 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "me.attendance.camera.photoReady",
       "me.attendance.camera.previewAlt",
       "me.attendance.camera.captureError",
+      "me.attendance.camera.startCamera",
+      "me.attendance.camera.cameraOff",
+      "me.attendance.camera.cameraOffHint",
+      "me.attendance.camera.tryAgain",
     ];
     for (const key of added) {
       expect(enKeys, key).toContain(key);
@@ -727,8 +731,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "de62394b43f1c0d2907b679deac9fa9f34570f286e7a57d4f3a7b2cb1c1aef9a",
     );
-    expect(enKeys).toHaveLength(3508);
-    expect(idKeys).toHaveLength(3508);
+    expect(enKeys).toHaveLength(3512);
+    expect(idKeys).toHaveLength(3512);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 

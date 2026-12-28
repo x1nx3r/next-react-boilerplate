@@ -1698,7 +1698,11 @@
         "uploadPhoto": "Unggah foto",
         "photoReady": "Foto siap",
         "previewAlt": "Pratinjau foto absensi",
-        "captureError": "Gagal mengambil foto. Coba lagi."
+        "captureError": "Gagal mengambil foto. Coba lagi.",
+        "startCamera": "Aktifkan kamera",
+        "cameraOff": "Kamera nonaktif",
+        "cameraOffHint": "Tekan Aktifkan kamera untuk mengambil foto absensi, atau unggah foto.",
+        "tryAgain": "Coba lagi"
       }
     },
     "leave": {

@@ -237,7 +237,7 @@ export function PunchCard({
   const pendingLabel =
     primaryEvent === "CLOCK_IN" ? t("checkingIn") : t("checkingOut");
 
-  function renderPunchBody(idPrefix: string, inSheet = false) {
+  function renderPunchBody(idPrefix: string) {
     return (
       <div className="grid grid-cols-[minmax(0,132px)_minmax(0,1fr)] items-start gap-3 md:grid-cols-[minmax(0,300px)_minmax(0,1fr)] md:gap-5">
         <PunchCamera
@@ -246,7 +246,6 @@ export function PunchCard({
           photo={photoFile}
           photoRequired={photoRequired}
           disabled={pending !== null}
-          inSheet={inSheet}
           onPhotoChange={setPhotoFile}
         />
         <div className="flex min-w-0 flex-col gap-3 md:gap-4">
@@ -455,7 +454,7 @@ export function PunchCard({
               <SheetDescription>{t("punchSheetDescription")}</SheetDescription>
             </SheetHeader>
             <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
-              {renderPunchBody("punch", true)}
+              {renderPunchBody("punch")}
             </div>
           </SheetContent>
         </Sheet>

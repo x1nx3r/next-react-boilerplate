@@ -29,9 +29,10 @@ The mobile redesign targets the employee daily loop on phone-sized viewports
 - `/me/attendance`: compact today card and one primary check-in/check-out
   action. The punch widget uses a left camera box and right controls (work
   mode, location guidance, advanced coordinates, check-in button). The camera
-  opens a live `getUserMedia` preview with face guide, capture/retake and file
-  upload fallback; mobile opens the same layout in a bottom sheet on demand,
-  desktop keeps it inline without mounting the mobile sheet. Leave balances
+  offers a Start camera button that opens a `getUserMedia` preview with face
+  guide, capture/retake and file upload fallback (the camera never starts
+  automatically); mobile opens the layout in a bottom sheet on demand, desktop
+  keeps it inline without mounting the mobile sheet. Leave balances
   are mobile-friendly rows/cards; attendance history lives on its own page.
 - `/me/attendance/history`: month calendar with status-colored days, month
   navigation, legend, selected-day detail panel and monthly summary. Date-only

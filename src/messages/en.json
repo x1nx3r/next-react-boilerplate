@@ -1698,7 +1698,11 @@
         "uploadPhoto": "Upload photo",
         "photoReady": "Photo ready",
         "previewAlt": "Attendance photo preview",
-        "captureError": "Could not capture the photo. Try again."
+        "captureError": "Could not capture the photo. Try again.",
+        "startCamera": "Start camera",
+        "cameraOff": "Camera is off",
+        "cameraOffHint": "Tap Start camera to take an attendance photo, or upload one.",
+        "tryAgain": "Try again"
       }
     },
     "leave": {

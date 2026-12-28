@@ -35,6 +35,7 @@ if (!("ResizeObserver" in globalThis)) {
 afterEach(() => {
   cleanup();
   window.innerWidth = 1024;
+  delete (navigator as unknown as { mediaDevices?: unknown }).mediaDevices;
 });
 
 describe("mobile me components", () => {
@@ -90,6 +91,35 @@ describe("mobile me components", () => {
     fireEvent.click(screen.getByRole("button", { name: /advancedLocation/ }));
     expect(screen.getByLabelText("latitude")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("does not start the camera automatically", () => {
+    const getUserMedia = vi.fn();
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia },
+    });
+    window.innerWidth = 1024;
+    render(
+      createElement(PunchCard, {
+        today: "2026-12-28",
+        timezone: "Asia/Jakarta",
+        day: null,
+        openCheckIn: false,
+        fallbackClockInAt: null,
+        fallbackClockOutAt: null,
+        hasTodayEvents: false,
+        photoRequired: true,
+        wfhEnabled: true,
+      }),
+    );
+    expect(
+      screen.getByRole("button", { name: "startCamera" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "takePhoto" }),
+    ).not.toBeInTheDocument();
+    expect(getUserMedia).not.toHaveBeenCalled();
   });
 
   it("opens a bottom sheet for cancel on mobile", () => {
