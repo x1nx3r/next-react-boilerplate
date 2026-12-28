@@ -37,7 +37,9 @@ The mobile redesign targets the employee daily loop on phone-sized viewports
   daily motivational quote (in the display serif) with author, selected from
   `success-motivational-quotes` by date. The hero and action area are centered
   between the app header and bottom navigation for balanced top/bottom
-  margins. After a bounded vertical margin the borderless attendance action
+  margins. The clock color slowly cycles through the theme accents
+  (`--primary`, `--chart-2` through `--chart-5`) and falls back to static
+  `--primary` with reduced motion. After a bounded vertical margin the borderless attendance action
   area follows naturally: a large responsive `Start my day` / `End my day` CTA
   sits above one plain four-column metric row (`Check-in`, `Check-out`,
   `Worked`, `Late`), with type sizes scaling responsively by viewport width. The resting screen has no status

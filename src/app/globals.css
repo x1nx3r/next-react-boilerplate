@@ -207,6 +207,36 @@
   }
 }
 
+@keyframes clock-hue {
+  0%,
+  100% {
+    color: var(--primary);
+  }
+  20% {
+    color: var(--chart-2);
+  }
+  40% {
+    color: var(--chart-3);
+  }
+  60% {
+    color: var(--chart-4);
+  }
+  80% {
+    color: var(--chart-5);
+  }
+}
+
+@utility animate-clock-hue {
+  animation: clock-hue 16s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-clock-hue {
+    animation: none !important;
+    color: var(--primary);
+  }
+}
+
 @keyframes rise-in {
   from {
     opacity: 0;
