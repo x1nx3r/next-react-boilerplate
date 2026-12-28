@@ -12,6 +12,11 @@ export type EmployeeOption = {
 };
 
 export type {
+  NonWorkingDayKind,
+  WorkDayStatus,
+} from "@/lib/attendance/day-computation";
+
+export type {
   AttendanceCorrectionView,
   AttendanceDayView,
   AttendanceEventView,

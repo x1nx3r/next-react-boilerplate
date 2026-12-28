@@ -1705,7 +1705,16 @@
         "tryAgain": "Try again"
       },
       "takePhotoAndCheckIn": "Take photo & check in",
-      "takePhotoAndCheckOut": "Take photo & check out"
+      "takePhotoAndCheckOut": "Take photo & check out",
+      "nonWorking": {
+        "publicHoliday": "Public holiday",
+        "publicHolidayDetail": "This date is configured as a public holiday. No check-in is required today.",
+        "weeklyOff": "Weekly day off",
+        "weeklyOffDetail": "Today is outside your working schedule. No check-in is required today.",
+        "leave": "Approved leave",
+        "leaveDetail": "Your leave is approved for today. No check-in is required today.",
+        "leaveDetailWithType": "{type} is approved for today. No check-in is required today."
+      }
     },
     "leave": {
       "title": "My leave",
@@ -1952,7 +1961,8 @@
       "NO_WORKING_DAYS": "The selected range contains no working days.",
       "BACKDATING_NOT_ALLOWED": "Backdated leave requests are not allowed.",
       "DUPLICATE_LEAVE_TYPE": "A leave type with this code already exists.",
-      "DOCUMENT_TYPE_NOT_ALLOWED": "The attachment document type is not configured."
+      "DOCUMENT_TYPE_NOT_ALLOWED": "The attachment document type is not configured.",
+      "NON_WORKING_DAY": "Attendance is not allowed on a non-working day."
     },
     "messages": {
       "siteCreated": "Site created.",

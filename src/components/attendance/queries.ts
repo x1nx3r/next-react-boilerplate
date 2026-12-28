@@ -25,6 +25,9 @@ import {
   localMidnightUtc,
   utcDateFromDateOnly,
 } from "@/lib/attendance/time";
+import { getWorkDayStatus } from "@/lib/attendance/day";
+import type { AttendanceDb } from "@/lib/attendance/context";
+import type { WorkDayStatus } from "@/lib/attendance/day-computation";
 import type {
   CompanyOption,
   EmployeeOption,
@@ -133,6 +136,19 @@ export async function listOwnAttendanceDays(actor: ActorContext, limit = 30) {
     take,
   });
   return rows.map(serializeAttendanceDay);
+}
+
+/** Own today work-day classification (holiday, weekly off, approved leave). */
+export async function getOwnTodayWorkDayStatus(
+  actor: ActorContext,
+  context: OwnAttendanceContext,
+): Promise<WorkDayStatus | null> {
+  if (!actor.tenantId) return null;
+  return getWorkDayStatus(prisma as unknown as AttendanceDb, {
+    tenantId: actor.tenantId,
+    employeeId: context.employeeId,
+    workDate: context.today,
+  });
 }
 
 /** Own today card row; does not require hris.attendance.read. */

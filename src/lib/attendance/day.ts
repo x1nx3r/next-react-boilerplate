@@ -8,17 +8,33 @@ import {
   resolveAttendanceTimezone,
   type AttendanceDb,
   type AttendanceEmployee,
+  type ScheduleWithShift,
 } from "./context";
-import { computeAttendanceDay } from "./day-computation";
+import {
+  classifyNonWorkingDayKind,
+  computeAttendanceDay,
+  type WorkDayStatus,
+} from "./day-computation";
 import { serializeAttendanceDay, type AttendanceDayView } from "./serialize";
 import { parseDateOnly } from "./schemas";
-import { dateOnlyStringFromUtcDate, utcDateFromDateOnly } from "./time";
+import {
+  dateOnlyStringFromUtcDate,
+  isoWeekdayForDateOnly,
+  utcDateFromDateOnly,
+} from "./time";
 
 export type RecomputeAttendanceDayInput = {
   tenantId: string;
   employeeId: string;
   workDate: Date | string;
   now?: Date;
+};
+
+type WorkDayPolicy = {
+  workDays: number[];
+  isHoliday: boolean;
+  hasApprovedLeave: boolean;
+  status: WorkDayStatus;
 };
 
 async function loadHolidayList(
@@ -62,6 +78,85 @@ async function loadWorkingWeek(
     return value as number[];
   }
   return [1, 2, 3, 4, 5];
+}
+
+async function loadWorkDayPolicy(
+  db: AttendanceDb,
+  employee: AttendanceEmployee,
+  workDate: string,
+  workDateDate: Date,
+  schedule: ScheduleWithShift | null,
+): Promise<WorkDayPolicy> {
+  const [holidays, workingWeek, approvedLeave] = await Promise.all([
+    loadHolidayList(db, employee.tenantId, employee.companyId),
+    loadWorkingWeek(db, employee.tenantId, employee.companyId),
+    db.leaveRequest.findFirst({
+      where: {
+        tenantId: employee.tenantId,
+        employeeId: employee.id,
+        status: { in: ["APPROVED", "COMPLETED"] },
+        startDate: { lte: workDateDate },
+        endDate: { gte: workDateDate },
+      },
+      select: { leaveType: { select: { name: true } } },
+    }),
+  ]);
+  const workDays = schedule ? [...schedule.workDays] : workingWeek;
+  const isHoliday = holidays.includes(workDate);
+  const isWorkingWeekday =
+    workDays.length > 0 && workDays.includes(isoWeekdayForDateOnly(workDate));
+  const hasApprovedLeave = Boolean(approvedLeave);
+  const nonWorkingKind = classifyNonWorkingDayKind({
+    hasApprovedLeave,
+    isHoliday,
+    isWorkingWeekday,
+  });
+  const leaveTypeName = approvedLeave?.leaveType?.name ?? null;
+  return {
+    workDays,
+    isHoliday,
+    hasApprovedLeave,
+    status: {
+      isWorkingDay: nonWorkingKind === null,
+      nonWorkingKind,
+      leaveTypeName,
+    },
+  };
+}
+
+export async function classifyAttendanceWorkDate(
+  db: AttendanceDb,
+  employee: AttendanceEmployee,
+  workDate: string,
+  schedule?: ScheduleWithShift | null,
+): Promise<WorkDayStatus> {
+  const workDateDate = utcDateFromDateOnly(workDate);
+  const resolvedSchedule =
+    schedule !== undefined
+      ? schedule
+      : await findScheduleForDate(
+          db,
+          employee.id,
+          employee.tenantId,
+          workDateDate,
+        );
+  const policy = await loadWorkDayPolicy(
+    db,
+    employee,
+    workDate,
+    workDateDate,
+    resolvedSchedule,
+  );
+  return policy.status;
+}
+
+export async function getWorkDayStatus(
+  db: AttendanceDb,
+  input: { tenantId: string; employeeId: string; workDate: string },
+): Promise<WorkDayStatus | null> {
+  const employee = await loadAttendanceEmployee(db, input.employeeId);
+  if (!employee || employee.tenantId !== input.tenantId) return null;
+  return classifyAttendanceWorkDate(db, employee, input.workDate);
 }
 
 /**
@@ -124,7 +219,7 @@ export async function recomputeAttendanceDayForEmployee(
     workDateDate,
   );
   const shift = schedule?.shift ?? null;
-  const [events, holidays, workingWeek, approvedLeave] = await Promise.all([
+  const [events, workDayPolicy] = await Promise.all([
     loadEventsForWorkDate(db, {
       tenantId: employee.tenantId,
       employeeId: employee.id,
@@ -132,18 +227,7 @@ export async function recomputeAttendanceDayForEmployee(
       timezone,
       shift,
     }),
-    loadHolidayList(db, employee.tenantId, employee.companyId),
-    loadWorkingWeek(db, employee.tenantId, employee.companyId),
-    db.leaveRequest.findFirst({
-      where: {
-        tenantId: employee.tenantId,
-        employeeId: employee.id,
-        status: "APPROVED",
-        startDate: { lte: workDateDate },
-        endDate: { gte: workDateDate },
-      },
-      select: { id: true },
-    }),
+    loadWorkDayPolicy(db, employee, workDate, workDateDate, schedule),
   ]);
   const computed = computeAttendanceDay({
     workDate,
@@ -158,9 +242,9 @@ export async function recomputeAttendanceDayForEmployee(
         }
       : null,
     hasSchedule: Boolean(schedule),
-    workDays: schedule ? [...schedule.workDays] : workingWeek,
-    isHoliday: holidays.includes(workDate),
-    hasApprovedLeave: Boolean(approvedLeave),
+    workDays: workDayPolicy.workDays,
+    isHoliday: workDayPolicy.isHoliday,
+    hasApprovedLeave: workDayPolicy.hasApprovedLeave,
     events: events.map((event) => ({
       eventType: event.eventType,
       occurredAt: event.occurredAt,

@@ -20,6 +20,7 @@ vi.mock("@/lib/attendance/me-actions", () => ({
 
 import { PunchCard } from "@/components/attendance/punch-card";
 import { LeaveCancelButton } from "@/components/attendance/leave-cancel-button";
+import { NonWorkingDayCard } from "@/components/attendance/non-working-day-card";
 
 if (!("ResizeObserver" in globalThis)) {
   class ResizeObserverStub {
@@ -118,6 +119,47 @@ describe("mobile me components", () => {
     fireEvent.click(screen.getByRole("button", { name: "checkInButton" }));
     expect(screen.getByLabelText("photo")).toBeInTheDocument();
     expect(getUserMedia).toHaveBeenCalled();
+  });
+
+  it("renders a non-working day state without a punch action", () => {
+    const { rerender } = render(
+      createElement(NonWorkingDayCard, {
+        today: "2026-12-28",
+        workDay: {
+          isWorkingDay: false,
+          nonWorkingKind: "PUBLIC_HOLIDAY",
+          leaveTypeName: null,
+        },
+      }),
+    );
+    expect(screen.getByText("publicHoliday")).toBeInTheDocument();
+    expect(screen.getByText("publicHolidayDetail")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+
+    rerender(
+      createElement(NonWorkingDayCard, {
+        today: "2026-12-28",
+        workDay: {
+          isWorkingDay: false,
+          nonWorkingKind: "WEEKLY_OFF",
+          leaveTypeName: null,
+        },
+      }),
+    );
+    expect(screen.getByText("weeklyOff")).toBeInTheDocument();
+
+    rerender(
+      createElement(NonWorkingDayCard, {
+        today: "2026-12-28",
+        workDay: {
+          isWorkingDay: false,
+          nonWorkingKind: "LEAVE",
+          leaveTypeName: "Annual Leave",
+        },
+      }),
+    );
+    expect(screen.getByText("leave")).toBeInTheDocument();
+    expect(screen.getByText("leaveDetailWithType")).toBeInTheDocument();
   });
 
   it("opens a bottom sheet for cancel on mobile", () => {

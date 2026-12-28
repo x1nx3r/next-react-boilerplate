@@ -27,6 +27,7 @@ import {
   listAttendanceCorrections,
 } from "@/lib/attendance/queries";
 import { localDateTimeToUtc } from "@/lib/attendance/time";
+import { getWorkDayStatus } from "@/lib/attendance/day";
 
 process.env.DATABASE_URL ??=
   "postgresql://postgres:postgres@127.0.0.1:5432/next_boilerplate?schema=public";
@@ -773,6 +774,100 @@ describe("W2.2 punch events and day computation", () => {
       expect(done.day.lateMinutes).toBe(10);
       expect(done.day.workedMinutes).toBe(470);
       expect(done.day.dayStatus).toBe("LATE");
+    });
+  });
+
+  it("forbids punches on non-working days and classifies the reason", async () => {
+    await withRollback(async (tx) => {
+      const actor = ownEmployeeActor();
+      await tx.workSchedule.updateMany({
+        where: { tenantId, employeeId: employee1Id },
+        data: { workDays: [1, 2, 3, 5, 6, 7] },
+      });
+      const weekly = await getWorkDayStatus(tx, {
+        tenantId,
+        employeeId: employee1Id,
+        workDate: WORK_DATE,
+      });
+      expect(weekly).toEqual({
+        isWorkingDay: false,
+        nonWorkingKind: "WEEKLY_OFF",
+        leaveTypeName: null,
+      });
+
+      const blockedIn = await captureDomainError(
+        checkIn(
+          actor,
+          { workMode: "WFO", latitude: -6.3047, longitude: 107.3 },
+          { tx, now: AT_0800, key: `nonworking-in-${runMarker}` },
+        ),
+      );
+      expect(blockedIn.code).toBe("NON_WORKING_DAY");
+      expect(blockedIn.httpStatus).toBe(422);
+      const blockedOut = await captureDomainError(
+        checkOut(
+          actor,
+          { workMode: "WFO", latitude: -6.3047, longitude: 107.3 },
+          { tx, now: AT_1700, key: `nonworking-out-${runMarker}` },
+        ),
+      );
+      expect(blockedOut.code).toBe("NON_WORKING_DAY");
+      expect(
+        await tx.attendanceEvent.count({
+          where: { tenantId, employeeId: employee1Id },
+        }),
+      ).toBe(0);
+
+      await tx.configEntry.create({
+        data: {
+          tenantId,
+          companyId: companyAId,
+          area: "ATTENDANCE",
+          key: "holidays",
+          value: [WORK_DATE],
+          effectiveFrom: new Date("2020-01-01T00:00:00.000Z"),
+          createdBy: "test",
+        },
+      });
+      const holiday = await getWorkDayStatus(tx, {
+        tenantId,
+        employeeId: employee1Id,
+        workDate: WORK_DATE,
+      });
+      expect(holiday?.nonWorkingKind).toBe("PUBLIC_HOLIDAY");
+
+      const leaveType = await tx.leaveType.create({
+        data: {
+          tenantId,
+          code: `LT-${runMarker}`,
+          name: "Annual Leave",
+          unit: "DAY",
+          accrualMethod: "ANNUAL_GRANT",
+        },
+      });
+      await tx.leaveRequest.create({
+        data: {
+          tenantId,
+          employeeId: employee1Id,
+          leaveTypeId: leaveType.id,
+          startDate: new Date(`${WORK_DATE}T00:00:00.000Z`),
+          endDate: new Date(`${WORK_DATE}T00:00:00.000Z`),
+          daysRequested: 1,
+          reason: "Non-working classification test",
+          status: "APPROVED",
+          requestedBy: employee1UserId,
+        },
+      });
+      const leave = await getWorkDayStatus(tx, {
+        tenantId,
+        employeeId: employee1Id,
+        workDate: WORK_DATE,
+      });
+      expect(leave).toEqual({
+        isWorkingDay: false,
+        nonWorkingKind: "LEAVE",
+        leaveTypeName: "Annual Leave",
+      });
     });
   });
 

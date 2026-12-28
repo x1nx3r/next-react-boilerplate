@@ -1705,7 +1705,16 @@
         "tryAgain": "Coba lagi"
       },
       "takePhotoAndCheckIn": "Ambil foto & check-in",
-      "takePhotoAndCheckOut": "Ambil foto & check-out"
+      "takePhotoAndCheckOut": "Ambil foto & check-out",
+      "nonWorking": {
+        "publicHoliday": "Hari libur",
+        "publicHolidayDetail": "Tanggal ini ditetapkan sebagai hari libur. Tidak perlu check-in hari ini.",
+        "weeklyOff": "Hari libur mingguan",
+        "weeklyOffDetail": "Hari ini di luar jadwal kerja Anda. Tidak perlu check-in hari ini.",
+        "leave": "Cuti disetujui",
+        "leaveDetail": "Cuti Anda disetujui untuk hari ini. Tidak perlu check-in hari ini.",
+        "leaveDetailWithType": "{type} disetujui untuk hari ini. Tidak perlu check-in hari ini."
+      }
     },
     "leave": {
       "title": "Cuti saya",
@@ -1952,7 +1961,8 @@
       "NO_WORKING_DAYS": "Rentang yang dipilih tidak memiliki hari kerja.",
       "BACKDATING_NOT_ALLOWED": "Permintaan cuti mundur tidak diizinkan.",
       "DUPLICATE_LEAVE_TYPE": "Jenis cuti dengan kode ini sudah ada.",
-      "DOCUMENT_TYPE_NOT_ALLOWED": "Jenis dokumen lampiran belum dikonfigurasi."
+      "DOCUMENT_TYPE_NOT_ALLOWED": "Jenis dokumen lampiran belum dikonfigurasi.",
+      "NON_WORKING_DAY": "Absensi tidak diizinkan pada hari libur."
     },
     "messages": {
       "siteCreated": "Lokasi dibuat.",

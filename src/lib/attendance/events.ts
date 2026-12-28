@@ -18,7 +18,7 @@ import {
   type AttendanceDb,
   type AttendanceEmployee,
 } from "./context";
-import { recomputeAttendanceDay } from "./day";
+import { classifyAttendanceWorkDate, recomputeAttendanceDay } from "./day";
 import { checkGeofence } from "./rules";
 import {
   assertActorWritable,
@@ -292,6 +292,23 @@ async function punchEvent(
       siteId: input.siteId ?? null,
       tenantId: actor.tenantId,
     });
+    const workDayStatus = await classifyAttendanceWorkDate(
+      db,
+      employee,
+      context.workDate,
+      context.schedule,
+    );
+    if (!workDayStatus.isWorkingDay) {
+      throw attendanceErrorWithStatus(
+        "NON_WORKING_DAY",
+        422,
+        {
+          workDate: context.workDate,
+          kind: workDayStatus.nonWorkingKind ?? "NON_WORKING_DAY",
+        },
+        "Attendance is not allowed on a non-working day.",
+      );
+    }
     if (eventType === "CLOCK_OUT") {
       const dayEvents = await loadEventsForWorkDate(db, {
         tenantId: employee.tenantId,

@@ -39,6 +39,25 @@ export type ComputeAttendanceDayInput = {
   now: Date;
 };
 
+export type NonWorkingDayKind = "PUBLIC_HOLIDAY" | "WEEKLY_OFF" | "LEAVE";
+
+export type WorkDayStatus = {
+  isWorkingDay: boolean;
+  nonWorkingKind: NonWorkingDayKind | null;
+  leaveTypeName: string | null;
+};
+
+export function classifyNonWorkingDayKind(input: {
+  hasApprovedLeave: boolean;
+  isHoliday: boolean;
+  isWorkingWeekday: boolean;
+}): NonWorkingDayKind | null {
+  if (input.hasApprovedLeave) return "LEAVE";
+  if (input.isHoliday) return "PUBLIC_HOLIDAY";
+  if (!input.isWorkingWeekday) return "WEEKLY_OFF";
+  return null;
+}
+
 export type ComputedAttendanceDay = {
   workDate: string;
   timezone: string;

@@ -80,6 +80,10 @@ holidays, corrections. Algorithm:
    day is closed; while the day is still in progress -> `PENDING`.
 5. `workMode` and `geofenceResult` come from the deciding events.
 
+Mobile check-in/check-out is rejected with `NON_WORKING_DAY` when the
+attributed work date is an approved leave day, a configured holiday, or a
+non-working weekday (schedule work days or `EMPLOYMENT.working_week`).
+
 Overtime is not computed (`BR-070`); the columns exist only as `0`.
 
 ## 5. Missing punch job
@@ -95,7 +99,9 @@ exception moves to `PENDING` when a correction is submitted, and to
 
 - `/me/attendance` mobile-first: today card, check-in/out buttons (camera and
   geolocation capture), history list, correction request form, leave quota
-  summary.
+  summary. On non-working days the today card is replaced by a non-working
+  state on mobile and desktop, naming the reason: public holiday, weekly day
+  off, or approved leave (with leave type).
 - `/attendance` (manager/HR/attendance admin): day list, filters, exceptions,
   bulk correction, sites, shifts, schedules tabs.
 - `/me/leave`, `/me/leave/new` — own requests, quota, request form (with

@@ -7,6 +7,7 @@ import {
   CalendarPlus01Icon,
 } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
+import { NonWorkingDayCard } from "@/components/attendance/non-working-day-card";
 import { PunchCard } from "@/components/attendance/punch-card";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +28,7 @@ import {
   getOwnAttendanceContext,
   getOwnPunchState,
   getOwnTodayAttendanceDay,
+  getOwnTodayWorkDayStatus,
   listOwnLeaveBalances,
 } from "@/components/attendance/queries";
 import { requireActor } from "@/lib/identity/actor";
@@ -58,24 +60,31 @@ export default async function MyAttendancePage() {
   }
   const canReadHistory = can(actor, "hris.attendance.read");
   const canReadLeave = can(actor, "hris.leave.read");
-  const [todayDay, balances, punchState, photoRequired, wfhEnabled] =
-    await Promise.all([
-      getOwnTodayAttendanceDay(actor, context),
-      canReadLeave ? listOwnLeaveBalances(actor) : Promise.resolve([]),
-      getOwnPunchState(actor, context),
-      getConfig<boolean>(
-        actor.tenantId,
-        context.companyId,
-        "ATTENDANCE",
-        "photo_required",
-      ),
-      getConfig<boolean>(
-        actor.tenantId,
-        context.companyId,
-        "ATTENDANCE",
-        "wfh_enabled",
-      ),
-    ]);
+  const [
+    todayDay,
+    balances,
+    punchState,
+    photoRequired,
+    wfhEnabled,
+    workDayStatus,
+  ] = await Promise.all([
+    getOwnTodayAttendanceDay(actor, context),
+    canReadLeave ? listOwnLeaveBalances(actor) : Promise.resolve([]),
+    getOwnPunchState(actor, context),
+    getConfig<boolean>(
+      actor.tenantId,
+      context.companyId,
+      "ATTENDANCE",
+      "photo_required",
+    ),
+    getConfig<boolean>(
+      actor.tenantId,
+      context.companyId,
+      "ATTENDANCE",
+      "wfh_enabled",
+    ),
+    getOwnTodayWorkDayStatus(actor, context),
+  ]);
   const canRequestLeave = can(actor, "hris.leave.request");
   return (
     <div className="flex flex-col gap-6">
@@ -84,18 +93,22 @@ export default async function MyAttendancePage() {
         description={t("description")}
         hideIntroOnMobile
       />
-      <PunchCard
-        today={context.today}
-        timezone={context.timezone}
-        day={todayDay}
-        openCheckIn={punchState.openCheckIn}
-        fallbackClockInAt={punchState.clockInAt}
-        fallbackClockOutAt={punchState.clockOutAt}
-        hasTodayEvents={punchState.hasTodayEvents}
-        photoRequired={photoRequired ?? true}
-        wfhEnabled={wfhEnabled ?? true}
-        canReadHistory={canReadHistory}
-      />
+      {workDayStatus && !workDayStatus.isWorkingDay ? (
+        <NonWorkingDayCard today={context.today} workDay={workDayStatus} />
+      ) : (
+        <PunchCard
+          today={context.today}
+          timezone={context.timezone}
+          day={todayDay}
+          openCheckIn={punchState.openCheckIn}
+          fallbackClockInAt={punchState.clockInAt}
+          fallbackClockOutAt={punchState.clockOutAt}
+          hasTodayEvents={punchState.hasTodayEvents}
+          photoRequired={photoRequired ?? true}
+          wfhEnabled={wfhEnabled ?? true}
+          canReadHistory={canReadHistory}
+        />
+      )}
       <section className="hidden flex-col gap-3 md:flex">
         <h2 className="text-xl font-medium tracking-tight">
           {t("quickActionsTitle")}

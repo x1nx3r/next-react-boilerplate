@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { computeAttendanceDay } from "@/lib/attendance/day-computation";
+import {
+  classifyNonWorkingDayKind,
+  computeAttendanceDay,
+} from "@/lib/attendance/day-computation";
 import { readAttendanceRequest } from "@/lib/attendance/http";
 import { checkGeofence, distanceMeters } from "@/lib/attendance/rules";
 import {
@@ -66,6 +69,39 @@ describe("attendance timezone helpers", () => {
     expect(resolveWorkDateForInstant(afterShift, "Asia/Jakarta", shift)).toBe(
       "2026-12-25",
     );
+  });
+});
+
+describe("non-working day classification", () => {
+  it("prioritizes approved leave, then public holiday, then weekly off", () => {
+    expect(
+      classifyNonWorkingDayKind({
+        hasApprovedLeave: true,
+        isHoliday: true,
+        isWorkingWeekday: true,
+      }),
+    ).toBe("LEAVE");
+    expect(
+      classifyNonWorkingDayKind({
+        hasApprovedLeave: false,
+        isHoliday: true,
+        isWorkingWeekday: false,
+      }),
+    ).toBe("PUBLIC_HOLIDAY");
+    expect(
+      classifyNonWorkingDayKind({
+        hasApprovedLeave: false,
+        isHoliday: false,
+        isWorkingWeekday: false,
+      }),
+    ).toBe("WEEKLY_OFF");
+    expect(
+      classifyNonWorkingDayKind({
+        hasApprovedLeave: false,
+        isHoliday: false,
+        isWorkingWeekday: true,
+      }),
+    ).toBeNull();
   });
 });
 
