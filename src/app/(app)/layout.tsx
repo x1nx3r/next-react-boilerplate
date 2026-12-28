@@ -1,8 +1,13 @@
+import { cookies } from "next/headers";
+
 import { AppHeader } from "@/components/app-shell/app-header";
 import { AppSidebar } from "@/components/app-shell/app-sidebar";
+import { MobileBottomNav } from "@/components/app-shell/mobile-bottom-nav";
 import { getUnreadNotificationCount } from "@/components/notifications/queries";
 import { ImpersonationBanner } from "@/components/identity/impersonation-banner";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { APPROVAL_PERMISSIONS } from "@/config/navigation";
+import { can, hasAny } from "@/lib/identity/authorize";
 import { requireActor } from "@/lib/identity/actor";
 import { getActiveImpersonation } from "@/lib/identity/queries";
 import { requireSession } from "@/lib/identity/session";
@@ -13,9 +18,10 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [session, actor] = await Promise.all([
+  const [session, actor, cookieStore] = await Promise.all([
     requireSession(),
     requireActor(),
+    cookies(),
   ]);
   const [activeImpersonation, unreadCount, photoUrl] = await Promise.all([
     actor.impersonation ? getActiveImpersonation(actor) : Promise.resolve(null),
@@ -30,11 +36,19 @@ export default async function AppLayout({
     permissions: [...actor.permissions],
     photoUrl,
   };
+  const sidebarDefaultOpen = cookieStore.get("sidebar_state")?.value === "true";
+  const canAttendance =
+    can(actor, "hris.self.read") || can(actor, "hris.attendance.read");
+  const canLeave = can(actor, "hris.leave.read");
+  const workHref = hasAny(actor, APPROVAL_PERMISSIONS)
+    ? "/approvals"
+    : "/notifications";
   return (
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={sidebarDefaultOpen}>
       <AppSidebar user={user} />
       <SidebarInset>
         <AppHeader
+          user={user}
           unreadCount={unreadCount}
           permissions={[...actor.permissions]}
         />
@@ -51,10 +65,16 @@ export default async function AppLayout({
             }}
           />
         ) : null}
-        <div className="flex flex-1 flex-col gap-6 app-canvas p-4 md:p-6 lg:p-8">
+        <div className="flex flex-1 flex-col gap-6 app-canvas px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+5.5rem)] md:p-6 lg:p-8">
           {children}
         </div>
       </SidebarInset>
+      <MobileBottomNav
+        canAttendance={canAttendance}
+        canLeave={canLeave}
+        workHref={workHref}
+        unreadCount={unreadCount}
+      />
     </SidebarProvider>
   );
 }
