@@ -43,6 +43,22 @@ export function parseCompetencyTab(
   return parsePerformanceTab(value, COMPETENCY_TABS, "gaps");
 }
 
+const CAREER_TABS = ["readiness", "paths"] as const;
+export type CareerTab = (typeof CAREER_TABS)[number];
+export function parseCareerTab(
+  value: string | string[] | undefined,
+): CareerTab {
+  return parsePerformanceTab(value, CAREER_TABS, "readiness");
+}
+
+const CYCLE_DETAIL_TABS = ["reviews", "participants", "goals"] as const;
+export type CycleDetailTab = (typeof CYCLE_DETAIL_TABS)[number];
+export function parseCycleDetailTab(
+  value: string | string[] | undefined,
+): CycleDetailTab {
+  return parsePerformanceTab(value, CYCLE_DETAIL_TABS, "reviews");
+}
+
 const CYCLE_STATUS_VALUES = [
   "DRAFT",
   "PUBLISHED",

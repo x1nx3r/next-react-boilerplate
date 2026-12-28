@@ -2378,6 +2378,10 @@
         "generatedNote": "Dihasilkan dari proses penggajian final. Nominal ditampilkan dalam mata uang perusahaan.",
         "printButton": "Cetak"
       }
+    },
+    "tabs": {
+      "runs": "Run",
+      "periods": "Periode"
     }
   },
   "performance": {
@@ -2569,7 +2573,12 @@
       "goalsEmpty": "Belum ada sasaran",
       "goalsEmptyHelper": "Atasan menetapkan sasaran setelah siklus diterbitkan.",
       "goalStatus": "Status sasaran",
-      "goalVersions": "Versi"
+      "goalVersions": "Versi",
+      "tabs": {
+        "reviews": "Penilaian",
+        "participants": "Peserta",
+        "goals": "Sasaran"
+      }
     },
     "goals": {
       "set": "Tetapkan sasaran",
@@ -2851,7 +2860,9 @@
       "pathsDescription": "Peran berikutnya dan kriteria kesiapan yang dikonfigurasi.",
       "submitCreate": "Buat jalur karier",
       "submitSave": "Simpan perubahan",
-      "unknown": "Tidak tersedia"
+      "unknown": "Tidak tersedia",
+      "tabReadiness": "Kesiapan",
+      "tabPaths": "Jalur karier"
     },
     "criteria": {
       "minPerformanceRating": "Nilai kinerja minimum",
@@ -3060,6 +3071,11 @@
         "criterionLabel": "Label",
         "criterionWeight": "Bobot",
         "criterionMaxScore": "Skor maksimum"
+      },
+      "tabs": {
+        "overview": "Ringkasan",
+        "pipeline": "Pipeline",
+        "scorecard": "Scorecard"
       }
     },
     "pipeline": {

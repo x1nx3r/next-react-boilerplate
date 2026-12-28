@@ -127,6 +127,29 @@ export function parseBooleanFilter(
   return candidate === "true" || candidate === "1";
 }
 
+const OFFERS_TABS = ["offers", "templates"] as const;
+export type OffersTab = (typeof OFFERS_TABS)[number];
+export function parseOffersTab(
+  value: string | string[] | undefined,
+): OffersTab {
+  const candidate = firstSearchParam(value);
+  return candidate && (OFFERS_TABS as readonly string[]).includes(candidate)
+    ? (candidate as OffersTab)
+    : "offers";
+}
+
+const VACANCY_DETAIL_TABS = ["overview", "pipeline", "scorecard"] as const;
+export type VacancyDetailTab = (typeof VACANCY_DETAIL_TABS)[number];
+export function parseVacancyDetailTab(
+  value: string | string[] | undefined,
+): VacancyDetailTab {
+  const candidate = firstSearchParam(value);
+  return candidate &&
+    (VACANCY_DETAIL_TABS as readonly string[]).includes(candidate)
+    ? (candidate as VacancyDetailTab)
+    : "overview";
+}
+
 export function buildHiringHref(
   basePath: string,
   params: Record<string, string | number | undefined | null> = {},

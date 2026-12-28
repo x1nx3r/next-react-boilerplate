@@ -1,6 +1,10 @@
+import Link from "next/link";
+import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { cn } from "cn";
 import { PageHeader } from "@/components/common/page-header";
+import { RouteTabs } from "@/components/common/route-tabs";
 import {
   CompetencyDialog,
   ComputeGapsDialog,
@@ -22,7 +26,6 @@ import {
   listPerformancePositions,
   listPositionLabels,
 } from "@/components/performance/queries";
-import { PerformanceTabs } from "@/components/performance/tabs";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -94,6 +97,7 @@ export default async function PerformanceCompetencyPage({
   if (!tabAllowed) {
     redirect("/403");
   }
+  const frameworkId = firstSearchParam(params.frameworkId);
   const [tRaw, tAllRaw] = await Promise.all([
     getTranslations("performance"),
     getTranslations(),
@@ -126,6 +130,10 @@ export default async function PerformanceCompetencyPage({
   const frameworkById = new Map(
     frameworks.map((framework) => [framework.id, framework]),
   );
+  const selectedFramework =
+    frameworks.find((framework) => framework.id === frameworkId) ??
+    frameworks[0] ??
+    null;
   const [positions, employees, cycles] = await Promise.all([
     canMappings
       ? listPerformancePositions(actor).catch(redirectPerformancePageError)
@@ -191,7 +199,7 @@ export default async function PerformanceCompetencyPage({
           ) : null
         }
       />
-      <PerformanceTabs
+      <RouteTabs
         tab={tab}
         tabs={allowedTabs.map((value) => ({
           value,
@@ -281,7 +289,7 @@ export default async function PerformanceCompetencyPage({
         </Card>
       ) : null}
       {tab === "frameworks" ? (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4">
           {frameworks.length === 0 ? (
             <Empty className="border border-border">
               <EmptyHeader>
@@ -297,86 +305,129 @@ export default async function PerformanceCompetencyPage({
               ) : null}
             </Empty>
           ) : (
-            frameworks.map((framework) => (
-              <Card key={framework.id}>
-                <CardHeader>
-                  <CardTitle>{framework.name}</CardTitle>
-                  <CardDescription>
-                    <Badge variant="secondary">
-                      {t(`enums.frameworkStatus.${framework.status}`)}
-                    </Badge>
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                  {canFrameworks ? (
-                    <div className="flex flex-wrap gap-2">
-                      <FrameworkDialog mode="edit" framework={framework} />
-                      <CompetencyDialog
-                        mode="create"
-                        frameworks={[framework]}
-                        defaultFrameworkId={framework.id}
-                      />
-                    </div>
-                  ) : null}
-                  {framework.competencies.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      {t("competencies.empty")}
-                    </p>
-                  ) : (
-                    <div className="overflow-x-auto rounded-lg border">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>{t("competencies.code")}</TableHead>
-                            <TableHead>{t("competencies.name")}</TableHead>
-                            <TableHead>{t("competencies.category")}</TableHead>
-                            <TableHead>{t("competencies.levels")}</TableHead>
-                            <TableHead>
-                              {t("competencies.description")}
-                            </TableHead>
-                            {canFrameworks ? (
-                              <TableHead className="text-right">
-                                {tAll("common.actions")}
+            <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start">
+              <nav
+                aria-label={t("competency.tabs.frameworks")}
+                className="flex max-h-[32rem] flex-col gap-2 overflow-y-auto rounded-xl border border-border bg-card p-2 lg:sticky lg:top-4"
+              >
+                {frameworks.map((framework) => {
+                  const active = framework.id === selectedFramework?.id;
+                  return (
+                    <Link
+                      key={framework.id}
+                      href={
+                        buildPerformanceHref("/performance/competency", {
+                          tab: "frameworks",
+                          frameworkId: framework.id,
+                        }) as Route
+                      }
+                      scroll={false}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                        active
+                          ? "border-primary/40 bg-primary/5"
+                          : "border-transparent hover:bg-muted/60",
+                      )}
+                    >
+                      <span className="min-w-0 truncate text-sm font-medium">
+                        {framework.name}
+                      </span>
+                      <Badge variant={active ? "default" : "secondary"}>
+                        {t(`enums.frameworkStatus.${framework.status}`)}
+                      </Badge>
+                    </Link>
+                  );
+                })}
+              </nav>
+              {selectedFramework ? (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>{selectedFramework.name}</CardTitle>
+                    <CardDescription>
+                      <Badge variant="secondary">
+                        {t(`enums.frameworkStatus.${selectedFramework.status}`)}
+                      </Badge>
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-4">
+                    {canFrameworks ? (
+                      <div className="flex flex-wrap gap-2">
+                        <FrameworkDialog
+                          mode="edit"
+                          framework={selectedFramework}
+                        />
+                        <CompetencyDialog
+                          mode="create"
+                          frameworks={[selectedFramework]}
+                          defaultFrameworkId={selectedFramework.id}
+                        />
+                      </div>
+                    ) : null}
+                    {selectedFramework.competencies.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        {t("competencies.empty")}
+                      </p>
+                    ) : (
+                      <div className="overflow-x-auto rounded-lg border">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>{t("competencies.code")}</TableHead>
+                              <TableHead>{t("competencies.name")}</TableHead>
+                              <TableHead>
+                                {t("competencies.category")}
                               </TableHead>
-                            ) : null}
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {framework.competencies.map((competency) => (
-                            <TableRow key={competency.id}>
-                              <TableCell className="font-medium">
-                                {competency.code}
-                              </TableCell>
-                              <TableCell className="text-sm">
-                                {competency.name}
-                              </TableCell>
-                              <TableCell className="text-sm">
-                                {competency.category ?? "—"}
-                              </TableCell>
-                              <TableCell className="text-sm">
-                                {levelsLabel(competency.levels)}
-                              </TableCell>
-                              <TableCell className="max-w-xs text-sm">
-                                {competency.description ?? "—"}
-                              </TableCell>
+                              <TableHead>{t("competencies.levels")}</TableHead>
+                              <TableHead>
+                                {t("competencies.description")}
+                              </TableHead>
                               {canFrameworks ? (
-                                <TableCell className="text-right">
-                                  <CompetencyDialog
-                                    mode="edit"
-                                    competency={competency}
-                                    frameworks={[framework]}
-                                  />
-                                </TableCell>
+                                <TableHead className="text-right">
+                                  {tAll("common.actions")}
+                                </TableHead>
                               ) : null}
                             </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))
+                          </TableHeader>
+                          <TableBody>
+                            {selectedFramework.competencies.map(
+                              (competency) => (
+                                <TableRow key={competency.id}>
+                                  <TableCell className="font-medium">
+                                    {competency.code}
+                                  </TableCell>
+                                  <TableCell className="text-sm">
+                                    {competency.name}
+                                  </TableCell>
+                                  <TableCell className="text-sm">
+                                    {competency.category ?? "—"}
+                                  </TableCell>
+                                  <TableCell className="text-sm">
+                                    {levelsLabel(competency.levels)}
+                                  </TableCell>
+                                  <TableCell className="max-w-xs text-sm">
+                                    {competency.description ?? "—"}
+                                  </TableCell>
+                                  {canFrameworks ? (
+                                    <TableCell className="text-right">
+                                      <CompetencyDialog
+                                        mode="edit"
+                                        competency={competency}
+                                        frameworks={[selectedFramework]}
+                                      />
+                                    </TableCell>
+                                  ) : null}
+                                </TableRow>
+                              ),
+                            )}
+                          </TableBody>
+                        </Table>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ) : null}
+            </div>
           )}
         </div>
       ) : null}

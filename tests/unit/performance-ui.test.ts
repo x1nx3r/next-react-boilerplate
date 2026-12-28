@@ -17,7 +17,9 @@ import {
   newClientRequestId,
   nextRolesPositionIds,
   nextRolesRows,
+  parseCareerTab,
   parseCompetencyTab,
+  parseCycleDetailTab,
   parseCycleStatusFilter,
   parseDevelopmentPlanItems,
   parseMyTab,
@@ -118,6 +120,11 @@ describe("performance UI navigation and query helpers", () => {
     expect(parseCompetencyTab(undefined)).toBe("gaps");
     expect(parseCompetencyTab("mappings")).toBe("mappings");
     expect(parseCompetencyTab("bogus")).toBe("gaps");
+    expect(parseCareerTab("paths")).toBe("paths");
+    expect(parseCareerTab("unknown")).toBe("readiness");
+    expect(parseCycleDetailTab("goals")).toBe("goals");
+    expect(parseCycleDetailTab(["participants"])).toBe("participants");
+    expect(parseCycleDetailTab("unknown")).toBe("reviews");
     expect(parseCycleStatusFilter("CLOSED")).toBe("CLOSED");
     expect(parseCycleStatusFilter("bogus")).toBeUndefined();
     expect(firstSearchParam(["a", "b"])).toBe("a");

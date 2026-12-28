@@ -3,6 +3,7 @@ import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
+import { RouteTabs } from "@/components/common/route-tabs";
 import type { TranslateFn } from "@/components/hiring/helpers";
 import {
   buildHiringHref,
@@ -12,6 +13,7 @@ import {
   formatMoney,
   isFieldMasked,
   parseOfferStatusFilter,
+  parseOffersTab,
 } from "@/components/hiring/helpers";
 import { HiringMaskedValue } from "@/components/hiring/masked-value";
 import {
@@ -84,6 +86,8 @@ export default async function HiringOffersPage({
     canManageOffers ||
     can(actor, "hris.hiring.config.manage") ||
     can(actor, "hris.hiring.vacancy.read");
+  const requestedTab = parseOffersTab(params.tab);
+  const tab = canReadTemplates ? requestedTab : "offers";
   const [tRaw, locale, result, templatesPage, offerApplications] =
     await Promise.all([
       getTranslations("hiring"),
@@ -122,7 +126,7 @@ export default async function HiringOffersPage({
         title={t("offers.title")}
         description={t("offers.description")}
         actions={
-          canManageOffers ? (
+          tab === "offers" && canManageOffers ? (
             <CreateOfferDialog
               applications={applicationOptions}
               templates={templates}
@@ -130,140 +134,169 @@ export default async function HiringOffersPage({
           ) : null
         }
       />
-      {canManageOffers && applicationOptions.length === 0 ? (
+      {canReadTemplates ? (
+        <RouteTabs
+          tab={tab}
+          ariaLabel={t("offers.title")}
+          tabs={[
+            {
+              value: "offers",
+              label: t("offers.title"),
+              href: "/hiring/offers",
+            },
+            {
+              value: "templates",
+              label: t("templates.title"),
+              href: "/hiring/offers?tab=templates",
+            },
+          ]}
+        />
+      ) : null}
+      {tab === "offers" &&
+      canManageOffers &&
+      applicationOptions.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {t("offers.noApplicationsHint")}
         </p>
       ) : null}
-      <div
-        role="group"
-        className="flex flex-wrap gap-2"
-        aria-label={t("offers.statusFilter")}
-      >
-        <Button variant={statusFilter ? "ghost" : "outline"} size="sm" asChild>
-          <Link
-            href={"/hiring/offers" as Route}
-            aria-current={!statusFilter ? "page" : undefined}
-          >
-            {t("offers.allStatuses")}
-          </Link>
-        </Button>
-        {STATUS_VALUES.map((status) => (
+      {tab === "offers" ? (
+        <div
+          role="group"
+          className="flex flex-wrap gap-2"
+          aria-label={t("offers.statusFilter")}
+        >
           <Button
-            key={status}
-            variant={statusFilter === status ? "outline" : "ghost"}
+            variant={statusFilter ? "ghost" : "outline"}
             size="sm"
             asChild
           >
             <Link
-              href={buildHiringHref("/hiring/offers", { status }) as Route}
-              aria-current={statusFilter === status ? "page" : undefined}
+              href={"/hiring/offers" as Route}
+              aria-current={!statusFilter ? "page" : undefined}
             >
-              {t(`enums.offerStatus.${status}`)}
+              {t("offers.allStatuses")}
             </Link>
           </Button>
-        ))}
-      </div>
-      {hasMaskedSalary ? (
+          {STATUS_VALUES.map((status) => (
+            <Button
+              key={status}
+              variant={statusFilter === status ? "outline" : "ghost"}
+              size="sm"
+              asChild
+            >
+              <Link
+                href={buildHiringHref("/hiring/offers", { status }) as Route}
+                aria-current={statusFilter === status ? "page" : undefined}
+              >
+                {t(`enums.offerStatus.${status}`)}
+              </Link>
+            </Button>
+          ))}
+        </div>
+      ) : null}
+      {tab === "offers" && hasMaskedSalary ? (
         <p className="text-sm text-muted-foreground">
           {t("offers.salaryMaskedHint")}
         </p>
       ) : null}
-      {result.data.length === 0 ? (
-        <Empty className="border border-border">
-          <EmptyHeader>
-            <EmptyTitle>{t("offers.empty")}</EmptyTitle>
-            <EmptyDescription>{t("offers.emptyHelper")}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("offers.columns.candidate")}</TableHead>
-                <TableHead>{t("offers.columns.vacancy")}</TableHead>
-                <TableHead>{t("offers.columns.status")}</TableHead>
-                <TableHead>{t("offers.columns.salary")}</TableHead>
-                <TableHead>{t("offers.columns.startDate")}</TableHead>
-                <TableHead>{t("offers.columns.expiryDate")}</TableHead>
-                <TableHead>{t("offers.columns.channel")}</TableHead>
-                <TableHead>{t("offers.columns.sentAt")}</TableHead>
-                <TableHead className="text-right">
-                  {t("common.actions")}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {result.data.map((offer) => {
-                const salaryMasked = isFieldMasked(
-                  offer.maskedFields,
-                  "offeredSalary",
-                );
-                return (
-                  <TableRow key={offer.offerId}>
-                    <TableCell className="font-medium">
-                      {canReadCandidates ? (
-                        <Link
-                          href={
-                            `/hiring/candidates/${offer.candidateId}` as Route
-                          }
-                          className="underline-offset-4 hover:underline"
-                        >
-                          {offer.candidateName}
-                        </Link>
-                      ) : (
-                        <span>{offer.candidateName}</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {offer.vacancyTitle}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={statusVariant(offer.status)}>
-                        {t(`enums.offerStatus.${offer.status}`)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">
-                      {salaryMasked ? (
-                        <HiringMaskedValue />
-                      ) : (
-                        formatMoney(offer.offeredSalary, locale)
-                      )}
-                    </TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">
-                      {formatDateOnly(offer.proposedStartDate, locale)}
-                    </TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">
-                      {formatDateOnly(offer.expiryDate, locale)}
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {offer.deliveryChannel
-                        ? t(`enums.deliveryChannel.${offer.deliveryChannel}`)
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">
-                      {formatDateTime(
-                        offer.sentAt,
-                        locale,
-                        companyTimezones.get(offer.companyId),
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex flex-wrap justify-end gap-2">
-                        {canManageOffers && offer.status === "READY_TO_SEND" ? (
-                          <SendOfferDialog offer={offer} />
-                        ) : null}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
-      )}
-      {canReadTemplates ? (
+      {tab === "offers" ? (
+        result.data.length === 0 ? (
+          <Empty className="border border-border">
+            <EmptyHeader>
+              <EmptyTitle>{t("offers.empty")}</EmptyTitle>
+              <EmptyDescription>{t("offers.emptyHelper")}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("offers.columns.candidate")}</TableHead>
+                  <TableHead>{t("offers.columns.vacancy")}</TableHead>
+                  <TableHead>{t("offers.columns.status")}</TableHead>
+                  <TableHead>{t("offers.columns.salary")}</TableHead>
+                  <TableHead>{t("offers.columns.startDate")}</TableHead>
+                  <TableHead>{t("offers.columns.expiryDate")}</TableHead>
+                  <TableHead>{t("offers.columns.channel")}</TableHead>
+                  <TableHead>{t("offers.columns.sentAt")}</TableHead>
+                  <TableHead className="text-right">
+                    {t("common.actions")}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {result.data.map((offer) => {
+                  const salaryMasked = isFieldMasked(
+                    offer.maskedFields,
+                    "offeredSalary",
+                  );
+                  return (
+                    <TableRow key={offer.offerId}>
+                      <TableCell className="font-medium">
+                        {canReadCandidates ? (
+                          <Link
+                            href={
+                              `/hiring/candidates/${offer.candidateId}` as Route
+                            }
+                            className="underline-offset-4 hover:underline"
+                          >
+                            {offer.candidateName}
+                          </Link>
+                        ) : (
+                          <span>{offer.candidateName}</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {offer.vacancyTitle}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={statusVariant(offer.status)}>
+                          {t(`enums.offerStatus.${offer.status}`)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-sm whitespace-nowrap">
+                        {salaryMasked ? (
+                          <HiringMaskedValue />
+                        ) : (
+                          formatMoney(offer.offeredSalary, locale)
+                        )}
+                      </TableCell>
+                      <TableCell className="text-sm whitespace-nowrap">
+                        {formatDateOnly(offer.proposedStartDate, locale)}
+                      </TableCell>
+                      <TableCell className="text-sm whitespace-nowrap">
+                        {formatDateOnly(offer.expiryDate, locale)}
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {offer.deliveryChannel
+                          ? t(`enums.deliveryChannel.${offer.deliveryChannel}`)
+                          : "—"}
+                      </TableCell>
+                      <TableCell className="text-sm whitespace-nowrap">
+                        {formatDateTime(
+                          offer.sentAt,
+                          locale,
+                          companyTimezones.get(offer.companyId),
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex flex-wrap justify-end gap-2">
+                          {canManageOffers &&
+                          offer.status === "READY_TO_SEND" ? (
+                            <SendOfferDialog offer={offer} />
+                          ) : null}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        )
+      ) : null}
+      {tab === "templates" && canReadTemplates ? (
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-start justify-between gap-2">

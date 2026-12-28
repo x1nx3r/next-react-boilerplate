@@ -2378,6 +2378,10 @@
         "generatedNote": "Generated from the finalized payroll run. Amounts are shown in the company currency.",
         "printButton": "Print"
       }
+    },
+    "tabs": {
+      "runs": "Runs",
+      "periods": "Periods"
     }
   },
   "performance": {
@@ -2569,7 +2573,12 @@
       "goalsEmpty": "No goals yet",
       "goalsEmptyHelper": "Managers set goals after the cycle is published.",
       "goalStatus": "Goal status",
-      "goalVersions": "Versions"
+      "goalVersions": "Versions",
+      "tabs": {
+        "reviews": "Reviews",
+        "participants": "Participants",
+        "goals": "Goals"
+      }
     },
     "goals": {
       "set": "Set goals",
@@ -2851,7 +2860,9 @@
       "pathsDescription": "Configured next roles and readiness criteria.",
       "submitCreate": "Create career path",
       "submitSave": "Save changes",
-      "unknown": "Not available"
+      "unknown": "Not available",
+      "tabReadiness": "Readiness",
+      "tabPaths": "Career paths"
     },
     "criteria": {
       "minPerformanceRating": "Minimum performance rating",
@@ -3060,6 +3071,11 @@
         "criterionLabel": "Label",
         "criterionWeight": "Weight",
         "criterionMaxScore": "Max score"
+      },
+      "tabs": {
+        "overview": "Overview",
+        "pipeline": "Pipeline",
+        "scorecard": "Scorecard"
       }
     },
     "pipeline": {

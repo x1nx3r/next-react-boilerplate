@@ -14,7 +14,9 @@ import {
   parseHistoryParam,
   parseInterviewStatusFilter,
   parseOfferStatusFilter,
+  parseOffersTab,
   parseProfileEntries,
+  parseVacancyDetailTab,
   parseVacancyStatusFilter,
   serializeHistoryParam,
   stageLabel,
@@ -100,6 +102,10 @@ describe("hiring UI helpers", () => {
     expect(parseInterviewStatusFilter("bogus")).toBeUndefined();
     expect(parseOfferStatusFilter("ACCEPTED")).toBe("ACCEPTED");
     expect(parseOfferStatusFilter("nope")).toBeUndefined();
+    expect(parseOffersTab("templates")).toBe("templates");
+    expect(parseOffersTab("unknown")).toBe("offers");
+    expect(parseVacancyDetailTab("scorecard")).toBe("scorecard");
+    expect(parseVacancyDetailTab("unknown")).toBe("overview");
     expect(parseBooleanFilter("true")).toBe(true);
     expect(parseBooleanFilter("1")).toBe(true);
     expect(parseBooleanFilter("false")).toBe(false);

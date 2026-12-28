@@ -6,6 +6,8 @@ import {
   formatPercentPoints,
   formatRunMoney,
   formatThreshold,
+  parsePayrollRunTab,
+  parsePayrollTab,
   parsePayslipDeductions,
   periodMonthLabel,
   resolvePayrollActionError,
@@ -67,6 +69,17 @@ function makeRun(
     ...overrides,
   };
 }
+
+describe("payroll page tabs", () => {
+  it("parses tab query values with safe defaults", () => {
+    expect(parsePayrollTab("periods")).toBe("periods");
+    expect(parsePayrollTab(["periods", "runs"])).toBe("periods");
+    expect(parsePayrollTab("unknown")).toBe("runs");
+    expect(parsePayrollRunTab("monthly")).toBe("monthly");
+    expect(parsePayrollRunTab("adjustments")).toBe("adjustments");
+    expect(parsePayrollRunTab("unknown")).toBe("review");
+  });
+});
 
 describe("payroll run step availability", () => {
   it("lets a payroll admin calculate and verify without owner-only steps", () => {

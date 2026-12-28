@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ArrowLeftIcon } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
+import { RouteTabs } from "@/components/common/route-tabs";
 import { CycleDialog } from "@/components/performance/cycle-dialog";
 import {
   CloseCycleDialog,
@@ -10,10 +11,12 @@ import {
 } from "@/components/performance/cycle-lifecycle-actions";
 import type { TranslateFn } from "@/components/performance/helpers";
 import {
+  buildPerformanceHref,
   formatPeriod,
   formatRating,
   isFieldMasked,
   latestGoalVersion,
+  parseCycleDetailTab,
   parseScoreRecords,
   summarizeCycleReviews,
 } from "@/components/performance/helpers";
@@ -57,12 +60,21 @@ import { getCycle, listGoals, listReviews } from "@/lib/performance/queries";
 import { isOutstandingReviewStatus } from "@/lib/performance/state";
 import { redirectPerformancePageError } from "@/lib/performance/ui-page";
 
+type SearchParams = Record<string, string | string[] | undefined>;
+
 export default async function PerformanceCycleDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<SearchParams>;
 }) {
-  const [actor, { id }] = await Promise.all([requireActor(), params]);
+  const [actor, { id }, query] = await Promise.all([
+    requireActor(),
+    params,
+    searchParams ?? Promise.resolve<SearchParams>({}),
+  ]);
+  const tab = parseCycleDetailTab(query.tab);
   const canManage = can(actor, "hris.performance.cycle.manage");
   const canCalibrate = can(actor, "hris.performance.calibrate");
   const canRead = can(actor, "hris.performance.cycle.read");
@@ -298,235 +310,273 @@ export default async function PerformanceCycleDetailPage({
           </CardContent>
         </Card>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("cycleDetail.participantsTitle")}</CardTitle>
-          <CardDescription>
-            {t("cycleDetail.participantsDescription")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {participants.length === 0 ? (
-            <Empty className="border border-border">
-              <EmptyHeader>
-                <EmptyTitle>{t("cycleDetail.participantsEmpty")}</EmptyTitle>
-                <EmptyDescription>
-                  {t("cycleDetail.participantsEmptyHelper")}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("cycles.employee")}</TableHead>
-                    <TableHead>{t("cycleDetail.position")}</TableHead>
-                    <TableHead>{t("cycleDetail.employmentStatus")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {participants.map((participant) => (
-                    <TableRow key={participant.id}>
-                      <TableCell className="font-medium">
-                        {participant.label}
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {participant.positionTitle ?? "—"}
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {tPeople(`statuses.${participant.status}`)}
-                      </TableCell>
+      <RouteTabs
+        tab={tab}
+        tabs={[
+          {
+            value: "reviews",
+            label: t("cycleDetail.tabs.reviews"),
+            href: buildPerformanceHref(`/performance/cycles/${cycle.id}`, {
+              tab: "reviews",
+            }),
+          },
+          {
+            value: "participants",
+            label: t("cycleDetail.tabs.participants"),
+            href: buildPerformanceHref(`/performance/cycles/${cycle.id}`, {
+              tab: "participants",
+            }),
+          },
+          {
+            value: "goals",
+            label: t("cycleDetail.tabs.goals"),
+            href: buildPerformanceHref(`/performance/cycles/${cycle.id}`, {
+              tab: "goals",
+            }),
+          },
+        ]}
+      />
+      {tab === "participants" ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("cycleDetail.participantsTitle")}</CardTitle>
+            <CardDescription>
+              {t("cycleDetail.participantsDescription")}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {participants.length === 0 ? (
+              <Empty className="border border-border">
+                <EmptyHeader>
+                  <EmptyTitle>{t("cycleDetail.participantsEmpty")}</EmptyTitle>
+                  <EmptyDescription>
+                    {t("cycleDetail.participantsEmptyHelper")}
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              <div className="overflow-x-auto rounded-lg border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("cycles.employee")}</TableHead>
+                      <TableHead>{t("cycleDetail.position")}</TableHead>
+                      <TableHead>{t("cycleDetail.employmentStatus")}</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("cycleDetail.reviewsTitle")}</CardTitle>
-          <CardDescription>
-            {t("cycleDetail.reviewsDescription")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {reviews.length === 0 ? (
-            <Empty className="border border-border">
-              <EmptyHeader>
-                <EmptyTitle>{t("cycleDetail.reviewsEmpty")}</EmptyTitle>
-                <EmptyDescription>
-                  {t("cycleDetail.reviewsEmptyHelper")}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("cycles.employee")}</TableHead>
-                    <TableHead>{t("cycleDetail.reviewType")}</TableHead>
-                    <TableHead>{t("cycleDetail.reviewStatus")}</TableHead>
-                    <TableHead>{t("cycleDetail.scores")}</TableHead>
-                    <TableHead>{t("cycleDetail.weightedScore")}</TableHead>
-                    <TableHead>{t("cycleDetail.overallRating")}</TableHead>
-                    <TableHead>{t("cycleDetail.calibratedRating")}</TableHead>
-                    <TableHead>{t("cycleDetail.calibrationNotes")}</TableHead>
-                    <TableHead className="text-right">
-                      {tAll("common.actions")}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {reviews.map((review) => {
-                    const scoresMasked = isFieldMasked(
-                      review.maskedFields,
-                      "scores",
-                    );
-                    const notesMasked = isFieldMasked(
-                      review.maskedFields,
-                      "calibrationNotes",
-                    );
-                    const scoreCount = parseScoreRecords(review.scores).length;
-                    const canAggregate =
-                      canManage &&
-                      (review.status === "SUBMITTED" ||
-                        review.status === "IN_REVIEW");
-                    const canCalibrateRow =
-                      canCalibrate &&
-                      cycle.enableCalibration &&
-                      (review.status === "SUBMITTED" ||
-                        review.status === "IN_REVIEW" ||
-                        review.status === "CALIBRATED");
-                    return (
-                      <TableRow key={review.id}>
+                  </TableHeader>
+                  <TableBody>
+                    {participants.map((participant) => (
+                      <TableRow key={participant.id}>
                         <TableCell className="font-medium">
-                          {labelFor(review.employeeId)}
+                          {participant.label}
                         </TableCell>
                         <TableCell className="text-sm">
-                          {t(`enums.reviewType.${review.reviewType}`)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="secondary">
-                            {t(`enums.reviewStatus.${review.status}`)}
-                          </Badge>
+                          {participant.positionTitle ?? "—"}
                         </TableCell>
                         <TableCell className="text-sm">
-                          {scoresMasked ? (
-                            <PerformanceMaskedValue />
-                          ) : scoreCount > 0 ? (
-                            t("cycleDetail.scoreCount", { count: scoreCount })
-                          ) : (
-                            "—"
-                          )}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {formatRating(review.weightedScore)}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {formatRating(
-                            review.overallRating,
-                            cycle.ratingScale,
-                          )}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {formatRating(
-                            review.calibratedRating,
-                            cycle.ratingScale,
-                          )}
-                        </TableCell>
-                        <TableCell className="max-w-xs text-sm">
-                          {notesMasked ? (
-                            <PerformanceMaskedValue />
-                          ) : (
-                            <span className="line-clamp-2">
-                              {review.calibrationNotes ?? "—"}
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex flex-wrap justify-end gap-2">
-                            {canAggregate ? (
-                              <AggregateReviewButton review={review} />
-                            ) : null}
-                            {canCalibrateRow ? (
-                              <CalibrateReviewDialog
-                                review={review}
-                                ratingScale={cycle.ratingScale}
-                              />
-                            ) : null}
-                          </div>
+                          {tPeople(`statuses.${participant.status}`)}
                         </TableCell>
                       </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("cycleDetail.goalsTitle")}</CardTitle>
-          <CardDescription>{t("cycleDetail.goalsDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {goals.length === 0 ? (
-            <Empty className="border border-border">
-              <EmptyHeader>
-                <EmptyTitle>{t("cycleDetail.goalsEmpty")}</EmptyTitle>
-                <EmptyDescription>
-                  {t("cycleDetail.goalsEmptyHelper")}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("cycles.employee")}</TableHead>
-                    <TableHead>{t("goals.title")}</TableHead>
-                    <TableHead>{t("goals.weight")}</TableHead>
-                    <TableHead>{t("goals.targetValue")}</TableHead>
-                    <TableHead>{t("cycleDetail.goalStatus")}</TableHead>
-                    <TableHead>{t("cycleDetail.goalVersions")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {goals.map((goal) => {
-                    const latest = latestGoalVersion(goal);
-                    return (
-                      <TableRow key={goal.id}>
-                        <TableCell className="font-medium">
-                          {labelFor(goal.employeeId)}
-                        </TableCell>
-                        <TableCell className="text-sm">{goal.title}</TableCell>
-                        <TableCell className="text-sm">
-                          {goal.weight ?? "—"}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {latest?.targetValue ?? "—"}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {t(`enums.goalStatus.${goal.status}`)}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {goal.versions.length}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+      {tab === "reviews" ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("cycleDetail.reviewsTitle")}</CardTitle>
+            <CardDescription>
+              {t("cycleDetail.reviewsDescription")}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {reviews.length === 0 ? (
+              <Empty className="border border-border">
+                <EmptyHeader>
+                  <EmptyTitle>{t("cycleDetail.reviewsEmpty")}</EmptyTitle>
+                  <EmptyDescription>
+                    {t("cycleDetail.reviewsEmptyHelper")}
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              <div className="overflow-x-auto rounded-lg border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("cycles.employee")}</TableHead>
+                      <TableHead>{t("cycleDetail.reviewType")}</TableHead>
+                      <TableHead>{t("cycleDetail.reviewStatus")}</TableHead>
+                      <TableHead>{t("cycleDetail.scores")}</TableHead>
+                      <TableHead>{t("cycleDetail.weightedScore")}</TableHead>
+                      <TableHead>{t("cycleDetail.overallRating")}</TableHead>
+                      <TableHead>{t("cycleDetail.calibratedRating")}</TableHead>
+                      <TableHead>{t("cycleDetail.calibrationNotes")}</TableHead>
+                      <TableHead className="text-right">
+                        {tAll("common.actions")}
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {reviews.map((review) => {
+                      const scoresMasked = isFieldMasked(
+                        review.maskedFields,
+                        "scores",
+                      );
+                      const notesMasked = isFieldMasked(
+                        review.maskedFields,
+                        "calibrationNotes",
+                      );
+                      const scoreCount = parseScoreRecords(
+                        review.scores,
+                      ).length;
+                      const canAggregate =
+                        canManage &&
+                        (review.status === "SUBMITTED" ||
+                          review.status === "IN_REVIEW");
+                      const canCalibrateRow =
+                        canCalibrate &&
+                        cycle.enableCalibration &&
+                        (review.status === "SUBMITTED" ||
+                          review.status === "IN_REVIEW" ||
+                          review.status === "CALIBRATED");
+                      return (
+                        <TableRow key={review.id}>
+                          <TableCell className="font-medium">
+                            {labelFor(review.employeeId)}
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            {t(`enums.reviewType.${review.reviewType}`)}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="secondary">
+                              {t(`enums.reviewStatus.${review.status}`)}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            {scoresMasked ? (
+                              <PerformanceMaskedValue />
+                            ) : scoreCount > 0 ? (
+                              t("cycleDetail.scoreCount", { count: scoreCount })
+                            ) : (
+                              "—"
+                            )}
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            {formatRating(review.weightedScore)}
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            {formatRating(
+                              review.overallRating,
+                              cycle.ratingScale,
+                            )}
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            {formatRating(
+                              review.calibratedRating,
+                              cycle.ratingScale,
+                            )}
+                          </TableCell>
+                          <TableCell className="max-w-xs text-sm">
+                            {notesMasked ? (
+                              <PerformanceMaskedValue />
+                            ) : (
+                              <span className="line-clamp-2">
+                                {review.calibrationNotes ?? "—"}
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex flex-wrap justify-end gap-2">
+                              {canAggregate ? (
+                                <AggregateReviewButton review={review} />
+                              ) : null}
+                              {canCalibrateRow ? (
+                                <CalibrateReviewDialog
+                                  review={review}
+                                  ratingScale={cycle.ratingScale}
+                                />
+                              ) : null}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+      {tab === "goals" ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("cycleDetail.goalsTitle")}</CardTitle>
+            <CardDescription>
+              {t("cycleDetail.goalsDescription")}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {goals.length === 0 ? (
+              <Empty className="border border-border">
+                <EmptyHeader>
+                  <EmptyTitle>{t("cycleDetail.goalsEmpty")}</EmptyTitle>
+                  <EmptyDescription>
+                    {t("cycleDetail.goalsEmptyHelper")}
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              <div className="overflow-x-auto rounded-lg border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("cycles.employee")}</TableHead>
+                      <TableHead>{t("goals.title")}</TableHead>
+                      <TableHead>{t("goals.weight")}</TableHead>
+                      <TableHead>{t("goals.targetValue")}</TableHead>
+                      <TableHead>{t("cycleDetail.goalStatus")}</TableHead>
+                      <TableHead>{t("cycleDetail.goalVersions")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {goals.map((goal) => {
+                      const latest = latestGoalVersion(goal);
+                      return (
+                        <TableRow key={goal.id}>
+                          <TableCell className="font-medium">
+                            {labelFor(goal.employeeId)}
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            {goal.title}
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            {goal.weight ?? "—"}
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            {latest?.targetValue ?? "—"}
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            {t(`enums.goalStatus.${goal.status}`)}
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            {goal.versions.length}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
+import { RouteTabs } from "@/components/common/route-tabs";
 import { StatCard } from "@/components/common/stat-card";
 import { AdjustmentDialog } from "@/components/payroll/adjustment-dialog";
 import {
@@ -10,9 +11,11 @@ import {
   formatDateTime,
   formatMoney,
   formatRunMoney,
+  parsePayrollRunTab,
   periodMonthLabel,
   statusBadgeVariant,
   summarizeRunItems,
+  type PayrollRunTab,
 } from "@/components/payroll/helpers";
 import { handlePayrollPageError } from "@/components/payroll/page-errors";
 import {
@@ -61,12 +64,20 @@ import { getRunVariance } from "@/lib/payroll/variance";
 import { getMonthlyValue } from "@/lib/payroll/monthly-values";
 import { getRun } from "@/lib/payroll/runs";
 
+type SearchParams = Record<string, string | string[] | undefined>;
+
 export default async function PayrollRunPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<SearchParams>;
 }) {
-  const [actor, routeParams] = await Promise.all([requireActor(), params]);
+  const [actor, routeParams, query] = await Promise.all([
+    requireActor(),
+    params,
+    searchParams ?? Promise.resolve<SearchParams>({}),
+  ]);
   if (!can(actor, "hris.payroll.run.read")) {
     redirect("/403");
   }
@@ -222,6 +233,25 @@ export default async function PayrollRunPage({
           },
         ]
       : [];
+  const visibleRunTabs: PayrollRunTab[] = [
+    "review",
+    "population",
+    "variance",
+    ...(monthlyValue ? (["monthly"] as const) : []),
+    ...(canReadAdjustments || adjustableRuns.length > 0
+      ? (["adjustments"] as const)
+      : []),
+  ];
+  const requestedTab = parsePayrollRunTab(query.tab);
+  const tab = visibleRunTabs.includes(requestedTab) ? requestedTab : "review";
+  const runPath = `/payroll/runs/${run.id}`;
+  const runTabLabels: Record<PayrollRunTab, string> = {
+    review: t("runs.review.title"),
+    population: t("runs.population.title"),
+    variance: t("runs.variance.title"),
+    monthly: t("runs.monthly.title"),
+    adjustments: t("runs.adjustments.title"),
+  };
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -293,212 +323,235 @@ export default async function PayrollRunPage({
           />
         </CardContent>
       </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2 className="text-lg font-medium">
-              {t("runs.population.title")}
-            </h2>
-          </CardTitle>
-          <CardDescription>{t("runs.population.description")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {snapshots.length === 0 ? (
-            <Empty className="border border-dashed">
-              <EmptyHeader>
-                <EmptyTitle>{t("runs.population.empty")}</EmptyTitle>
-                <EmptyDescription>
-                  {t("runs.population.emptyHelper")}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>
-                      {t("runs.population.columns.employee")}
-                    </TableHead>
-                    <TableHead>
-                      {t("runs.population.columns.eligibility")}
-                    </TableHead>
-                    <TableHead>
-                      {t("runs.population.columns.snapshotAt")}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {snapshots.map((snapshot) => {
-                    const label = employeeLabels.get(snapshot.employeeId);
-                    return (
-                      <TableRow key={snapshot.employeeId}>
-                        <TableCell>
-                          {label
-                            ? `${label.employeeCode} — ${label.name}`
-                            : snapshot.employeeId}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="outline">
-                            {tp(`eligibility.${snapshot.eligibility}`)}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          {formatDateTime(
-                            snapshot.snapshotAt,
-                            locale,
-                            timezone,
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2 className="text-lg font-medium">{t("runs.review.title")}</h2>
-          </CardTitle>
-          <CardDescription>{t("runs.review.description")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!canViewSalary ? (
-            <p className="mb-3 text-sm text-muted-foreground">
-              {t("runs.review.masked")}
-            </p>
-          ) : null}
-          {employeeIds.length === 0 ? (
-            <Empty className="border border-dashed">
-              <EmptyHeader>
-                <EmptyTitle>{t("runs.review.empty")}</EmptyTitle>
-                <EmptyDescription>
-                  {t("runs.review.emptyHelper")}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("runs.review.columns.employee")}</TableHead>
-                    <TableHead>
-                      {t("runs.review.columns.eligibility")}
-                    </TableHead>
-                    <TableHead>{t("runs.review.columns.components")}</TableHead>
-                    <TableHead className="text-right">
-                      {t("runs.review.columns.gross")}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {t("runs.review.columns.deductions")}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {t("runs.review.columns.employerCost")}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {t("runs.review.columns.net")}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {employeeIds.map((employeeId) => {
-                    const label = employeeLabels.get(employeeId);
-                    const summary = summaryByEmployee.get(employeeId);
-                    const snapshot = snapshotByEmployee.get(employeeId);
-                    const employeeItems = itemsByEmployee.get(employeeId) ?? [];
-                    const masked = !summary || summary.masked;
-                    return (
-                      <TableRow key={employeeId}>
-                        <TableCell>
-                          {label
-                            ? `${label.employeeCode} — ${label.name}`
-                            : employeeId}
-                        </TableCell>
-                        <TableCell>
-                          {snapshot
-                            ? tp(`eligibility.${snapshot.eligibility}`)
-                            : "—"}
-                        </TableCell>
-                        <TableCell>
-                          {employeeItems.length === 0 ? (
-                            "—"
-                          ) : (
-                            <div className="flex flex-col gap-1 text-xs">
-                              {employeeItems.map((item) => (
-                                <span key={item.id}>
-                                  {item.componentCode}:{" "}
-                                  {item.amount === null
-                                    ? MASKED_VALUE
-                                    : formatMoney(
-                                        item.amount,
-                                        currency,
-                                        locale,
-                                      )}
-                                  {item.prorationFlag
-                                    ? ` (${t("runs.review.prorated")})`
-                                    : ""}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {summary
-                            ? masked
-                              ? MASKED_VALUE
-                              : formatMoney(summary.earnings, currency, locale)
-                            : "—"}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {summary
-                            ? masked
-                              ? MASKED_VALUE
-                              : formatMoney(
-                                  summary.deductions,
-                                  currency,
-                                  locale,
-                                )
-                            : "—"}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {summary
-                            ? masked
-                              ? MASKED_VALUE
-                              : formatMoney(
-                                  summary.employerCost,
-                                  currency,
-                                  locale,
-                                )
-                            : "—"}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {summary
-                            ? masked
-                              ? MASKED_VALUE
-                              : formatMoney(summary.net, currency, locale)
-                            : "—"}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-      <VarianceBlock
-        variance={variance}
-        employeeLabels={employeeLabels}
-        currency={currency}
-        locale={locale}
+      <RouteTabs
+        tab={tab}
+        tabs={visibleRunTabs.map((value) => ({
+          value,
+          label: runTabLabels[value],
+          href: value === "review" ? runPath : `${runPath}?tab=${value}`,
+        }))}
       />
-      {monthlyValue ? (
+      {tab === "population" ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2 className="text-lg font-medium">
+                {t("runs.population.title")}
+              </h2>
+            </CardTitle>
+            <CardDescription>
+              {t("runs.population.description")}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {snapshots.length === 0 ? (
+              <Empty className="border border-dashed">
+                <EmptyHeader>
+                  <EmptyTitle>{t("runs.population.empty")}</EmptyTitle>
+                  <EmptyDescription>
+                    {t("runs.population.emptyHelper")}
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              <div className="overflow-x-auto rounded-lg border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>
+                        {t("runs.population.columns.employee")}
+                      </TableHead>
+                      <TableHead>
+                        {t("runs.population.columns.eligibility")}
+                      </TableHead>
+                      <TableHead>
+                        {t("runs.population.columns.snapshotAt")}
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {snapshots.map((snapshot) => {
+                      const label = employeeLabels.get(snapshot.employeeId);
+                      return (
+                        <TableRow key={snapshot.employeeId}>
+                          <TableCell>
+                            {label
+                              ? `${label.employeeCode} — ${label.name}`
+                              : snapshot.employeeId}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline">
+                              {tp(`eligibility.${snapshot.eligibility}`)}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            {formatDateTime(
+                              snapshot.snapshotAt,
+                              locale,
+                              timezone,
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+      {tab === "review" ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2 className="text-lg font-medium">{t("runs.review.title")}</h2>
+            </CardTitle>
+            <CardDescription>{t("runs.review.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {!canViewSalary ? (
+              <p className="mb-3 text-sm text-muted-foreground">
+                {t("runs.review.masked")}
+              </p>
+            ) : null}
+            {employeeIds.length === 0 ? (
+              <Empty className="border border-dashed">
+                <EmptyHeader>
+                  <EmptyTitle>{t("runs.review.empty")}</EmptyTitle>
+                  <EmptyDescription>
+                    {t("runs.review.emptyHelper")}
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              <div className="overflow-x-auto rounded-lg border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("runs.review.columns.employee")}</TableHead>
+                      <TableHead>
+                        {t("runs.review.columns.eligibility")}
+                      </TableHead>
+                      <TableHead>
+                        {t("runs.review.columns.components")}
+                      </TableHead>
+                      <TableHead className="text-right">
+                        {t("runs.review.columns.gross")}
+                      </TableHead>
+                      <TableHead className="text-right">
+                        {t("runs.review.columns.deductions")}
+                      </TableHead>
+                      <TableHead className="text-right">
+                        {t("runs.review.columns.employerCost")}
+                      </TableHead>
+                      <TableHead className="text-right">
+                        {t("runs.review.columns.net")}
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {employeeIds.map((employeeId) => {
+                      const label = employeeLabels.get(employeeId);
+                      const summary = summaryByEmployee.get(employeeId);
+                      const snapshot = snapshotByEmployee.get(employeeId);
+                      const employeeItems =
+                        itemsByEmployee.get(employeeId) ?? [];
+                      const masked = !summary || summary.masked;
+                      return (
+                        <TableRow key={employeeId}>
+                          <TableCell>
+                            {label
+                              ? `${label.employeeCode} — ${label.name}`
+                              : employeeId}
+                          </TableCell>
+                          <TableCell>
+                            {snapshot
+                              ? tp(`eligibility.${snapshot.eligibility}`)
+                              : "—"}
+                          </TableCell>
+                          <TableCell>
+                            {employeeItems.length === 0 ? (
+                              "—"
+                            ) : (
+                              <div className="flex flex-col gap-1 text-xs">
+                                {employeeItems.map((item) => (
+                                  <span key={item.id}>
+                                    {item.componentCode}:{" "}
+                                    {item.amount === null
+                                      ? MASKED_VALUE
+                                      : formatMoney(
+                                          item.amount,
+                                          currency,
+                                          locale,
+                                        )}
+                                    {item.prorationFlag
+                                      ? ` (${t("runs.review.prorated")})`
+                                      : ""}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {summary
+                              ? masked
+                                ? MASKED_VALUE
+                                : formatMoney(
+                                    summary.earnings,
+                                    currency,
+                                    locale,
+                                  )
+                              : "—"}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {summary
+                              ? masked
+                                ? MASKED_VALUE
+                                : formatMoney(
+                                    summary.deductions,
+                                    currency,
+                                    locale,
+                                  )
+                              : "—"}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {summary
+                              ? masked
+                                ? MASKED_VALUE
+                                : formatMoney(
+                                    summary.employerCost,
+                                    currency,
+                                    locale,
+                                  )
+                              : "—"}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {summary
+                              ? masked
+                                ? MASKED_VALUE
+                                : formatMoney(summary.net, currency, locale)
+                              : "—"}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+      {tab === "variance" ? (
+        <VarianceBlock
+          variance={variance}
+          employeeLabels={employeeLabels}
+          currency={currency}
+          locale={locale}
+        />
+      ) : null}
+      {tab === "monthly" && monthlyValue ? (
         <MonthlyValueBlock
           monthlyValue={monthlyValue}
           employeeLabels={employeeLabels}
@@ -506,7 +559,8 @@ export default async function PayrollRunPage({
           locale={locale}
         />
       ) : null}
-      {canReadAdjustments || adjustableRuns.length > 0 ? (
+      {tab === "adjustments" &&
+      (canReadAdjustments || adjustableRuns.length > 0) ? (
         <Card>
           <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex flex-col gap-1.5">

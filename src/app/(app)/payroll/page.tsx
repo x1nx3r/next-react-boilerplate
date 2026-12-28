@@ -3,14 +3,17 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
+import { RouteTabs } from "@/components/common/route-tabs";
 import { ClosePeriodDialog } from "@/components/payroll/close-period-dialog";
 import { CreateRunDialog } from "@/components/payroll/create-run-dialog";
 import {
   formatDateOnly,
   formatDateTime,
   formatRunMoney,
+  parsePayrollTab,
   periodMonthLabel,
   statusBadgeVariant,
+  type PayrollTab,
 } from "@/components/payroll/helpers";
 import { OpenPeriodDialog } from "@/components/payroll/open-period-dialog";
 import {
@@ -51,8 +54,17 @@ import { can } from "@/lib/identity/authorize";
 import { listPeriods } from "@/lib/payroll/periods";
 import { listRuns } from "@/lib/payroll/runs";
 
-export default async function PayrollPage() {
-  const actor = await requireActor();
+type SearchParams = Record<string, string | string[] | undefined>;
+
+export default async function PayrollPage({
+  searchParams,
+}: {
+  searchParams?: Promise<SearchParams>;
+} = {}) {
+  const [actor, query] = await Promise.all([
+    requireActor(),
+    searchParams ?? Promise.resolve<SearchParams>({}),
+  ]);
   const canReadPeriods = can(actor, "hris.payroll.period.read");
   const canReadRuns = can(actor, "hris.payroll.run.read");
   if (!canReadPeriods && !canReadRuns) {
@@ -63,6 +75,13 @@ export default async function PayrollPage() {
   const canViewSalary = can(actor, "hris.salary.view", {
     tenantId: actor.tenantId,
   });
+  const requestedTab = parsePayrollTab(query.tab);
+  const tab: PayrollTab =
+    canReadRuns && canReadPeriods
+      ? requestedTab
+      : canReadRuns
+        ? "runs"
+        : "periods";
   const [t, tCommon, tp, locale, companyMap, companies, periodOptions] =
     await Promise.all([
       getTranslations("payroll"),
@@ -120,7 +139,25 @@ export default async function PayrollPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("title")} description={t("description")} />
-      {canReadPeriods ? (
+      {canReadRuns && canReadPeriods ? (
+        <RouteTabs
+          tab={tab}
+          ariaLabel={t("title")}
+          tabs={[
+            {
+              value: "runs",
+              label: t("tabs.runs"),
+              href: "/payroll",
+            },
+            {
+              value: "periods",
+              label: t("tabs.periods"),
+              href: "/payroll?tab=periods",
+            },
+          ]}
+        />
+      ) : null}
+      {tab === "periods" && canReadPeriods ? (
         <Card>
           <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex flex-col gap-1.5">
@@ -203,7 +240,7 @@ export default async function PayrollPage() {
           </CardContent>
         </Card>
       ) : null}
-      {canReadRuns ? (
+      {tab === "runs" && canReadRuns ? (
         <Card>
           <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex flex-col gap-1.5">

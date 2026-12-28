@@ -8,6 +8,45 @@ import type { PayrollRunStepState, RunReviewItem } from "./types";
 
 export const MASKED_VALUE = "••••";
 
+export const PAYROLL_TABS = ["runs", "periods"] as const;
+export type PayrollTab = (typeof PAYROLL_TABS)[number];
+
+function payrollSearchParam(
+  value: string | string[] | undefined,
+): string | undefined {
+  const candidate = Array.isArray(value) ? value[0] : value;
+  const trimmed = candidate?.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+export function parsePayrollTab(
+  value: string | string[] | undefined,
+): PayrollTab {
+  const candidate = payrollSearchParam(value);
+  return candidate && (PAYROLL_TABS as readonly string[]).includes(candidate)
+    ? (candidate as PayrollTab)
+    : "runs";
+}
+
+const PAYROLL_RUN_TABS = [
+  "review",
+  "population",
+  "variance",
+  "monthly",
+  "adjustments",
+] as const;
+export type PayrollRunTab = (typeof PAYROLL_RUN_TABS)[number];
+
+export function parsePayrollRunTab(
+  value: string | string[] | undefined,
+): PayrollRunTab {
+  const candidate = payrollSearchParam(value);
+  return candidate &&
+    (PAYROLL_RUN_TABS as readonly string[]).includes(candidate)
+    ? (candidate as PayrollRunTab)
+    : "review";
+}
+
 export type PayrollRunStepAction =
   | "calculate"
   | "verify"
