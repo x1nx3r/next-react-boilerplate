@@ -132,8 +132,8 @@ only and preserves `/opt/hris/.env.production` and uploaded files.
 
 ```sh
 set -e
-git archive HEAD -- src prisma public scripts package.json package-lock.json \
-  next.config.ts prisma7.config.ts tsconfig.json components.json \
+git archive HEAD -- src prisma public scripts tests package.json package-lock.json \
+  next.config.ts prisma7.config.ts tsconfig.json vitest.config.ts components.json \
   eslint.config.mjs .prettierrc .prettierignore .gitignore LICENSE Makefile \
   README.md .nvmrc | gzip -c > /tmp/hris-prod-src.tgz
 scp -q /tmp/hris-prod-src.tgz branch-pve:/tmp/hris-prod-src.tgz
