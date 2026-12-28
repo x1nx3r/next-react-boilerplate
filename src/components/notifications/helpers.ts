@@ -77,3 +77,24 @@ export function buildNotificationsHref({
   const query = search.toString();
   return query ? `/notifications?${query}` : "/notifications";
 }
+
+export function groupNotificationsByDay<T extends { createdAt: Date | string }>(
+  notifications: readonly T[],
+  formatDay: (date: Date) => string,
+): Array<{ key: string; label: string; items: T[] }> {
+  const groups: Array<{ key: string; label: string; items: T[] }> = [];
+  for (const item of notifications) {
+    const date =
+      item.createdAt instanceof Date
+        ? item.createdAt
+        : new Date(item.createdAt);
+    const label = formatDay(date);
+    const existing = groups[groups.length - 1];
+    if (existing && existing.key === label) {
+      existing.items.push(item);
+    } else {
+      groups.push({ key: label, label, items: [item] });
+    }
+  }
+  return groups;
+}

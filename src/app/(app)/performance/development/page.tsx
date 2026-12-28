@@ -45,7 +45,7 @@ export default async function PerformanceDevelopmentPage() {
     getTranslations("performance"),
     getTranslations(),
     getPerformanceSelfEmployee(actor),
-    listPerformanceEmployeeOptions(actor).catch(() => []),
+    listPerformanceEmployeeOptions(actor, { limit: 1000 }).catch(() => []),
     can(actor, "hris.performance.cycle.read")
       ? listPerformanceCycles(actor, { includeDraft: false }).catch(() => [])
       : Promise.resolve([]),

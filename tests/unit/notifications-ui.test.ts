@@ -3,6 +3,7 @@ import {
   buildNotificationsHref,
   firstSearchParam,
   formatUnreadBadge,
+  groupNotificationsByDay,
   parseCursorHistory,
   parseUnreadOnlyParam,
   popCursorHistory,
@@ -27,6 +28,24 @@ describe("formatUnreadBadge", () => {
   it("caps counts above 99 at 99+", () => {
     expect(formatUnreadBadge(100)).toBe("99+");
     expect(formatUnreadBadge(12345)).toBe("99+");
+  });
+});
+
+describe("groupNotificationsByDay", () => {
+  it("groups consecutive notifications by their formatted day", () => {
+    const formatDay = (date: Date) => date.toISOString().slice(0, 10);
+    const items = [
+      { id: "a", createdAt: new Date("2026-12-28T09:00:00Z") },
+      { id: "b", createdAt: new Date("2026-12-28T08:00:00Z") },
+      { id: "c", createdAt: new Date("2026-12-27T10:00:00Z") },
+    ];
+    const groups = groupNotificationsByDay(items, formatDay);
+    expect(groups.map((group) => group.label)).toEqual([
+      "2026-12-28",
+      "2026-12-27",
+    ]);
+    expect(groups[0]?.items.map((item) => item.id)).toEqual(["a", "b"]);
+    expect(groups[1]?.items.map((item) => item.id)).toEqual(["c"]);
   });
 });
 

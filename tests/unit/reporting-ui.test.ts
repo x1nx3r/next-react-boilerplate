@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { reportFilterSelectOptions } from "@/components/reporting/filter-controls";
 import {
   coerceFilterRecord,
   collectMaskedFieldLabels,
@@ -152,6 +153,23 @@ describe("reporting UI filter and formatting helpers", () => {
     expect(reportPageHref("employee.directory", {}, null, 1)).toBe(
       "/reports/employee.directory",
     );
+  });
+  it("uses enum options for bounded report status filters", () => {
+    expect(
+      reportFilterSelectOptions("employee.directory", "status")?.map(
+        (option) => option.value,
+      ),
+    ).toContain("ACTIVE");
+    expect(
+      reportFilterSelectOptions("leave.recap", "status")?.map(
+        (option) => option.labelKey,
+      ),
+    ).toContain("me.leave.statuses.APPROVED");
+    expect(
+      reportFilterSelectOptions("performance.competency_gap", "status"),
+    ).toHaveLength(3);
+    expect(reportFilterSelectOptions("employee.directory", "q")).toBeNull();
+    expect(reportFilterSelectOptions("audit.events", "status")).toBeNull();
   });
   it("maps filter input types, column labels and masked field labels", () => {
     expect(filterInputType("from")).toBe("date");

@@ -16,6 +16,7 @@ import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
 import { DialogErrorBoundary } from "@/components/organization/dialog-error-boundary";
+import { PerformanceEmployeePicker } from "./employee-picker";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -277,27 +278,20 @@ export function DevelopmentPlanDialog({
                     <FieldLabel htmlFor="plan-employee">
                       {t("cycles.employee")}
                     </FieldLabel>
-                    <Select
+                    <PerformanceEmployeePicker
+                      id="plan-employee"
+                      options={employees}
                       value={employeeId ?? ""}
                       onValueChange={(value) =>
                         form.setValue("employeeId", value, {
                           shouldValidate: true,
                         })
                       }
-                    >
-                      <SelectTrigger id="plan-employee" className="w-full">
-                        <SelectValue
-                          placeholder={t("cycles.employeePlaceholder")}
-                        />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {employees.map((employee) => (
-                          <SelectItem key={employee.id} value={employee.id}>
-                            {employee.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      placeholder={t("cycles.employeePlaceholder")}
+                      searchPlaceholder={tAll("common.search")}
+                      emptyLabel={tAll("common.noResults")}
+                      invalid={!!errors.employeeId}
+                    />
                     <FieldError>
                       {fieldError(errors.employeeId?.message)}
                     </FieldError>

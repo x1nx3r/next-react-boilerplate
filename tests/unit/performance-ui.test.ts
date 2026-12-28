@@ -8,6 +8,7 @@ import {
   criterionLabelKey,
   cycleFormDefaults,
   firstSearchParam,
+  filterEmployeeOptions,
   formatPeriod,
   formatRating,
   isFieldMasked,
@@ -128,6 +129,16 @@ describe("performance UI navigation and query helpers", () => {
     expect(
       buildPerformanceHref("/performance/career", { employeeId: undefined }),
     ).toBe("/performance/career");
+  });
+  it("filters employee choices case-insensitively and bounds the result", () => {
+    const options = [
+      { id: "emp-1", label: "STC-00001 — Alice" },
+      { id: "emp-2", label: "STC-00002 — Bob" },
+    ];
+    expect(filterEmployeeOptions(options, "alice")).toEqual([options[0]]);
+    expect(filterEmployeeOptions(options, "EMP-2")).toEqual([options[1]]);
+    expect(filterEmployeeOptions(options, "", 1)).toEqual([options[0]]);
+    expect(filterEmployeeOptions(options, "nobody")).toEqual([]);
   });
   it("formats ratings, periods and masked fields", () => {
     expect(formatRating(4.256, 5)).toBe("4.26 / 5");

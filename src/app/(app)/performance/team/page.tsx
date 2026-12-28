@@ -101,6 +101,7 @@ export default async function PerformanceTeamPage({
     const [employeeOptions, goalsPage, reviewsPage] = await Promise.all([
       listPerformanceEmployeeOptions(actor, {
         companyId: selectedCycle.companyId,
+        limit: 1000,
       }),
       listGoals(actor, { cycleId: selectedCycle.id, limit: 100 }).catch(
         redirectPerformancePageError,

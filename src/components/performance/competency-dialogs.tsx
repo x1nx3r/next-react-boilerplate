@@ -13,6 +13,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
 import { DialogErrorBoundary } from "@/components/organization/dialog-error-boundary";
+import { PerformanceEmployeePicker } from "./employee-picker";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -917,7 +918,12 @@ export function ComputeGapsDialog({
                 <FieldLabel htmlFor="gaps-employee">
                   {t("gaps.employee")}
                 </FieldLabel>
-                <Select
+                <PerformanceEmployeePicker
+                  id="gaps-employee"
+                  options={[
+                    { id: NONE_OPTION, label: t("gaps.anyEmployee") },
+                    ...employees,
+                  ]}
                   value={employeeId || NONE_OPTION}
                   onValueChange={(value) =>
                     form.setValue(
@@ -925,21 +931,10 @@ export function ComputeGapsDialog({
                       value === NONE_OPTION ? "" : value,
                     )
                   }
-                >
-                  <SelectTrigger id="gaps-employee" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE_OPTION}>
-                      {t("gaps.anyEmployee")}
-                    </SelectItem>
-                    {employees.map((employee) => (
-                      <SelectItem key={employee.id} value={employee.id}>
-                        {employee.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  placeholder={t("gaps.anyEmployee")}
+                  searchPlaceholder={tAll("common.search")}
+                  emptyLabel={tAll("common.noResults")}
+                />
               </Field>
               <Field>
                 <FieldLabel htmlFor="gaps-position">

@@ -17,65 +17,74 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { buildPerformanceHref } from "./helpers";
+import { buildPerformanceHref, filterEmployeeOptions } from "./helpers";
 
 export type PerformanceEmployeeOption = {
   id: string;
   label: string;
 };
 
-const MAX_VISIBLE_OPTIONS = 50;
-
 export function PerformanceEmployeePicker({
   options,
   value,
+  onValueChange,
   basePath,
   label,
   placeholder,
   searchPlaceholder,
   emptyLabel,
+  id,
+  className,
+  triggerClassName,
+  invalid = false,
+  disabled = false,
 }: {
   options: readonly PerformanceEmployeeOption[];
   value: string | null;
-  basePath: string;
-  label: string;
+  onValueChange?: (value: string) => void;
+  basePath?: string;
+  label?: string;
   placeholder: string;
   searchPlaceholder: string;
   emptyLabel: string;
+  id?: string;
+  className?: string;
+  triggerClassName?: string;
+  invalid?: boolean;
+  disabled?: boolean;
 }) {
   const router = useRouter();
-  const triggerId = useId();
+  const generatedId = useId();
   const listId = useId();
+  const triggerId = id ?? generatedId;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const selected = value
     ? options.find((option) => option.id === value)
     : undefined;
-  const normalizedQuery = query.trim().toLowerCase();
-  const filtered = useMemo(() => {
-    const matches = normalizedQuery
-      ? options.filter(
-          (option) =>
-            option.label.toLowerCase().includes(normalizedQuery) ||
-            option.id.toLowerCase().includes(normalizedQuery),
-        )
-      : options;
-    return matches.slice(0, MAX_VISIBLE_OPTIONS);
-  }, [normalizedQuery, options]);
+  const filtered = useMemo(
+    () => filterEmployeeOptions(options, query),
+    [options, query],
+  );
 
   function choose(employeeId: string) {
     setOpen(false);
     setQuery("");
-    if (employeeId === value) return;
+    if (onValueChange) {
+      onValueChange(employeeId);
+      return;
+    }
+    if (!basePath || employeeId === value) return;
     router.push(buildPerformanceHref(basePath, { employeeId }) as Route);
   }
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={triggerId}>{label}</Label>
+    <div className={cn("flex flex-col gap-1.5", className)}>
+      {label ? <Label htmlFor={triggerId}>{label}</Label> : null}
       <Popover
         open={open}
         onOpenChange={(nextOpen) => {
+          if (disabled) return;
           setOpen(nextOpen);
           if (!nextOpen) setQuery("");
         }}
@@ -86,10 +95,16 @@ export function PerformanceEmployeePicker({
             type="button"
             variant="outline"
             role="combobox"
+            disabled={disabled}
             aria-expanded={open}
             aria-controls={listId}
             aria-haspopup="listbox"
-            className="w-full justify-between sm:w-96"
+            aria-invalid={invalid || undefined}
+            className={cn(
+              "w-full justify-between font-normal",
+              !selected && "text-muted-foreground",
+              triggerClassName,
+            )}
           >
             <span className="truncate">{selected?.label ?? placeholder}</span>
             <ChevronDownIcon
@@ -100,7 +115,7 @@ export function PerformanceEmployeePicker({
         </PopoverTrigger>
         <PopoverContent
           align="start"
-          className="w-[min(28rem,calc(100vw-2rem))] p-0"
+          className="w-(--radix-popover-trigger-width) min-w-72 p-0"
         >
           <div className="border-b border-border p-2">
             <div className="relative">
@@ -121,7 +136,7 @@ export function PerformanceEmployeePicker({
           <div
             id={listId}
             role="listbox"
-            aria-label={label}
+            aria-label={label ?? placeholder}
             className="max-h-72 overflow-y-auto p-1"
           >
             {filtered.length === 0 ? (

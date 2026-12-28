@@ -2,10 +2,9 @@ import Link from "next/link";
 import type { Route } from "next";
 import { BellOff01Icon } from "@x1nx3r/altics-react-icons";
 import { getLocale, getTranslations } from "next-intl/server";
-import { cn } from "cn";
 import { PageHeader } from "@/components/common/page-header";
 import { MarkAllReadButton } from "@/components/notifications/mark-all-read-button";
-import { MarkReadButton } from "@/components/notifications/mark-read-button";
+import { NotificationFeed } from "@/components/notifications/notification-feed";
 import {
   NOTIFICATIONS_PAGE_SIZE,
   buildNotificationsHref,
@@ -16,7 +15,6 @@ import {
   pushCursorHistory,
 } from "@/components/notifications/helpers";
 import { getUnreadNotificationCount } from "@/components/notifications/queries";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Pagination,
@@ -59,10 +57,6 @@ export default async function NotificationsPage({
       cursor: rawCursor ?? undefined,
     }),
   ]);
-  const dateFormatter = new Intl.DateTimeFormat(
-    locale === "id" ? "id-ID" : "en-US",
-    { dateStyle: "medium", timeStyle: "short" },
-  );
   const notifications = result.data;
   const nextHref = result.nextCursor
     ? buildNotificationsHref({
@@ -163,56 +157,17 @@ export default async function NotificationsPage({
         </Empty>
       ) : (
         <>
-          <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border">
-            {notifications.map((notification) => {
-              const isUnread = notification.status === "SENT";
-              const isRead = notification.status === "READ";
-              const title = notification.subject?.trim() || t("untitled");
-              const body = notification.body?.trim() || t("noBody");
-              return (
-                <li
-                  key={notification.id}
-                  className={cn(
-                    "flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between",
-                    isUnread && "border-l-2 border-l-primary bg-muted/40",
-                  )}
-                >
-                  <div className="flex min-w-0 flex-col gap-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2
-                        className={cn(
-                          "text-sm",
-                          isUnread
-                            ? "font-semibold text-foreground"
-                            : "font-medium text-muted-foreground",
-                        )}
-                      >
-                        {title}
-                      </h2>
-                      {isUnread ? <Badge>{t("unread")}</Badge> : null}
-                      {isRead ? (
-                        <Badge variant="secondary">{t("read")}</Badge>
-                      ) : null}
-                    </div>
-                    <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
-                      {body}
-                    </p>
-                    <time
-                      dateTime={notification.createdAt.toISOString()}
-                      className="text-xs text-muted-foreground tabular-nums"
-                    >
-                      {dateFormatter.format(notification.createdAt)}
-                    </time>
-                  </div>
-                  {isUnread ? (
-                    <div className="shrink-0">
-                      <MarkReadButton notificationId={notification.id} />
-                    </div>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
+          <NotificationFeed
+            notifications={notifications}
+            locale={locale}
+            labels={{
+              title: t("title"),
+              unread: t("unread"),
+              read: t("read"),
+              untitled: t("untitled"),
+              noBody: t("noBody"),
+            }}
+          />
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-muted-foreground">
               {t("showing", { count: notifications.length })}

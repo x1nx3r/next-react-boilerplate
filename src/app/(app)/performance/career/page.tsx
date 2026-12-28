@@ -177,6 +177,7 @@ export default async function PerformanceCareerPage({
             placeholder={t("career.employeeSelector")}
             searchPlaceholder={tAll("common.search")}
             emptyLabel={tAll("common.noResults")}
+            triggerClassName="sm:w-96"
           />
         </div>
       ) : null}

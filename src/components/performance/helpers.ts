@@ -542,3 +542,20 @@ export function careerPathSummary(path: CareerPathView): {
     active: path.active,
   };
 }
+
+/** Filters performance employee options for the searchable picker. */
+export function filterEmployeeOptions<T extends { id: string; label: string }>(
+  options: readonly T[],
+  query: string,
+  limit = 50,
+): T[] {
+  const normalized = query.trim().toLowerCase();
+  const matches = normalized
+    ? options.filter(
+        (option) =>
+          option.label.toLowerCase().includes(normalized) ||
+          option.id.toLowerCase().includes(normalized),
+      )
+    : options;
+  return matches.slice(0, Math.max(1, limit));
+}

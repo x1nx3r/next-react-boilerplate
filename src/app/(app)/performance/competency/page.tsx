@@ -130,7 +130,7 @@ export default async function PerformanceCompetencyPage({
     canMappings
       ? listPerformancePositions(actor).catch(redirectPerformancePageError)
       : Promise.resolve([]),
-    listPerformanceEmployeeOptions(actor).catch(() => []),
+    listPerformanceEmployeeOptions(actor, { limit: 1000 }).catch(() => []),
     can(actor, "hris.performance.cycle.read")
       ? listPerformanceCycles(actor, { includeDraft: false }).catch(() => [])
       : Promise.resolve([]),

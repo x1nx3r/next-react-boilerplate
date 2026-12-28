@@ -14,6 +14,7 @@ import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
 import { DialogErrorBoundary } from "@/components/organization/dialog-error-boundary";
+import { PerformanceEmployeePicker } from "./employee-picker";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,13 +32,6 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { translateFieldError } from "@/lib/i18n/translate-error";
@@ -195,30 +189,20 @@ export function SetGoalsDialog({
                   <FieldLabel htmlFor={`goals-employee-${cycleId}`}>
                     {t("cycles.employee")}
                   </FieldLabel>
-                  <Select
+                  <PerformanceEmployeePicker
+                    id={`goals-employee-${cycleId}`}
+                    options={employees}
                     value={employeeId ?? ""}
                     onValueChange={(value) =>
                       form.setValue("employeeId", value, {
                         shouldValidate: true,
                       })
                     }
-                  >
-                    <SelectTrigger
-                      id={`goals-employee-${cycleId}`}
-                      className="w-full"
-                    >
-                      <SelectValue
-                        placeholder={t("cycles.employeePlaceholder")}
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {employees.map((employee) => (
-                        <SelectItem key={employee.id} value={employee.id}>
-                          {employee.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    placeholder={t("cycles.employeePlaceholder")}
+                    searchPlaceholder={tAll("common.search")}
+                    emptyLabel={tAll("common.noResults")}
+                    invalid={!!errors.employeeId}
+                  />
                   <FieldError>
                     {fieldError(errors.employeeId?.message)}
                   </FieldError>
