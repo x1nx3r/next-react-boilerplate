@@ -1,18 +1,18 @@
 {
   "id": "tenant-admin",
-  "status": "skeleton",
+  "status": "published",
   "baseVersion": "W9.0",
   "title": {
     "en": "Tenant Admin",
     "id": "Admin Tenant"
   },
   "summary": {
-    "en": "Draft role manual for the Tenant Admin role. Slice W9.2 fills this skeleton.",
-    "id": "Draf panduan peran untuk peran Admin Tenant. Slice W9.2 mengisi kerangka ini."
+    "en": "Operating manual for the Tenant Admin role (HRIS-ROLE-002): tenant-scoped user and role administration, access scopes, organization tree and master data, audit, reporting and exports, configuration, workflow and hiring-portal services, self-service security and attendance, and the public career portal boundaries for STC HRIS.",
+    "id": "Panduan kerja peran Admin Tenant (HRIS-ROLE-002): administrasi pengguna dan peran dalam cakupan tenant, cakupan akses, struktur organisasi dan data master, audit, pelaporan dan ekspor, layanan konfigurasi, alur kerja dan portal karier, keamanan dan kehadiran mandiri, serta batas portal karier publik untuk STC HRIS."
   },
   "audience": {
-    "en": "Written for Tenant Admin users in the seeded demo environment; replace with the real audience before publishing.",
-    "id": "Ditulis untuk pengguna Admin Tenant di lingkungan demo hasil seed; ganti dengan pembaca nyata sebelum menerbitkan."
+    "en": "Tenant administrators who operate the seeded STC tenant in STC HRIS (STC Group). Written for users of the Tenant Admin demo account tenant.admin@example.com with the TENANT access scope.",
+    "id": "Administrator tenant yang mengoperasikan tenant STC hasil seed di STC HRIS (STC Group). Ditulis untuk pengguna akun demo Admin Tenant tenant.admin@example.com dengan cakupan akses TENANT."
   },
   "roleCodes": ["HRIS-ROLE-002"],
   "demoAccount": "tenant.admin@example.com"

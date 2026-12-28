@@ -1,0 +1,335 @@
+{
+  "role": "manager",
+  "shots": [
+    {
+      "name": "dashboard",
+      "path": "/dashboard",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "directory",
+      "path": "/people",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "person-detail",
+      "path": "/people/01MAVEYNFMTKCXW3RFP5N05FNE",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-sites",
+      "path": "/attendance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-shifts",
+      "path": "/attendance?tab=shifts",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-schedules",
+      "path": "/attendance?tab=schedules",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-corrections",
+      "path": "/attendance/corrections",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "attendance-days",
+      "path": "/attendance/days",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "approvals",
+      "path": "/approvals",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "me-profile",
+      "path": "/me/profile",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "me-attendance",
+      "path": "/me/attendance",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "me-leave",
+      "path": "/me/leave",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "me-payslips",
+      "path": "/me/payslips",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "notifications",
+      "path": "/notifications",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "payroll-payslips",
+      "path": "/payroll/payslips",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-my",
+      "path": "/performance/my",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-team",
+      "path": "/performance/team",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-competency",
+      "path": "/performance/competency",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-development",
+      "path": "/performance/development",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "performance-career",
+      "path": "/performance/career",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "reports",
+      "path": "/reports",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "report-employee-directory",
+      "path": "/reports/employee.directory",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "report-leave-balances",
+      "path": "/reports/leave.balances",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-profile",
+      "path": "/settings/profile",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-password",
+      "path": "/settings/password",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "settings-security",
+      "path": "/settings/security",
+      "viewports": ["desktop", "mobile"],
+      "locales": ["en", "id"]
+    },
+    {
+      "name": "dashboard-annotated",
+      "path": "/dashboard",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 8,
+          "y": 60,
+          "w": 236,
+          "h": 820,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 288,
+          "y": 177,
+          "w": 1120,
+          "h": 255,
+          "label": "2"
+        },
+        {
+          "type": "box",
+          "x": 288,
+          "y": 455,
+          "w": 1120,
+          "h": 120,
+          "label": "3"
+        },
+        {
+          "type": "label",
+          "x": 780,
+          "y": 640,
+          "text": "Profile, role and security summary"
+        }
+      ]
+    },
+    {
+      "name": "approvals-annotated",
+      "path": "/approvals",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 1225,
+          "y": 88,
+          "w": 183,
+          "h": 42,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 288,
+          "y": 177,
+          "w": 1120,
+          "h": 124,
+          "label": "2"
+        },
+        {
+          "type": "label",
+          "x": 700,
+          "y": 340,
+          "text": "Tasks assigned to you appear here"
+        }
+      ]
+    },
+    {
+      "name": "attendance-annotated",
+      "path": "/attendance",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 1000,
+          "y": 84,
+          "w": 408,
+          "h": 42,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 288,
+          "y": 177,
+          "w": 189,
+          "h": 32,
+          "label": "2"
+        },
+        {
+          "type": "box",
+          "x": 289,
+          "y": 234,
+          "w": 1118,
+          "h": 78,
+          "label": "3"
+        },
+        {
+          "type": "label",
+          "x": 760,
+          "y": 342,
+          "text": "Sites, shifts and schedules"
+        }
+      ]
+    },
+    {
+      "name": "person-detail-annotated",
+      "path": "/people/01MAVEYNFMTKCXW3RFP5N05FNE",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 288,
+          "y": 177,
+          "w": 1120,
+          "h": 58,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 288,
+          "y": 259,
+          "w": 317,
+          "h": 32,
+          "label": "2"
+        },
+        {
+          "type": "box",
+          "x": 288,
+          "y": 307,
+          "w": 1120,
+          "h": 162,
+          "label": "3"
+        },
+        {
+          "type": "label",
+          "x": 900,
+          "y": 690,
+          "text": "Masked fields stay hidden"
+        }
+      ]
+    },
+    {
+      "name": "report-detail-annotated",
+      "path": "/reports/employee.directory",
+      "viewports": ["desktop"],
+      "locales": ["en", "id"],
+      "annotations": [
+        {
+          "type": "box",
+          "x": 288,
+          "y": 177,
+          "w": 1120,
+          "h": 240,
+          "label": "1"
+        },
+        {
+          "type": "box",
+          "x": 288,
+          "y": 430,
+          "w": 1120,
+          "h": 95,
+          "label": "2"
+        },
+        {
+          "type": "label",
+          "x": 760,
+          "y": 550,
+          "text": "Scoped rows and saved views"
+        }
+      ]
+    }
+  ]
+}

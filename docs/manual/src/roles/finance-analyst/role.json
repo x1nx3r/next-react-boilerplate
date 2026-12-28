@@ -1,18 +1,18 @@
 {
   "id": "finance-analyst",
-  "status": "skeleton",
+  "status": "published",
   "baseVersion": "W9.0",
   "title": {
     "en": "Finance Analyst",
     "id": "Analis Keuangan"
   },
   "summary": {
-    "en": "Draft role manual for the Finance Analyst role. Slice W9.9 fills this skeleton.",
-    "id": "Draf panduan peran untuk peran Analis Keuangan. Slice W9.9 mengisi kerangka ini."
+    "en": "Operating manual for the Finance Analyst role (HRIS-ROLE-009): finance sign-off and payout recording on company payroll runs, payroll and payslip reads, six scoped reports with saved views, allowed exports and downloads, company-scoped audit and identity reads, notifications, and self-service security for STC HRIS.",
+    "id": "Panduan kerja peran Analis Keuangan (HRIS-ROLE-009): persetujuan keuangan dan pencatatan pembayaran pada proses penggajian perusahaan, pembacaan penggajian dan slip gaji, enam laporan sesuai cakupan dengan tampilan tersimpan, ekspor dan unduhan yang diizinkan, pembacaan audit dan identitas dalam cakupan perusahaan, notifikasi, serta keamanan layanan mandiri untuk STC HRIS."
   },
   "audience": {
-    "en": "Written for Finance Analyst users in the seeded demo environment; replace with the real audience before publishing.",
-    "id": "Ditulis untuk pengguna Analis Keuangan di lingkungan demo hasil seed; ganti dengan pembaca nyata sebelum menerbitkan."
+    "en": "Finance analysts and controllers who operate the seeded STC Group environment (group STC, tenants STC, TCN and TCL) with company scope STC. Written for users of the Finance Analyst demo account finance@example.com.",
+    "id": "Analis keuangan dan pengendali yang mengoperasikan lingkungan STC Group hasil seed (grup STC, tenant STC, TCN, dan TCL) dengan cakupan perusahaan STC. Ditulis untuk pengguna akun demo Analis Keuangan finance@example.com."
   },
   "roleCodes": ["HRIS-ROLE-009"],
   "demoAccount": "finance@example.com"
