@@ -62,9 +62,12 @@ The mobile redesign targets the employee daily loop on phone-sized viewports
   navigation, legend, selected-day detail panel and monthly summary. Date-only
   grid math avoids timezone drift; desktop uses a two-column calendar/detail
   layout, mobile stacks them.
-- `/me/leave`: compact leave balance cards, request cards, full-width New
-  request CTA; leave cancellation uses a bottom sheet on mobile and retains
-  the desktop alert dialog. New leave request keeps a mobile-friendly form.
+- `/me/leave`: leave requests are the primary content. Leave balances live on
+  their own `/me/leave/balances` page reachable from the requests heading. On
+  mobile the Request leave CTA is fixed above the bottom navigation in the
+  thumb zone; desktop keeps it beside the balances link. Leave cancellation
+  uses a bottom sheet on mobile and retains the desktop alert dialog. New
+  leave request keeps a mobile-friendly form.
 - `/me/payslips`: mobile card list with period, net pay, status and
   View/Print actions; desktop keeps the table.
 - `/me/attendance/corrections`: mobile-friendly correction form and history
