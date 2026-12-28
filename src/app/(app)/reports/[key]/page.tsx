@@ -136,8 +136,13 @@ export default async function ReportDetailPage({
   for (const column of definition.columns) {
     columnLabels[column.key] = t(stripReportsPrefix(column.label));
   }
+  const displayMaskedFields = result
+    ? result.maskedFields.filter((field) =>
+        result.columns.some((column) => column.key === field),
+      )
+    : [];
   const maskedFieldLabels = result
-    ? collectMaskedFieldLabels(definition.columns, result.maskedFields, t)
+    ? collectMaskedFieldLabels(result.columns, displayMaskedFields, t)
     : [];
   const canShare = can(actor, "hris.report.catalog.manage");
   const hasExport = can(actor, "hris.report.export");
@@ -278,7 +283,7 @@ export default async function ReportDetailPage({
           ) : null}
         </div>
       ) : null}
-      {result && result.maskedFields.length > 0 ? (
+      {result && displayMaskedFields.length > 0 ? (
         <Alert>
           <AlertTitle>{t("detail.maskedTitle")}</AlertTitle>
           <AlertDescription>
@@ -388,7 +393,7 @@ export default async function ReportDetailPage({
           <ReportTable
             columns={result.columns}
             rows={result.rows}
-            maskedFields={result.maskedFields}
+            maskedFields={displayMaskedFields}
             columnLabels={columnLabels}
             caption={t("detail.tableCaption", { report: reportTitle })}
             emptyValue={t("common.dash")}

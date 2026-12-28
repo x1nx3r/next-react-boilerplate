@@ -717,6 +717,11 @@ describe("W6.A reporting catalog and scoped queries", () => {
           expect(Number.isNaN(Date.parse(result.asOf))).toBe(false);
           expect(Array.isArray(result.columns)).toBe(true);
           expect(result.columns.length).toBeGreaterThan(0);
+          expect(
+            result.columns.some((column) =>
+              /(?:^id$|Id$|Ids$|ID$|IDs$)/.test(column.key),
+            ),
+          ).toBe(false);
           expect(Array.isArray(result.rows)).toBe(true);
           expect(result.rows.length).toBeGreaterThan(0);
           expect(result.total).toBe(result.rows.length);

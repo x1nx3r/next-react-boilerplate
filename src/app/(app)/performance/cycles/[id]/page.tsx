@@ -112,8 +112,7 @@ export default async function PerformanceCycleDetailPage({
   const employeeLabels = await listPerformanceEmployeeLabels(actor, [
     ...employeeIds,
   ]);
-  const labelFor = (employeeId: string) =>
-    employeeLabels[employeeId] ?? employeeId;
+  const labelFor = (employeeId: string) => employeeLabels[employeeId] ?? "—";
   const summary = summarizeCycleReviews(reviews, cycle.ratingScale);
   const maxDistribution = Math.max(
     1,
@@ -129,8 +128,7 @@ export default async function PerformanceCycleDetailPage({
       status: review.status,
     }));
   const companyLabel =
-    companies.find((company) => company.id === cycle.companyId)?.name ??
-    cycle.companyId;
+    companies.find((company) => company.id === cycle.companyId)?.name ?? "—";
   const weights = cycle.weights as { kpi?: number; competency?: number } | null;
   const canClose =
     canManage &&

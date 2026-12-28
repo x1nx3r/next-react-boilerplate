@@ -131,13 +131,11 @@ export default async function AuditPage({
     occurredAt: event.occurredAt.toISOString(),
     occurredAtLabel: dateFormatter.format(event.occurredAt),
     actorLabel: event.actorUserId
-      ? (userLabels.get(event.actorUserId) ?? event.actorUserId)
+      ? (userLabels.get(event.actorUserId) ?? "—")
       : "—",
     action: event.action,
     entityType: event.entityType,
-    entityId: event.entityId,
     reason: event.reason,
-    requestId: event.requestId,
     ip: event.ip,
     sensitive: event.sensitive,
     before: event.before,

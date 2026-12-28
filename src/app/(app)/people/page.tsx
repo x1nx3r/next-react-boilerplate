@@ -229,7 +229,7 @@ export default async function PeoplePage({
                       {isMaskedField(row.maskedFields, "orgUnitId") ? (
                         <MaskedValue />
                       ) : row.orgUnitId ? (
-                        (orgUnitNames.get(row.orgUnitId) ?? row.orgUnitId)
+                        (orgUnitNames.get(row.orgUnitId) ?? "—")
                       ) : (
                         "—"
                       )}

@@ -219,7 +219,7 @@ export default async function PayrollRunPage({
           {
             id: run.id,
             periodMonth: run.period.periodMonth,
-            companyName: company?.name ?? run.companyId,
+            companyName: company?.name ?? "—",
             runType: run.runType,
             status: run.status,
             expectedVersion: run.version,
@@ -257,7 +257,7 @@ export default async function PayrollRunPage({
       <PageHeader
         title={t("runs.detail.title", { period: periodLabel })}
         description={t("runs.detail.description", {
-          company: company?.name ?? run.companyId,
+          company: company?.name ?? "—",
           type: tp(`runTypes.${run.runType}`),
         })}
         actions={
@@ -377,7 +377,7 @@ export default async function PayrollRunPage({
                           <TableCell>
                             {label
                               ? `${label.employeeCode} — ${label.name}`
-                              : snapshot.employeeId}
+                              : "—"}
                           </TableCell>
                           <TableCell>
                             <Badge variant="outline">
@@ -463,7 +463,7 @@ export default async function PayrollRunPage({
                           <TableCell>
                             {label
                               ? `${label.employeeCode} — ${label.name}`
-                              : employeeId}
+                              : "—"}
                           </TableCell>
                           <TableCell>
                             {snapshot
@@ -616,7 +616,7 @@ export default async function PayrollRunPage({
                           <TableCell>
                             {label
                               ? `${label.employeeCode} — ${label.name}`
-                              : row.employeeId}
+                              : "—"}
                           </TableCell>
                           <TableCell>
                             {tp(`adjustmentTypes.${row.adjustmentType}`)}

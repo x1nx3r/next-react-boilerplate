@@ -1,5 +1,8 @@
 import { XLSX_CONTENT_TYPE, createXlsxWorkbook } from "@/lib/export/xlsx";
-import type { ReportResult } from "@/lib/reporting/types";
+import {
+  isDatabaseIdColumnKey,
+  type ReportResult,
+} from "@/lib/reporting/types";
 export type RenderArtifactInput = {
   result: ReportResult;
   jobId: string;
@@ -28,7 +31,10 @@ export function formatCellValue(value: unknown): string {
 /** XLSX workbook with a data sheet and a metadata sheet. */
 export function renderReportXlsx(input: RenderArtifactInput): Uint8Array {
   const { result, jobId, generatedAt, filters } = input;
-  const header = result.columns.map((column) => column.key);
+  const columns = result.columns.filter(
+    (column) => !isDatabaseIdColumnKey(column.key),
+  );
+  const header = columns.map((column) => column.key);
   const rows: Array<Array<string>> = [header];
   for (const row of result.rows) {
     rows.push(header.map((key) => formatCellValue(row[key])));
@@ -76,7 +82,10 @@ export function renderReportHtml(input: RenderArtifactInput): string {
   const { result, generatedAt, filters, sensitive, companyName, tenantName } =
     input;
   const title = result.title || result.key;
-  const headers = result.columns
+  const columns = result.columns.filter(
+    (column) => !isDatabaseIdColumnKey(column.key),
+  );
+  const headers = columns
     .map(
       (column) =>
         `<th data-key="${escapeHtml(column.key)}">${escapeHtml(column.label)}</th>`,
@@ -84,7 +93,7 @@ export function renderReportHtml(input: RenderArtifactInput): string {
     .join("");
   const bodyRows = result.rows
     .map((row) => {
-      const cells = result.columns
+      const cells = columns
         .map((column) => {
           const raw = row[column.key];
           const value =

@@ -250,12 +250,12 @@ export default async function PerformanceCompetencyPage({
                       return (
                         <TableRow key={gap.id}>
                           <TableCell className="font-medium">
-                            {gapLabels[gap.employeeId] ?? gap.employeeId}
+                            {gapLabels[gap.employeeId] ?? "—"}
                           </TableCell>
                           <TableCell className="text-sm">
                             {competency
                               ? `${competency.code} — ${competency.name}`
-                              : gap.competencyId}
+                              : "—"}
                           </TableCell>
                           <TableCell className="text-sm">
                             {gap.expectedLevel ?? "—"}
@@ -470,16 +470,15 @@ export default async function PerformanceCompetencyPage({
                       return (
                         <TableRow key={mapping.id}>
                           <TableCell className="font-medium">
-                            {positionLabels[mapping.positionId] ??
-                              mapping.positionId}
+                            {positionLabels[mapping.positionId] ?? "—"}
                           </TableCell>
                           <TableCell className="text-sm">
-                            {framework?.name ?? mapping.frameworkId}
+                            {framework?.name ?? "—"}
                           </TableCell>
                           <TableCell className="text-sm">
                             {competency
                               ? `${competency.code} — ${competency.name}`
-                              : mapping.competencyId}
+                              : "—"}
                           </TableCell>
                           <TableCell className="text-sm">
                             {mapping.expectedLevel ?? "—"}

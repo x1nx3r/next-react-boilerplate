@@ -13,11 +13,12 @@ import {
   resolveReportPage,
   type ReportPageRequest,
 } from "@/lib/reporting/pagination";
-import type {
-  ReportCatalogEntry,
-  ReportColumn,
-  ReportDefinition,
-  ReportResult,
+import {
+  isDatabaseIdColumnKey,
+  type ReportCatalogEntry,
+  type ReportColumn,
+  type ReportDefinition,
+  type ReportResult,
 } from "@/lib/reporting/types";
 export function canViewReport(
   actor: ActorContext | null | undefined,
@@ -109,7 +110,7 @@ export async function runReport(
   return {
     key: definition.key,
     title: definition.title,
-    columns,
+    columns: columns.filter((column) => !isDatabaseIdColumnKey(column.key)),
     rows,
     total,
     asOf,

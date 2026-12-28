@@ -166,7 +166,7 @@ export default async function PayrollAdjustmentsPage() {
                         : undefined;
                       const runLabel = run
                         ? `${periodMonthLabel(run.periodMonth, locale)} · ${run.companyName}`
-                        : row.runId;
+                        : "—";
                       return (
                         <TableRow key={row.id}>
                           <TableCell>
@@ -184,7 +184,7 @@ export default async function PayrollAdjustmentsPage() {
                           <TableCell>
                             {employee
                               ? `${employee.employeeCode} — ${employee.name}`
-                              : row.employeeId}
+                              : "—"}
                           </TableCell>
                           <TableCell>
                             {tp(`adjustmentTypes.${row.adjustmentType}`)}

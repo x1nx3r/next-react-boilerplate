@@ -6,7 +6,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { ReportResult } from "@/lib/reporting/types";
+import {
+  isDatabaseIdColumnKey,
+  type ReportResult,
+} from "@/lib/reporting/types";
 import { formatCellValue, isMaskedCellValue } from "./helpers";
 import { ReportingMaskedValue } from "./masked-value";
 export function ReportTable({
@@ -24,13 +27,16 @@ export function ReportTable({
   caption: string;
   emptyValue: string;
 }) {
+  const displayColumns = columns.filter(
+    (column) => !isDatabaseIdColumnKey(column.key),
+  );
   return (
     <div className="overflow-x-auto rounded-lg border">
       <Table>
         <caption className="sr-only">{caption}</caption>
         <TableHeader>
           <TableRow>
-            {columns.map((column) => (
+            {displayColumns.map((column) => (
               <TableHead key={column.key}>
                 {columnLabels[column.key] ?? column.key}
               </TableHead>
@@ -40,7 +46,7 @@ export function ReportTable({
         <TableBody>
           {rows.map((row, rowIndex) => (
             <TableRow key={rowIndex}>
-              {columns.map((column) => {
+              {displayColumns.map((column) => {
                 const value = row[column.key];
                 const text = formatCellValue(value);
                 if (isMaskedCellValue(value, column.key, maskedFields)) {

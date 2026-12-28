@@ -76,7 +76,7 @@ export default async function PerformanceDevelopmentPage() {
       : [];
   const cycleName = new Map(cycles.map((cycle) => [cycle.id, cycle.name]));
   const labelFor = (employeeId: string) =>
-    employeeLabels.get(employeeId) ?? employeeId;
+    employeeLabels.get(employeeId) ?? "—";
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -164,7 +164,7 @@ export default async function PerformanceDevelopmentPage() {
                     </TableCell>
                     <TableCell className="text-sm">
                       {plan.cycleId
-                        ? (cycleName.get(plan.cycleId) ?? plan.cycleId)
+                        ? (cycleName.get(plan.cycleId) ?? "—")
                         : "—"}
                     </TableCell>
                     <TableCell className="text-right">

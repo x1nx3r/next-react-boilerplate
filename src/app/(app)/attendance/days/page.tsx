@@ -24,6 +24,8 @@ import {
 import {
   getEmployeeTimezones,
   getTenantTimezoneContext,
+  listAttendanceEmployees,
+  mapEmployeeLabels,
 } from "@/components/attendance/queries";
 import { listAttendanceDays } from "@/lib/attendance/queries";
 import { requireActor } from "@/lib/identity/actor";
@@ -86,13 +88,15 @@ export default async function AttendanceDaysPage({
       errorCode = error instanceof DomainError ? error.code : "INTERNAL_ERROR";
     }
   }
-  const [timezoneContext, employeeTimezones] = await Promise.all([
+  const [timezoneContext, employeeTimezones, employees] = await Promise.all([
     getTenantTimezoneContext(actor),
     getEmployeeTimezones(
       actor,
       rows.data.map((row) => row.employeeId),
     ),
+    listAttendanceEmployees(actor),
   ]);
+  const employeeLabels = mapEmployeeLabels(employees);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -181,7 +185,9 @@ export default async function AttendanceDaysPage({
             <TableBody>
               {rows.data.map((day) => (
                 <TableRow key={day.id}>
-                  <TableCell>{day.employeeId}</TableCell>
+                  <TableCell>
+                    {employeeLabels.get(day.employeeId) ?? "—"}
+                  </TableCell>
                   <TableCell>{day.workDate}</TableCell>
                   <TableCell>
                     {formatInstant(

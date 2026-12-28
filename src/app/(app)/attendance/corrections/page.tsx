@@ -23,6 +23,10 @@ import {
   isCorrectionStatus,
   isCorrectionType,
 } from "@/components/attendance/helpers";
+import {
+  listAttendanceEmployees,
+  mapEmployeeLabels,
+} from "@/components/attendance/queries";
 import { createCorrection } from "@/lib/attendance/corrections";
 import { listAttendanceCorrections } from "@/lib/attendance/queries";
 import { requireActor } from "@/lib/identity/actor";
@@ -95,6 +99,8 @@ export default async function AttendanceCorrectionsPage({
       throw error;
     }
   }
+  const employees = await listAttendanceEmployees(actor);
+  const employeeLabels = mapEmployeeLabels(employees);
   const canAdmin = can(actor, "hris.attendance.correction.admin");
   const canDecide = can(actor, "hris.attendance.correction.approve");
   return (
@@ -195,7 +201,9 @@ export default async function AttendanceCorrectionsPage({
                 <TableBody>
                   {rows.data.map((correction) => (
                     <TableRow key={correction.id}>
-                      <TableCell>{correction.employeeId}</TableCell>
+                      <TableCell>
+                        {employeeLabels.get(correction.employeeId) ?? "—"}
+                      </TableCell>
                       <TableCell>{correction.workDate}</TableCell>
                       <TableCell>
                         {isCorrectionType(correction.correctionType)

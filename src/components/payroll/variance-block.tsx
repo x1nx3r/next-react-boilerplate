@@ -119,7 +119,7 @@ export async function VarianceBlock({
                       <TableCell>
                         {employee
                           ? `${employee.employeeCode} — ${employee.name}`
-                          : row.employeeId}
+                          : "—"}
                       </TableCell>
                       <TableCell>{row.componentCode}</TableCell>
                       <TableCell className="text-right tabular-nums">

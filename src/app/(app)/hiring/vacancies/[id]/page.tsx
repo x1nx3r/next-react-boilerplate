@@ -103,25 +103,16 @@ export default async function HiringVacancyDetailPage({
     employees,
   };
   const company = companies.find((entry) => entry.id === vacancy.companyId);
-  const companyLabel = company
-    ? `${company.code} — ${company.name}`
-    : vacancy.companyId;
+  const companyLabel = company ? `${company.code} — ${company.name}` : "—";
   const positionLabel =
-    positions.find((entry) => entry.id === vacancy.positionId)?.title ??
-    vacancy.positionId ??
-    "—";
+    positions.find((entry) => entry.id === vacancy.positionId)?.title ?? "—";
   const orgUnitLabel =
-    orgUnits.find((entry) => entry.id === vacancy.orgUnitId)?.name ??
-    vacancy.orgUnitId ??
-    "—";
+    orgUnits.find((entry) => entry.id === vacancy.orgUnitId)?.name ?? "—";
   const employmentTypeLabel =
     employmentTypes.find((entry) => entry.id === vacancy.employmentTypeId)
-      ?.name ??
-    vacancy.employmentTypeId ??
-    "—";
+      ?.name ?? "—";
   const hiringManagerLabel = vacancy.hiringManagerEmployeeId
-    ? (employeeLabels[vacancy.hiringManagerEmployeeId] ??
-      vacancy.hiringManagerEmployeeId)
+    ? (employeeLabels[vacancy.hiringManagerEmployeeId] ?? "—")
     : "—";
   const editable = vacancy.status !== "CLOSED" && vacancy.status !== "ARCHIVED";
   const canPublish = vacancy.status === "DRAFT" || vacancy.status === "ON_HOLD";

@@ -300,7 +300,7 @@ export default async function HiringVacanciesPage({
                     </Link>
                   </TableCell>
                   <TableCell className="text-sm">
-                    {companyLabels.get(vacancy.companyId) ?? vacancy.companyId}
+                    {companyLabels.get(vacancy.companyId) ?? "—"}
                   </TableCell>
                   <TableCell className="text-sm">{vacancy.headcount}</TableCell>
                   <TableCell>

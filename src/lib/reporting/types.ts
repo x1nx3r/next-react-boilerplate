@@ -2,6 +2,16 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import type { ReportPageRequest } from "@/lib/reporting/pagination";
 export type FilterInput = Record<string, unknown>;
+export function isDatabaseIdColumnKey(key: string): boolean {
+  return (
+    key === "id" ||
+    key.endsWith("Id") ||
+    key.endsWith("Ids") ||
+    key.endsWith("ID") ||
+    key.endsWith("IDs")
+  );
+}
+
 export type ReportFormat = "XLSX" | "HTML";
 export type ReportColumn = {
   key: string;

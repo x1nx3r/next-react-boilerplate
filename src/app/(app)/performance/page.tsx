@@ -105,7 +105,7 @@ export default async function PerformanceCyclesPage({
         outstanding.map((review) => ({
           id: review.id,
           employeeId: review.employeeId,
-          employeeLabel: review.employeeId,
+          employeeLabel: "—",
           reviewType: review.reviewType,
           status: review.status,
         })),
@@ -120,7 +120,7 @@ export default async function PerformanceCyclesPage({
       cycleId,
       outstanding.map((review) => ({
         ...review,
-        employeeLabel: employeeLabels[review.employeeId] ?? review.employeeId,
+        employeeLabel: employeeLabels[review.employeeId] ?? "—",
       })),
     );
   }
@@ -211,7 +211,7 @@ export default async function PerformanceCyclesPage({
                     </Link>
                   </TableCell>
                   <TableCell className="text-sm">
-                    {companyLabels.get(cycle.companyId) ?? cycle.companyId}
+                    {companyLabels.get(cycle.companyId) ?? "—"}
                   </TableCell>
                   <TableCell className="text-sm whitespace-nowrap">
                     {formatPeriod(cycle.periodStart, cycle.periodEnd)}

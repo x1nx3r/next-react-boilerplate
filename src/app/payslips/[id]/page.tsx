@@ -82,7 +82,7 @@ export default async function PrintablePayslipPage({
     <main className="mx-auto flex min-h-svh max-w-3xl flex-col gap-6 bg-background p-6 print:max-w-none print:p-0">
       <PageHeader
         title={t("title")}
-        description={company?.name ?? payslip.run.companyId}
+        description={company?.name ?? "—"}
         actions={
           <div className="flex flex-wrap items-center gap-2 print:hidden">
             <Button asChild variant="outline" size="sm">
@@ -99,7 +99,7 @@ export default async function PrintablePayslipPage({
         <CardHeader>
           <CardTitle>
             <h2 className="text-lg font-medium">
-              {t("company")}: {company?.name ?? payslip.run.companyId}
+              {t("company")}: {company?.name ?? "—"}
             </h2>
           </CardTitle>
           <CardDescription>

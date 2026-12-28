@@ -226,7 +226,7 @@ export default async function AttendanceExceptionsPage({
               {rows.map((row) => (
                 <TableRow key={row.id}>
                   <TableCell>
-                    {employeeLabels.get(row.employeeId) ?? row.employeeId}
+                    {employeeLabels.get(row.employeeId) ?? "—"}
                   </TableCell>
                   <TableCell>{row.workDate}</TableCell>
                   <TableCell>

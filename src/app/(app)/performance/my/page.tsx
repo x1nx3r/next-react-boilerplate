@@ -512,7 +512,7 @@ export default async function PerformanceMyPage({
                                   <PerformanceMaskedValue />
                                 ) : review.reviewerEmployeeId ? (
                                   (reviewerLabels[review.reviewerEmployeeId] ??
-                                  review.reviewerEmployeeId)
+                                  "—")
                                 ) : (
                                   <PerformanceMaskedValue />
                                 )}
@@ -532,7 +532,7 @@ export default async function PerformanceMyPage({
                                   (record) => (
                                     <li key={record.criterionId}>
                                       {goalTitleById.get(record.criterionId) ??
-                                        record.criterionId}
+                                        "—"}
                                       : {record.score}
                                     </li>
                                   ),

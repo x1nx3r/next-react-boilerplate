@@ -79,7 +79,7 @@ export async function MonthlyValueBlock({
                       <TableCell>
                         {employee
                           ? `${employee.employeeCode} — ${employee.name}`
-                          : row.employeeId}
+                          : "—"}
                       </TableCell>
                       <TableCell>
                         {formatDateOnly(row.effectiveDate, locale)}

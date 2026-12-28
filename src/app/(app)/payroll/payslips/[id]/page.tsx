@@ -88,12 +88,12 @@ export default async function PayrollPayslipDetailPage({
     <div className="flex flex-col gap-6">
       <PageHeader
         title={t("title", {
-          number: payslip.payslipNumber ?? payslip.id,
+          number: payslip.payslipNumber ?? "—",
         })}
         description={t("description", {
           employee: employee
             ? `${employee.employeeCode} — ${employee.name}`
-            : payslip.employeeId,
+            : "—",
           period: periodLabel,
         })}
         actions={
@@ -125,9 +125,7 @@ export default async function PayrollPayslipDetailPage({
             <div className="flex flex-col gap-1">
               <dt className="text-xs text-muted-foreground">{t("employee")}</dt>
               <dd>
-                {employee
-                  ? `${employee.employeeCode} — ${employee.name}`
-                  : payslip.employeeId}
+                {employee ? `${employee.employeeCode} — ${employee.name}` : "—"}
               </dd>
             </div>
             <div className="flex flex-col gap-1">

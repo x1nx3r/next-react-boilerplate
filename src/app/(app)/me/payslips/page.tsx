@@ -46,9 +46,9 @@ export default async function MyPayslipsPage() {
           payslipNumber: payslip.payslipNumber,
           employeeLabel: employee
             ? `${employee.employeeCode} — ${employee.name}`
-            : payslip.employeeId,
+            : "—",
           periodMonth: payslip.run.period.periodMonth,
-          companyName: company?.name ?? payslip.run.companyId,
+          companyName: company?.name ?? "—",
           status: payslip.status,
           gross: payslip.gross === null ? null : payslip.gross.toFixed(2),
           net: payslip.net === null ? null : payslip.net.toFixed(2),

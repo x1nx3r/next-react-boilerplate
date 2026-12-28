@@ -141,7 +141,7 @@ export default async function PerformanceCareerPage({
     ]),
   );
   const targetLabel = targetEmployeeId
-    ? (employeeLabels.get(targetEmployeeId) ?? targetEmployeeId)
+    ? (employeeLabels.get(targetEmployeeId) ?? "—")
     : null;
   const pickerEmployees =
     targetEmployeeId &&
@@ -434,22 +434,19 @@ export default async function PerformanceCareerPage({
                         <TableRow key={path.id}>
                           <TableCell className="font-medium">
                             {path.fromPositionId
-                              ? (positionLabels[path.fromPositionId] ??
-                                path.fromPositionId)
+                              ? (positionLabels[path.fromPositionId] ?? "—")
                               : "—"}
                           </TableCell>
                           <TableCell className="text-sm">
                             {path.jobFamilyId
-                              ? (familyLabels[path.jobFamilyId] ??
-                                path.jobFamilyId)
+                              ? (familyLabels[path.jobFamilyId] ?? "—")
                               : "—"}
                           </TableCell>
                           <TableCell className="text-sm">
                             <ul className="flex flex-col gap-1">
                               {roles.map((role) => (
                                 <li key={role.positionId}>
-                                  {positionLabels[role.positionId] ??
-                                    role.positionId}
+                                  {positionLabels[role.positionId] ?? "—"}
                                   {role.notes ? ` — ${role.notes}` : ""}
                                 </li>
                               ))}
