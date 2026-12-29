@@ -1307,6 +1307,32 @@ describe("W2.3 attendance corrections", () => {
     });
   });
 
+  it("rejects correction proposed times that fall on another date than the work date", async () => {
+    await withRollback(async (tx) => {
+      const employeeActor = ownEmployeeActor();
+      const wrongDateProposed = localDateTimeToUtc(
+        NEXT_DATE,
+        8 * 60,
+        TZ,
+      ).toISOString();
+      const error = await captureDomainError(
+        createCorrection(
+          employeeActor,
+          {
+            workDate: WORK_DATE,
+            correctionType: "MISSING_IN",
+            proposedTime: wrongDateProposed,
+            reason: "Wrong proposed date",
+          },
+          { tx, now: CORRECTION_NOW },
+        ),
+      );
+      expect(error.code).toBe("VALIDATION_FAILED");
+      expect(error.httpStatus).toBe(422);
+      expect(error.fields?.proposedTime).toBe("must_match_work_date");
+    });
+  });
+
   it("approves corrections non-destructively, recomputes the day, audits and enqueues the event", async () => {
     await withRollback(async (tx) => {
       const employeeActor = ownEmployeeActor();

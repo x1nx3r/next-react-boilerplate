@@ -50,7 +50,11 @@ export default async function MyAttendanceCorrectionsPage() {
           </EmptyHeader>
         </Empty>
       ) : (
-        <CorrectionForm />
+        <CorrectionForm
+          employeeId={context.employeeId}
+          timezone={context.timezone}
+          today={context.today}
+        />
       )}
       <Card>
         <CardHeader>

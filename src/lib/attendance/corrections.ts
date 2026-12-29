@@ -31,6 +31,7 @@ import {
 import {
   assertEmployeeAccessible,
   findPunchSite,
+  findScheduleForDate,
   loadAttendanceEmployee,
   resolveAttendanceTimezone,
   resolveOwnEmployee,
@@ -49,6 +50,7 @@ import {
   dateOnlyStringFromUtcDate,
   daysBetweenDateOnly,
   localDateString,
+  resolveWorkDateForInstant,
 } from "./time";
 
 export type CorrectionCommandOptions = {
@@ -185,6 +187,22 @@ export async function createCorrection(
     if (age > windowDays) {
       throw attendanceError("CORRECTION_WINDOW_EXPIRED", 422, {
         workDate: "outside_correction_window",
+      });
+    }
+    const schedule = await findScheduleForDate(
+      db,
+      employee.id,
+      employee.tenantId,
+      workDateDate,
+    );
+    const proposedWorkDate = resolveWorkDateForInstant(
+      proposedTime,
+      timezone,
+      schedule?.shift ?? null,
+    );
+    if (proposedWorkDate !== workDate) {
+      throw attendanceError("VALIDATION_FAILED", 422, {
+        proposedTime: "must_match_work_date",
       });
     }
     const duplicate = await db.attendanceCorrection.findFirst({

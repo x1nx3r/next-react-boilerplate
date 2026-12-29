@@ -114,7 +114,12 @@ exception moves to `PENDING` when a correction is submitted, and to
   bulk correction, sites, shifts, schedules tabs.
 - `/me/leave`, `/me/leave/new` — own requests, quota, request form (with
   `/api/v1/leave/attachments` upload) and cancel; `/me/attendance/corrections`
-  for own correction requests.
+  for own correction requests. The correction form loads the selected date's
+  existing check-in/check-out, offers two categories — Missing time (pick
+  missing check-in/out) and Wrong check-in/out time (pick the existing punch)
+  — and binds the time-only input to the selected work date. Wrong-time
+  requests send `correctsEventId`; the server rejects a `proposedTime` whose
+  resolved work date differs from `workDate`.
 - `/attendance`, `/attendance/corrections`, `/attendance/days`,
   `/attendance/exceptions`, `/corrections/bulk`,
   `/corrections/[correctionId]/decision` — admin/correction screens;

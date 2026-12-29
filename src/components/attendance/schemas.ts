@@ -238,15 +238,31 @@ const requestIdSchema = z.string().trim().min(1).max(128);
 
 export const correctionFormSchema = z.object({
   workDate: dateOnly,
+  correctionType: z.enum(["MISSING", "WRONG_TIME"], {
+    error: "validation.invalid",
+  }),
+  missingType: z.enum(["MISSING_IN", "MISSING_OUT"], {
+    error: "validation.invalid",
+  }),
+  targetPunch: z.enum(["CLOCK_IN", "CLOCK_OUT"], {
+    error: "validation.invalid",
+  }),
+  time: z
+    .string()
+    .trim()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "validation.invalid"),
+  reason: requiredText(2000),
+});
+export type CorrectionFormValues = z.infer<typeof correctionFormSchema>;
+
+export const createCorrectionActionSchema = z.object({
+  workDate: dateOnly,
   correctionType: z.enum(["MISSING_IN", "MISSING_OUT", "WRONG_TIME"], {
     error: "validation.invalid",
   }),
   proposedTime: z.string().trim().min(1, "validation.required"),
   reason: requiredText(2000),
-});
-export type CorrectionFormValues = z.infer<typeof correctionFormSchema>;
-
-export const createCorrectionActionSchema = correctionFormSchema.extend({
+  correctsEventId: requiredId.nullable().optional(),
   clientRequestId: requestIdSchema.optional(),
 });
 

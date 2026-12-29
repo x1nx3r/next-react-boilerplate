@@ -1671,7 +1671,7 @@
         "noEmployeeTitle": "No employee record linked",
         "noEmployeeHelper": "Your account is not linked to an employee record. Contact HR to link it.",
         "requestTitle": "Request a correction",
-        "requestDescription": "Tell us which punch needs fixing and when it should have been.",
+        "requestDescription": "Pick the work date, review the existing punches, then choose what needs fixing.",
         "workDate": "Work date",
         "correctionType": "Correction type",
         "proposedTime": "Proposed punch time",
@@ -1698,7 +1698,30 @@
           "type": "Type",
           "status": "Status",
           "reason": "Reason"
-        }
+        },
+        "selectDateFirst": "Select a work date first",
+        "typeOptions": {
+          "MISSING": "Missing time",
+          "WRONG_TIME": "Wrong check-in/out time"
+        },
+        "daySummary": {
+          "title": "Attendance for this date",
+          "prompt": "Select a work date to see the existing check-in and check-out.",
+          "loading": "Checking existing punches...",
+          "loadError": "Could not load attendance for this date.",
+          "noRecord": "No attendance record for this date yet.",
+          "checkIn": "Check-in",
+          "checkOut": "Check-out",
+          "missing": "Missing"
+        },
+        "missingTypeLabel": "Which punch is missing?",
+        "targetPunchLabel": "Which punch has the wrong time?",
+        "punchCheckIn": "Check-in",
+        "punchCheckOut": "Check-out",
+        "missingTimeLabel": "Missing punch time",
+        "correctedTimeLabel": "Corrected punch time",
+        "timeUsesWorkDate": "Recorded on the selected work date.",
+        "wrongNeedsPunch": "This date has no existing punch to correct. Use Missing time instead."
       },
       "quickActionsTitle": "Quick actions",
       "requestCorrection": "Request correction",
@@ -2032,7 +2055,8 @@
       "BACKDATING_NOT_ALLOWED": "Backdated leave requests are not allowed.",
       "DUPLICATE_LEAVE_TYPE": "A leave type with this code already exists.",
       "DOCUMENT_TYPE_NOT_ALLOWED": "The attachment document type is not configured.",
-      "NON_WORKING_DAY": "Attendance is not allowed on a non-working day."
+      "NON_WORKING_DAY": "Attendance is not allowed on a non-working day.",
+      "NO_APPROVER": "No reporting manager is assigned to your profile, so the approval cannot start. Contact HR to set your manager."
     },
     "messages": {
       "siteCreated": "Site created.",

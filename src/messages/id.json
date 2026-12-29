@@ -1671,7 +1671,7 @@
         "noEmployeeTitle": "Belum ada data karyawan tertaut",
         "noEmployeeHelper": "Akun Anda belum tertaut ke data karyawan. Hubungi HR untuk menautkannya.",
         "requestTitle": "Ajukan koreksi",
-        "requestDescription": "Sebutkan absensi yang perlu diperbaiki dan waktu yang seharusnya.",
+        "requestDescription": "Pilih tanggal kerja, periksa absensi yang ada, lalu pilih yang perlu diperbaiki.",
         "workDate": "Tanggal kerja",
         "correctionType": "Jenis koreksi",
         "proposedTime": "Waktu absensi yang diusulkan",
@@ -1698,7 +1698,30 @@
           "type": "Jenis",
           "status": "Status",
           "reason": "Alasan"
-        }
+        },
+        "selectDateFirst": "Pilih tanggal kerja terlebih dahulu",
+        "typeOptions": {
+          "MISSING": "Waktu hilang",
+          "WRONG_TIME": "Waktu check-in/out salah"
+        },
+        "daySummary": {
+          "title": "Absensi pada tanggal ini",
+          "prompt": "Pilih tanggal kerja untuk melihat check-in dan check-out yang ada.",
+          "loading": "Memeriksa absensi yang ada...",
+          "loadError": "Tidak dapat memuat absensi untuk tanggal ini.",
+          "noRecord": "Belum ada catatan absensi untuk tanggal ini.",
+          "checkIn": "Check-in",
+          "checkOut": "Check-out",
+          "missing": "Hilang"
+        },
+        "missingTypeLabel": "Absensi mana yang hilang?",
+        "targetPunchLabel": "Absensi mana yang waktunya salah?",
+        "punchCheckIn": "Check-in",
+        "punchCheckOut": "Check-out",
+        "missingTimeLabel": "Waktu absensi yang hilang",
+        "correctedTimeLabel": "Waktu absensi yang benar",
+        "timeUsesWorkDate": "Dicatat pada tanggal kerja yang dipilih.",
+        "wrongNeedsPunch": "Tanggal ini tidak memiliki absensi yang bisa dikoreksi. Gunakan Waktu hilang."
       },
       "quickActionsTitle": "Aksi cepat",
       "requestCorrection": "Ajukan koreksi",
@@ -2032,7 +2055,8 @@
       "BACKDATING_NOT_ALLOWED": "Permintaan cuti mundur tidak diizinkan.",
       "DUPLICATE_LEAVE_TYPE": "Jenis cuti dengan kode ini sudah ada.",
       "DOCUMENT_TYPE_NOT_ALLOWED": "Jenis dokumen lampiran belum dikonfigurasi.",
-      "NON_WORKING_DAY": "Absensi tidak diizinkan pada hari libur."
+      "NON_WORKING_DAY": "Absensi tidak diizinkan pada hari libur.",
+      "NO_APPROVER": "Atasan pelaporan belum ditetapkan pada profil Anda, sehingga persetujuan tidak dapat dimulai. Hubungi HR untuk mengatur atasan Anda."
     },
     "messages": {
       "siteCreated": "Lokasi dibuat.",

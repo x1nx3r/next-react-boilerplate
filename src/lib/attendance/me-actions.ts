@@ -37,6 +37,9 @@ function rethrowAttendanceActionError(error: unknown): never {
     if (error.code === "UNAUTHORIZED") {
       throw new ActionError("errors.unauthorized");
     }
+    if (error.fields?.approver === "none") {
+      throw new ActionError("attendance.errors.NO_APPROVER");
+    }
     throw new ActionError(resolveAttendanceActionError(error.code));
   }
   throw new ActionError("errors.unexpected");

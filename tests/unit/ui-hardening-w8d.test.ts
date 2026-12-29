@@ -993,6 +993,26 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "admin.companies.messages.activated",
       "people.detail.tabs.attendance",
       "attendance.daysPage.filters.allEmployees",
+      "attendance.errors.NO_APPROVER",
+      "me.attendance.corrections.selectDateFirst",
+      "me.attendance.corrections.typeOptions.MISSING",
+      "me.attendance.corrections.typeOptions.WRONG_TIME",
+      "me.attendance.corrections.daySummary.title",
+      "me.attendance.corrections.daySummary.prompt",
+      "me.attendance.corrections.daySummary.loading",
+      "me.attendance.corrections.daySummary.loadError",
+      "me.attendance.corrections.daySummary.noRecord",
+      "me.attendance.corrections.daySummary.checkIn",
+      "me.attendance.corrections.daySummary.checkOut",
+      "me.attendance.corrections.daySummary.missing",
+      "me.attendance.corrections.missingTypeLabel",
+      "me.attendance.corrections.targetPunchLabel",
+      "me.attendance.corrections.punchCheckIn",
+      "me.attendance.corrections.punchCheckOut",
+      "me.attendance.corrections.missingTimeLabel",
+      "me.attendance.corrections.correctedTimeLabel",
+      "me.attendance.corrections.timeUsesWorkDate",
+      "me.attendance.corrections.wrongNeedsPunch",
     ];
     for (const key of added) {
       expect(enKeys, key).toContain(key);
@@ -1006,8 +1026,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "491a1c5cc94b5210b26aa7cd5270827a336ac83e309033db5290aeb5d7afc1e7",
     );
-    expect(enKeys).toHaveLength(3783);
-    expect(idKeys).toHaveLength(3783);
+    expect(enKeys).toHaveLength(3803);
+    expect(idKeys).toHaveLength(3803);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 
