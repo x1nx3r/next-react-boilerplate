@@ -4277,7 +4277,7 @@
   },
   "approvals": {
     "title": "Approvals",
-    "description": "Review leave and attendance tasks assigned to you.",
+    "description": "Review approval tasks assigned to you.",
     "filter": {
       "label": "Approval status",
       "pending": "Pending",
@@ -4287,7 +4287,8 @@
     "emptyHelper": "Tasks assigned to you appear here when a request needs your decision.",
     "types": {
       "LEAVE_REQUEST": "Leave request",
-      "ATTENDANCE_CORRECTION": "Attendance correction"
+      "ATTENDANCE_CORRECTION": "Attendance correction",
+      "EMPLOYMENT_EVENT": "Employment event"
     },
     "workflowStatuses": {
       "DRAFT": "Draft",
@@ -4332,7 +4333,11 @@
       "correctionType": "Correction type",
       "proposedTime": "Proposed time",
       "entityUnavailable": "Linked request details are not available to your role.",
-      "createdAt": "Created"
+      "createdAt": "Created",
+      "employee": "Employee",
+      "eventType": "Event type",
+      "effectiveDate": "Effective date",
+      "targetStatus": "New status"
     },
     "review": "Review",
     "detail": {
@@ -4376,7 +4381,10 @@
         "reason": "Reason",
         "workDate": "Work date",
         "correctionType": "Correction type",
-        "proposedTime": "Proposed time"
+        "proposedTime": "Proposed time",
+        "eventType": "Event type",
+        "effectiveDate": "Effective date",
+        "targetStatus": "New status"
       },
       "workflowStatuses": {
         "DRAFT": "Draft",

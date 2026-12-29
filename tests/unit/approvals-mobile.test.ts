@@ -13,6 +13,7 @@ import {
 const actionTokens = vi.hoisted(() => ({
   decideLeaveAction: { token: "decideLeave" },
   decideCorrectionAction: { token: "decideCorrection" },
+  decideWorkflowTaskAction: { token: "decideWorkflowTask" },
 }));
 const mocks = vi.hoisted(() => ({
   isMobile: true,
@@ -53,6 +54,9 @@ vi.mock("@/hooks/use-mobile", () => ({
   useIsMobile: () => mocks.isMobile,
 }));
 vi.mock("@/lib/attendance/me-actions", () => actionTokens);
+vi.mock("@/lib/workflow/actions", () => ({
+  decideWorkflowTaskAction: actionTokens.decideWorkflowTaskAction,
+}));
 
 import { ApprovalDecisionForm } from "@/components/attendance/approval-decision-form";
 
@@ -139,6 +143,26 @@ describe("mobile approval decision bottom sheet", () => {
       action: "APPROVE",
       comment: undefined,
       clientRequestId: expect.any(String),
+    });
+  });
+
+  it("routes employment event decisions through the generic workflow task action", async () => {
+    render(
+      createElement(ApprovalDecisionForm, {
+        kind: "employment-event",
+        instanceId: "wf-1",
+        taskId: "task-1",
+        entityId: "event-1",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "decisionTitle" }));
+    fireEvent.click(await screen.findByRole("button", { name: "approve" }));
+    await waitFor(() => expect(mocks.execute).toHaveBeenCalledTimes(1));
+    expect(mocks.execute).toHaveBeenCalledWith({
+      instanceId: "wf-1",
+      taskId: "task-1",
+      action: "APPROVE",
+      comment: undefined,
     });
   });
 

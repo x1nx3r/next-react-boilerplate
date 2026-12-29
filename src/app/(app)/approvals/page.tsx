@@ -80,15 +80,16 @@ export default async function ApprovalsPage({
   }
   const status = isWorkflowTaskStatus(statusRaw) ? statusRaw : "PENDING";
   const tasks = await listMyApprovals(actor, { status });
-  const w2Tasks = tasks.filter(
+  const supportedTasks = tasks.filter(
     (task) =>
       task.instance.type === "LEAVE_REQUEST" ||
-      task.instance.type === "ATTENDANCE_CORRECTION",
+      task.instance.type === "ATTENDANCE_CORRECTION" ||
+      task.instance.type === "EMPLOYMENT_EVENT",
   );
   const timezoneContext = await getTenantTimezoneContext(actor);
   const uniqueTasks = [
     ...new Map(
-      w2Tasks.map((task) => [
+      supportedTasks.map((task) => [
         `${task.instance.id}:${task.instance.type}:${task.instance.entityId}`,
         task,
       ]),
@@ -106,9 +107,13 @@ export default async function ApprovalsPage({
     }),
   );
   const detailMap = new Map(detailEntries);
-  const items: ApprovalTaskView[] = w2Tasks.map((task) => {
+  const items: ApprovalTaskView[] = supportedTasks.map((task) => {
     const key = `${task.instance.id}:${task.instance.type}:${task.instance.entityId}`;
-    const detail = detailMap.get(key) ?? { leave: null, correction: null };
+    const detail = detailMap.get(key) ?? {
+      leave: null,
+      correction: null,
+      employmentEvent: null,
+    };
     return {
       taskId: task.id,
       instanceId: task.instance.id,
@@ -125,8 +130,10 @@ export default async function ApprovalsPage({
       stepKey: task.stepKey,
       leave: detail.leave,
       correction: detail.correction,
+      employmentEvent: detail.employmentEvent,
     };
   });
+  const allText = tAll as unknown as (key: string) => string;
   const errorMessage = errorCode
     ? (tAll as unknown as (key: string) => string)(
         resolveAttendanceActionError(errorCode),
@@ -197,7 +204,9 @@ export default async function ApprovalsPage({
                           ? t("types.LEAVE_REQUEST")
                           : item.workflowType === "ATTENDANCE_CORRECTION"
                             ? t("types.ATTENDANCE_CORRECTION")
-                            : item.workflowType}
+                            : item.workflowType === "EMPLOYMENT_EVENT"
+                              ? t("types.EMPLOYMENT_EVENT")
+                              : item.workflowType}
                       </CardTitle>
                       <CardDescription className="text-xs sm:text-sm">
                         {t("fields.dueAt")}:{" "}
@@ -306,6 +315,58 @@ export default async function ApprovalsPage({
                         </dt>
                         <dd className="break-words">
                           {item.correction.reason}
+                        </dd>
+                      </div>
+                    </dl>
+                  ) : item.employmentEvent ? (
+                    <dl className="grid gap-x-4 gap-y-2.5 sm:grid-cols-2">
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
+                          {t("fields.employee")}
+                        </dt>
+                        <dd className="break-words">
+                          {item.employmentEvent.employeeName}
+                          {item.employmentEvent.employeeCode
+                            ? ` (${item.employmentEvent.employeeCode})`
+                            : ""}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
+                          {t("fields.eventType")}
+                        </dt>
+                        <dd className="break-words">
+                          {allText(
+                            `people.detail.events.types.${item.employmentEvent.eventType}`,
+                          )}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
+                          {t("fields.effectiveDate")}
+                        </dt>
+                        <dd className="break-words">
+                          {item.employmentEvent.effectiveDate}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
+                          {t("fields.targetStatus")}
+                        </dt>
+                        <dd className="break-words">
+                          {item.employmentEvent.targetStatus
+                            ? allText(
+                                `people.statuses.${item.employmentEvent.targetStatus}`,
+                              )
+                            : "—"}
+                        </dd>
+                      </div>
+                      <div className="min-w-0 sm:col-span-2">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
+                          {t("fields.reason")}
+                        </dt>
+                        <dd className="break-words">
+                          {item.employmentEvent.reason}
                         </dd>
                       </div>
                     </dl>

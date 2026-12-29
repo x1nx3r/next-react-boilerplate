@@ -32,6 +32,7 @@ import type {
   CompanyOption,
   EmployeeOption,
   EmployeeOrgUnitOption,
+  EmploymentEventApprovalView,
   LeaveApprovalDetailView,
   LeaveTypeOption,
   OwnAttendanceContext,
@@ -558,10 +559,11 @@ export async function getEmployeeTimezones(
 }
 
 /**
- * Loads the leave/correction entity linked to a workflow instance for an
- * approval view. Visibility follows getWorkflowInstance (requester, assigned
- * or delegated approver, workflow.admin/auditor), so approve-only approver
- * roles can read the request they are assigned to without a module read token.
+ * Loads the leave/correction/employment-event entity linked to a workflow
+ * instance for an approval view. Visibility follows getWorkflowInstance
+ * (requester, assigned or delegated approver, workflow.admin/auditor), so
+ * approve-only approver roles can read the request they are assigned to
+ * without a module read token.
  */
 export async function loadApprovalEntityDetail(
   actor: ActorContext,
@@ -569,12 +571,18 @@ export async function loadApprovalEntityDetail(
 ): Promise<{
   leave: LeaveApprovalDetailView | null;
   correction: ReturnType<typeof serializeAttendanceCorrection> | null;
+  employmentEvent: EmploymentEventApprovalView | null;
 }> {
+  const empty = {
+    leave: null,
+    correction: null,
+    employmentEvent: null,
+  };
   let instance: Awaited<ReturnType<typeof getWorkflowInstance>>;
   try {
     instance = await getWorkflowInstance(actor, input.instanceId);
   } catch {
-    return { leave: null, correction: null };
+    return empty;
   }
   const now = new Date();
   const assigneeIds = [
@@ -615,9 +623,13 @@ export async function loadApprovalEntityDetail(
         ? isParticipant ||
           can(actor, "hris.attendance.read", resource) ||
           can(actor, "hris.attendance.correction.approve", resource)
-        : false;
+        : input.type === "EMPLOYMENT_EVENT"
+          ? isParticipant ||
+            can(actor, "hris.employee.read", resource) ||
+            can(actor, "hris.event.create", resource)
+          : false;
   if (!hasEntityAccess) {
-    return { leave: null, correction: null };
+    return empty;
   }
   if (input.type === "LEAVE_REQUEST") {
     const row = await prisma.leaveRequest.findFirst({
@@ -629,7 +641,7 @@ export async function loadApprovalEntityDetail(
       (row.workflowInstanceId !== null &&
         row.workflowInstanceId !== instance.id)
     ) {
-      return { leave: null, correction: null };
+      return empty;
     }
     return {
       leave: {
@@ -679,6 +691,7 @@ export async function loadApprovalEntityDetail(
         },
       },
       correction: null,
+      employmentEvent: null,
     };
   }
   if (input.type === "ATTENDANCE_CORRECTION") {
@@ -690,9 +703,70 @@ export async function loadApprovalEntityDetail(
       (row.workflowInstanceId !== null &&
         row.workflowInstanceId !== instance.id)
     ) {
-      return { leave: null, correction: null };
+      return empty;
     }
-    return { leave: null, correction: serializeAttendanceCorrection(row) };
+    return {
+      leave: null,
+      correction: serializeAttendanceCorrection(row),
+      employmentEvent: null,
+    };
   }
-  return { leave: null, correction: null };
+  if (input.type === "EMPLOYMENT_EVENT") {
+    const row = await prisma.employmentEvent.findFirst({
+      where: { id: input.entityId, tenantId: actor.tenantId },
+      include: {
+        employee: {
+          select: {
+            employeeCode: true,
+            person: { select: { legalName: true, preferredName: true } },
+          },
+        },
+      },
+    });
+    if (
+      !row ||
+      (row.workflowInstanceId !== null &&
+        row.workflowInstanceId !== instance.id)
+    ) {
+      return empty;
+    }
+    const snapshot =
+      row.afterSnapshot &&
+      typeof row.afterSnapshot === "object" &&
+      !Array.isArray(row.afterSnapshot)
+        ? (row.afterSnapshot as Record<string, unknown>)
+        : null;
+    const request =
+      snapshot?.request &&
+      typeof snapshot.request === "object" &&
+      !Array.isArray(snapshot.request)
+        ? (snapshot.request as Record<string, unknown>)
+        : null;
+    const targetStatus =
+      typeof request?.status === "string" ? request.status : null;
+    return {
+      leave: null,
+      correction: null,
+      employmentEvent: {
+        eventId: row.id,
+        employeeId: row.employeeId,
+        employeeCode: row.employee?.employeeCode ?? null,
+        employeeName:
+          row.employee?.person.preferredName?.trim() ||
+          row.employee?.person.legalName?.trim() ||
+          row.employeeId,
+        eventType: row.eventType,
+        effectiveDate: formatCalendarDate(row.effectiveDate),
+        reason: row.reason,
+        status: row.status,
+        targetStatus,
+        documentId: row.documentId,
+        workflowInstanceId: row.workflowInstanceId,
+        createdBy: row.createdBy,
+        appliedAt: row.appliedAt ? row.appliedAt.toISOString() : null,
+        createdAt: row.createdAt.toISOString(),
+      },
+    };
+  }
+  return empty;
 }

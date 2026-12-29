@@ -71,9 +71,10 @@ export default async function ApprovalDetailPage({
     }
     throw error;
   }
-  const [t, tApprovals, locale, timezoneContext] = await Promise.all([
+  const [t, tApprovals, tRoot, locale, timezoneContext] = await Promise.all([
     getTranslations("approvals.detail"),
     getTranslations("approvals"),
+    getTranslations(),
     getLocale(),
     getTenantTimezoneContext(actor),
   ]);
@@ -84,6 +85,8 @@ export default async function ApprovalDetailPage({
   });
   const leave = detail.leave;
   const correction = detail.correction;
+  const employmentEvent = detail.employmentEvent;
+  const allText = tRoot as unknown as (key: string) => string;
   const timezone = resolveCompanyTimezone(
     timezoneContext,
     instance.companyId ?? null,
@@ -115,7 +118,12 @@ export default async function ApprovalDetailPage({
     can(actor, "hris.attendance.correction.approve", {
       tenantId: actor.tenantId,
     });
-  const showDecision = canDecideLeave || canDecideCorrection;
+  const canDecideEmploymentEvent =
+    employmentEvent !== null &&
+    instance.status === "IN_REVIEW" &&
+    actorPendingTask !== undefined;
+  const showDecision =
+    canDecideLeave || canDecideCorrection || canDecideEmploymentEvent;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -144,7 +152,9 @@ export default async function ApprovalDetailPage({
               ? tApprovals("types.LEAVE_REQUEST")
               : instance.type === "ATTENDANCE_CORRECTION"
                 ? tApprovals("types.ATTENDANCE_CORRECTION")
-                : instance.type}
+                : instance.type === "EMPLOYMENT_EVENT"
+                  ? tApprovals("types.EMPLOYMENT_EVENT")
+                  : instance.type}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -298,6 +308,64 @@ export default async function ApprovalDetailPage({
                 <dd className="break-words">{correction.reason}</dd>
               </div>
             </dl>
+          ) : employmentEvent ? (
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <div className="min-w-0">
+                <dt className="text-muted-foreground">
+                  {t("labels.employee")}
+                </dt>
+                <dd className="break-words">
+                  {employmentEvent.employeeName}
+                  {employmentEvent.employeeCode
+                    ? ` (${employmentEvent.employeeCode})`
+                    : ""}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-muted-foreground">
+                  {t("labels.eventType")}
+                </dt>
+                <dd className="break-words">
+                  {allText(
+                    `people.detail.events.types.${employmentEvent.eventType}`,
+                  )}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-muted-foreground">
+                  {t("labels.effectiveDate")}
+                </dt>
+                <dd className="break-words">{employmentEvent.effectiveDate}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-muted-foreground">
+                  {t("labels.targetStatus")}
+                </dt>
+                <dd className="break-words">
+                  {employmentEvent.targetStatus
+                    ? allText(`people.statuses.${employmentEvent.targetStatus}`)
+                    : "—"}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-muted-foreground">{t("labels.status")}</dt>
+                <dd className="break-words">
+                  {allText(
+                    `people.detail.events.statuses.${employmentEvent.status}`,
+                  )}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-muted-foreground">
+                  {t("labels.requestedBy")}
+                </dt>
+                <dd className="break-words">{employmentEvent.createdBy}</dd>
+              </div>
+              <div className="min-w-0 sm:col-span-2">
+                <dt className="text-muted-foreground">{t("labels.reason")}</dt>
+                <dd className="break-words">{employmentEvent.reason}</dd>
+              </div>
+            </dl>
           ) : (
             <p className="text-sm text-muted-foreground">
               {t("entityUnavailable")}
@@ -306,13 +374,23 @@ export default async function ApprovalDetailPage({
         </CardContent>
       </Card>
       {showDecision ? (
-        <ApprovalDecisionForm
-          kind={canDecideLeave ? "leave" : "correction"}
-          entityId={instance.entityId}
-        />
+        canDecideEmploymentEvent && actorPendingTask ? (
+          <ApprovalDecisionForm
+            kind="employment-event"
+            instanceId={instance.id}
+            taskId={actorPendingTask.id}
+            entityId={instance.entityId}
+          />
+        ) : (
+          <ApprovalDecisionForm
+            kind={canDecideLeave ? "leave" : "correction"}
+            entityId={instance.entityId}
+          />
+        )
       ) : instance.status === "IN_REVIEW" &&
         (instance.type === "LEAVE_REQUEST" ||
-          instance.type === "ATTENDANCE_CORRECTION") ? (
+          instance.type === "ATTENDANCE_CORRECTION" ||
+          instance.type === "EMPLOYMENT_EVENT") ? (
         <p className="text-sm text-muted-foreground">{t("noDecision")}</p>
       ) : null}
       <Card>

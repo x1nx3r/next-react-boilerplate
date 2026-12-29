@@ -4277,7 +4277,7 @@
   },
   "approvals": {
     "title": "Persetujuan",
-    "description": "Tinjau tugas cuti dan kehadiran yang ditugaskan kepada Anda.",
+    "description": "Tinjau tugas persetujuan yang ditugaskan kepada Anda.",
     "filter": {
       "label": "Status persetujuan",
       "pending": "Menunggu",
@@ -4287,7 +4287,8 @@
     "emptyHelper": "Tugas yang ditugaskan kepada Anda tampil di sini saat permintaan membutuhkan keputusan.",
     "types": {
       "LEAVE_REQUEST": "Permintaan cuti",
-      "ATTENDANCE_CORRECTION": "Koreksi kehadiran"
+      "ATTENDANCE_CORRECTION": "Koreksi kehadiran",
+      "EMPLOYMENT_EVENT": "Peristiwa kepegawaian"
     },
     "workflowStatuses": {
       "DRAFT": "Draf",
@@ -4332,7 +4333,11 @@
       "correctionType": "Jenis koreksi",
       "proposedTime": "Waktu yang diusulkan",
       "entityUnavailable": "Detail permintaan tertaut tidak tersedia untuk peran Anda.",
-      "createdAt": "Dibuat"
+      "createdAt": "Dibuat",
+      "employee": "Karyawan",
+      "eventType": "Jenis peristiwa",
+      "effectiveDate": "Tanggal efektif",
+      "targetStatus": "Status baru"
     },
     "review": "Tinjau",
     "detail": {
@@ -4376,7 +4381,10 @@
         "reason": "Alasan",
         "workDate": "Tanggal kerja",
         "correctionType": "Jenis koreksi",
-        "proposedTime": "Waktu yang diusulkan"
+        "proposedTime": "Waktu yang diusulkan",
+        "eventType": "Jenis peristiwa",
+        "effectiveDate": "Tanggal efektif",
+        "targetStatus": "Status baru"
       },
       "workflowStatuses": {
         "DRAFT": "Draf",

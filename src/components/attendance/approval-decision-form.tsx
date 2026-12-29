@@ -32,31 +32,31 @@ import {
   decideCorrectionAction,
   decideLeaveAction,
 } from "@/lib/attendance/me-actions";
+import { decideWorkflowTaskAction } from "@/lib/workflow/actions";
 import { generateClientRequestId } from "./helpers";
 import { resolveAttendanceActionError } from "./schemas";
 
 type Translate = (key: string) => string;
 type DecisionAction = "APPROVE" | "REJECT" | "RETURN";
 
-export function ApprovalDecisionForm(props: {
-  kind: "leave" | "correction";
-  entityId: string;
-}) {
-  return (
-    <ApprovalDecisionFormInner
-      key={`${props.kind}:${props.entityId}`}
-      {...props}
-    />
-  );
+type ApprovalDecisionFormProps =
+  | { kind: "leave" | "correction"; entityId: string }
+  | {
+      kind: "employment-event";
+      instanceId: string;
+      taskId: string;
+      entityId?: string;
+    };
+
+export function ApprovalDecisionForm(props: ApprovalDecisionFormProps) {
+  const key =
+    props.kind === "employment-event"
+      ? `${props.kind}:${props.taskId}`
+      : `${props.kind}:${props.entityId}`;
+  return <ApprovalDecisionFormInner key={key} {...props} />;
 }
 
-function ApprovalDecisionFormInner({
-  kind,
-  entityId,
-}: {
-  kind: "leave" | "correction";
-  entityId: string;
-}) {
+function ApprovalDecisionFormInner(props: ApprovalDecisionFormProps) {
   const router = useRouter();
   const t = useTranslations("approvals.detail");
   const tCommon = useTranslations("common");
@@ -104,9 +104,28 @@ function ApprovalDecisionFormInner({
       );
     },
   });
+  const workflowAction = useAction(decideWorkflowTaskAction, {
+    onSuccess: () => {
+      toast.success(t("decided"));
+      setComment("");
+      setFormError(null);
+      setPendingAction(null);
+      setSheetOpen(false);
+      router.refresh();
+    },
+    onError: ({ error }) => {
+      setPendingAction(null);
+      setFormError(
+        (tAll as unknown as Translate)(
+          error.serverError ?? "errors.unexpected",
+        ),
+      );
+    },
+  });
   const isPending =
     leaveAction.isPending ||
     correctionAction.isPending ||
+    workflowAction.isPending ||
     pendingAction !== null;
   function submit(action: DecisionAction) {
     setFormError(null);
@@ -116,21 +135,32 @@ function ApprovalDecisionFormInner({
       return;
     }
     setPendingAction(action);
-    if (kind === "leave") {
+    if (props.kind === "leave") {
       leaveAction.execute({
-        requestId: entityId,
+        requestId: props.entityId,
         action,
         comment: commentText.length > 0 ? commentText : undefined,
         clientRequestId: generateClientRequestId("leave-decision"),
       });
       return;
     }
-    correctionAction.execute({
-      correctionId: entityId,
-      action,
-      comment: commentText.length > 0 ? commentText : undefined,
-      clientRequestId: generateClientRequestId("correction-decision"),
-    });
+    if (props.kind === "correction") {
+      correctionAction.execute({
+        correctionId: props.entityId,
+        action,
+        comment: commentText.length > 0 ? commentText : undefined,
+        clientRequestId: generateClientRequestId("correction-decision"),
+      });
+      return;
+    }
+    if (props.kind === "employment-event") {
+      workflowAction.execute({
+        instanceId: props.instanceId,
+        taskId: props.taskId,
+        action,
+        comment: commentText.length > 0 ? commentText : undefined,
+      });
+    }
   }
   function handleSheetOpenChange(open: boolean) {
     setSheetOpen(open);

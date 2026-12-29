@@ -127,6 +127,23 @@ export type LeaveTypeOption = {
   attachmentRequiredOverDays: number | null;
 };
 
+export type EmploymentEventApprovalView = {
+  eventId: string;
+  employeeId: string;
+  employeeCode: string | null;
+  employeeName: string;
+  eventType: string;
+  effectiveDate: string;
+  reason: string;
+  status: string;
+  targetStatus: string | null;
+  documentId: string | null;
+  workflowInstanceId: string | null;
+  createdBy: string;
+  appliedAt: string | null;
+  createdAt: string;
+};
+
 export type ApprovalTaskView = {
   taskId: string;
   instanceId: string;
@@ -141,6 +158,7 @@ export type ApprovalTaskView = {
   leave: LeaveApprovalDetailView | null;
   correction:
     import("@/lib/attendance/serialize").AttendanceCorrectionView | null;
+  employmentEvent: EmploymentEventApprovalView | null;
 };
 
 export type ApprovalTaskEntityView = {
@@ -152,6 +170,7 @@ export type ApprovalTaskEntityView = {
   leave: LeaveApprovalDetailView | null;
   correction:
     import("@/lib/attendance/serialize").AttendanceCorrectionView | null;
+  employmentEvent: EmploymentEventApprovalView | null;
 };
 
 export type LeaveTypeView = {
