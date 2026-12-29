@@ -190,7 +190,7 @@ export function EventCreateDialog({
   const fieldError = (message?: string) =>
     translateFieldError(message, tValidation as unknown as Translate);
   useEffect(() => {
-    form.reset(defaults);
+    form.reset(defaults, { keepFieldsRef: true });
   }, [employeeId, options, form, defaults]);
   const { execute, isPending } = useAction(createEmploymentEventAction, {
     onSuccess: ({ data }) => {
@@ -200,7 +200,7 @@ export function EventCreateDialog({
       }
       if (data.ok) {
         toast.success(t("createSuccess"));
-        form.reset(defaults);
+        form.reset(defaults, { keepFieldsRef: true });
         setOpen(false);
         router.refresh();
         return;
@@ -227,12 +227,15 @@ export function EventCreateDialog({
     const current = form.getValues();
     const nextType =
       EMPLOYMENT_EVENT_TYPES.find((value) => value === next) ?? "PROMOTION";
-    form.reset({
-      ...eventFormDefaults(nextType),
-      effectiveDate: current.effectiveDate,
-      reason: current.reason,
-      documentId: current.documentId,
-    });
+    form.reset(
+      {
+        ...eventFormDefaults(nextType),
+        effectiveDate: current.effectiveDate,
+        reason: current.reason,
+        documentId: current.documentId,
+      },
+      { keepFieldsRef: true },
+    );
     setFormError(null);
   }
 
@@ -248,7 +251,7 @@ export function EventCreateDialog({
       open={open}
       onOpenChange={(next) => {
         if (next) {
-          form.reset(defaults);
+          form.reset(defaults, { keepFieldsRef: true });
           setFormError(null);
         }
         setOpen(next);
