@@ -939,6 +939,58 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "admin.workflows.sources.USER",
       "admin.workflows.validation.stepsRequired",
       "admin.workflows.validation.duplicateKey",
+      "nav.companies",
+      "validation.invalidCompanyCode",
+      "validation.invalidCurrency",
+      "validation.invalidTimeZone",
+      "errors.COMPANY_CODE_CONFLICT",
+      "errors.COMPANY_LAST_ACTIVE",
+      "admin.companies.title",
+      "admin.companies.description",
+      "admin.companies.create",
+      "admin.companies.columns.code",
+      "admin.companies.columns.name",
+      "admin.companies.columns.timezone",
+      "admin.companies.columns.currency",
+      "admin.companies.columns.status",
+      "admin.companies.columns.employees",
+      "admin.companies.columns.orgUnits",
+      "admin.companies.columns.actions",
+      "admin.companies.statuses.ACTIVE",
+      "admin.companies.statuses.INACTIVE",
+      "admin.companies.empty",
+      "admin.companies.emptyHelper",
+      "admin.companies.dialog.createTitle",
+      "admin.companies.dialog.createDescription",
+      "admin.companies.dialog.editTitle",
+      "admin.companies.dialog.editDescription",
+      "admin.companies.dialog.code",
+      "admin.companies.dialog.codePlaceholder",
+      "admin.companies.dialog.codeHint",
+      "admin.companies.dialog.codeLockedHint",
+      "admin.companies.dialog.name",
+      "admin.companies.dialog.namePlaceholder",
+      "admin.companies.dialog.timezone",
+      "admin.companies.dialog.timezonePlaceholder",
+      "admin.companies.dialog.timezoneHint",
+      "admin.companies.dialog.currency",
+      "admin.companies.dialog.currencyPlaceholder",
+      "admin.companies.dialog.currencyHint",
+      "admin.companies.dialog.create",
+      "admin.companies.dialog.save",
+      "admin.companies.dialog.saving",
+      "admin.companies.actions.edit",
+      "admin.companies.actions.archive",
+      "admin.companies.actions.activate",
+      "admin.companies.confirm.archiveTitle",
+      "admin.companies.confirm.archiveDescription",
+      "admin.companies.confirm.activateTitle",
+      "admin.companies.confirm.activateDescription",
+      "admin.companies.lastActiveHint",
+      "admin.companies.messages.created",
+      "admin.companies.messages.updated",
+      "admin.companies.messages.archived",
+      "admin.companies.messages.activated",
     ];
     for (const key of added) {
       expect(enKeys, key).toContain(key);
@@ -952,8 +1004,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "491a1c5cc94b5210b26aa7cd5270827a336ac83e309033db5290aeb5d7afc1e7",
     );
-    expect(enKeys).toHaveLength(3729);
-    expect(idKeys).toHaveLength(3729);
+    expect(enKeys).toHaveLength(3781);
+    expect(idKeys).toHaveLength(3781);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 

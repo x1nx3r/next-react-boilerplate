@@ -133,6 +133,14 @@ attendance day recomputation in v1.
   collision returns `EMPLOYEE_CODE_CONFLICT` and retries once.
 - Codes are immutable once assigned and never reused.
 
+Company records themselves are managed at `/admin/companies` (permission
+`hris.config.manage`). Platform and Tenant Admin can create companies (code,
+name, IANA timezone, 3-letter currency), edit name/timezone/currency (code is
+immutable), and archive or reactivate them. Archiving sets
+`Company.status = INACTIVE` and is blocked when it would leave the tenant with
+no active company. Changes write `COMPANY_CREATED`, `COMPANY_UPDATED`,
+`COMPANY_ARCHIVED` or `COMPANY_ACTIVATED` audit events.
+
 ## 6. Configuration engine
 
 - `ConfigEntry(tenantId, companyId?, area, key, value Json, effectiveFrom,

@@ -93,6 +93,7 @@ describe("navigation configuration", () => {
       "/admin/users",
       "/admin/roles",
       "/admin/access",
+      "/admin/companies",
       "/admin/audit",
       "/admin/workflows",
       "/admin/configuration",
@@ -140,6 +141,7 @@ describe("navigation configuration", () => {
       "/admin/users",
       "/admin/roles",
       "/admin/access",
+      "/admin/companies",
       "/admin/audit",
       "/admin/workflows",
       "/admin/configuration",
@@ -220,7 +222,7 @@ describe("navigation configuration", () => {
     };
     expect(
       filterNavItems(adminNavItems, configOnly).map((item) => item.href),
-    ).toEqual(["/admin/configuration"]);
+    ).toEqual(["/admin/companies", "/admin/configuration"]);
     expect(
       filterNavGroups(configOnly).some((group) => group.key === "admin"),
     ).toBe(true);

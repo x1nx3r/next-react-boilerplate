@@ -11,6 +11,7 @@ import {
   ClipboardIcon as LeaveTypes,
   Columns03Icon as HiringPipeline,
   Bell01Icon as Bell,
+  Building06Icon as Companies,
   Building07Icon as Building,
   ClipboardCheckIcon as ClipboardCheck,
   GitBranch01Icon as Workflows,
@@ -89,6 +90,7 @@ export type NavTitleKey =
   | "reports"
   | "exports"
   | "access"
+  | "companies"
   | "audit"
   | "configuration"
   | "workflows"
@@ -377,6 +379,12 @@ export const adminNavItems: NavItem[] = [
     href: "/admin/access",
     icon: Lock,
     permissions: ["hris.identity.access.manage"],
+  },
+  {
+    titleKey: "companies",
+    href: "/admin/companies",
+    icon: Companies,
+    permissions: ["hris.config.manage"],
   },
   {
     titleKey: "audit",

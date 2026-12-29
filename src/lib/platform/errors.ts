@@ -32,6 +32,14 @@ export const ERROR_REGISTRY: Readonly<Record<string, ErrorDefinition>> = {
   VALIDATION_FAILED: { status: 422, message: "Input validation failed." },
   NOT_FOUND: { status: 404, message: "Resource was not found." },
   CONFLICT_STATE: { status: 409, message: "State transition is not allowed." },
+  COMPANY_CODE_CONFLICT: {
+    status: 409,
+    message: "A company with this code already exists.",
+  },
+  COMPANY_LAST_ACTIVE: {
+    status: 409,
+    message: "At least one active company is required.",
+  },
   PURGE_BLOCKED: {
     status: 409,
     message: "Purge is blocked by a legal hold or active dependency.",

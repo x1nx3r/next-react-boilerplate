@@ -126,7 +126,8 @@
       "me": "Saya"
     },
     "attendanceHistory": "Riwayat kehadiran",
-    "workflows": "Alur kerja"
+    "workflows": "Alur kerja",
+    "companies": "Perusahaan"
   },
   "auth": {
     "brand": {
@@ -259,7 +260,10 @@
     "atLeastOne": "Tambahkan minimal satu item.",
     "scoreRange": "Masukkan nilai dalam skala penilaian.",
     "dateRange": "Tanggal akhir harus sama dengan atau setelah tanggal mulai.",
-    "json": "Masukkan JSON yang valid."
+    "json": "Masukkan JSON yang valid.",
+    "invalidCompanyCode": "Gunakan 1–32 huruf, angka, tanda hubung, atau garis bawah, dimulai dengan huruf atau angka.",
+    "invalidCurrency": "Masukkan kode mata uang 3 huruf, misalnya IDR.",
+    "invalidTimeZone": "Masukkan zona waktu IANA yang valid, misalnya Asia/Jakarta."
   },
   "errors": {
     "unexpected": "Terjadi kesalahan. Coba lagi.",
@@ -389,7 +393,9 @@
     "REPORT_VIEW_CONFLICT": "Tampilan tersimpan dengan nama ini sudah ada.",
     "EXPORT_NOT_READY": "Artefak ekspor belum siap.",
     "INVITATION_INVALID": "Tautan undangan ini tidak valid atau sudah kedaluwarsa.",
-    "USER_NOT_INVITABLE": "Hanya akun aktif atau menunggu aktivasi yang dapat menerima tautan undangan."
+    "USER_NOT_INVITABLE": "Hanya akun aktif atau menunggu aktivasi yang dapat menerima tautan undangan.",
+    "COMPANY_CODE_CONFLICT": "Perusahaan dengan kode ini sudah ada.",
+    "COMPANY_LAST_ACTIVE": "Minimal harus ada satu perusahaan aktif."
   },
   "dashboard": {
     "title": "Dasbor",
@@ -4631,6 +4637,66 @@
       "validation": {
         "stepsRequired": "Tambahkan minimal satu langkah persetujuan.",
         "duplicateKey": "Kunci langkah harus unik."
+      }
+    },
+    "companies": {
+      "title": "Perusahaan",
+      "description": "Kelola perusahaan di tenant ini, termasuk zona waktu dan mata uang.",
+      "create": "Perusahaan baru",
+      "columns": {
+        "code": "Kode",
+        "name": "Nama",
+        "timezone": "Zona waktu",
+        "currency": "Mata uang",
+        "status": "Status",
+        "employees": "Karyawan",
+        "orgUnits": "Unit organisasi",
+        "actions": "Aksi"
+      },
+      "statuses": {
+        "ACTIVE": "Aktif",
+        "INACTIVE": "Nonaktif"
+      },
+      "empty": "Belum ada perusahaan",
+      "emptyHelper": "Buat perusahaan untuk mulai menetapkan unit organisasi, karyawan, dan penggajian.",
+      "dialog": {
+        "createTitle": "Perusahaan baru",
+        "createDescription": "Tambahkan perusahaan ke tenant ini. Perusahaan akan tersedia untuk unit organisasi, karyawan, dan catatan lain yang dicakup perusahaan.",
+        "editTitle": "Ubah perusahaan",
+        "editDescription": "Perbarui nama, zona waktu, atau mata uang perusahaan. Kode perusahaan tidak dapat diubah.",
+        "code": "Kode",
+        "codePlaceholder": "STC",
+        "codeHint": "Unik per tenant. Maksimal 32 huruf, angka, tanda hubung, atau garis bawah.",
+        "codeLockedHint": "Kode perusahaan tidak dapat diubah.",
+        "name": "Nama",
+        "namePlaceholder": "PT Contoh Sejahtera",
+        "timezone": "Zona waktu",
+        "timezonePlaceholder": "Asia/Jakarta",
+        "timezoneHint": "Gunakan zona waktu IANA, misalnya Asia/Jakarta.",
+        "currency": "Mata uang",
+        "currencyPlaceholder": "IDR",
+        "currencyHint": "Kode mata uang ISO tiga huruf, misalnya IDR.",
+        "create": "Buat perusahaan",
+        "save": "Simpan perubahan",
+        "saving": "Menyimpan..."
+      },
+      "actions": {
+        "edit": "Ubah",
+        "archive": "Arsipkan",
+        "activate": "Aktifkan"
+      },
+      "confirm": {
+        "archiveTitle": "Arsipkan perusahaan ini?",
+        "archiveDescription": "Arsipkan {name}? Perusahaan tetap tersimpan di riwayat dan ditandai nonaktif. Minimal harus ada satu perusahaan aktif.",
+        "activateTitle": "Aktifkan perusahaan ini?",
+        "activateDescription": "Aktifkan {name} agar dapat dipilih lagi untuk catatan baru."
+      },
+      "lastActiveHint": "Minimal harus ada satu perusahaan aktif.",
+      "messages": {
+        "created": "Perusahaan dibuat.",
+        "updated": "Perusahaan diperbarui.",
+        "archived": "Perusahaan diarsipkan.",
+        "activated": "Perusahaan diaktifkan."
       }
     }
   }

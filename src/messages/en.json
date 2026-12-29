@@ -126,7 +126,8 @@
       "me": "Me"
     },
     "attendanceHistory": "Attendance history",
-    "workflows": "Workflows"
+    "workflows": "Workflows",
+    "companies": "Companies"
   },
   "auth": {
     "brand": {
@@ -259,7 +260,10 @@
     "atLeastOne": "Add at least one item.",
     "scoreRange": "Enter a value within the rating scale.",
     "dateRange": "The end date must be on or after the start date.",
-    "json": "Enter valid JSON."
+    "json": "Enter valid JSON.",
+    "invalidCompanyCode": "Use 1–32 letters, numbers, hyphens or underscores, starting with a letter or number.",
+    "invalidCurrency": "Enter a 3-letter currency code, such as IDR.",
+    "invalidTimeZone": "Enter a valid IANA timezone, such as Asia/Jakarta."
   },
   "errors": {
     "unexpected": "Something went wrong. Try again.",
@@ -389,7 +393,9 @@
     "REPORT_VIEW_CONFLICT": "A saved view with this name already exists.",
     "EXPORT_NOT_READY": "Export artifact is not ready.",
     "INVITATION_INVALID": "This invitation link is invalid or has expired.",
-    "USER_NOT_INVITABLE": "Only active or pending accounts can receive an invitation link."
+    "USER_NOT_INVITABLE": "Only active or pending accounts can receive an invitation link.",
+    "COMPANY_CODE_CONFLICT": "A company with this code already exists.",
+    "COMPANY_LAST_ACTIVE": "At least one active company is required."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -4631,6 +4637,66 @@
       "validation": {
         "stepsRequired": "Add at least one approval step.",
         "duplicateKey": "Step keys must be unique."
+      }
+    },
+    "companies": {
+      "title": "Companies",
+      "description": "Manage companies under this tenant, including timezone and currency.",
+      "create": "New company",
+      "columns": {
+        "code": "Code",
+        "name": "Name",
+        "timezone": "Timezone",
+        "currency": "Currency",
+        "status": "Status",
+        "employees": "Employees",
+        "orgUnits": "Org units",
+        "actions": "Actions"
+      },
+      "statuses": {
+        "ACTIVE": "Active",
+        "INACTIVE": "Inactive"
+      },
+      "empty": "No companies yet",
+      "emptyHelper": "Create a company to start assigning organization units, employees and payroll.",
+      "dialog": {
+        "createTitle": "New company",
+        "createDescription": "Add a company to this tenant. It becomes available for organization units, employees and other company-scoped records.",
+        "editTitle": "Edit company",
+        "editDescription": "Update the company name, timezone or currency. The company code cannot be changed.",
+        "code": "Code",
+        "codePlaceholder": "STC",
+        "codeHint": "Unique per tenant. Up to 32 letters, numbers, hyphens or underscores.",
+        "codeLockedHint": "Company code cannot be changed.",
+        "name": "Name",
+        "namePlaceholder": "PT Contoh Sejahtera",
+        "timezone": "Timezone",
+        "timezonePlaceholder": "Asia/Jakarta",
+        "timezoneHint": "Use an IANA timezone, for example Asia/Jakarta.",
+        "currency": "Currency",
+        "currencyPlaceholder": "IDR",
+        "currencyHint": "Three-letter ISO currency code, for example IDR.",
+        "create": "Create company",
+        "save": "Save changes",
+        "saving": "Saving..."
+      },
+      "actions": {
+        "edit": "Edit",
+        "archive": "Archive",
+        "activate": "Activate"
+      },
+      "confirm": {
+        "archiveTitle": "Archive this company?",
+        "archiveDescription": "Archive {name}? It stays in history and is marked inactive. At least one active company must remain.",
+        "activateTitle": "Activate this company?",
+        "activateDescription": "Activate {name} so it can be selected for new records again."
+      },
+      "lastActiveHint": "At least one active company is required.",
+      "messages": {
+        "created": "Company created.",
+        "updated": "Company updated.",
+        "archived": "Company archived.",
+        "activated": "Company activated."
       }
     }
   }
