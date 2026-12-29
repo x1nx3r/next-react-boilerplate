@@ -59,6 +59,7 @@ export default async function AttendanceDaysPage({
   if (!can(actor, "hris.attendance.read")) {
     redirect("/403");
   }
+  const canOpenProfile = can(actor, "hris.employee.read");
   const [t, locale] = await Promise.all([
     getTranslations("attendance.daysPage"),
     getLocale(),
@@ -124,11 +125,19 @@ export default async function AttendanceDaysPage({
                 <FieldLabel htmlFor="employeeId">
                   {t("filters.employeeId")}
                 </FieldLabel>
-                <Input
+                <select
                   id="employeeId"
                   name="employeeId"
                   defaultValue={employeeId ?? ""}
-                />
+                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  <option value="">{t("filters.allEmployees")}</option>
+                  {employees.map((employee) => (
+                    <option key={employee.id} value={employee.id}>
+                      {employee.label}
+                    </option>
+                  ))}
+                </select>
               </Field>
               <Field>
                 <FieldLabel htmlFor="from">{t("filters.from")}</FieldLabel>
@@ -186,7 +195,18 @@ export default async function AttendanceDaysPage({
               {rows.data.map((day) => (
                 <TableRow key={day.id}>
                   <TableCell>
-                    {employeeLabels.get(day.employeeId) ?? "—"}
+                    {canOpenProfile ? (
+                      <Link
+                        href={
+                          `/people/${day.employeeId}?tab=attendance` as Route
+                        }
+                        className="font-medium underline-offset-4 hover:underline"
+                      >
+                        {employeeLabels.get(day.employeeId) ?? "—"}
+                      </Link>
+                    ) : (
+                      (employeeLabels.get(day.employeeId) ?? "—")
+                    )}
                   </TableCell>
                   <TableCell>{day.workDate}</TableCell>
                   <TableCell>

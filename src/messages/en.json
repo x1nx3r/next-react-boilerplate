@@ -1343,7 +1343,8 @@
         "timeline": "Timeline",
         "documents": "Documents",
         "onboarding": "Onboarding",
-        "attendanceLeave": "Attendance & leave"
+        "attendanceLeave": "Attendance & leave",
+        "attendance": "Attendance"
       },
       "sections": {
         "identity": "Identity",
@@ -2049,12 +2050,13 @@
       "title": "Attendance days",
       "description": "Computed daily attendance across employees in your scope.",
       "filters": {
-        "employeeId": "Employee ID",
+        "employeeId": "Employee",
         "from": "From",
         "to": "To",
         "status": "Status",
         "apply": "Filter",
-        "allStatuses": "All statuses"
+        "allStatuses": "All statuses",
+        "allEmployees": "All employees"
       },
       "columns": {
         "employee": "Employee",

@@ -7,6 +7,7 @@ import {
   Coins01Icon as CompensationIcon,
 } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
+import { EmployeeAttendanceTab } from "@/components/attendance/employee-attendance-tab";
 import { LeaveBalanceDialog } from "@/components/attendance/leave-balance-dialog";
 import { ProfilePolicyTab } from "@/components/attendance/profile-policy-tab";
 import { EmployeeInvitationButton } from "@/components/identity/employee-invitation-button";
@@ -76,6 +77,7 @@ const TAB_VALUES = new Set([
   "timeline",
   "documents",
   "onboarding",
+  "attendance",
   "attendance-leave",
 ]);
 
@@ -136,6 +138,8 @@ export default async function EmployeeDetailPage({
     redirect("/403");
   }
   const rawTab = firstParam(search.tab);
+  const rawMonth = firstParam(search.month);
+  const rawDate = firstParam(search.date);
   const initialTab = TAB_VALUES.has(rawTab) ? rawTab : "profile";
   let detail: EmployeeDetail;
   try {
@@ -164,6 +168,7 @@ export default async function EmployeeDetailPage({
     ]);
   const isSelf = actorEmployeeId === detail.employeeId;
   const canOnboarding = canReadOnboarding || isSelf;
+  const canViewAttendance = can(actor, "hris.attendance.read");
   const canManageWfhPolicy =
     can(actor, "hris.config.manage") ||
     can(actor, "hris.attendance.policy.manage");
@@ -175,6 +180,7 @@ export default async function EmployeeDetailPage({
     (initialTab === "timeline" && !canTimeline) ||
     (initialTab === "documents" && !canReadDocuments) ||
     (initialTab === "onboarding" && !canOnboarding) ||
+    (initialTab === "attendance" && !canViewAttendance) ||
     (initialTab === "attendance-leave" && !canViewPolicyTab)
   ) {
     redirect("/403");
@@ -430,6 +436,11 @@ export default async function EmployeeDetailPage({
           <TabsTrigger value="onboarding">
             {tDetail("tabs.onboarding")}
           </TabsTrigger>
+          {canViewAttendance ? (
+            <TabsTrigger value="attendance">
+              {tDetail("tabs.attendance")}
+            </TabsTrigger>
+          ) : null}
           {canViewPolicyTab ? (
             <TabsTrigger value="attendance-leave">
               {tDetail("tabs.attendanceLeave")}
@@ -735,6 +746,16 @@ export default async function EmployeeDetailPage({
               </CardContent>
             </Card>
           )}
+        </TabsContent>
+        <TabsContent value="attendance">
+          {canViewAttendance ? (
+            <EmployeeAttendanceTab
+              actor={actor}
+              employeeId={detail.employeeId}
+              rawMonth={rawMonth}
+              rawDate={rawDate}
+            />
+          ) : null}
         </TabsContent>
         <TabsContent value="attendance-leave">
           {canViewPolicyTab ? (

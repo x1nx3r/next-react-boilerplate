@@ -1343,7 +1343,8 @@
         "timeline": "Linimasa",
         "documents": "Dokumen",
         "onboarding": "Onboarding",
-        "attendanceLeave": "Kehadiran & cuti"
+        "attendanceLeave": "Kehadiran & cuti",
+        "attendance": "Kehadiran"
       },
       "sections": {
         "identity": "Identitas",
@@ -2049,12 +2050,13 @@
       "title": "Hari kehadiran",
       "description": "Kehadiran harian yang dihitung untuk karyawan dalam cakupan Anda.",
       "filters": {
-        "employeeId": "ID karyawan",
+        "employeeId": "Karyawan",
         "from": "Dari",
         "to": "Sampai",
         "status": "Status",
         "apply": "Saring",
-        "allStatuses": "Semua status"
+        "allStatuses": "Semua status",
+        "allEmployees": "Semua karyawan"
       },
       "columns": {
         "employee": "Karyawan",

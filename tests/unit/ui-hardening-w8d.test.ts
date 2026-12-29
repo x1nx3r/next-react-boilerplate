@@ -991,6 +991,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "admin.companies.messages.updated",
       "admin.companies.messages.archived",
       "admin.companies.messages.activated",
+      "people.detail.tabs.attendance",
+      "attendance.daysPage.filters.allEmployees",
     ];
     for (const key of added) {
       expect(enKeys, key).toContain(key);
@@ -1004,8 +1006,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "491a1c5cc94b5210b26aa7cd5270827a336ac83e309033db5290aeb5d7afc1e7",
     );
-    expect(enKeys).toHaveLength(3781);
-    expect(idKeys).toHaveLength(3781);
+    expect(enKeys).toHaveLength(3783);
+    expect(idKeys).toHaveLength(3783);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 

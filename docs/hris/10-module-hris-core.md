@@ -76,7 +76,9 @@ onboarding tasks are open -> `ONBOARDING_INCOMPLETE` (409).
 - Employee directory `/people` (search, filters, pagination, masked columns).
 - Create employee `/people/new` (two-step: identity + employment).
 - Employee detail `/people/[id]`: profile, timeline, documents, onboarding
-  checklist tabs; edit mode inline.
+  checklist and attendance calendar tabs; edit mode inline. The attendance tab
+  reuses the monthly calendar, punch photos and summary for actors holding
+  `hris.attendance.read`.
 - Self-service profile `/me/profile` (whitelisted fields only, including
   profile photo when enabled by `EMPLOYMENT.self_service_fields`).
 - Employee profile photo `GET/POST /api/v1/employees/{id}/photo`: self-service
