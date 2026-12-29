@@ -30,6 +30,7 @@ import type { AttendanceDb } from "@/lib/attendance/context";
 import type { WorkDayStatus } from "@/lib/attendance/day-computation";
 import type {
   CompanyOption,
+  DevelopmentPlanApprovalView,
   EmployeeOption,
   EmployeeOrgUnitOption,
   EmploymentEventApprovalView,
@@ -38,6 +39,7 @@ import type {
   OwnAttendanceContext,
   OwnLeaveBalanceView,
   OwnLeaveRequestView,
+  PayrollAdjustmentApprovalView,
 } from "./types";
 
 export async function listAttendanceCompanies(
@@ -572,11 +574,15 @@ export async function loadApprovalEntityDetail(
   leave: LeaveApprovalDetailView | null;
   correction: ReturnType<typeof serializeAttendanceCorrection> | null;
   employmentEvent: EmploymentEventApprovalView | null;
+  payrollAdjustment: PayrollAdjustmentApprovalView | null;
+  developmentPlan: DevelopmentPlanApprovalView | null;
 }> {
   const empty = {
     leave: null,
     correction: null,
     employmentEvent: null,
+    payrollAdjustment: null,
+    developmentPlan: null,
   };
   let instance: Awaited<ReturnType<typeof getWorkflowInstance>>;
   try {
@@ -627,7 +633,13 @@ export async function loadApprovalEntityDetail(
           ? isParticipant ||
             can(actor, "hris.employee.read", resource) ||
             can(actor, "hris.event.create", resource)
-          : false;
+          : input.type === "PAYROLL_ADJUSTMENT"
+            ? isParticipant ||
+              can(actor, "hris.payroll.adjustment.read", resource)
+            : input.type === "DEVELOPMENT_PLAN"
+              ? isParticipant ||
+                can(actor, "hris.developmentplan.manage", resource)
+              : false;
   if (!hasEntityAccess) {
     return empty;
   }
@@ -692,6 +704,8 @@ export async function loadApprovalEntityDetail(
       },
       correction: null,
       employmentEvent: null,
+      payrollAdjustment: null,
+      developmentPlan: null,
     };
   }
   if (input.type === "ATTENDANCE_CORRECTION") {
@@ -709,6 +723,8 @@ export async function loadApprovalEntityDetail(
       leave: null,
       correction: serializeAttendanceCorrection(row),
       employmentEvent: null,
+      payrollAdjustment: null,
+      developmentPlan: null,
     };
   }
   if (input.type === "EMPLOYMENT_EVENT") {
@@ -764,6 +780,110 @@ export async function loadApprovalEntityDetail(
         workflowInstanceId: row.workflowInstanceId,
         createdBy: row.createdBy,
         appliedAt: row.appliedAt ? row.appliedAt.toISOString() : null,
+        createdAt: row.createdAt.toISOString(),
+      },
+      payrollAdjustment: null,
+      developmentPlan: null,
+    };
+  }
+  if (input.type === "PAYROLL_ADJUSTMENT") {
+    const row = await prisma.payrollAdjustment.findFirst({
+      where: { id: input.entityId, tenantId: actor.tenantId },
+      include: {
+        employee: {
+          select: {
+            employeeCode: true,
+            person: { select: { legalName: true, preferredName: true } },
+          },
+        },
+      },
+    });
+    if (
+      !row ||
+      (row.workflowInstanceId !== null &&
+        row.workflowInstanceId !== instance.id)
+    ) {
+      return empty;
+    }
+    return {
+      leave: null,
+      correction: null,
+      employmentEvent: null,
+      payrollAdjustment: {
+        adjustmentId: row.id,
+        employeeId: row.employeeId,
+        employeeCode: row.employee?.employeeCode ?? null,
+        employeeName:
+          row.employee?.person.preferredName?.trim() ||
+          row.employee?.person.legalName?.trim() ||
+          row.employeeId,
+        adjustmentType: row.adjustmentType,
+        amount: row.amount.toFixed(2),
+        reason: row.reason,
+        status: row.status,
+        requestedBy: row.requestedBy,
+        appliedAt: row.appliedAt ? row.appliedAt.toISOString() : null,
+        createdAt: row.createdAt.toISOString(),
+      },
+      developmentPlan: null,
+    };
+  }
+  if (input.type === "DEVELOPMENT_PLAN") {
+    const row = await prisma.developmentPlan.findFirst({
+      where: { id: input.entityId, tenantId: actor.tenantId },
+      include: {
+        employee: {
+          select: {
+            employeeCode: true,
+            person: { select: { legalName: true, preferredName: true } },
+          },
+        },
+        cycle: { select: { name: true } },
+      },
+    });
+    if (
+      !row ||
+      (row.workflowInstanceId !== null &&
+        row.workflowInstanceId !== instance.id)
+    ) {
+      return empty;
+    }
+    const rawItems: readonly unknown[] = Array.isArray(row.items)
+      ? row.items
+      : [];
+    const items = rawItems.flatMap((entry) => {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+        return [];
+      }
+      const item = entry as Record<string, unknown>;
+      return [
+        {
+          action: typeof item.action === "string" ? item.action : "",
+          type: typeof item.type === "string" ? item.type : "",
+          targetDate:
+            typeof item.targetDate === "string" ? item.targetDate : null,
+          successMeasure:
+            typeof item.successMeasure === "string" ? item.successMeasure : "",
+        },
+      ];
+    });
+    return {
+      leave: null,
+      correction: null,
+      employmentEvent: null,
+      payrollAdjustment: null,
+      developmentPlan: {
+        planId: row.id,
+        employeeId: row.employeeId,
+        employeeCode: row.employee?.employeeCode ?? null,
+        employeeName:
+          row.employee?.person.preferredName?.trim() ||
+          row.employee?.person.legalName?.trim() ||
+          row.employeeId,
+        status: row.status,
+        cycleName: row.cycle?.name ?? null,
+        items,
+        approvedAt: row.approvedAt ? row.approvedAt.toISOString() : null,
         createdAt: row.createdAt.toISOString(),
       },
     };

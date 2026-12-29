@@ -4288,7 +4288,11 @@
     "types": {
       "LEAVE_REQUEST": "Leave request",
       "ATTENDANCE_CORRECTION": "Attendance correction",
-      "EMPLOYMENT_EVENT": "Employment event"
+      "EMPLOYMENT_EVENT": "Employment event",
+      "PAYROLL_ADJUSTMENT": "Payroll adjustment",
+      "DEVELOPMENT_PLAN": "Development plan",
+      "VACANCY_PUBLISH": "Vacancy publish",
+      "ONBOARDING_WAIVER": "Onboarding waiver"
     },
     "workflowStatuses": {
       "DRAFT": "Draft",
@@ -4337,7 +4341,11 @@
       "employee": "Employee",
       "eventType": "Event type",
       "effectiveDate": "Effective date",
-      "targetStatus": "New status"
+      "targetStatus": "New status",
+      "adjustmentType": "Adjustment type",
+      "amount": "Amount",
+      "cycle": "Cycle",
+      "planItems": "Plan items"
     },
     "review": "Review",
     "detail": {
@@ -4384,7 +4392,11 @@
         "proposedTime": "Proposed time",
         "eventType": "Event type",
         "effectiveDate": "Effective date",
-        "targetStatus": "New status"
+        "targetStatus": "New status",
+        "adjustmentType": "Adjustment type",
+        "amount": "Amount",
+        "cycle": "Cycle",
+        "planItems": "Plan items"
       },
       "workflowStatuses": {
         "DRAFT": "Draft",

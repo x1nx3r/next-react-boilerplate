@@ -144,6 +144,37 @@ export type EmploymentEventApprovalView = {
   createdAt: string;
 };
 
+export type PayrollAdjustmentApprovalView = {
+  adjustmentId: string;
+  employeeId: string;
+  employeeCode: string | null;
+  employeeName: string;
+  adjustmentType: string;
+  amount: string;
+  reason: string;
+  status: string;
+  requestedBy: string;
+  appliedAt: string | null;
+  createdAt: string;
+};
+
+export type DevelopmentPlanApprovalView = {
+  planId: string;
+  employeeId: string;
+  employeeCode: string | null;
+  employeeName: string;
+  status: string;
+  cycleName: string | null;
+  items: Array<{
+    action: string;
+    type: string;
+    targetDate: string | null;
+    successMeasure: string;
+  }>;
+  approvedAt: string | null;
+  createdAt: string;
+};
+
 export type ApprovalTaskView = {
   taskId: string;
   instanceId: string;
@@ -159,6 +190,8 @@ export type ApprovalTaskView = {
   correction:
     import("@/lib/attendance/serialize").AttendanceCorrectionView | null;
   employmentEvent: EmploymentEventApprovalView | null;
+  payrollAdjustment: PayrollAdjustmentApprovalView | null;
+  developmentPlan: DevelopmentPlanApprovalView | null;
 };
 
 export type ApprovalTaskEntityView = {
@@ -171,6 +204,8 @@ export type ApprovalTaskEntityView = {
   correction:
     import("@/lib/attendance/serialize").AttendanceCorrectionView | null;
   employmentEvent: EmploymentEventApprovalView | null;
+  payrollAdjustment: PayrollAdjustmentApprovalView | null;
+  developmentPlan: DevelopmentPlanApprovalView | null;
 };
 
 export type LeaveTypeView = {

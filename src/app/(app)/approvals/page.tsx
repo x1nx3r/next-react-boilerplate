@@ -80,12 +80,7 @@ export default async function ApprovalsPage({
   }
   const status = isWorkflowTaskStatus(statusRaw) ? statusRaw : "PENDING";
   const tasks = await listMyApprovals(actor, { status });
-  const supportedTasks = tasks.filter(
-    (task) =>
-      task.instance.type === "LEAVE_REQUEST" ||
-      task.instance.type === "ATTENDANCE_CORRECTION" ||
-      task.instance.type === "EMPLOYMENT_EVENT",
-  );
+  const supportedTasks = tasks;
   const timezoneContext = await getTenantTimezoneContext(actor);
   const uniqueTasks = [
     ...new Map(
@@ -113,6 +108,8 @@ export default async function ApprovalsPage({
       leave: null,
       correction: null,
       employmentEvent: null,
+      payrollAdjustment: null,
+      developmentPlan: null,
     };
     return {
       taskId: task.id,
@@ -131,6 +128,8 @@ export default async function ApprovalsPage({
       leave: detail.leave,
       correction: detail.correction,
       employmentEvent: detail.employmentEvent,
+      payrollAdjustment: detail.payrollAdjustment,
+      developmentPlan: detail.developmentPlan,
     };
   });
   const allText = tAll as unknown as (key: string) => string;
@@ -206,7 +205,15 @@ export default async function ApprovalsPage({
                             ? t("types.ATTENDANCE_CORRECTION")
                             : item.workflowType === "EMPLOYMENT_EVENT"
                               ? t("types.EMPLOYMENT_EVENT")
-                              : item.workflowType}
+                              : item.workflowType === "PAYROLL_ADJUSTMENT"
+                                ? t("types.PAYROLL_ADJUSTMENT")
+                                : item.workflowType === "DEVELOPMENT_PLAN"
+                                  ? t("types.DEVELOPMENT_PLAN")
+                                  : item.workflowType === "VACANCY_PUBLISH"
+                                    ? t("types.VACANCY_PUBLISH")
+                                    : item.workflowType === "ONBOARDING_WAIVER"
+                                      ? t("types.ONBOARDING_WAIVER")
+                                      : item.workflowType}
                       </CardTitle>
                       <CardDescription className="text-xs sm:text-sm">
                         {t("fields.dueAt")}:{" "}
@@ -367,6 +374,114 @@ export default async function ApprovalsPage({
                         </dt>
                         <dd className="break-words">
                           {item.employmentEvent.reason}
+                        </dd>
+                      </div>
+                    </dl>
+                  ) : item.payrollAdjustment ? (
+                    <dl className="grid gap-x-4 gap-y-2.5 sm:grid-cols-2">
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
+                          {t("fields.employee")}
+                        </dt>
+                        <dd className="break-words">
+                          {item.payrollAdjustment.employeeName}
+                          {item.payrollAdjustment.employeeCode
+                            ? ` (${item.payrollAdjustment.employeeCode})`
+                            : ""}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
+                          {t("fields.adjustmentType")}
+                        </dt>
+                        <dd className="break-words">
+                          {allText(
+                            `payroll.adjustmentTypes.${item.payrollAdjustment.adjustmentType}`,
+                          )}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
+                          {t("fields.amount")}
+                        </dt>
+                        <dd className="break-words tabular-nums">
+                          {item.payrollAdjustment.amount}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
+                          {t("fields.status")}
+                        </dt>
+                        <dd className="break-words">
+                          {allText(
+                            `payroll.statuses.${item.payrollAdjustment.status}`,
+                          )}
+                        </dd>
+                      </div>
+                      <div className="min-w-0 sm:col-span-2">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
+                          {t("fields.reason")}
+                        </dt>
+                        <dd className="break-words">
+                          {item.payrollAdjustment.reason}
+                        </dd>
+                      </div>
+                    </dl>
+                  ) : item.developmentPlan ? (
+                    <dl className="grid gap-x-4 gap-y-2.5 sm:grid-cols-2">
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
+                          {t("fields.employee")}
+                        </dt>
+                        <dd className="break-words">
+                          {item.developmentPlan.employeeName}
+                          {item.developmentPlan.employeeCode
+                            ? ` (${item.developmentPlan.employeeCode})`
+                            : ""}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
+                          {t("fields.status")}
+                        </dt>
+                        <dd className="break-words">
+                          {allText(
+                            `performance.enums.planStatus.${item.developmentPlan.status}`,
+                          )}
+                        </dd>
+                      </div>
+                      {item.developmentPlan.cycleName ? (
+                        <div className="min-w-0">
+                          <dt className="text-xs text-muted-foreground sm:text-sm">
+                            {t("fields.cycle")}
+                          </dt>
+                          <dd className="break-words">
+                            {item.developmentPlan.cycleName}
+                          </dd>
+                        </div>
+                      ) : null}
+                      <div className="min-w-0 sm:col-span-2">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
+                          {t("fields.planItems")}
+                        </dt>
+                        <dd className="flex flex-col gap-1 break-words">
+                          {item.developmentPlan.items.length === 0 ? (
+                            <span>—</span>
+                          ) : (
+                            item.developmentPlan.items.map(
+                              (planItem, index) => (
+                                <span key={`${item.taskId}-item-${index}`}>
+                                  {[
+                                    planItem.action,
+                                    planItem.type,
+                                    planItem.targetDate,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </span>
+                              ),
+                            )
+                          )}
                         </dd>
                       </div>
                     </dl>

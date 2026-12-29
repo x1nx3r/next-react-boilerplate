@@ -42,7 +42,7 @@ type DecisionAction = "APPROVE" | "REJECT" | "RETURN";
 type ApprovalDecisionFormProps =
   | { kind: "leave" | "correction"; entityId: string }
   | {
-      kind: "employment-event";
+      kind: "workflow";
       instanceId: string;
       taskId: string;
       entityId?: string;
@@ -50,7 +50,7 @@ type ApprovalDecisionFormProps =
 
 export function ApprovalDecisionForm(props: ApprovalDecisionFormProps) {
   const key =
-    props.kind === "employment-event"
+    props.kind === "workflow"
       ? `${props.kind}:${props.taskId}`
       : `${props.kind}:${props.entityId}`;
   return <ApprovalDecisionFormInner key={key} {...props} />;
@@ -153,7 +153,7 @@ function ApprovalDecisionFormInner(props: ApprovalDecisionFormProps) {
       });
       return;
     }
-    if (props.kind === "employment-event") {
+    if (props.kind === "workflow") {
       workflowAction.execute({
         instanceId: props.instanceId,
         taskId: props.taskId,

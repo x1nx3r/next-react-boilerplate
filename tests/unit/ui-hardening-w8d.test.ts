@@ -868,6 +868,18 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "approvals.detail.labels.eventType",
       "approvals.detail.labels.effectiveDate",
       "approvals.detail.labels.targetStatus",
+      "approvals.types.PAYROLL_ADJUSTMENT",
+      "approvals.types.DEVELOPMENT_PLAN",
+      "approvals.types.VACANCY_PUBLISH",
+      "approvals.types.ONBOARDING_WAIVER",
+      "approvals.fields.adjustmentType",
+      "approvals.fields.amount",
+      "approvals.fields.cycle",
+      "approvals.fields.planItems",
+      "approvals.detail.labels.adjustmentType",
+      "approvals.detail.labels.amount",
+      "approvals.detail.labels.cycle",
+      "approvals.detail.labels.planItems",
     ];
     for (const key of added) {
       expect(enKeys, key).toContain(key);
@@ -881,8 +893,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "491a1c5cc94b5210b26aa7cd5270827a336ac83e309033db5290aeb5d7afc1e7",
     );
-    expect(enKeys).toHaveLength(3658);
-    expect(idKeys).toHaveLength(3658);
+    expect(enKeys).toHaveLength(3670);
+    expect(idKeys).toHaveLength(3670);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 

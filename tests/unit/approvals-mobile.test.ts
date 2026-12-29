@@ -149,7 +149,7 @@ describe("mobile approval decision bottom sheet", () => {
   it("routes employment event decisions through the generic workflow task action", async () => {
     render(
       createElement(ApprovalDecisionForm, {
-        kind: "employment-event",
+        kind: "workflow",
         instanceId: "wf-1",
         taskId: "task-1",
         entityId: "event-1",

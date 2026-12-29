@@ -4288,7 +4288,11 @@
     "types": {
       "LEAVE_REQUEST": "Permintaan cuti",
       "ATTENDANCE_CORRECTION": "Koreksi kehadiran",
-      "EMPLOYMENT_EVENT": "Peristiwa kepegawaian"
+      "EMPLOYMENT_EVENT": "Peristiwa kepegawaian",
+      "PAYROLL_ADJUSTMENT": "Penyesuaian penggajian",
+      "DEVELOPMENT_PLAN": "Rencana pengembangan",
+      "VACANCY_PUBLISH": "Publikasi lowongan",
+      "ONBOARDING_WAIVER": "Pembebasan onboarding"
     },
     "workflowStatuses": {
       "DRAFT": "Draf",
@@ -4337,7 +4341,11 @@
       "employee": "Karyawan",
       "eventType": "Jenis peristiwa",
       "effectiveDate": "Tanggal efektif",
-      "targetStatus": "Status baru"
+      "targetStatus": "Status baru",
+      "adjustmentType": "Jenis penyesuaian",
+      "amount": "Jumlah",
+      "cycle": "Siklus",
+      "planItems": "Item rencana"
     },
     "review": "Tinjau",
     "detail": {
@@ -4384,7 +4392,11 @@
         "proposedTime": "Waktu yang diusulkan",
         "eventType": "Jenis peristiwa",
         "effectiveDate": "Tanggal efektif",
-        "targetStatus": "Status baru"
+        "targetStatus": "Status baru",
+        "adjustmentType": "Jenis penyesuaian",
+        "amount": "Jumlah",
+        "cycle": "Siklus",
+        "planItems": "Item rencana"
       },
       "workflowStatuses": {
         "DRAFT": "Draf",
