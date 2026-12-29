@@ -125,7 +125,8 @@
       "work": "Work",
       "me": "Me"
     },
-    "attendanceHistory": "Attendance history"
+    "attendanceHistory": "Attendance history",
+    "workflows": "Workflows"
   },
   "auth": {
     "brand": {
@@ -4558,6 +4559,78 @@
         "ratingScaleFlag": "Enable ten-point scale before setting a rating scale above 5.",
         "invalidDocumentCode": "Use uppercase letters, numbers and underscores only.",
         "duplicateDocumentType": "This document type code is already listed."
+      }
+    },
+    "workflows": {
+      "title": "Workflow approvals",
+      "description": "Choose which requests require approval and who approves them.",
+      "descriptions": {
+        "LEAVE_REQUEST": "Leave requests and their approval chain.",
+        "ATTENDANCE_CORRECTION": "Attendance correction requests before applying.",
+        "EMPLOYMENT_EVENT": "Promotion, transfer, manager change, contract change, status change and other employment events.",
+        "PAYROLL_ADJUSTMENT": "Payroll adjustments before they affect a run.",
+        "DEVELOPMENT_PLAN": "Development plans submitted for activation.",
+        "VACANCY_PUBLISH": "Vacancy publishing approval.",
+        "ONBOARDING_WAIVER": "Onboarding waiver approval."
+      },
+      "notConfigured": "Not configured",
+      "notConfiguredHint": "No active definition exists for this workflow type.",
+      "autoApprove": "Auto-approve",
+      "autoApproveHint": "Requests apply without approval.",
+      "approvalRequired": "Approval required",
+      "versionInfo": "Version {version} · updated {date}",
+      "stepsDetail": "{count, plural, =1 {1 step} other {# steps}} · {selfApproval}",
+      "selfApprovalAllowed": "Self-approval allowed",
+      "selfApprovalBlocked": "Self-approval blocked",
+      "configure": "Configure",
+      "dialogTitle": "Configure {type}",
+      "dialogDescription": "Set whether requests need approval and who must approve them.",
+      "requireApproval": "Require approval",
+      "requireApprovalHint": "Turn off to apply requests without a workflow approval.",
+      "stepsTitle": "Approval steps",
+      "stepsHint": "Approvers are checked in order.",
+      "addStep": "Add step",
+      "removeStep": "Remove step",
+      "noSteps": "Add at least one step.",
+      "stepNumber": "Step {number}",
+      "scopeCompany": "Company scope",
+      "allCompanies": "All companies",
+      "scopeCompanyHint": "Limit this definition to one company, or leave it tenant-wide.",
+      "allowSelfApproval": "Allow self-approval",
+      "allowSelfApprovalHint": "Allow the requester to approve their own request.",
+      "dialogScopeNote": "Saving creates a new active version. Existing pending approvals keep their current workflow.",
+      "save": "Save workflow",
+      "saving": "Saving...",
+      "messages": {
+        "saved": "Workflow definition updated."
+      },
+      "fields": {
+        "key": "Step key",
+        "keyPlaceholder": "e.g. manager",
+        "keyHint": "Unique key within this workflow.",
+        "mode": "Mode",
+        "approverSource": "Approver source",
+        "role": "Role",
+        "rolePlaceholder": "Select role",
+        "user": "User",
+        "userPlaceholder": "Select user",
+        "slaHours": "SLA hours",
+        "escalateAfterHours": "Escalate after hours",
+        "escalationRole": "Escalation role",
+        "escalationRoleNone": "No escalation"
+      },
+      "modes": {
+        "SEQUENTIAL": "Sequential",
+        "PARALLEL": "Parallel"
+      },
+      "sources": {
+        "MANAGER": "Direct manager",
+        "ROLE": "Role",
+        "USER": "Specific user"
+      },
+      "validation": {
+        "stepsRequired": "Add at least one approval step.",
+        "duplicateKey": "Step keys must be unique."
       }
     }
   }

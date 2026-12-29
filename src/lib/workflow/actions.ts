@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { authActionClient } from "@/lib/safe-action";
+import { authActionClient, permissionActionClient } from "@/lib/safe-action";
+import { upsertWorkflowDefinition } from "@/lib/workflow/definitions";
 import { act } from "@/lib/workflow/engine";
 
 const workflowActionSchema = z.enum(["APPROVE", "REJECT", "RETURN"], {
@@ -32,4 +33,27 @@ export const decideWorkflowTaskAction = authActionClient
     revalidatePath(`/approvals/${parsedInput.instanceId}`);
     revalidatePath("/people");
     return { ok: true as const, status: instance.status };
+  });
+
+const saveWorkflowDefinitionSchema = z.object({
+  type: z.string().trim().min(1, "validation.required").max(64),
+  config: z.unknown(),
+});
+
+export const saveWorkflowDefinitionAction = permissionActionClient(
+  "hris.workflow.config",
+)
+  .inputSchema(saveWorkflowDefinitionSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    const created = await upsertWorkflowDefinition(ctx.actor, {
+      type: parsedInput.type,
+      config: parsedInput.config,
+    });
+    revalidatePath("/admin/workflows");
+    revalidatePath("/approvals");
+    return {
+      ok: true as const,
+      id: created.id,
+      version: created.version,
+    };
   });

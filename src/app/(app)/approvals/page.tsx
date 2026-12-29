@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
+import { Settings02Icon } from "@x1nx3r/altics-react-icons";
 import { getLocale, getTranslations } from "next-intl/server";
 import { FormAlert } from "@/components/auth/form-alert";
 import { PageHeader } from "@/components/common/page-header";
@@ -148,38 +149,53 @@ export default async function ApprovalsPage({
         description={t("description")}
         hideIntroOnMobile
         actions={
-          <div
-            role="group"
-            aria-label={t("filter.label")}
-            className="grid w-full grid-cols-2 gap-1 rounded-full border border-border p-1 sm:flex sm:w-auto sm:items-center"
-          >
-            <Button
-              variant={status === "PENDING" ? "secondary" : "ghost"}
-              size="sm"
-              asChild
-              className="h-11 w-full sm:h-8 sm:w-auto"
-            >
-              <Link
-                href={pendingHref as Route}
-                aria-current={status === "PENDING" ? "page" : undefined}
+          <>
+            {hasAny(actor, ["hris.workflow.config"]) ? (
+              <Button
+                variant="outline"
+                size="sm"
+                asChild
+                className="h-11 w-full sm:h-8 sm:w-auto"
               >
-                {t("filter.pending")}
-              </Link>
-            </Button>
-            <Button
-              variant={status === "COMPLETED" ? "secondary" : "ghost"}
-              size="sm"
-              asChild
-              className="h-11 w-full sm:h-8 sm:w-auto"
+                <Link href={"/admin/workflows" as Route}>
+                  <Settings02Icon />
+                  {allText("nav.workflows")}
+                </Link>
+              </Button>
+            ) : null}
+            <div
+              role="group"
+              aria-label={t("filter.label")}
+              className="grid w-full grid-cols-2 gap-1 rounded-full border border-border p-1 sm:flex sm:w-auto sm:items-center"
             >
-              <Link
-                href={completedHref as Route}
-                aria-current={status === "COMPLETED" ? "page" : undefined}
+              <Button
+                variant={status === "PENDING" ? "secondary" : "ghost"}
+                size="sm"
+                asChild
+                className="h-11 w-full sm:h-8 sm:w-auto"
               >
-                {t("filter.completed")}
-              </Link>
-            </Button>
-          </div>
+                <Link
+                  href={pendingHref as Route}
+                  aria-current={status === "PENDING" ? "page" : undefined}
+                >
+                  {t("filter.pending")}
+                </Link>
+              </Button>
+              <Button
+                variant={status === "COMPLETED" ? "secondary" : "ghost"}
+                size="sm"
+                asChild
+                className="h-11 w-full sm:h-8 sm:w-auto"
+              >
+                <Link
+                  href={completedHref as Route}
+                  aria-current={status === "COMPLETED" ? "page" : undefined}
+                >
+                  {t("filter.completed")}
+                </Link>
+              </Button>
+            </div>
+          </>
         }
       />
       {errorMessage ? <FormAlert message={errorMessage} /> : null}

@@ -190,6 +190,11 @@ createdBy, reason?)`. `getConfig(tenantId, companyId, area, key)` returns the
 | DOCUMENTS    | `export_retention_hours`     | 24                                                                               |
 
 - Workflow definitions are stored in `WorkflowDefinition`, not `ConfigEntry`.
+  Actors holding `hris.workflow.config` manage them at `/admin/workflows`
+  (or through `GET/POST /api/v1/workflow-definitions`). A config with
+  `steps: []` applies new requests without an approval workflow; saving a
+  definition creates a new active version and leaves existing pending tasks
+  unchanged.
 
 ATTENDANCE policy keys may alternatively be written/read by actors holding
 `hris.attendance.policy.manage` (Attendance Admin), and LEAVE policy keys by

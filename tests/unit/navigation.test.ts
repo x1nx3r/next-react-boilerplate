@@ -94,6 +94,7 @@ describe("navigation configuration", () => {
       "/admin/roles",
       "/admin/access",
       "/admin/audit",
+      "/admin/workflows",
       "/admin/configuration",
       "/hiring/vacancies",
       "/hiring/pipeline",
@@ -140,6 +141,7 @@ describe("navigation configuration", () => {
       "/admin/roles",
       "/admin/access",
       "/admin/audit",
+      "/admin/workflows",
       "/admin/configuration",
     ]);
     expect(shouldShowAdminGroup(platformAdmin)).toBe(true);
@@ -203,6 +205,16 @@ describe("navigation configuration", () => {
     expect(
       filterNavItems(adminNavItems, rolesOnly).map((item) => item.href),
     ).toEqual(["/admin/roles"]);
+    const workflowOnly: NavUser = {
+      permissions: ["hris.workflow.config"],
+    };
+    expect(
+      filterNavItems(adminNavItems, workflowOnly).map((item) => item.href),
+    ).toEqual(["/admin/workflows"]);
+    expect(
+      filterNavGroups(workflowOnly).some((group) => group.key === "admin"),
+    ).toBe(true);
+
     const configOnly: NavUser = {
       permissions: ["hris.config.manage"],
     };

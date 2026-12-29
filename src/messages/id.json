@@ -125,7 +125,8 @@
       "work": "Kerja",
       "me": "Saya"
     },
-    "attendanceHistory": "Riwayat kehadiran"
+    "attendanceHistory": "Riwayat kehadiran",
+    "workflows": "Alur kerja"
   },
   "auth": {
     "brand": {
@@ -4558,6 +4559,78 @@
         "ratingScaleFlag": "Aktifkan skala sepuluh poin sebelum mengatur skala di atas 5.",
         "invalidDocumentCode": "Gunakan huruf kapital, angka, dan garis bawah saja.",
         "duplicateDocumentType": "Kode jenis dokumen ini sudah tercantum."
+      }
+    },
+    "workflows": {
+      "title": "Persetujuan alur kerja",
+      "description": "Pilih permintaan yang memerlukan persetujuan dan siapa yang menyetujuinya.",
+      "descriptions": {
+        "LEAVE_REQUEST": "Permintaan cuti dan rantai persetujuannya.",
+        "ATTENDANCE_CORRECTION": "Permintaan koreksi kehadiran sebelum diterapkan.",
+        "EMPLOYMENT_EVENT": "Promosi, mutasi, perubahan atasan, kontrak, status, dan peristiwa kepegawaian lainnya.",
+        "PAYROLL_ADJUSTMENT": "Penyesuaian penggajian sebelum memengaruhi proses.",
+        "DEVELOPMENT_PLAN": "Rencana pengembangan yang diajukan untuk aktivasi.",
+        "VACANCY_PUBLISH": "Persetujuan publikasi lowongan.",
+        "ONBOARDING_WAIVER": "Persetujuan pembebasan onboarding."
+      },
+      "notConfigured": "Belum dikonfigurasi",
+      "notConfiguredHint": "Belum ada definisi aktif untuk jenis alur kerja ini.",
+      "autoApprove": "Otomatis disetujui",
+      "autoApproveHint": "Permintaan diterapkan tanpa persetujuan.",
+      "approvalRequired": "Perlu persetujuan",
+      "versionInfo": "Versi {version} · diperbarui {date}",
+      "stepsDetail": "{count} langkah · {selfApproval}",
+      "selfApprovalAllowed": "Persetujuan sendiri diizinkan",
+      "selfApprovalBlocked": "Persetujuan sendiri diblokir",
+      "configure": "Konfigurasi",
+      "dialogTitle": "Konfigurasi {type}",
+      "dialogDescription": "Atur apakah permintaan memerlukan persetujuan dan siapa yang harus menyetujuinya.",
+      "requireApproval": "Wajib persetujuan",
+      "requireApprovalHint": "Matikan agar permintaan diterapkan tanpa persetujuan alur kerja.",
+      "stepsTitle": "Langkah persetujuan",
+      "stepsHint": "Penerima persetujuan diperiksa berurutan.",
+      "addStep": "Tambah langkah",
+      "removeStep": "Hapus langkah",
+      "noSteps": "Tambahkan minimal satu langkah.",
+      "stepNumber": "Langkah {number}",
+      "scopeCompany": "Cakupan perusahaan",
+      "allCompanies": "Semua perusahaan",
+      "scopeCompanyHint": "Batasi definisi ini ke satu perusahaan, atau biarkan berlaku untuk seluruh tenant.",
+      "allowSelfApproval": "Izinkan persetujuan sendiri",
+      "allowSelfApprovalHint": "Izinkan pemohon menyetujui permintaannya sendiri.",
+      "dialogScopeNote": "Menyimpan akan membuat versi aktif baru. Persetujuan tertunda yang ada tetap memakai alur kerja saat ini.",
+      "save": "Simpan alur kerja",
+      "saving": "Menyimpan...",
+      "messages": {
+        "saved": "Definisi alur kerja diperbarui."
+      },
+      "fields": {
+        "key": "Kunci langkah",
+        "keyPlaceholder": "mis. manager",
+        "keyHint": "Unik dalam alur kerja ini.",
+        "mode": "Mode",
+        "approverSource": "Sumber penyetuju",
+        "role": "Peran",
+        "rolePlaceholder": "Pilih peran",
+        "user": "Pengguna",
+        "userPlaceholder": "Pilih pengguna",
+        "slaHours": "Jam SLA",
+        "escalateAfterHours": "Eskalasi setelah jam",
+        "escalationRole": "Peran eskalasi",
+        "escalationRoleNone": "Tanpa eskalasi"
+      },
+      "modes": {
+        "SEQUENTIAL": "Berurutan",
+        "PARALLEL": "Paralel"
+      },
+      "sources": {
+        "MANAGER": "Atasan langsung",
+        "ROLE": "Peran",
+        "USER": "Pengguna tertentu"
+      },
+      "validation": {
+        "stepsRequired": "Tambahkan minimal satu langkah persetujuan.",
+        "duplicateKey": "Kunci langkah harus unik."
       }
     }
   }

@@ -13,6 +13,7 @@ import {
   Bell01Icon as Bell,
   Building07Icon as Building,
   ClipboardCheckIcon as ClipboardCheck,
+  GitBranch01Icon as Workflows,
   GraduationHat01Icon as Competency,
   Key01Icon as KeyRound,
   LayoutGrid01Icon as LayoutGrid,
@@ -90,6 +91,7 @@ export type NavTitleKey =
   | "access"
   | "audit"
   | "configuration"
+  | "workflows"
   | "notifications";
 
 export type NavItem = {
@@ -383,6 +385,12 @@ export const adminNavItems: NavItem[] = [
     permissions: ["hris.audit.read"],
   },
   {
+    titleKey: "workflows",
+    href: "/admin/workflows",
+    icon: Workflows,
+    permissions: ["hris.workflow.config"],
+  },
+  {
     titleKey: "configuration",
     href: "/admin/configuration",
     icon: Configuration,
@@ -395,6 +403,7 @@ export const ADMIN_GROUP_PERMISSIONS: string[] = [
   "hris.identity.role.read",
   "hris.identity.access.manage",
   "hris.audit.read",
+  "hris.workflow.config",
   "hris.config.manage",
 ];
 

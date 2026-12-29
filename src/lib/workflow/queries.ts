@@ -139,3 +139,32 @@ export async function listWorkflowDefinitions(
     orderBy: [{ type: "asc" }, { version: "desc" }],
   });
 }
+
+export async function listWorkflowDefinitionAdminOptions(actor: ActorContext) {
+  requireWorkflowActor(actor);
+  requirePermission(actor, "hris.workflow.config", {
+    tenantId: actor.tenantId,
+  });
+  const db = getPlatformPrisma();
+  const [companies, users, roles] = await Promise.all([
+    db.company.findMany({
+      where: { tenantId: actor.tenantId },
+      select: { id: true, code: true, name: true },
+      orderBy: { code: "asc" },
+    }),
+    db.user.findMany({
+      where: { tenantId: actor.tenantId, status: "ACTIVE" },
+      select: { id: true, name: true, email: true },
+      orderBy: { name: "asc" },
+      take: 500,
+    }),
+    db.role.findMany({
+      where: {
+        OR: [{ tenantId: null }, { tenantId: actor.tenantId }],
+      },
+      select: { code: true, name: true, kind: true },
+      orderBy: [{ code: "asc" }],
+    }),
+  ]);
+  return { companies, users, roles };
+}

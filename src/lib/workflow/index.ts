@@ -1,4 +1,7 @@
-export { upsertWorkflowDefinition } from "@/lib/workflow/definitions";
+export {
+  parseWorkflowDefinitionConfig,
+  upsertWorkflowDefinition,
+} from "@/lib/workflow/definitions";
 export {
   act,
   cancelWorkflow,
@@ -12,5 +15,6 @@ export { createDelegation, endDelegation } from "@/lib/workflow/delegation";
 export {
   getWorkflowInstance,
   listMyApprovals,
+  listWorkflowDefinitionAdminOptions,
   listWorkflowDefinitions,
 } from "@/lib/workflow/queries";
