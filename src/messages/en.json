@@ -4357,7 +4357,7 @@
     "review": "Review",
     "detail": {
       "title": "Approval detail",
-      "description": "Review workflow {id} and its history.",
+      "description": "Review this approval request and its history.",
       "back": "Back to approvals",
       "summaryTitle": "Workflow",
       "workflowType": "Request type",

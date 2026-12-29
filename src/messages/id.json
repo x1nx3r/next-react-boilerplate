@@ -4357,7 +4357,7 @@
     "review": "Tinjau",
     "detail": {
       "title": "Detail persetujuan",
-      "description": "Tinjau alur kerja {id} beserta riwayatnya.",
+      "description": "Tinjau permintaan persetujuan ini beserta riwayatnya.",
       "back": "Kembali ke persetujuan",
       "summaryTitle": "Alur kerja",
       "workflowType": "Jenis permintaan",

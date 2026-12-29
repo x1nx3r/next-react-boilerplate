@@ -1,4 +1,5 @@
 import "server-only";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { can, PermissionError } from "@/lib/identity/authorize";
@@ -41,6 +42,10 @@ import type {
   OwnLeaveRequestView,
   PayrollAdjustmentApprovalView,
 } from "./types";
+import {
+  buildApprovalDisplayDirectory,
+  type ApprovalDisplayDirectory,
+} from "./approval-display";
 
 export async function listAttendanceCompanies(
   actor: ActorContext,
@@ -558,6 +563,59 @@ export async function getEmployeeTimezones(
       resolveCompanyTimezone(timezoneContext, employee.companyId),
     ]),
   );
+}
+
+/**
+ * Resolves display labels for users and employees referenced by an approval
+ * detail view. Missing records collapse to an em dash instead of exposing raw
+ * ULIDs in the UI.
+ */
+export async function getApprovalDisplayDirectory(
+  actor: ActorContext,
+  input: {
+    userIds?: readonly (string | null | undefined)[];
+    employeeIds?: readonly (string | null | undefined)[];
+  },
+  tx?: Prisma.TransactionClient,
+): Promise<ApprovalDisplayDirectory> {
+  const userIds = [
+    ...new Set(
+      (input.userIds ?? [])
+        .filter((id): id is string => typeof id === "string")
+        .map((id) => id.trim())
+        .filter((id) => id.length > 0),
+    ),
+  ];
+  const employeeIds = [
+    ...new Set(
+      (input.employeeIds ?? [])
+        .filter((id): id is string => typeof id === "string")
+        .map((id) => id.trim())
+        .filter((id) => id.length > 0),
+    ),
+  ];
+  const db = tx ?? prisma;
+  const [users, employees] = await Promise.all([
+    userIds.length > 0
+      ? db.user.findMany({
+          where: { tenantId: actor.tenantId, id: { in: userIds } },
+          select: { id: true, name: true, email: true },
+        })
+      : Promise.resolve([]),
+    employeeIds.length > 0
+      ? db.employee.findMany({
+          where: { tenantId: actor.tenantId, id: { in: employeeIds } },
+          select: {
+            id: true,
+            employeeCode: true,
+            person: {
+              select: { legalName: true, preferredName: true },
+            },
+          },
+        })
+      : Promise.resolve([]),
+  ]);
+  return buildApprovalDisplayDirectory(users, employees);
 }
 
 /**

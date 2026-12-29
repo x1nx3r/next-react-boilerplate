@@ -23,6 +23,7 @@ import {
   workflowStepTranslationKey,
 } from "@/components/attendance/helpers";
 import {
+  getApprovalDisplayDirectory,
   getTenantTimezoneContext,
   loadApprovalEntityDetail,
   resolveCompanyTimezone,
@@ -88,6 +89,40 @@ export default async function ApprovalDetailPage({
   const employmentEvent = detail.employmentEvent;
   const payrollAdjustment = detail.payrollAdjustment;
   const developmentPlan = detail.developmentPlan;
+  const directory = await getApprovalDisplayDirectory(actor, {
+    userIds: [
+      instance.requestedBy,
+      ...instance.tasks.map((task) => task.assigneeUserId),
+      ...instance.actions.map((action) => action.actorUserId),
+      leave?.requestedBy,
+      correction?.requestedBy,
+      employmentEvent?.createdBy,
+      payrollAdjustment?.requestedBy,
+    ],
+    employeeIds: [
+      leave?.employeeId,
+      correction?.employeeId,
+      employmentEvent?.employeeId,
+      payrollAdjustment?.employeeId,
+      developmentPlan?.employeeId,
+    ],
+  });
+  const userLabel = (userId: string | null | undefined): string =>
+    (userId ? directory.users.get(userId) : undefined) ?? "—";
+  const employeeLabel = (
+    employeeId: string | null | undefined,
+    fallbackName?: string | null,
+    fallbackCode?: string | null,
+  ): string => {
+    const resolved = employeeId
+      ? directory.employees.get(employeeId)
+      : undefined;
+    if (resolved) return resolved;
+    const name = fallbackName?.trim();
+    const code = fallbackCode?.trim();
+    if (name && code) return `${name} (${code})`;
+    return name || code || "—";
+  };
   const allText = tRoot as unknown as (key: string) => string;
   const timezone = resolveCompanyTimezone(
     timezoneContext,
@@ -131,7 +166,7 @@ export default async function ApprovalDetailPage({
     <div className="flex flex-col gap-6">
       <PageHeader
         title={t("title")}
-        description={t("description", { id: instance.id })}
+        description={t("description")}
         actions={
           <Button
             asChild
@@ -193,7 +228,7 @@ export default async function ApprovalDetailPage({
             </div>
             <div className="min-w-0">
               <dt className="text-muted-foreground">{t("requestedBy")}</dt>
-              <dd className="break-words">{instance.requestedBy}</dd>
+              <dd className="break-words">{userLabel(instance.requestedBy)}</dd>
             </div>
             <div className="min-w-0">
               <dt className="text-muted-foreground">{t("startedAt")}</dt>
@@ -227,7 +262,9 @@ export default async function ApprovalDetailPage({
                 <dt className="text-muted-foreground">
                   {t("labels.employee")}
                 </dt>
-                <dd className="break-words">{leave.employeeId}</dd>
+                <dd className="break-words">
+                  {employeeLabel(leave.employeeId)}
+                </dd>
               </div>
               <div className="min-w-0">
                 <dt className="text-muted-foreground">
@@ -257,7 +294,7 @@ export default async function ApprovalDetailPage({
                 <dt className="text-muted-foreground">
                   {t("labels.requestedBy")}
                 </dt>
-                <dd className="break-words">{leave.requestedBy}</dd>
+                <dd className="break-words">{userLabel(leave.requestedBy)}</dd>
               </div>
               <div className="min-w-0 sm:col-span-2">
                 <dt className="text-muted-foreground">{t("labels.reason")}</dt>
@@ -270,7 +307,9 @@ export default async function ApprovalDetailPage({
                 <dt className="text-muted-foreground">
                   {t("labels.employee")}
                 </dt>
-                <dd className="break-words">{correction.employeeId}</dd>
+                <dd className="break-words">
+                  {employeeLabel(correction.employeeId)}
+                </dd>
               </div>
               <div className="min-w-0">
                 <dt className="text-muted-foreground">
@@ -312,7 +351,9 @@ export default async function ApprovalDetailPage({
                 <dt className="text-muted-foreground">
                   {t("labels.requestedBy")}
                 </dt>
-                <dd className="break-words">{correction.requestedBy}</dd>
+                <dd className="break-words">
+                  {userLabel(correction.requestedBy)}
+                </dd>
               </div>
               <div className="min-w-0 sm:col-span-2">
                 <dt className="text-muted-foreground">{t("labels.reason")}</dt>
@@ -326,10 +367,11 @@ export default async function ApprovalDetailPage({
                   {t("labels.employee")}
                 </dt>
                 <dd className="break-words">
-                  {employmentEvent.employeeName}
-                  {employmentEvent.employeeCode
-                    ? ` (${employmentEvent.employeeCode})`
-                    : ""}
+                  {employeeLabel(
+                    employmentEvent.employeeId,
+                    employmentEvent.employeeName,
+                    employmentEvent.employeeCode,
+                  )}
                 </dd>
               </div>
               <div className="min-w-0">
@@ -370,7 +412,9 @@ export default async function ApprovalDetailPage({
                 <dt className="text-muted-foreground">
                   {t("labels.requestedBy")}
                 </dt>
-                <dd className="break-words">{employmentEvent.createdBy}</dd>
+                <dd className="break-words">
+                  {userLabel(employmentEvent.createdBy)}
+                </dd>
               </div>
               <div className="min-w-0 sm:col-span-2">
                 <dt className="text-muted-foreground">{t("labels.reason")}</dt>
@@ -384,10 +428,11 @@ export default async function ApprovalDetailPage({
                   {t("labels.employee")}
                 </dt>
                 <dd className="break-words">
-                  {payrollAdjustment.employeeName}
-                  {payrollAdjustment.employeeCode
-                    ? ` (${payrollAdjustment.employeeCode})`
-                    : ""}
+                  {employeeLabel(
+                    payrollAdjustment.employeeId,
+                    payrollAdjustment.employeeName,
+                    payrollAdjustment.employeeCode,
+                  )}
                 </dd>
               </div>
               <div className="min-w-0">
@@ -424,10 +469,11 @@ export default async function ApprovalDetailPage({
                   {t("labels.employee")}
                 </dt>
                 <dd className="break-words">
-                  {developmentPlan.employeeName}
-                  {developmentPlan.employeeCode
-                    ? ` (${developmentPlan.employeeCode})`
-                    : ""}
+                  {employeeLabel(
+                    developmentPlan.employeeId,
+                    developmentPlan.employeeName,
+                    developmentPlan.employeeCode,
+                  )}
                 </dd>
               </div>
               <div className="min-w-0">
@@ -527,8 +573,8 @@ export default async function ApprovalDetailPage({
                           </Badge>
                         </div>
                         <span className="break-words text-muted-foreground">
-                          {t("taskAssignee")}: {task.assigneeUserId ?? "—"} ·{" "}
-                          {t("taskDueAt")}:{" "}
+                          {t("taskAssignee")}: {userLabel(task.assigneeUserId)}{" "}
+                          · {t("taskDueAt")}:{" "}
                           {format(task.dueAt?.toISOString() ?? null)}
                         </span>
                       </li>
@@ -557,7 +603,7 @@ export default async function ApprovalDetailPage({
                             })()}
                           </span>
                           <span className="text-muted-foreground">
-                            {action.actorUserId}
+                            {userLabel(action.actorUserId)}
                           </span>
                           <span className="text-xs text-muted-foreground">
                             {format(action.createdAt.toISOString())}
