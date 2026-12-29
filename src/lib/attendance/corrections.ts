@@ -38,6 +38,7 @@ import {
   type AttendanceDb,
   type AttendanceEmployee,
 } from "./context";
+import { validateCorrectionAttachment } from "./correction-attachments";
 import {
   applyApprovedCorrection,
   deriveCorrectionEventType,
@@ -205,6 +206,11 @@ export async function createCorrection(
         proposedTime: "must_match_work_date",
       });
     }
+    const attachment = await validateCorrectionAttachment(db, {
+      tenantId: employee.tenantId,
+      employeeId: employee.id,
+      attachmentDocumentId: input.attachmentDocumentId,
+    });
     const duplicate = await db.attendanceCorrection.findFirst({
       where: {
         tenantId: employee.tenantId,
@@ -246,7 +252,7 @@ export async function createCorrection(
         correctionType: input.correctionType,
         proposedTime,
         reason: input.reason,
-        attachmentDocumentId: input.attachmentDocumentId ?? null,
+        attachmentDocumentId: attachment.documentId,
         status: "PENDING",
         requestedBy: actor.userId,
       },

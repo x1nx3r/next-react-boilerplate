@@ -359,6 +359,24 @@ export default async function ApprovalDetailPage({
                 <dt className="text-muted-foreground">{t("labels.reason")}</dt>
                 <dd className="break-words">{correction.reason}</dd>
               </div>
+              <div className="min-w-0 sm:col-span-2">
+                <dt className="text-muted-foreground">{t("labels.photo")}</dt>
+                <dd className="break-words">
+                  {correction.attachmentDocumentId ? (
+                    <Button asChild variant="outline" size="sm">
+                      <a
+                        href={`/api/v1/attendance/corrections/${encodeURIComponent(correction.id)}/attachment`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {t("labels.viewPhoto")}
+                      </a>
+                    </Button>
+                  ) : (
+                    "—"
+                  )}
+                </dd>
+              </div>
             </dl>
           ) : employmentEvent ? (
             <dl className="grid gap-3 text-sm sm:grid-cols-2">

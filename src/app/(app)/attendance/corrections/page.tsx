@@ -1,16 +1,13 @@
 import Link from "next/link";
 import type { Route } from "next";
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { FormAlert } from "@/components/auth/form-alert";
 import { PageHeader } from "@/components/common/page-header";
+import { CorrectionForm } from "@/components/attendance/correction-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Table,
   TableBody,
@@ -24,10 +21,11 @@ import {
   isCorrectionType,
 } from "@/components/attendance/helpers";
 import {
+  getOwnAttendanceContext,
   listAttendanceEmployees,
   mapEmployeeLabels,
 } from "@/components/attendance/queries";
-import { createCorrection } from "@/lib/attendance/corrections";
+import { resolveCorrectionPhotoMaxMb } from "@/lib/attendance/correction-attachments";
 import { listAttendanceCorrections } from "@/lib/attendance/queries";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
@@ -36,32 +34,6 @@ type SearchParams = Record<string, string | string[] | undefined>;
 function param(params: SearchParams, key: string): string {
   const value = params[key];
   return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
-}
-async function submitCorrection(formData: FormData) {
-  "use server";
-  const actor = await requireActor();
-  const workDate = String(formData.get("workDate") ?? "").trim();
-  const correctionType = String(formData.get("correctionType") ?? "").trim() as
-    "MISSING_IN" | "MISSING_OUT" | "WRONG_TIME";
-  const proposedRaw = String(formData.get("proposedTime") ?? "").trim();
-  const reason = String(formData.get("reason") ?? "").trim();
-  const proposed = new Date(proposedRaw);
-  if (!proposedRaw || Number.isNaN(proposed.getTime())) {
-    redirect("/attendance/corrections?error=VALIDATION_FAILED");
-  }
-  try {
-    await createCorrection(actor, {
-      workDate,
-      correctionType,
-      proposedTime: proposed.toISOString(),
-      reason,
-    });
-  } catch (error) {
-    const code = error instanceof DomainError ? error.code : "INTERNAL_ERROR";
-    redirect(`/attendance/corrections?error=${encodeURIComponent(code)}`);
-  }
-  revalidatePath("/attendance/corrections");
-  redirect("/attendance/corrections?submitted=1");
 }
 export default async function AttendanceCorrectionsPage({
   searchParams,
@@ -99,8 +71,14 @@ export default async function AttendanceCorrectionsPage({
       throw error;
     }
   }
-  const employees = await listAttendanceEmployees(actor);
+  const [employees, context] = await Promise.all([
+    listAttendanceEmployees(actor),
+    getOwnAttendanceContext(actor),
+  ]);
   const employeeLabels = mapEmployeeLabels(employees);
+  const photoMaxMb = context
+    ? await resolveCorrectionPhotoMaxMb(actor, context.companyId)
+    : 10;
   const canAdmin = can(actor, "hris.attendance.correction.admin");
   const canDecide = can(actor, "hris.attendance.correction.approve");
   return (
@@ -122,60 +100,23 @@ export default async function AttendanceCorrectionsPage({
       {errorCode ? (
         <FormAlert message={t("errorCode", { code: errorCode })} />
       ) : null}
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("requestTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form action={submitCorrection} className="flex flex-col gap-4">
-            <FieldGroup className="grid gap-4 md:grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="workDate">{t("workDate")}</FieldLabel>
-                <Input id="workDate" name="workDate" type="date" required />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="correctionType">
-                  {t("correctionType")}
-                </FieldLabel>
-                <select
-                  id="correctionType"
-                  name="correctionType"
-                  defaultValue="MISSING_IN"
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                >
-                  <option value="MISSING_IN">
-                    {tApprovals("correctionTypes.MISSING_IN")}
-                  </option>
-                  <option value="MISSING_OUT">
-                    {tApprovals("correctionTypes.MISSING_OUT")}
-                  </option>
-                  <option value="WRONG_TIME">
-                    {tApprovals("correctionTypes.WRONG_TIME")}
-                  </option>
-                </select>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="proposedTime">
-                  {t("proposedTime")}
-                </FieldLabel>
-                <Input
-                  id="proposedTime"
-                  name="proposedTime"
-                  type="datetime-local"
-                  required
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="reason">{t("reason")}</FieldLabel>
-                <Textarea id="reason" name="reason" required />
-              </Field>
-            </FieldGroup>
-            <div>
-              <Button type="submit">{t("submit")}</Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+      {context ? (
+        <CorrectionForm
+          employeeId={context.employeeId}
+          timezone={context.timezone}
+          today={context.today}
+          photoMaxMb={photoMaxMb}
+        />
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("requestTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">{t("noEmployee")}</p>
+          </CardContent>
+        </Card>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>{t("listTitle")}</CardTitle>
@@ -221,7 +162,21 @@ export default async function AttendanceCorrectionsPage({
                             : correction.status}
                         </Badge>
                       </TableCell>
-                      <TableCell>{correction.reason}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-col gap-1">
+                          <span>{correction.reason}</span>
+                          {correction.attachmentDocumentId ? (
+                            <a
+                              href={`/api/v1/attendance/corrections/${encodeURIComponent(correction.id)}/attachment`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="w-fit text-xs font-medium underline-offset-4 hover:underline"
+                            >
+                              {t("viewPhoto")}
+                            </a>
+                          ) : null}
+                        </div>
+                      </TableCell>
                       {canDecide ? (
                         <TableCell>
                           {correction.status === "PENDING" ? (

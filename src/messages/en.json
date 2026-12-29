@@ -1721,7 +1721,16 @@
         "missingTimeLabel": "Missing punch time",
         "correctedTimeLabel": "Corrected punch time",
         "timeUsesWorkDate": "Recorded on the selected work date.",
-        "wrongNeedsPunch": "This date has no existing punch to correct. Use Missing time instead."
+        "wrongNeedsPunch": "This date has no existing punch to correct. Use Missing time instead.",
+        "photo": "Photo",
+        "photoHint": "Required. Upload a JPEG or PNG image, up to {max} MB.",
+        "photoRequired": "Upload a JPEG or PNG photo for this request.",
+        "photoInvalid": "Choose a valid JPEG or PNG image.",
+        "photoTooLarge": "Photo must be {max} MB or smaller.",
+        "photoPreviewAlt": "Selected correction photo preview",
+        "removePhoto": "Remove photo",
+        "uploadingPhoto": "Uploading photo...",
+        "viewPhoto": "View photo"
       },
       "quickActionsTitle": "Quick actions",
       "requestCorrection": "Request correction",
@@ -2056,7 +2065,10 @@
       "DUPLICATE_LEAVE_TYPE": "A leave type with this code already exists.",
       "DOCUMENT_TYPE_NOT_ALLOWED": "The attachment document type is not configured.",
       "NON_WORKING_DAY": "Attendance is not allowed on a non-working day.",
-      "NO_APPROVER": "No reporting manager is assigned to your profile, so the approval cannot start. Contact HR to set your manager."
+      "NO_APPROVER": "No reporting manager is assigned to your profile, so the approval cannot start. Contact HR to set your manager.",
+      "CORRECTION_PHOTO_REQUIRED": "A JPEG or PNG photo is required for this attendance correction request.",
+      "CORRECTION_PHOTO_INVALID": "The correction photo must be a valid JPEG or PNG image uploaded for this employee.",
+      "CORRECTION_PHOTO_TOO_LARGE": "The correction photo is too large."
     },
     "messages": {
       "siteCreated": "Site created.",
@@ -2126,7 +2138,9 @@
         "actions": "Actions"
       },
       "decide": "Review",
-      "bulkLink": "Bulk corrections"
+      "bulkLink": "Bulk corrections",
+      "viewPhoto": "View photo",
+      "noEmployee": "Your account is not linked to an employee record, so a correction request cannot be submitted."
     },
     "correctionDecision": {
       "title": "Correction decision",
@@ -2148,7 +2162,9 @@
         "status": "Status",
         "proposedTime": "Proposed time",
         "reason": "Reason",
-        "requestedBy": "Requested by"
+        "requestedBy": "Requested by",
+        "photo": "Photo",
+        "viewPhoto": "View photo"
       }
     },
     "bulkCorrections": {
@@ -4429,7 +4445,9 @@
         "adjustmentType": "Adjustment type",
         "amount": "Amount",
         "cycle": "Cycle",
-        "planItems": "Plan items"
+        "planItems": "Plan items",
+        "photo": "Photo",
+        "viewPhoto": "View photo"
       },
       "workflowStatuses": {
         "DRAFT": "Draft",

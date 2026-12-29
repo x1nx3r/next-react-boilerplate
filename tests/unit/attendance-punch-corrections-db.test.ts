@@ -58,6 +58,7 @@ let employee1UserId: string;
 let employee2Id: string;
 let managerUserId: string;
 let employee3Id: string;
+let attendancePhotoDocumentTypeId = "";
 let seededStcBaseline: string | null = null;
 let seededTcnBaseline: string | null = null;
 let stcEmployeeId = "";
@@ -164,7 +165,52 @@ async function purgeCommittedTenantRows(): Promise<void> {
     await tx.workflowTask.deleteMany({ where: { tenantId } });
     await tx.workflowInstance.deleteMany({ where: { tenantId } });
     await tx.idempotencyKey.deleteMany({ where: { tenantId } });
+    await tx.documentVersion.deleteMany({ where: { tenantId } });
+    await tx.document.deleteMany({ where: { tenantId } });
   });
+}
+
+async function createCorrectionAttachment(
+  db: Pick<Prisma.TransactionClient, "document" | "documentVersion">,
+  options: {
+    employeeId?: string;
+    mimeType?: string;
+    entityType?: string;
+    createdBy?: string;
+  } = {},
+): Promise<string> {
+  const documentId = ulid();
+  await db.document.create({
+    data: {
+      id: documentId,
+      tenantId,
+      companyId: companyAId,
+      documentTypeId: attendancePhotoDocumentTypeId,
+      entityType: options.entityType ?? "EMPLOYEE",
+      entityId: options.employeeId ?? employee1Id,
+      title: "Attendance correction photo",
+      createdBy: options.createdBy ?? employee1UserId,
+    },
+  });
+  const version = await db.documentVersion.create({
+    data: {
+      tenantId,
+      documentId,
+      versionNumber: 1,
+      storageKey: `tests/${documentId}/v1-photo`,
+      fileName: "photo.png",
+      mimeType: options.mimeType ?? "image/png",
+      sizeBytes: 8,
+      checksumSha256: "test-checksum",
+      status: "CURRENT",
+      uploadedBy: employee1UserId,
+    },
+  });
+  await db.document.update({
+    where: { id: documentId },
+    data: { currentVersionId: version.id },
+  });
+  return documentId;
 }
 async function captureDomainError(
   promise: Promise<unknown>,
@@ -335,13 +381,14 @@ beforeAll(async () => {
       },
     });
   }
-  await prisma.documentType.create({
+  const attendancePhotoDocumentType = await prisma.documentType.create({
     data: {
       tenantId,
       code: "ATTENDANCE_PHOTO",
       name: "Attendance Photo",
     },
   });
+  attendancePhotoDocumentTypeId = attendancePhotoDocumentType.id;
   await prisma.notificationTemplate.create({
     data: {
       tenantId,
@@ -1236,6 +1283,7 @@ describe("W2.3 attendance corrections", () => {
   it("submits corrections with window, duplicate and exception linking rules", async () => {
     await withRollback(async (tx) => {
       const employeeActor = ownEmployeeActor();
+      const attachmentDocumentId = await createCorrectionAttachment(tx);
       await checkIn(
         employeeActor,
         { workMode: "WFO", latitude: -6.3047, longitude: 107.3 },
@@ -1257,6 +1305,7 @@ describe("W2.3 attendance corrections", () => {
           correctionType: "MISSING_OUT",
           proposedTime: AT_1700.toISOString(),
           reason: "Forgot to check out",
+          attachmentDocumentId,
         },
         { tx, now: CORRECTION_NOW },
       );
@@ -1284,6 +1333,7 @@ describe("W2.3 attendance corrections", () => {
             correctionType: "MISSING_OUT",
             proposedTime: AT_1700.toISOString(),
             reason: "Again",
+            attachmentDocumentId,
           },
           { tx, now: CORRECTION_NOW },
         ),
@@ -1299,6 +1349,7 @@ describe("W2.3 attendance corrections", () => {
             correctionType: "WRONG_TIME",
             proposedTime: AT_0800.toISOString(),
             reason: "Too old",
+            attachmentDocumentId,
           },
           { tx, now: CORRECTION_NOW },
         ),
@@ -1310,6 +1361,7 @@ describe("W2.3 attendance corrections", () => {
   it("rejects correction proposed times that fall on another date than the work date", async () => {
     await withRollback(async (tx) => {
       const employeeActor = ownEmployeeActor();
+      const attachmentDocumentId = await createCorrectionAttachment(tx);
       const wrongDateProposed = localDateTimeToUtc(
         NEXT_DATE,
         8 * 60,
@@ -1323,6 +1375,7 @@ describe("W2.3 attendance corrections", () => {
             correctionType: "MISSING_IN",
             proposedTime: wrongDateProposed,
             reason: "Wrong proposed date",
+            attachmentDocumentId,
           },
           { tx, now: CORRECTION_NOW },
         ),
@@ -1336,6 +1389,7 @@ describe("W2.3 attendance corrections", () => {
   it("approves corrections non-destructively, recomputes the day, audits and enqueues the event", async () => {
     await withRollback(async (tx) => {
       const employeeActor = ownEmployeeActor();
+      const attachmentDocumentId = await createCorrectionAttachment(tx);
       const checkin = await checkIn(
         employeeActor,
         { workMode: "WFO", latitude: -6.3047, longitude: 107.3 },
@@ -1361,6 +1415,7 @@ describe("W2.3 attendance corrections", () => {
             TZ,
           ).toISOString(),
           reason: "I actually arrived earlier",
+          attachmentDocumentId,
           correctsEventId: checkin.event.id,
         },
         { tx, now: CORRECTION_NOW },
@@ -1436,6 +1491,7 @@ describe("W2.3 attendance corrections", () => {
   it("requires hris.attendance.correction.approve on the generic workflow act path", async () => {
     await withRollback(async (tx) => {
       const employeeActor = ownEmployeeActor();
+      const attachmentDocumentId = await createCorrectionAttachment(tx);
       const correction = await createCorrection(
         employeeActor,
         {
@@ -1443,6 +1499,7 @@ describe("W2.3 attendance corrections", () => {
           correctionType: "MISSING_IN",
           proposedTime: AT_0800.toISOString(),
           reason: "Generic permission probe",
+          attachmentDocumentId,
         },
         { tx, now: CORRECTION_NOW },
       );
@@ -1486,6 +1543,7 @@ describe("W2.3 attendance corrections", () => {
   it("serializes concurrent generic approvals on one task", async () => {
     const employeeActor = ownEmployeeActor();
     const manager = managerActor();
+    const attachmentDocumentId = await createCorrectionAttachment(prisma);
     const correction = await createCorrection(
       employeeActor,
       {
@@ -1493,6 +1551,7 @@ describe("W2.3 attendance corrections", () => {
         correctionType: "MISSING_IN",
         proposedTime: AT_0800.toISOString(),
         reason: "Concurrent generic approval",
+        attachmentDocumentId,
       },
       { now: CORRECTION_NOW },
     );
@@ -1560,6 +1619,7 @@ describe("W2.3 attendance corrections", () => {
     await withRollback(async (tx) => {
       const employeeActor = ownEmployeeActor();
       const manager = managerActor();
+      const attachmentDocumentId = await createCorrectionAttachment(tx);
       const workDateValue = new Date(`${WORK_DATE}T00:00:00.000Z`);
 
       const exc1 = await tx.attendanceException.create({
@@ -1578,6 +1638,7 @@ describe("W2.3 attendance corrections", () => {
           correctionType: "MISSING_IN",
           proposedTime: AT_0800.toISOString(),
           reason: "Cancel me",
+          attachmentDocumentId,
         },
         { tx, now: CORRECTION_NOW },
       );
@@ -1614,6 +1675,7 @@ describe("W2.3 attendance corrections", () => {
           correctionType: "MISSING_IN",
           proposedTime: AT_0800.toISOString(),
           reason: "Reject me",
+          attachmentDocumentId,
         },
         { tx, now: CORRECTION_NOW },
       );
@@ -1654,6 +1716,7 @@ describe("W2.3 attendance corrections", () => {
           correctionType: "MISSING_OUT",
           proposedTime: AT_1700.toISOString(),
           reason: "Return me",
+          attachmentDocumentId,
         },
         { tx, now: CORRECTION_NOW },
       );
@@ -1704,11 +1767,13 @@ describe("W2.3 attendance corrections", () => {
 
   it("serializes concurrent duplicate corrections with an advisory lock", async () => {
     const employeeActor = ownEmployeeActor();
+    const attachmentDocumentId = await createCorrectionAttachment(prisma);
     const input = {
       workDate: WORK_DATE,
       correctionType: "MISSING_OUT" as const,
       proposedTime: AT_1700.toISOString(),
       reason: "Concurrent duplicate",
+      attachmentDocumentId,
     };
     try {
       const settled = await Promise.allSettled([
@@ -1748,9 +1813,62 @@ describe("W2.3 attendance corrections", () => {
     }
   });
 
+  it("requires a valid JPEG or PNG photo attachment for correction requests", async () => {
+    await withRollback(async (tx) => {
+      const employeeActor = ownEmployeeActor();
+      const baseInput = {
+        workDate: WORK_DATE,
+        correctionType: "MISSING_IN" as const,
+        proposedTime: AT_0800.toISOString(),
+        reason: "Evidence required",
+      };
+      const missing = await captureDomainError(
+        createCorrection(employeeActor, baseInput, { tx, now: CORRECTION_NOW }),
+      );
+      expect(missing.code).toBe("CORRECTION_PHOTO_REQUIRED");
+      expect(missing.httpStatus).toBe(422);
+
+      const pdfDocumentId = await createCorrectionAttachment(tx, {
+        mimeType: "application/pdf",
+      });
+      const wrongMime = await captureDomainError(
+        createCorrection(
+          employeeActor,
+          { ...baseInput, attachmentDocumentId: pdfDocumentId },
+          { tx, now: CORRECTION_NOW },
+        ),
+      );
+      expect(wrongMime.code).toBe("CORRECTION_PHOTO_INVALID");
+      expect(wrongMime.httpStatus).toBe(422);
+      expect(wrongMime.fields?.attachmentDocumentId).toBe("invalid_mime_type");
+
+      const otherEmployeeDocumentId = await createCorrectionAttachment(tx, {
+        employeeId: employee2Id,
+      });
+      const wrongOwner = await captureDomainError(
+        createCorrection(
+          employeeActor,
+          { ...baseInput, attachmentDocumentId: otherEmployeeDocumentId },
+          { tx, now: CORRECTION_NOW },
+        ),
+      );
+      expect(wrongOwner.code).toBe("CORRECTION_PHOTO_INVALID");
+      expect(wrongOwner.fields?.attachmentDocumentId).toBe("invalid");
+
+      const attachmentDocumentId = await createCorrectionAttachment(tx);
+      const created = await createCorrection(
+        employeeActor,
+        { ...baseInput, attachmentDocumentId },
+        { tx, now: CORRECTION_NOW },
+      );
+      expect(created.attachmentDocumentId).toBe(attachmentDocumentId);
+    });
+  });
+
   it("handles duplicate ADMIN correction events idempotently in approval and bulk", async () => {
     await withRollback(async (tx) => {
       const admin = adminActor();
+      const attachmentDocumentId = await createCorrectionAttachment(tx);
       await manualEvent(
         admin,
         {
@@ -1769,6 +1887,7 @@ describe("W2.3 attendance corrections", () => {
           correctionType: "MISSING_IN",
           proposedTime: AT_0800.toISOString(),
           reason: "Duplicate admin event",
+          attachmentDocumentId,
         },
         { tx, now: CORRECTION_NOW },
       );
@@ -1822,6 +1941,7 @@ describe("W2.3 attendance corrections", () => {
     await withRollback(async (tx) => {
       const employeeActor = ownEmployeeActor();
       const manager = managerActor();
+      const attachmentDocumentId = await createCorrectionAttachment(tx);
       const createFor = async (proposedTime: Date) =>
         createCorrection(
           employeeActor,
@@ -1830,6 +1950,7 @@ describe("W2.3 attendance corrections", () => {
             correctionType: "MISSING_IN",
             proposedTime: proposedTime.toISOString(),
             reason: "Missing punch",
+            attachmentDocumentId,
           },
           { tx, now: CORRECTION_NOW },
         );
@@ -1875,6 +1996,7 @@ describe("W2.3 attendance corrections", () => {
           correctionType: "MISSING_OUT",
           proposedTime: AT_1700.toISOString(),
           reason: "Missing out",
+          attachmentDocumentId,
         },
         { tx, now: CORRECTION_NOW },
       );
@@ -2199,6 +2321,7 @@ describe("W2.3 attendance corrections", () => {
       expect(corrections.data).toEqual([]);
 
       const employeeActor = ownEmployeeActor();
+      const attachmentDocumentId = await createCorrectionAttachment(tx);
       const correction = await createCorrection(
         employeeActor,
         {
@@ -2206,6 +2329,7 @@ describe("W2.3 attendance corrections", () => {
           correctionType: "MISSING_OUT",
           proposedTime: AT_1700.toISOString(),
           reason: "Need correction",
+          attachmentDocumentId,
         },
         { tx, now: CORRECTION_NOW },
       );

@@ -1721,7 +1721,16 @@
         "missingTimeLabel": "Waktu absensi yang hilang",
         "correctedTimeLabel": "Waktu absensi yang benar",
         "timeUsesWorkDate": "Dicatat pada tanggal kerja yang dipilih.",
-        "wrongNeedsPunch": "Tanggal ini tidak memiliki absensi yang bisa dikoreksi. Gunakan Waktu hilang."
+        "wrongNeedsPunch": "Tanggal ini tidak memiliki absensi yang bisa dikoreksi. Gunakan Waktu hilang.",
+        "photo": "Foto",
+        "photoHint": "Wajib. Unggah gambar JPEG atau PNG, maksimal {max} MB.",
+        "photoRequired": "Unggah foto JPEG atau PNG untuk permintaan ini.",
+        "photoInvalid": "Pilih gambar JPEG atau PNG yang valid.",
+        "photoTooLarge": "Ukuran foto harus {max} MB atau lebih kecil.",
+        "photoPreviewAlt": "Pratinjau foto koreksi yang dipilih",
+        "removePhoto": "Hapus foto",
+        "uploadingPhoto": "Mengunggah foto...",
+        "viewPhoto": "Lihat foto"
       },
       "quickActionsTitle": "Aksi cepat",
       "requestCorrection": "Ajukan koreksi",
@@ -2056,7 +2065,10 @@
       "DUPLICATE_LEAVE_TYPE": "Jenis cuti dengan kode ini sudah ada.",
       "DOCUMENT_TYPE_NOT_ALLOWED": "Jenis dokumen lampiran belum dikonfigurasi.",
       "NON_WORKING_DAY": "Absensi tidak diizinkan pada hari libur.",
-      "NO_APPROVER": "Atasan pelaporan belum ditetapkan pada profil Anda, sehingga persetujuan tidak dapat dimulai. Hubungi HR untuk mengatur atasan Anda."
+      "NO_APPROVER": "Atasan pelaporan belum ditetapkan pada profil Anda, sehingga persetujuan tidak dapat dimulai. Hubungi HR untuk mengatur atasan Anda.",
+      "CORRECTION_PHOTO_REQUIRED": "Foto JPEG atau PNG wajib diunggah untuk permintaan koreksi absensi ini.",
+      "CORRECTION_PHOTO_INVALID": "Foto koreksi harus berupa gambar JPEG atau PNG yang valid yang diunggah untuk karyawan ini.",
+      "CORRECTION_PHOTO_TOO_LARGE": "Foto koreksi terlalu besar."
     },
     "messages": {
       "siteCreated": "Lokasi dibuat.",
@@ -2126,7 +2138,9 @@
         "actions": "Tindakan"
       },
       "decide": "Tinjau",
-      "bulkLink": "Koreksi massal"
+      "bulkLink": "Koreksi massal",
+      "viewPhoto": "Lihat foto",
+      "noEmployee": "Akun Anda belum terhubung ke data karyawan, sehingga permintaan koreksi tidak dapat diajukan."
     },
     "correctionDecision": {
       "title": "Keputusan koreksi",
@@ -2148,7 +2162,9 @@
         "status": "Status",
         "proposedTime": "Waktu yang diusulkan",
         "reason": "Alasan",
-        "requestedBy": "Diajukan oleh"
+        "requestedBy": "Diajukan oleh",
+        "photo": "Foto",
+        "viewPhoto": "Lihat foto"
       }
     },
     "bulkCorrections": {
@@ -4429,7 +4445,9 @@
         "adjustmentType": "Jenis penyesuaian",
         "amount": "Jumlah",
         "cycle": "Siklus",
-        "planItems": "Item rencana"
+        "planItems": "Item rencana",
+        "photo": "Foto",
+        "viewPhoto": "Lihat foto"
       },
       "workflowStatuses": {
         "DRAFT": "Draf",

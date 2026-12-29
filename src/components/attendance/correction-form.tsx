@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { ChangeEvent } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Edit01Icon } from "@x1nx3r/altics-react-icons";
+import { Edit01Icon, Trash02Icon } from "@x1nx3r/altics-react-icons";
 import { useAction } from "next-safe-action/hooks";
 import { useLocale, useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
@@ -45,7 +47,10 @@ import {
   buildCorrectionDayContext,
   buildCorrectionProposedTime,
   formatTimeInTimeZone,
+  normalizeCorrectionPhotoMime,
+  validateCorrectionPhotoClient,
   type CorrectionCategory,
+  type CorrectionPhotoClientError,
 } from "./correction-form-helpers";
 import {
   generateClientRequestId,
@@ -92,10 +97,12 @@ export function CorrectionForm({
   employeeId,
   timezone,
   today,
+  photoMaxMb = 10,
 }: {
   employeeId: string;
   timezone: string;
   today: string;
+  photoMaxMb?: number;
 }) {
   const router = useRouter();
   const locale = useLocale();
@@ -104,8 +111,27 @@ export function CorrectionForm({
   const tAll = useTranslations();
   const tValidation = useTranslations("validation");
   const localeTag = locale === "id" ? "id-ID" : "en-US";
+  const maxPhotoBytes = Math.max(1, photoMaxMb) * 1024 * 1024;
   const [formError, setFormError] = useState<string | null>(null);
   const [dayState, setDayState] = useState<DayLoadState>(INITIAL_DAY_STATE);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoError, setPhotoError] =
+    useState<CorrectionPhotoClientError>(null);
+  const [uploadedPhoto, setUploadedPhoto] = useState<{
+    file: File;
+    documentId: string;
+  } | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoInputKey, setPhotoInputKey] = useState(0);
+  const photoPreviewUrl = useMemo(
+    () => (photoFile ? URL.createObjectURL(photoFile) : null),
+    [photoFile],
+  );
+  useEffect(() => {
+    return () => {
+      if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+    };
+  }, [photoPreviewUrl]);
   const form = useForm<CorrectionFormValues>({
     resolver: zodResolver(correctionFormSchema),
     defaultValues: DEFAULT_VALUES,
@@ -193,20 +219,35 @@ export function CorrectionForm({
     };
   }, [dateValid, employeeId, form, workDate]);
 
+  const translateError = (code: string | null | undefined): string =>
+    (tAll as unknown as Translate)(resolveAttendanceActionError(code));
   const action = useAction(createCorrectionAction, {
     onSuccess: () => {
       toast.success(t("submitted"));
       form.reset(DEFAULT_VALUES);
       setDayState(INITIAL_DAY_STATE);
+      setPhotoFile(null);
+      setUploadedPhoto(null);
+      setPhotoError(null);
+      setPhotoInputKey((value) => value + 1);
       setFormError(null);
       router.refresh();
     },
     onError: ({ error }) => {
-      setFormError(
-        (tAll as unknown as Translate)(
-          resolveAttendanceActionError(error.serverError),
-        ),
-      );
+      const key = resolveAttendanceActionError(error.serverError);
+      if (key === "attendance.errors.CORRECTION_PHOTO_REQUIRED") {
+        setPhotoError("required");
+        return;
+      }
+      if (key === "attendance.errors.CORRECTION_PHOTO_TOO_LARGE") {
+        setPhotoError("too_large");
+        return;
+      }
+      if (key === "attendance.errors.CORRECTION_PHOTO_INVALID") {
+        setPhotoError("invalid");
+        return;
+      }
+      setFormError((tAll as unknown as Translate)(key));
     },
   });
   const fieldError = (message?: string) =>
@@ -250,12 +291,64 @@ export function CorrectionForm({
     }
   }
 
-  function onSubmit(values: CorrectionFormValues) {
+  function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    if (!file) {
+      setPhotoFile(null);
+      setUploadedPhoto(null);
+      setPhotoError(null);
+      return;
+    }
+    const validation = validateCorrectionPhotoClient(file, maxPhotoBytes);
+    if (validation) {
+      setPhotoFile(null);
+      setUploadedPhoto(null);
+      setPhotoError(validation);
+      setPhotoInputKey((value) => value + 1);
+      return;
+    }
+    setPhotoFile(file);
+    setUploadedPhoto(null);
+    setPhotoError(null);
+  }
+
+  function clearPhoto() {
+    setPhotoFile(null);
+    setUploadedPhoto(null);
+    setPhotoError(null);
+    setPhotoInputKey((value) => value + 1);
+  }
+
+  async function onSubmit(values: CorrectionFormValues) {
     setFormError(null);
     if (!dayReady) {
       setFormError(t("daySummary.prompt"));
       return;
     }
+    if (!photoFile) {
+      setPhotoError("required");
+      return;
+    }
+    const photoValidation = validateCorrectionPhotoClient(
+      photoFile,
+      maxPhotoBytes,
+    );
+    if (photoValidation) {
+      setPhotoError(photoValidation);
+      return;
+    }
+    setPhotoError(null);
+
+    let payload:
+      | {
+          correctionType: "WRONG_TIME";
+          proposedTime: string;
+          correctsEventId: string;
+        }
+      | {
+          correctionType: "MISSING_IN" | "MISSING_OUT";
+          proposedTime: string;
+        };
     if (values.correctionType === "WRONG_TIME") {
       const correctsEventId =
         values.targetPunch === "CLOCK_IN"
@@ -276,39 +369,104 @@ export function CorrectionForm({
         form.setError("time", { message: "validation.invalid" });
         return;
       }
-      action.execute({
-        workDate: values.workDate,
+      payload = {
         correctionType: "WRONG_TIME",
         proposedTime,
-        reason: values.reason,
         correctsEventId,
-        clientRequestId: generateClientRequestId("correction"),
+      };
+    } else {
+      const punch =
+        values.missingType === "MISSING_IN" ? "CLOCK_IN" : "CLOCK_OUT";
+      const proposedTime = buildCorrectionProposedTime({
+        workDate: values.workDate,
+        time: values.time,
+        timezone,
+        punch,
+        clockInAt: context.clockInAt,
       });
-      return;
+      if (!proposedTime) {
+        form.setError("time", { message: "validation.invalid" });
+        return;
+      }
+      payload = {
+        correctionType: values.missingType,
+        proposedTime,
+      };
     }
-    const punch =
-      values.missingType === "MISSING_IN" ? "CLOCK_IN" : "CLOCK_OUT";
-    const proposedTime = buildCorrectionProposedTime({
-      workDate: values.workDate,
-      time: values.time,
-      timezone,
-      punch,
-      clockInAt: context.clockInAt,
-    });
-    if (!proposedTime) {
-      form.setError("time", { message: "validation.invalid" });
-      return;
+
+    let attachmentDocumentId: string;
+    if (uploadedPhoto && uploadedPhoto.file === photoFile) {
+      attachmentDocumentId = uploadedPhoto.documentId;
+    } else {
+      setUploadingPhoto(true);
+      try {
+        const uploadKey = generateClientRequestId("correction-photo");
+        const uploadForm = new FormData();
+        uploadForm.set("file", photoFile);
+        uploadForm.set("fileName", photoFile.name);
+        uploadForm.set(
+          "mimeType",
+          normalizeCorrectionPhotoMime(photoFile.type, photoFile.name) ?? "",
+        );
+        uploadForm.set("client_request_id", uploadKey);
+        const response = await fetch(
+          "/api/v1/attendance/corrections/attachments",
+          {
+            method: "POST",
+            headers: { "Idempotency-Key": uploadKey },
+            body: uploadForm,
+          },
+        );
+        const body = (await response.json().catch(() => null)) as {
+          data?: { documentId?: string };
+          error?: { code?: string };
+        } | null;
+        if (!response.ok || !body?.data?.documentId) {
+          const code = body?.error?.code ?? null;
+          if (code === "CORRECTION_PHOTO_REQUIRED") {
+            setPhotoError("required");
+          } else if (code === "CORRECTION_PHOTO_TOO_LARGE") {
+            setPhotoError("too_large");
+          } else if (code === "CORRECTION_PHOTO_INVALID") {
+            setPhotoError("invalid");
+          } else {
+            setFormError(translateError(code));
+          }
+          return;
+        }
+        attachmentDocumentId = body.data.documentId;
+        setUploadedPhoto({ file: photoFile, documentId: attachmentDocumentId });
+      } catch {
+        setFormError(translateError(null));
+        return;
+      } finally {
+        setUploadingPhoto(false);
+      }
     }
+
     action.execute({
       workDate: values.workDate,
-      correctionType: values.missingType,
-      proposedTime,
+      correctionType: payload.correctionType,
+      proposedTime: payload.proposedTime,
       reason: values.reason,
+      attachmentDocumentId,
+      ...("correctsEventId" in payload
+        ? { correctsEventId: payload.correctsEventId }
+        : {}),
       clientRequestId: generateClientRequestId("correction"),
     });
   }
 
   const isPending = action.isPending;
+  const isBusy = isPending || uploadingPhoto;
+  const photoErrorMessage =
+    photoError === "required"
+      ? t("photoRequired")
+      : photoError === "too_large"
+        ? t("photoTooLarge", { max: Math.max(1, photoMaxMb) })
+        : photoError === "invalid"
+          ? t("photoInvalid")
+          : undefined;
 
   return (
     <Card>
@@ -522,6 +680,52 @@ export function CorrectionForm({
               </FieldError>
             </Field>
 
+            <Field data-invalid={photoError !== null} className="md:col-span-2">
+              <FieldLabel htmlFor="correction-photo">{t("photo")}</FieldLabel>
+              <Input
+                key={photoInputKey}
+                id="correction-photo"
+                type="file"
+                accept="image/jpeg,image/png"
+                className="h-11 md:h-9"
+                required
+                aria-required="true"
+                aria-invalid={photoError !== null}
+                disabled={isBusy}
+                onChange={handlePhotoChange}
+              />
+              {photoPreviewUrl && photoFile ? (
+                <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/20 p-2">
+                  <Image
+                    src={photoPreviewUrl}
+                    alt={t("photoPreviewAlt")}
+                    width={64}
+                    height={64}
+                    unoptimized
+                    className="size-16 shrink-0 rounded-md object-cover"
+                  />
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                    {photoFile.name}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 shrink-0"
+                    disabled={isBusy}
+                    onClick={clearPhoto}
+                  >
+                    <Trash02Icon />
+                    {t("removePhoto")}
+                  </Button>
+                </div>
+              ) : null}
+              <FieldDescription>
+                {t("photoHint", { max: Math.max(1, photoMaxMb) })}
+              </FieldDescription>
+              <FieldError>{photoErrorMessage}</FieldError>
+            </Field>
+
             <Field
               data-invalid={!!form.formState.errors.reason}
               className="md:col-span-2"
@@ -542,10 +746,14 @@ export function CorrectionForm({
             <Button
               type="submit"
               className="h-11 w-full sm:h-9 sm:w-auto"
-              disabled={isPending || !dayReady}
+              disabled={isBusy || !dayReady}
             >
-              {isPending ? <Spinner /> : <Edit01Icon />}
-              {isPending ? t("submitting") : t("submit")}
+              {isBusy ? <Spinner /> : <Edit01Icon />}
+              {uploadingPhoto
+                ? t("uploadingPhoto")
+                : isPending
+                  ? t("submitting")
+                  : t("submit")}
             </Button>
           </div>
         </form>

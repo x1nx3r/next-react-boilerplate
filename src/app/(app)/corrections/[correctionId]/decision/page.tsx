@@ -150,6 +150,24 @@ export default async function CorrectionDecisionPage({
               <dt className="text-muted-foreground">{t("labels.reason")}</dt>
               <dd>{correction.reason}</dd>
             </div>
+            <div className="sm:col-span-2">
+              <dt className="text-muted-foreground">{t("labels.photo")}</dt>
+              <dd>
+                {correction.attachmentDocumentId ? (
+                  <Button asChild variant="outline" size="sm">
+                    <a
+                      href={`/api/v1/attendance/corrections/${encodeURIComponent(correction.id)}/attachment`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {t("labels.viewPhoto")}
+                    </a>
+                  </Button>
+                ) : (
+                  "—"
+                )}
+              </dd>
+            </div>
           </dl>
         </CardContent>
       </Card>

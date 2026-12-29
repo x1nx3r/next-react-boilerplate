@@ -203,6 +203,9 @@ const ATTENDANCE_ERROR_CODES: readonly string[] = [
   "CAMERA_PERMISSION_REQUIRED",
   "CORRECTION_WINDOW_EXPIRED",
   "CORRECTION_ALREADY_EXISTS",
+  "CORRECTION_PHOTO_REQUIRED",
+  "CORRECTION_PHOTO_INVALID",
+  "CORRECTION_PHOTO_TOO_LARGE",
   "BATCH_LIMIT_EXCEEDED",
   "SELF_APPROVAL_FORBIDDEN",
   "COMMENT_REQUIRED",
@@ -262,6 +265,7 @@ export const createCorrectionActionSchema = z.object({
   }),
   proposedTime: z.string().trim().min(1, "validation.required"),
   reason: requiredText(2000),
+  attachmentDocumentId: requiredId,
   correctsEventId: requiredId.nullable().optional(),
   clientRequestId: requestIdSchema.optional(),
 });

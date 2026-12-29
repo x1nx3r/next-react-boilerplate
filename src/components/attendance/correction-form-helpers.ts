@@ -12,6 +12,38 @@ import type {
 export type CorrectionCategory = "MISSING" | "WRONG_TIME";
 export type CorrectionPunchKind = "MISSING_IN" | "MISSING_OUT";
 export type CorrectionTargetPunch = "CLOCK_IN" | "CLOCK_OUT";
+export type CorrectionPhotoClientError =
+  "required" | "invalid" | "too_large" | null;
+
+export const CORRECTION_PHOTO_MIME_TYPES = ["image/jpeg", "image/png"] as const;
+
+/** Normalizes a browser File type, deriving it from the name when absent. */
+export function normalizeCorrectionPhotoMime(
+  mimeType: string,
+  fileName = "",
+): "image/jpeg" | "image/png" | null {
+  const normalized = mimeType.trim().toLowerCase();
+  if (normalized === "image/jpeg" || normalized === "image/jpg") {
+    return "image/jpeg";
+  }
+  if (normalized === "image/png") return "image/png";
+  if (normalized && normalized !== "application/octet-stream") return null;
+  const lower = fileName.trim().toLowerCase();
+  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+  if (lower.endsWith(".png")) return "image/png";
+  return null;
+}
+
+export function validateCorrectionPhotoClient(
+  file: { name: string; type: string; size: number } | null | undefined,
+  maxBytes: number,
+): CorrectionPhotoClientError {
+  if (!file) return "required";
+  if (!Number.isFinite(file.size) || file.size <= 0) return "invalid";
+  if (file.size > maxBytes) return "too_large";
+  if (!normalizeCorrectionPhotoMime(file.type, file.name)) return "invalid";
+  return null;
+}
 
 export type CorrectionDayContext = {
   day: AttendanceDayView | null;

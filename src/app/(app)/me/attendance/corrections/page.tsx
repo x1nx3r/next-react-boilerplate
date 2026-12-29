@@ -21,6 +21,7 @@ import {
   isCorrectionType,
 } from "@/components/attendance/helpers";
 import { requireActor } from "@/lib/identity/actor";
+import { resolveCorrectionPhotoMaxMb } from "@/lib/attendance/correction-attachments";
 
 export default async function MyAttendanceCorrectionsPage() {
   const actor = await requireActor();
@@ -28,7 +29,12 @@ export default async function MyAttendanceCorrectionsPage() {
     getTranslations("me.attendance.corrections"),
     getOwnAttendanceContext(actor),
   ]);
-  const corrections = await listOwnCorrections(actor, 50);
+  const [corrections, photoMaxMb] = await Promise.all([
+    listOwnCorrections(actor, 50),
+    context
+      ? resolveCorrectionPhotoMaxMb(actor, context.companyId)
+      : Promise.resolve(10),
+  ]);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -54,6 +60,7 @@ export default async function MyAttendanceCorrectionsPage() {
           employeeId={context.employeeId}
           timezone={context.timezone}
           today={context.today}
+          photoMaxMb={photoMaxMb}
         />
       )}
       <Card>
@@ -88,6 +95,16 @@ export default async function MyAttendanceCorrectionsPage() {
                         ? t(`types.${correction.correctionType}`)
                         : correction.correctionType}
                     </p>
+                    {correction.attachmentDocumentId ? (
+                      <a
+                        href={`/api/v1/attendance/corrections/${encodeURIComponent(correction.id)}/attachment`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="w-fit text-xs font-medium underline-offset-4 hover:underline"
+                      >
+                        {t("viewPhoto")}
+                      </a>
+                    ) : null}
                   </div>
                   <p className="max-w-xl break-words text-muted-foreground sm:text-right">
                     {correction.reason}

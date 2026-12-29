@@ -5,7 +5,9 @@ import {
   buildCorrectionDayContext,
   buildCorrectionProposedTime,
   formatTimeInTimeZone,
+  normalizeCorrectionPhotoMime,
   parseTimeOfDay,
+  validateCorrectionPhotoClient,
 } from "@/components/attendance/correction-form-helpers";
 import type {
   AttendanceDayView,
@@ -142,6 +144,58 @@ describe("correction proposed time", () => {
   });
 });
 
+describe("correction photo client validation", () => {
+  it("accepts JPEG and PNG files and rejects other types", () => {
+    expect(
+      validateCorrectionPhotoClient(
+        { name: "photo.jpg", type: "image/jpeg", size: 1024 },
+        1024 * 1024,
+      ),
+    ).toBeNull();
+    expect(
+      validateCorrectionPhotoClient(
+        { name: "photo.png", type: "image/png", size: 1024 },
+        1024 * 1024,
+      ),
+    ).toBeNull();
+    expect(
+      validateCorrectionPhotoClient(
+        { name: "photo.gif", type: "image/gif", size: 1024 },
+        1024 * 1024,
+      ),
+    ).toBe("invalid");
+    expect(
+      validateCorrectionPhotoClient(
+        { name: "photo.pdf", type: "application/pdf", size: 1024 },
+        1024 * 1024,
+      ),
+    ).toBe("invalid");
+  });
+
+  it("requires a file and enforces the size cap", () => {
+    expect(validateCorrectionPhotoClient(null, 1024)).toBe("required");
+    expect(
+      validateCorrectionPhotoClient(
+        { name: "huge.png", type: "image/png", size: 2048 },
+        1024,
+      ),
+    ).toBe("too_large");
+    expect(
+      validateCorrectionPhotoClient(
+        { name: "empty.png", type: "image/png", size: 0 },
+        1024,
+      ),
+    ).toBe("invalid");
+  });
+
+  it("normalizes image/jpg and derives type from the extension when absent", () => {
+    expect(normalizeCorrectionPhotoMime("image/jpg")).toBe("image/jpeg");
+    expect(normalizeCorrectionPhotoMime("", "scan.JPEG")).toBe("image/jpeg");
+    expect(normalizeCorrectionPhotoMime("", "scan.png")).toBe("image/png");
+    expect(normalizeCorrectionPhotoMime("", "scan.gif")).toBeNull();
+  });
+});
+
 describe("correction request form UX", () => {
   const source = readFileSync(
     path.join(process.cwd(), "src/components/attendance/correction-form.tsx"),
@@ -164,5 +218,13 @@ describe("correction request form UX", () => {
   it("uses a time-only input instead of a separate datetime", () => {
     expect(source).toContain('type="time"');
     expect(source).not.toContain('type="datetime-local"');
+  });
+
+  it("makes a JPEG/PNG photo upload mandatory before submitting", () => {
+    expect(source).toContain('accept="image/jpeg,image/png"');
+    expect(source).toContain('type="file"');
+    expect(source).toContain("/api/v1/attendance/corrections/attachments");
+    expect(source).toContain("attachmentDocumentId");
+    expect(source).toContain("photoRequired");
   });
 });
