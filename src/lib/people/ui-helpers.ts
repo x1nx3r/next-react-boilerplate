@@ -6,20 +6,22 @@ import {
 } from "@/lib/identity/schemas";
 import {
   EMPLOYMENT_STATUS_VALUES,
+  GENDER_OPTIONS,
+  GENDER_VALUES,
   type CreateEmployeeInput,
 } from "@/lib/people/employee-schemas";
 
 export const MASKED_PLACEHOLDER = "••••";
-export const GENDER_VALUES = [
-  "MALE",
-  "FEMALE",
-  "OTHER",
-  "UNSPECIFIED",
-] as const;
+export { GENDER_OPTIONS, GENDER_VALUES };
 export type GenderValue = (typeof GENDER_VALUES)[number];
+export type GenderOptionValue = (typeof GENDER_OPTIONS)[number];
 
 export function isGenderValue(value: string): value is GenderValue {
   return (GENDER_VALUES as readonly string[]).includes(value);
+}
+
+export function isGenderOption(value: string): value is GenderOptionValue {
+  return (GENDER_OPTIONS as readonly string[]).includes(value);
 }
 
 export const EMPLOYEE_PROFILE_FIELDS = [
@@ -29,6 +31,7 @@ export const EMPLOYEE_PROFILE_FIELDS = [
   "phone",
   "dateOfBirth",
   "gender",
+  "religion",
   "maritalStatus",
   "nik",
   "npwp",
@@ -46,6 +49,7 @@ export const SELF_PROFILE_SUPPORTED_FIELDS = [
   "phone",
   "personalEmail",
   "preferredName",
+  "religion",
   "maritalStatus",
   "address",
   "emergencyContact",
@@ -140,6 +144,7 @@ const MASKED_FIELD_LABEL_KEYS: Record<string, string> = {
   preferredName: "preferredName",
   dateOfBirth: "dateOfBirth",
   gender: "gender",
+  religion: "religion",
   personalEmail: "personalEmail",
   phone: "phone",
   address: "address",
@@ -434,7 +439,7 @@ const optionalBankAccountSchema = z
 const optionalGenderSchema = z
   .union([
     z.literal(""),
-    z.enum(GENDER_VALUES, { message: "validation.invalidStatus" }),
+    z.enum(GENDER_OPTIONS, { message: "validation.invalidStatus" }),
   ])
   .optional();
 
@@ -449,6 +454,7 @@ export const createEmployeeFormSchema = z.object({
   phone: optionalText(40),
   dateOfBirth: optionalDate(),
   gender: optionalGenderSchema,
+  religion: optionalText(80),
   nik: optionalNikSchema,
   npwp: optionalNpwpSchema,
   bankName: optionalText(120),
@@ -485,6 +491,7 @@ export const employeeProfileFormSchema = z.object({
   phone: optionalText(40),
   dateOfBirth: optionalDate(),
   gender: optionalGenderSchema,
+  religion: optionalText(80),
   maritalStatus: optionalText(80),
   nik: optionalNikSchema,
   npwp: optionalNpwpSchema,
@@ -528,6 +535,7 @@ export function createEmployeeFormDefaults(): CreateEmployeeFormInput {
     phone: "",
     dateOfBirth: "",
     gender: "",
+    religion: "",
     nik: "",
     npwp: "",
     bankName: "",
@@ -548,9 +556,7 @@ export function employeeProfileFormDefaults(
   const emergency = readEmergencyContactForm(person.emergencyContact);
   const education = readEducationForm(person.education);
   const rawGender = textValue(person.gender);
-  const gender = (GENDER_VALUES as readonly string[]).includes(rawGender)
-    ? (rawGender as GenderValue)
-    : "";
+  const gender = isGenderOption(rawGender) ? rawGender : "";
   return {
     legalName: textValue(person.legalName),
     preferredName: textValue(person.preferredName),
@@ -558,6 +564,7 @@ export function employeeProfileFormDefaults(
     phone: textValue(person.phone),
     dateOfBirth: dateInputValue(person.dateOfBirth),
     gender,
+    religion: textValue(person.religion),
     maritalStatus: textValue(person.maritalStatus),
     nik: textValue(person.nik),
     npwp: textValue(person.npwp),
@@ -578,8 +585,10 @@ export function employeeProfileFormDefaults(
   };
 }
 
-function optionalGenderValue(value: string | undefined): GenderValue | null {
-  return value && isGenderValue(value) ? value : null;
+function optionalGenderValue(
+  value: string | undefined,
+): GenderOptionValue | null {
+  return value && isGenderOption(value) ? value : null;
 }
 
 export function buildCreateEmployeeInput(
@@ -592,6 +601,7 @@ export function buildCreateEmployeeInput(
     phone: optionalValue(values.phone),
     dateOfBirth: optionalValue(values.dateOfBirth),
     gender: optionalGenderValue(values.gender),
+    religion: optionalValue(values.religion),
     nik: optionalValue(values.nik),
     npwp: optionalValue(values.npwp),
     bankName: optionalValue(values.bankName),
@@ -629,6 +639,9 @@ export function buildEmployeeProfilePatch(
         break;
       case "gender":
         patch.gender = optionalValue(values.gender);
+        break;
+      case "religion":
+        patch.religion = optionalValue(values.religion);
         break;
       case "maritalStatus":
         patch.maritalStatus = optionalValue(values.maritalStatus);

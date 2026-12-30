@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { UserCheck01Icon } from "@x1nx3r/altics-react-icons";
 import { useAction } from "next-safe-action/hooks";
 import { useTranslations } from "next-intl";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
 import { DialogErrorBoundary } from "@/components/organization/dialog-error-boundary";
@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { translateFieldError } from "@/lib/i18n/translate-error";
+import { filterPositionsByOrgUnit } from "@/lib/people/position-filter";
 import { convertApplicationAction } from "@/lib/hiring/ui-actions";
 import {
   buildConvertPayload,
@@ -87,6 +88,11 @@ export function ConvertApplicationDialog({
     resolver: zodResolver(convertFormSchema),
     defaultValues: defaults,
   });
+  const orgUnitId =
+    useWatch({ control: form.control, name: "orgUnitId" }) ?? "";
+  const positionOptions = orgUnitId
+    ? filterPositionsByOrgUnit(options.positions, orgUnitId)
+    : options.positions;
   useEffect(() => {
     form.reset({
       startDate: "",
@@ -233,7 +239,12 @@ export function ConvertApplicationDialog({
                       noneSelect(
                         "convert-org-unit",
                         field.value,
-                        field.onChange,
+                        (next) => {
+                          field.onChange(next);
+                          form.setValue("positionId", "", {
+                            shouldValidate: true,
+                          });
+                        },
                         tAll("common.optional"),
                         options.orgUnits.map((unit) => ({
                           value: unit.id,
@@ -257,7 +268,7 @@ export function ConvertApplicationDialog({
                         field.value,
                         field.onChange,
                         tAll("common.optional"),
-                        options.positions.map((position) => ({
+                        positionOptions.map((position) => ({
                           value: position.id,
                           label: position.title,
                         })),

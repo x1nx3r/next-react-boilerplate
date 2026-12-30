@@ -1173,6 +1173,68 @@ describe("leave request submission and validation", () => {
     },
     TEST_TIMEOUT,
   );
+
+  it(
+    "provisions a projected next-year quota for cross-year requests without a balance row",
+    async () => {
+      await withRollback(async (tx) => {
+        await tx.configEntry.create({
+          data: {
+            tenantId,
+            companyId,
+            area: "ATTENDANCE",
+            key: "holidays",
+            value: ["2027-01-01"],
+            effectiveFrom: past,
+            createdBy: requesterUserId,
+          },
+        });
+        const existingNextYear = await tx.leaveBalance.findUnique({
+          where: {
+            employeeId_leaveTypeId_periodYear: {
+              employeeId: requesterEmployeeId,
+              leaveTypeId: annualTypeId,
+              periodYear: 2027,
+            },
+          },
+        });
+        expect(existingNextYear).toBeNull();
+        const created = await submitLeave(
+          requesterActor(),
+          submitInput({
+            startDate: "2026-12-30",
+            endDate: "2027-01-04",
+          }),
+          { tx },
+        );
+        expect(created.daysRequested).toBe(3);
+        const bal2026 = await balanceFor(
+          tx,
+          requesterEmployeeId,
+          annualTypeId,
+          2026,
+        );
+        const bal2027 = await balanceFor(
+          tx,
+          requesterEmployeeId,
+          annualTypeId,
+          2027,
+        );
+        expect(toLeaveNumber(bal2026.pending)).toBe(2);
+        expect(toLeaveNumber(bal2027.granted)).toBe(1);
+        expect(toLeaveNumber(bal2027.pending)).toBe(1);
+        const ledger = await tx.leaveBalanceLedger.findMany({
+          where: {
+            employeeId: requesterEmployeeId,
+            leaveTypeId: annualTypeId,
+            referenceType: "LEAVE_ACCRUAL",
+          },
+        });
+        expect(ledger.length).toBeGreaterThanOrEqual(1);
+      });
+    },
+    TEST_TIMEOUT,
+  );
 });
 
 describe("leave request workflow, decisions and cancellation", () => {

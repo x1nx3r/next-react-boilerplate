@@ -170,6 +170,21 @@ export function SelfProfileForm({
                   </FieldError>
                 </Field>
               ) : null}
+              {show("religion") ? (
+                <Field>
+                  <FieldLabel htmlFor="self-religion">
+                    {tFields("religion")}
+                  </FieldLabel>
+                  <Input
+                    className="h-11 md:h-9"
+                    id="self-religion"
+                    {...form.register("religion")}
+                  />
+                  <FieldError>
+                    {fieldError(form.formState.errors.religion?.message)}
+                  </FieldError>
+                </Field>
+              ) : null}
               {show("maritalStatus") ? (
                 <Field>
                   <FieldLabel htmlFor="self-marital-status">

@@ -1,17 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { ChangeEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Edit01Icon, Trash02Icon } from "@x1nx3r/altics-react-icons";
+import { Edit01Icon } from "@x1nx3r/altics-react-icons";
 import { useAction } from "next-safe-action/hooks";
 import { useLocale, useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { FormAlert } from "@/components/auth/form-alert";
+import { FileUploadField } from "@/components/common/file-upload-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -122,7 +122,7 @@ export function CorrectionForm({
     documentId: string;
   } | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const [photoInputKey, setPhotoInputKey] = useState(0);
+
   const photoPreviewUrl = useMemo(
     () => (photoFile ? URL.createObjectURL(photoFile) : null),
     [photoFile],
@@ -229,7 +229,6 @@ export function CorrectionForm({
       setPhotoFile(null);
       setUploadedPhoto(null);
       setPhotoError(null);
-      setPhotoInputKey((value) => value + 1);
       setFormError(null);
       router.refresh();
     },
@@ -291,8 +290,7 @@ export function CorrectionForm({
     }
   }
 
-  function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null;
+  function handlePhotoChange(file: File | null) {
     if (!file) {
       setPhotoFile(null);
       setUploadedPhoto(null);
@@ -304,7 +302,6 @@ export function CorrectionForm({
       setPhotoFile(null);
       setUploadedPhoto(null);
       setPhotoError(validation);
-      setPhotoInputKey((value) => value + 1);
       return;
     }
     setPhotoFile(file);
@@ -316,7 +313,6 @@ export function CorrectionForm({
     setPhotoFile(null);
     setUploadedPhoto(null);
     setPhotoError(null);
-    setPhotoInputKey((value) => value + 1);
   }
 
   async function onSubmit(values: CorrectionFormValues) {
@@ -682,17 +678,14 @@ export function CorrectionForm({
 
             <Field data-invalid={photoError !== null} className="md:col-span-2">
               <FieldLabel htmlFor="correction-photo">{t("photo")}</FieldLabel>
-              <Input
-                key={photoInputKey}
+              <FileUploadField
                 id="correction-photo"
-                type="file"
                 accept="image/jpeg,image/png"
-                className="h-11 md:h-9"
-                required
-                aria-required="true"
-                aria-invalid={photoError !== null}
                 disabled={isBusy}
-                onChange={handlePhotoChange}
+                invalid={photoError !== null}
+                file={photoFile}
+                onFileChange={handlePhotoChange}
+                onClear={clearPhoto}
               />
               {photoPreviewUrl && photoFile ? (
                 <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/20 p-2">
@@ -704,20 +697,6 @@ export function CorrectionForm({
                     unoptimized
                     className="size-16 shrink-0 rounded-md object-cover"
                   />
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                    {photoFile.name}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 shrink-0"
-                    disabled={isBusy}
-                    onClick={clearPhoto}
-                  >
-                    <Trash02Icon />
-                    {t("removePhoto")}
-                  </Button>
                 </div>
               ) : null}
               <FieldDescription>

@@ -48,6 +48,7 @@ import {
   cancelEmploymentEventAction,
   createEmploymentEventAction,
 } from "@/lib/people/ui-record-actions";
+import { filterPositionsByOrgUnit } from "@/lib/people/position-filter";
 import {
   serverErrorMessageKey,
   serverFieldMessageKey,
@@ -55,12 +56,19 @@ import {
 
 type Option = { id: string; label: string };
 export type EventFormOptions = {
-  positions: Array<Option & { companyId?: string | null; tenantId?: string }>;
+  positions: Array<
+    Option & {
+      companyId?: string | null;
+      orgUnitId?: string | null;
+      tenantId?: string;
+    }
+  >;
   orgUnits: Array<Option & { companyId: string }>;
   managers: Option[];
   companies: Array<Option & { tenantId?: string }>;
   employmentTypes: Array<Option & { tenantId?: string }>;
   documents: Option[];
+  employeeOrgUnitId?: string | null;
 };
 
 type Translate = (key: string) => string;
@@ -164,7 +172,7 @@ export function EventCreateDialog({
     ? options.companies.find((company) => company.id === companyId)
     : undefined;
   const selectedCompanyTenant = selectedCompany?.tenantId;
-  const positionOptions =
+  const companyPositions =
     fields.company && companyId
       ? options.positions.filter(
           (position) =>
@@ -175,6 +183,17 @@ export function EventCreateDialog({
                 position.tenantId === selectedCompanyTenant)),
         )
       : options.positions;
+  const positionOrgUnitId = fields.orgUnit
+    ? orgUnitId
+    : eventType === "PROMOTION"
+      ? (options.employeeOrgUnitId ?? "")
+      : "";
+  const positionOptions =
+    fields.orgUnit && !orgUnitId
+      ? []
+      : positionOrgUnitId
+        ? filterPositionsByOrgUnit(companyPositions, positionOrgUnitId)
+        : companyPositions;
   const employmentTypeOptions =
     fields.company && selectedCompanyTenant
       ? options.employmentTypes.filter(
@@ -330,9 +349,12 @@ export function EventCreateDialog({
                 id="event-org-unit"
                 label={t("orgUnit")}
                 value={orgUnitId}
-                onValueChange={(value) =>
-                  form.setValue("orgUnitId", value, { shouldValidate: true })
-                }
+                onValueChange={(value) => {
+                  form.setValue("orgUnitId", value, { shouldValidate: true });
+                  if (fields.position) {
+                    form.setValue("positionId", "", { shouldValidate: true });
+                  }
+                }}
                 options={orgUnitOptions}
                 placeholder={t("orgUnitPlaceholder")}
                 error={fieldError(form.formState.errors.orgUnitId?.message)}

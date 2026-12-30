@@ -90,12 +90,28 @@ export async function getOwnAttendanceDayPhotoLinks(
     shift: schedule?.shift ?? null,
   });
   const { clockIn, clockOut } = selectPunchPhotoEvents(events);
+  const fallbackWithPhoto = (eventType: AttendanceEventType) => {
+    const candidates = events
+      .filter((event) => event.eventType === eventType && event.photoDocumentId)
+      .sort((left, right) =>
+        eventType === "CLOCK_IN"
+          ? left.occurredAt.getTime() - right.occurredAt.getTime()
+          : right.occurredAt.getTime() - left.occurredAt.getTime(),
+      );
+    return candidates[0] ?? null;
+  };
+  const clockInWithPhoto = clockIn?.photoDocumentId
+    ? clockIn
+    : fallbackWithPhoto("CLOCK_IN");
+  const clockOutWithPhoto = clockOut?.photoDocumentId
+    ? clockOut
+    : fallbackWithPhoto("CLOCK_OUT");
   return {
-    clockIn: clockIn?.photoDocumentId
-      ? attendanceEventPhotoUrl(clockIn.id)
+    clockIn: clockInWithPhoto?.photoDocumentId
+      ? attendanceEventPhotoUrl(clockInWithPhoto.id)
       : null,
-    clockOut: clockOut?.photoDocumentId
-      ? attendanceEventPhotoUrl(clockOut.id)
+    clockOut: clockOutWithPhoto?.photoDocumentId
+      ? attendanceEventPhotoUrl(clockOutWithPhoto.id)
       : null,
   };
 }

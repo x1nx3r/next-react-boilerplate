@@ -48,6 +48,21 @@ function formatInstant(
   }).format(parsed);
 }
 
+function formatDateOnlyValue(
+  value: string | null | undefined,
+  localeId: string,
+): string {
+  if (!value) return "—";
+  const parsed = new Date(
+    /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00.000Z` : value,
+  );
+  if (Number.isNaN(parsed.getTime())) return value;
+  return new Intl.DateTimeFormat(localeId, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(parsed);
+}
+
 export default async function ApprovalDetailPage({
   params,
 }: {
@@ -131,6 +146,8 @@ export default async function ApprovalDetailPage({
   const localeId = locale === "id" ? "id-ID" : "en-US";
   const format = (value: string | null | undefined): string =>
     formatInstant(value, localeId, timezone);
+  const formatDateOnly = (value: string | null | undefined): string =>
+    formatDateOnlyValue(value, localeId);
   const pendingTasks = instance.tasks.filter(
     (task) => task.status === "PENDING",
   );
@@ -275,7 +292,8 @@ export default async function ApprovalDetailPage({
               <div className="min-w-0">
                 <dt className="text-muted-foreground">{t("labels.dates")}</dt>
                 <dd className="break-words">
-                  {leave.startDate} → {leave.endDate}
+                  {formatDateOnly(leave.startDate)} →{" "}
+                  {formatDateOnly(leave.endDate)}
                 </dd>
               </div>
               <div className="min-w-0">
@@ -315,7 +333,9 @@ export default async function ApprovalDetailPage({
                 <dt className="text-muted-foreground">
                   {t("labels.workDate")}
                 </dt>
-                <dd className="break-words">{correction.workDate}</dd>
+                <dd className="break-words">
+                  {formatDateOnly(correction.workDate)}
+                </dd>
               </div>
               <div className="min-w-0">
                 <dt className="text-muted-foreground">
@@ -406,7 +426,9 @@ export default async function ApprovalDetailPage({
                 <dt className="text-muted-foreground">
                   {t("labels.effectiveDate")}
                 </dt>
-                <dd className="break-words">{employmentEvent.effectiveDate}</dd>
+                <dd className="break-words">
+                  {formatDateOnly(employmentEvent.effectiveDate)}
+                </dd>
               </div>
               <div className="min-w-0">
                 <dt className="text-muted-foreground">

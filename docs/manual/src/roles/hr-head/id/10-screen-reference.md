@@ -58,7 +58,7 @@ Direktori menampilkan karyawan dalam cakupan `COMPANY`, 20 baris per halaman den
 - **Filter** — Search (`q`, kode/nama/email), dropdown Organization unit, dropdown Status (Preboarding, Probation, Active, Notice period, Terminated, Archived), serta **Apply** / **Clear**. Filter disimpan di URL dan tautan kursor.
 - **Petunjuk tersamar** — tampil bila ada baris dengan field tersamar; sel tersamar menampilkan `••••`.
 - **Peringatan kursor tidak valid** — _The page cursor was invalid. Showing the first page instead._ bila kursor tidak dapat didekode.
-- **Kolom tabel** — Employee code, Legal name (tautan ke `/people/[id]`), Organization unit, Position, Status.
+- **Kolom tabel** — Employee code, Full name (tautan ke `/people/[id]`), Organization unit, Position, Status.
 - **Footer** — jumlah baris, Previous, nomor halaman aktif, Next. Halaman kosong dengan kursor kembali ke halaman pertama.
 - **Keadaan kosong** — _No employees found_ dengan tombol **New employee**.
 
@@ -76,7 +76,7 @@ Formulir membuat person, data karyawan, dan employment preboarding dalam satu la
 
 | Bagian             | Field              | Aturan                                                   |
 | ------------------ | ------------------ | -------------------------------------------------------- |
-| Identitas          | Legal name         | Wajib, 1–200 karakter                                    |
+| Identitas          | Full name          | Wajib, 1–200 karakter                                    |
 | Identitas          | Preferred name     | Opsional, maks 120                                       |
 | Identitas          | Personal email     | Opsional, format email valid                             |
 | Identitas          | Phone              | Opsional, maks 40                                        |
@@ -104,7 +104,7 @@ Halaman profil dibuka dari tautan nama di direktori atau langsung dengan ID kary
 Empat tab tersedia; tab aktif disimpan di `?tab=`:
 
 1. **Profile** — kartu baca-saja:
-   - Identity: Legal name, Preferred name, Date of birth, Gender, Photo document (Photo on file / No photo on file).
+   - Identity: Full name, Preferred name, Date of birth, Gender, Photo document (Photo on file / No photo on file).
    - Contact and family: Personal email, Phone, Address, Marital status, Dependents, Emergency contact, Education.
    - Statutory: NIK, NPWP, BPJS Kesehatan number, BPJS Ketenagakerjaan number.
    - Bank: Bank name, Bank account number, Bank account holder.
@@ -114,7 +114,7 @@ Empat tab tersedia; tab aktif disimpan di `?tab=`:
 3. **Documents** — tabel dokumen dan dialog unggah (lihat di bawah).
 4. **Onboarding** — progres, gerbang aktivasi, daftar tugas, dan aksi (lihat di bawah).
 
-Dialog **Edit employee profile** hanya mengubah field person: Legal name (wajib), Preferred name, Personal email, Phone, Date of birth, Gender, Marital status, Address line/city/province/postal code, Emergency contact name/phone, Education school/level/year, NIK, NPWP, BPJS, Bank name/account/holder. Field yang dikendalikan employment (status, unit, position, tanggal) tidak dapat diedit di sini; gunakan peristiwa employment. Simpan memanggil `updateEmployeeProfileAction` (`hris.employee.update`), menampilkan _Profile updated._ bila sukses dan mempertahankan dialog saat galat validasi.
+Dialog **Edit employee profile** hanya mengubah field person: Full name (wajib), Preferred name, Personal email, Phone, Date of birth, Gender, Marital status, Address line/city/province/postal code, Emergency contact name/phone, Education school/level/year, NIK, NPWP, BPJS, Bank name/account/holder. Field yang dikendalikan employment (status, unit, position, tanggal) tidak dapat diedit di sini; gunakan peristiwa employment. Simpan memanggil `updateEmployeeProfileAction` (`hris.employee.update`), menampilkan _Profile updated._ bila sukses dan mempertahankan dialog saat galat validasi.
 
 ::: figure {#fig-hr-head-people-profile src="assets/id/desktop/people-profile.webp" alt="Tab profil karyawan dengan kartu identitas, kontak, statutori, bank, dan employment untuk karyawan hasil seed" caption="Tab profil karyawan dengan kartu baca-saja dan pengalih tab"}
 :::
@@ -332,7 +332,7 @@ Memerlukan `hris.leave.read`. Kepala HR tidak memiliki `hris.leave.request`, seh
 
 ### Profil saya (`/me/profile`) {#hr-head-my-profile}
 
-Memerlukan `hris.self.read`. Ringkasan baca-saja menampilkan Legal name, Employee code, Status, Organization unit, Position, Employment type, Gender, Start date, End date. Bila `hris.self.update` diberikan, kartu edit hanya menampilkan field yang diaktifkan konfigurasi `EMPLOYMENT.self_service_fields` tenant; field yang didukung: phone, personal email, preferred name, marital status, address (line, city, province, postal code), emergency contact (name, phone), education (school, level, year). Photo document ditampilkan baca-saja. Bila tidak ada field yang dapat diedit, kartu menampilkan _No self-service fields are editable for your account right now._ Pemberitahuan baca-saja tampil bila `hris.self.update` tidak ada. Galat validasi diterjemahkan per field dan tombol simpan menampilkan _Saving..._.
+Memerlukan `hris.self.read`. Ringkasan baca-saja menampilkan Full name, Employee code, Status, Organization unit, Position, Employment type, Gender, Start date, End date. Bila `hris.self.update` diberikan, kartu edit hanya menampilkan field yang diaktifkan konfigurasi `EMPLOYMENT.self_service_fields` tenant; field yang didukung: phone, personal email, preferred name, marital status, address (line, city, province, postal code), emergency contact (name, phone), education (school, level, year). Photo document ditampilkan baca-saja. Bila tidak ada field yang dapat diedit, kartu menampilkan _No self-service fields are editable for your account right now._ Pemberitahuan baca-saja tampil bila `hris.self.update` tidak ada. Galat validasi diterjemahkan per field dan tombol simpan menampilkan _Saving..._.
 
 ::: figure {#fig-hr-head-my-profile src="assets/id/desktop/my-profile.webp" alt="Halaman profil saya dengan ringkasan identitas dan kartu field layanan mandiri" caption="Ringkasan profil saya dan kartu edit layanan mandiri"}
 :::

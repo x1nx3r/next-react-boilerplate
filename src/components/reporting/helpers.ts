@@ -1,3 +1,4 @@
+import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import { sharedActionErrorKey } from "@/lib/platform/error-message-keys";
 import type { ReportCatalogEntry, ReportColumn } from "@/lib/reporting/types";
 export type TranslateFn = (
@@ -252,16 +253,18 @@ export function formatDateTime(
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
+  const resolvedTimeZone = timeZone?.trim() || APP_TIME_ZONE;
   try {
     return new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", {
       dateStyle: "medium",
       timeStyle: "short",
-      ...(timeZone ? { timeZone } : {}),
+      timeZone: resolvedTimeZone,
     }).format(date);
   } catch {
     return new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", {
       dateStyle: "medium",
       timeStyle: "short",
+      timeZone: APP_TIME_ZONE,
     }).format(date);
   }
 }

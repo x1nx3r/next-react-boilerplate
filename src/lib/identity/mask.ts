@@ -10,6 +10,7 @@ export const FIELD_GROUPS = {
     "preferredName",
     "dateOfBirth",
     "gender",
+    "religion",
     "photoDocumentId",
   ],
   CONTACT: ["personalEmail", "phone", "address"],

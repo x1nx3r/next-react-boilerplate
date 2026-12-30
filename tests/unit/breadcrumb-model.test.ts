@@ -13,9 +13,9 @@ describe("breadcrumb model", () => {
       exact: true,
     });
     expect(resolveBreadcrumbModel("/notifications")).toEqual({
-      groupKey: "work",
-      itemKey: "notifications",
-      href: "/notifications",
+      groupKey: null,
+      itemKey: "dashboard",
+      href: "/dashboard",
       exact: true,
     });
     expect(resolveBreadcrumbModel("/admin/users")).toEqual({

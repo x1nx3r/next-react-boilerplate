@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/table";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
+import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import {
   listActiveImpersonations,
   listIdentityCompanies,
@@ -188,7 +189,7 @@ export default async function UsersPage({
   };
   const dateFormatter = new Intl.DateTimeFormat(
     locale === "id" ? "id-ID" : "en-US",
-    { dateStyle: "medium", timeStyle: "short" },
+    { dateStyle: "medium", timeStyle: "short", timeZone: APP_TIME_ZONE },
   );
   function activeRoles(user: UserRowView) {
     return user.roles.filter((role) => {

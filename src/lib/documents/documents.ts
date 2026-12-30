@@ -5,10 +5,15 @@ import { writeAudit } from "@/lib/audit/write";
 import { moduleError } from "@/lib/documents/http";
 import { getStorage } from "@/lib/documents/storage";
 import type { ActorContext } from "@/lib/identity/actor-core";
-import { PermissionError, requirePermission } from "@/lib/identity/authorize";
+import {
+  can,
+  PermissionError,
+  requirePermission,
+} from "@/lib/identity/authorize";
 import {
   assertEmployeeInScope,
   employeeScopeWhere,
+  resolveActorEmployeeId,
   type ScopeDb,
 } from "@/lib/identity/scope";
 import { requireConfig } from "@/lib/platform/config";
@@ -224,6 +229,187 @@ async function assertDocumentAccess(
     tenantId: document.tenantId,
     companyId: document.companyId,
   });
+}
+
+const SELF_UPLOAD_BLOCKED_DOCUMENT_TYPES = new Set<string>([
+  "PAYSLIP",
+  "PROFILE_PHOTO",
+  "ATTENDANCE_PHOTO",
+]);
+
+/**
+ * Self-service upload: employees may attach documents only to their own
+ * employee record using allowed document types. HRD-uploaded documents are
+ * returned by listOwnEmployeeDocuments / download tokens as well.
+ */
+export async function createOwnEmployeeDocument(
+  actor: ActorContext,
+  input: {
+    fileName: string;
+    mimeType: string;
+    bytes: Uint8Array | Buffer;
+    documentTypeCode: string;
+    title?: string | null;
+  },
+  tx?: Prisma.TransactionClient,
+) {
+  requireActorIdentity(actor);
+  assertWritable(actor);
+  requirePermission(actor, "hris.self.update", {
+    tenantId: actor.tenantId,
+  });
+  const documentTypeCode =
+    typeof input.documentTypeCode === "string"
+      ? input.documentTypeCode.trim()
+      : "";
+  if (!documentTypeCode) {
+    throw domainError("VALIDATION_FAILED", {
+      documentTypeCode: "must_not_be_empty",
+    });
+  }
+  if (SELF_UPLOAD_BLOCKED_DOCUMENT_TYPES.has(documentTypeCode)) {
+    throw moduleError("DOCUMENT_TYPE_NOT_ALLOWED", 422, {
+      documentTypeCode: "document_type_not_allowed",
+    });
+  }
+  const file = validateFileBasics(input);
+  const run = async (db: Prisma.TransactionClient) => {
+    const employeeId = await resolveActorEmployeeId(
+      actor,
+      db as unknown as ScopeDb,
+    );
+    if (!employeeId) {
+      throw new PermissionError("FORBIDDEN_SCOPE", "Employee is not linked");
+    }
+    const employee = await db.employee.findFirst({
+      where: { id: employeeId, tenantId: actor.tenantId },
+      select: { id: true, companyId: true },
+    });
+    if (!employee) {
+      throw new PermissionError("FORBIDDEN_SCOPE", "Employee is not linked");
+    }
+    const documentType = await db.documentType.findFirst({
+      where: {
+        tenantId: actor.tenantId,
+        code: documentTypeCode,
+        active: true,
+      },
+    });
+    if (!documentType) {
+      throw moduleError(
+        "DOCUMENT_TYPE_NOT_ALLOWED",
+        422,
+        { documentTypeCode: "document_type_not_allowed" },
+        "Document type is not allowed.",
+      );
+    }
+    await validateUploadSize(actor, employee.companyId, file.sizeBytes, db);
+    const documentId = ulid();
+    const versionId = ulid();
+    const storageKey = `tenants/${actor.tenantId}/documents/${documentId}/v1-${file.fileName}`;
+    await getStorage().put(storageKey, file.bytes);
+    try {
+      await db.document.create({
+        data: {
+          id: documentId,
+          tenantId: actor.tenantId,
+          companyId: employee.companyId,
+          documentTypeId: documentType.id,
+          entityType: "EMPLOYEE",
+          entityId: employee.id,
+          title: input.title?.trim() || null,
+          retentionDays: documentType.retentionDays ?? null,
+          createdBy: actor.userId,
+        },
+      });
+      await db.documentVersion.create({
+        data: {
+          id: versionId,
+          tenantId: actor.tenantId,
+          documentId,
+          versionNumber: 1,
+          storageKey,
+          fileName: file.fileName,
+          mimeType: file.mimeType,
+          sizeBytes: file.sizeBytes,
+          checksumSha256: file.checksumSha256,
+          status: "CURRENT",
+          uploadedBy: actor.userId,
+        },
+      });
+      const document = await db.document.update({
+        where: { id: documentId },
+        data: { currentVersionId: versionId },
+        include: { documentType: true, currentVersion: true },
+      });
+      await writeAudit(db, {
+        ctx: actor,
+        tenantId: actor.tenantId,
+        companyId: employee.companyId,
+        action: "DOCUMENT_UPLOADED",
+        entityType: "Document",
+        entityId: documentId,
+        after: documentUploadAuditSnapshot({
+          documentTypeCode: documentType.code,
+          entityType: "EMPLOYEE",
+          entityId: employee.id,
+          hasTitle: Boolean(input.title?.trim()),
+          versionNumber: 1,
+          mimeType: file.mimeType,
+          sizeBytes: file.sizeBytes,
+          checksumSha256: file.checksumSha256,
+        }),
+      });
+      return document;
+    } catch (error) {
+      await getStorage()
+        .delete(storageKey)
+        .catch(() => undefined);
+      throw error;
+    }
+  };
+  return tx ? run(tx) : getPlatformPrisma().$transaction(run);
+}
+
+/**
+ * Resolves a document for download-token issuance. Users with
+ * hris.document.read keep the normal scoped path; employees may also read
+ * documents attached to their own employee record.
+ */
+export async function resolveDocumentForDownload(
+  actor: ActorContext,
+  documentId: string,
+  tx?: Prisma.TransactionClient,
+) {
+  requireActorIdentity(actor);
+  if (can(actor, "hris.document.read")) {
+    return getDocument(actor, documentId, tx);
+  }
+  if (typeof documentId !== "string" || documentId.length === 0) {
+    throw domainError("VALIDATION_FAILED", { id: "must_not_be_empty" });
+  }
+  const db = tx ?? getPlatformPrisma();
+  const employeeId = await resolveActorEmployeeId(
+    actor,
+    db as unknown as ScopeDb,
+  );
+  if (!employeeId) throw domainError("NOT_FOUND");
+  const document = await db.document.findFirst({
+    where: {
+      id: documentId,
+      tenantId: actor.tenantId,
+      archivedAt: null,
+      entityType: "EMPLOYEE",
+      entityId: employeeId,
+    },
+    include: {
+      documentType: true,
+      currentVersion: true,
+      versions: { orderBy: { versionNumber: "desc" } },
+    },
+  });
+  if (!document) throw domainError("NOT_FOUND");
+  return document;
 }
 
 export async function createDocument(

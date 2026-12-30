@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit/write";
-import { getDocument } from "@/lib/documents/documents";
+import { resolveDocumentForDownload } from "@/lib/documents/documents";
 import { moduleError } from "@/lib/documents/http";
 import {
   assertInternalAccountType,
@@ -10,8 +10,12 @@ import {
   type ActorContext,
   type ScopeTypeValue,
 } from "@/lib/identity/actor-core";
-import { requirePermission } from "@/lib/identity/authorize";
-import { assertEmployeeInScope, type ScopeDb } from "@/lib/identity/scope";
+import { can, requirePermission } from "@/lib/identity/authorize";
+import {
+  assertEmployeeInScope,
+  resolveActorEmployeeId,
+  type ScopeDb,
+} from "@/lib/identity/scope";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
 
@@ -132,7 +136,7 @@ export async function createDownloadToken(
   documentId: string,
   tx?: Prisma.TransactionClient,
 ): Promise<CreateDownloadTokenResult> {
-  const document = await getDocument(actor, documentId, tx);
+  const document = await resolveDocumentForDownload(actor, documentId, tx);
   if (!document.currentVersionId || !document.currentVersion) {
     throw domainError("NOT_FOUND", { document: "no_current_version" });
   }
@@ -264,10 +268,27 @@ export async function authorizeDownloadFile(
     throw domainError("TENANT_SCOPE_VIOLATION");
   }
   const actor = await resolveTokenActor(payload, requestId, db, now);
-  requirePermission(actor, "hris.document.read", {
+  const canReadAllDocuments = can(actor, "hris.document.read", {
     tenantId: document.tenantId,
   });
-  if (document.entityType === "EMPLOYEE") {
+  if (!canReadAllDocuments) {
+    const ownEmployeeId = await resolveActorEmployeeId(
+      actor,
+      db as unknown as ScopeDb,
+    );
+    if (
+      !ownEmployeeId ||
+      document.entityType !== "EMPLOYEE" ||
+      document.entityId !== ownEmployeeId
+    ) {
+      requirePermission(actor, "hris.document.read", {
+        tenantId: document.tenantId,
+      });
+    }
+    requirePermission(actor, "hris.self.read", {
+      tenantId: document.tenantId,
+    });
+  } else if (document.entityType === "EMPLOYEE") {
     await assertEmployeeInScope(
       actor,
       document.entityId,

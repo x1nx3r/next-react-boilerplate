@@ -239,12 +239,14 @@ async function ensureRole(params: {
   const role = existing
     ? await prisma.role.update({
         where: { id: existing.id },
-        data: {
-          name: params.name,
-          description: params.description,
-          kind: params.kind,
-          isSystem: params.isSystem,
-        },
+        data: existing.isSystem
+          ? { kind: params.kind, isSystem: params.isSystem }
+          : {
+              name: params.name,
+              description: params.description,
+              kind: params.kind,
+              isSystem: params.isSystem,
+            },
       })
     : await prisma.role.create({
         data: {
@@ -256,6 +258,8 @@ async function ensureRole(params: {
           isSystem: params.isSystem,
         },
       });
+  // Preserve platform-admin edits to existing seeded system roles.
+  if (existing?.isSystem) return role;
 
   const desiredIds = params.permissionKeys
     .map((key) => params.permissionIds.get(key))

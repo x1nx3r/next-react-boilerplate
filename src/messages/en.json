@@ -3,6 +3,9 @@
     "appName": "Employee Platform - STC",
     "save": "Save",
     "saving": "Saving...",
+    "chooseFile": "Choose file",
+    "changeFile": "Change file",
+    "removeFile": "Remove file",
     "cancel": "Cancel",
     "create": "Create",
     "edit": "Edit",
@@ -416,7 +419,17 @@
     },
     "recentUsers": "Recent users",
     "recentUsersEmpty": "No users yet.",
-    "viewAll": "View all users"
+    "viewAll": "View all users",
+    "contracts": {
+      "title": "Contract expiry",
+      "description": "Active contracts ending within {days} days.",
+      "expiring": "Expiring soon",
+      "expired": "Expired",
+      "empty": "No contracts are expiring soon.",
+      "daysLeft": "{days} day(s) left",
+      "overdueDays": "{days} day(s) overdue",
+      "viewEmployees": "View employees"
+    }
   },
   "users": {
     "title": "Users",
@@ -640,6 +653,7 @@
       "code": "Code",
       "codeHint": "Must start with CUSTOM_ and use uppercase letters, numbers or underscores.",
       "codeReadOnly": "Role codes cannot be changed after creation.",
+      "systemNameReadOnly": "System role names cannot be changed.",
       "permissionsHint": "Select at least one permission.",
       "searchPermissions": "Search permissions...",
       "selectedCount": "{count} selected"
@@ -672,6 +686,8 @@
       "usersAssigned": "{count} users",
       "groupedByModule": "Permissions by module",
       "systemReadOnly": "System roles are shared across every tenant and cannot be edited or deleted.",
+      "systemEditable": "System role permissions are shared across tenants. The platform admin can adjust them; the code and name stay fixed.",
+      "systemProtected": "The Platform Admin role is protected and cannot be edited or deleted.",
       "emptyPermissions": "This role has no permissions.",
       "edit": "Edit role",
       "delete": "Delete role",
@@ -683,6 +699,8 @@
       "createDescription": "Create a tenant-local role with a CUSTOM_ code and select its permissions.",
       "editTitle": "Edit tenant role",
       "editDescription": "Update the role label, description and permissions.",
+      "editSystemTitle": "Edit system role",
+      "editSystemDescription": "Update the permissions for this shared system role. The code and name stay fixed.",
       "create": "Create role",
       "save": "Save changes"
     },
@@ -1228,13 +1246,14 @@
   "people": {
     "maskedHint": "Some values are masked for your role.",
     "fields": {
-      "legalName": "Legal name",
+      "legalName": "Full name",
       "preferredName": "Preferred name",
       "personalEmail": "Personal email",
       "phone": "Phone",
       "dateOfBirth": "Date of birth",
       "gender": "Gender",
       "genderPlaceholder": "Select gender",
+      "religion": "Religion",
       "maritalStatus": "Marital status",
       "nik": "NIK",
       "npwp": "NPWP",
@@ -1299,7 +1318,7 @@
       "clear": "Clear",
       "columns": {
         "code": "Employee code",
-        "name": "Legal name",
+        "name": "Full name",
         "orgUnit": "Organization unit",
         "position": "Position",
         "status": "Status"
@@ -1809,6 +1828,12 @@
       "requestsDescription": "Requests you submitted and their current status.",
       "requestsEmpty": "No leave requests yet",
       "requestsHelper": "Submit a leave request to see it here.",
+      "approvalSectionTitle": "Approval requests",
+      "approvalSectionDescription": "Leave requests waiting for your decision.",
+      "approvalEmpty": "No leave requests waiting for your approval.",
+      "approvalReview": "Review",
+      "approvalProgress": "Waiting for {step} approval",
+      "approvalProgressPending": "Waiting for approval",
       "daysValue": "{count} day(s)",
       "statuses": {
         "DRAFT": "Draft",
@@ -1835,6 +1860,7 @@
         "description": "Choose a leave type and dates to preview the quota impact before submitting.",
         "leaveType": "Leave type",
         "leaveTypePlaceholder": "Choose a leave type",
+        "manageTypes": "Manage leave types",
         "startDate": "Start date",
         "endDate": "End date",
         "halfDay": "Half day",
@@ -2144,7 +2170,7 @@
     },
     "correctionDecision": {
       "title": "Correction decision",
-      "description": "Review and decide attendance correction {id}.",
+      "description": "Review and decide attendance correction for {employee} on {workDate}.",
       "summaryTitle": "Correction details",
       "action": "Decision",
       "comment": "Comment",
@@ -2175,7 +2201,7 @@
       "rowsHint": "Array of '{' employeeId, workDate, correctionType, proposedTime, reason? '}'.",
       "dryRun": "Dry run only",
       "submit": "Submit batch",
-      "result": "Batch {batchId}: {applied} applied, {failed} failed.",
+      "result": "Corrections applied: {applied} succeeded, {failed} failed.",
       "dryRunSummary": "Dry run complete: {applied} valid, {failed} invalid.",
       "back": "Back to corrections",
       "errorCode": "Could not run batch: {code}"
@@ -4114,7 +4140,7 @@
       "leaveTypeCode": "Leave Type Code",
       "leaveTypeId": "Leave Type Id",
       "leaveTypeName": "Leave Type Name",
-      "legalName": "Legal Name",
+      "legalName": "Full name",
       "month": "Month",
       "name": "Name",
       "net": "Net",
@@ -4388,6 +4414,7 @@
       "entityUnavailable": "Linked request details are not available to your role.",
       "createdAt": "Created",
       "employee": "Employee",
+      "requester": "Requested by",
       "eventType": "Event type",
       "effectiveDate": "Effective date",
       "targetStatus": "New status",

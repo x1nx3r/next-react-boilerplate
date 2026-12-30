@@ -58,7 +58,7 @@ The directory lists employees in the `COMPANY` scope, 20 rows at a time with cur
 - **Filters** — Search (`q`, code/name/email), Organization unit dropdown, Status dropdown (Preboarding, Probation, Active, Notice period, Terminated, Archived) and **Apply** / **Clear**. Filters are preserved in the URL and in cursor links.
 - **Masked hint** — shown when any row has masked fields; masked cells render `••••`.
 - **Invalid cursor alert** — _The page cursor was invalid. Showing the first page instead._ when the cursor cannot be decoded.
-- **Table columns** — Employee code, Legal name (link to `/people/[id]`), Organization unit, Position and Status.
+- **Table columns** — Employee code, Full name (link to `/people/[id]`), Organization unit, Position and Status.
 - **Footer** — row count, Previous, current page number and Next. Arriving at an empty page with a cursor falls back to the first page.
 - **Empty state** — _No employees found_ with the **New employee** action.
 
@@ -76,7 +76,7 @@ The creation form creates a person, employee record and preboarding employment i
 
 | Section            | Field               | Rule                                                    |
 | ------------------ | ------------------- | ------------------------------------------------------- |
-| Identity           | Legal name          | Required, 1–200 characters                              |
+| Identity           | Full name           | Required, 1–200 characters                              |
 | Identity           | Preferred name      | Optional, max 120                                       |
 | Identity           | Personal email      | Optional, valid email format                            |
 | Identity           | Phone               | Optional, max 40                                        |
@@ -104,7 +104,7 @@ The profile page is opened from the directory name link or directly by employee 
 Four tabs are available, and the active tab is stored in `?tab=`:
 
 1. **Profile** — read-only cards:
-   - Identity: Legal name, Preferred name, Date of birth, Gender, Photo document (Photo on file / No photo on file).
+   - Identity: Full name, Preferred name, Date of birth, Gender, Photo document (Photo on file / No photo on file).
    - Contact and family: Personal email, Phone, Address, Marital status, Dependents, Emergency contact, Education.
    - Statutory: NIK, NPWP, BPJS Kesehatan number, BPJS Ketenagakerjaan number.
    - Bank: Bank name, Bank account number, Bank account holder.
@@ -114,7 +114,7 @@ Four tabs are available, and the active tab is stored in `?tab=`:
 3. **Documents** — employee documents table and upload dialog (see below).
 4. **Onboarding** — progress, activation gate, task list and actions (see below).
 
-The **Edit employee profile** dialog edits person fields only: Legal name (required), Preferred name, Personal email, Phone, Date of birth, Gender, Marital status, Address line/city/province/postal code, Emergency contact name/phone, Education school/level/year, NIK, NPWP, BPJS numbers, Bank name/account/holder. Employment-controlled fields (status, unit, position, dates) are intentionally not editable here; use an employment event. Saving calls `updateEmployeeProfileAction` (`hris.employee.update`), shows _Profile updated._ on success and keeps the dialog open on validation errors.
+The **Edit employee profile** dialog edits person fields only: Full name (required), Preferred name, Personal email, Phone, Date of birth, Gender, Marital status, Address line/city/province/postal code, Emergency contact name/phone, Education school/level/year, NIK, NPWP, BPJS numbers, Bank name/account/holder. Employment-controlled fields (status, unit, position, dates) are intentionally not editable here; use an employment event. Saving calls `updateEmployeeProfileAction` (`hris.employee.update`), shows _Profile updated._ on success and keeps the dialog open on validation errors.
 
 ::: figure {#fig-hr-head-people-profile src="assets/en/desktop/people-profile.webp" alt="Employee profile tab with identity, contact, statutory, bank and employment cards for a seeded employee" caption="Employee profile tab with read-only cards and the tab switcher"}
 :::
@@ -332,7 +332,7 @@ Requires `hris.leave.read`. HR Head lacks `hris.leave.request`, so the **Request
 
 ### My profile (`/me/profile`) {#hr-head-my-profile}
 
-Requires `hris.self.read`. The read-only summary shows Legal name, Employee code, Status, Organization unit, Position, Employment type, Gender, Start date and End date. When `hris.self.update` is granted, the editable card exposes only fields enabled in the tenant's `EMPLOYMENT.self_service_fields` configuration; supported fields are phone, personal email, preferred name, marital status, address (line, city, province, postal code), emergency contact (name, phone) and education (school, level, year). The photo document is displayed read-only. If no field is editable, the card shows _No self-service fields are editable for your account right now._ A read-only notice appears when `hris.self.update` is missing. Validation errors are translated per field and the save button shows _Saving..._.
+Requires `hris.self.read`. The read-only summary shows Full name, Employee code, Status, Organization unit, Position, Employment type, Gender, Start date and End date. When `hris.self.update` is granted, the editable card exposes only fields enabled in the tenant's `EMPLOYMENT.self_service_fields` configuration; supported fields are phone, personal email, preferred name, marital status, address (line, city, province, postal code), emergency contact (name, phone) and education (school, level, year). The photo document is displayed read-only. If no field is editable, the card shows _No self-service fields are editable for your account right now._ A read-only notice appears when `hris.self.update` is missing. Validation errors are translated per field and the save button shows _Saving..._.
 
 ::: figure {#fig-hr-head-my-profile src="assets/en/desktop/my-profile.webp" alt="My profile page with identity summary and self-service editable fields card" caption="My profile summary and self-service edit card"}
 :::

@@ -44,7 +44,6 @@ async function submitBulk(formData: FormData) {
     failed: String(result.failed),
     dryRun: String(result.dryRun),
   });
-  if (result.batchId) query.set("batchId", result.batchId);
   redirect(`/corrections/bulk?${query.toString()}`);
 }
 export default async function BulkCorrectionsPage({
@@ -60,7 +59,6 @@ export default async function BulkCorrectionsPage({
   const errorCode = param(params, "error") || null;
   const applied = param(params, "applied");
   const failed = param(params, "failed");
-  const batchId = param(params, "batchId");
   const dryRun = param(params, "dryRun") === "true";
   return (
     <div className="flex flex-col gap-6">
@@ -83,7 +81,6 @@ export default async function BulkCorrectionsPage({
             dryRun
               ? t("dryRunSummary", { applied, failed })
               : t("result", {
-                  batchId: batchId || "—",
                   applied,
                   failed,
                 })

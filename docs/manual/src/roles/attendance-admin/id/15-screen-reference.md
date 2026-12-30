@@ -34,7 +34,7 @@ email`), **Unit organisasi** (Semua unit organisasi, `ENG · Engineering`,
 `PRODUCT_TEAM · Product Team`), **Status** (Semua status, Pra-bergabung,
 Probation, Aktif, Masa pemberitahuan, Berakhir, Diarsipkan), **Terapkan** dan
 **Bersihkan**. Petunjuk **Beberapa kolom disamarkan untuk peran Anda.** Kolom
-tabel **Kode karyawan**, **Nama legal**, **Unit organisasi**, **Jabatan**,
+tabel **Kode karyawan**, **Nama Lengkap**, **Unit organisasi**, **Jabatan**,
 **Status**. Paginasi **Sebelumnya / Berikutnya** dan **Menampilkan 12 baris**
 pada basis hasil seed.
 **Penyamaran.** Hanya baris pelaku sendiri (`STC-00010 Attendance Admin`, unit
@@ -58,7 +58,7 @@ dari** tautan baris direktori.
 **Field.** Header menampilkan nama legal (atau `••••` untuk data non-diri yang
 tersamar), meta `{kode} · {status}`, dan **Kembali ke direktori**. Peringatan
 penyamaran mencantumkan label field tersamar. Tab: **Profil**, **Linimasa**,
-**Dokumen**, **Onboarding**. Kartu tab Profil: **Identitas** (Nama legal, Nama
+**Dokumen**, **Onboarding**. Kartu tab Profil: **Identitas** (Nama Lengkap, Nama
 panggilan, Tanggal lahir, Jenis kelamin, Dokumen foto), **Kontak dan keluarga**
 (Email pribadi, Telepon, Alamat, Status pernikahan, Tanggungan, Kontak darurat,
 Pendidikan), **Statutori** (NIK, NPWP, Nomor BPJS Kesehatan, Nomor BPJS

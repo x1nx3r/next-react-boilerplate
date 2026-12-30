@@ -149,8 +149,8 @@ describe("W2.6 navigation entries", () => {
     ).toEqual(["/me/leave"]);
   });
 
-  it("gates the Approvals item on approve tokens and keeps Notifications public", () => {
-    expect(hrefs(workNavItems)).toEqual(["/approvals", "/notifications"]);
+  it("gates the Approvals item on approve tokens and hides Notifications from the sidebar", () => {
+    expect(hrefs(workNavItems)).toEqual(["/approvals"]);
     const approvals = workNavItems[0];
     expect(approvals?.titleKey).toBe("approvals");
     expect(approvals?.permissions).toEqual([...APPROVAL_PERMISSIONS]);
@@ -165,10 +165,7 @@ describe("W2.6 navigation entries", () => {
       ],
     };
     const work = filterNavGroups(manager).find((group) => group.key === "work");
-    expect(work?.items.map((item) => item.href)).toEqual([
-      "/approvals",
-      "/notifications",
-    ]);
+    expect(work?.items.map((item) => item.href)).toEqual(["/approvals"]);
     const employee: NavUser = {
       permissions: [
         "hris.self.read",
@@ -178,10 +175,8 @@ describe("W2.6 navigation entries", () => {
       ],
     };
     expect(
-      filterNavGroups(employee)
-        .find((group) => group.key === "work")
-        ?.items.map((item) => item.href),
-    ).toEqual(["/notifications"]);
+      filterNavGroups(employee).find((group) => group.key === "work"),
+    ).toBeUndefined();
   });
 });
 

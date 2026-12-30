@@ -75,7 +75,7 @@ export async function listHiringPositions(
   };
   return prisma.position.findMany({
     where,
-    select: { id: true, title: true, companyId: true },
+    select: { id: true, title: true, companyId: true, orgUnitId: true },
     orderBy: { title: "asc" },
     take: 200,
   });

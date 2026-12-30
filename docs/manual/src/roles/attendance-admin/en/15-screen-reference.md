@@ -35,7 +35,7 @@ email`), **Organization unit** (All organization units, `ENG · Engineering`,
 `PRODUCT_TEAM · Product Team`), **Status** (All statuses, Preboarding,
 Probation, Active, Notice period, Terminated, Archived), **Apply** and **Clear**.
 Hint **Some columns are masked for your role.** Table columns **Employee code**,
-**Legal name**, **Organization unit**, **Position**, **Status**. Pagination
+**Full name**, **Organization unit**, **Position**, **Status**. Pagination
 **Previous / Next** and **Showing 12 rows** in the seeded baseline.
 **Masking.** Only the actor's own row (`STC-00010 Attendance Admin`, org unit
 `ENG · Engineering`, status **Active**) is unmasked; the other 11 rows show
@@ -58,7 +58,7 @@ directory row link.
 **Fields.** Header shows the legal name (or `••••` for a masked non-self
 record), meta `{code} · {status}`, and **Back to directory**. Masking alert
 lists the masked field labels. Tabs: **Profile**, **Timeline**, **Documents**,
-**Onboarding**. Profile tab cards: **Identity** (Legal name, Preferred name,
+**Onboarding**. Profile tab cards: **Identity** (Full name, Preferred name,
 Date of birth, Gender, Photo document), **Contact and family** (Personal email,
 Phone, Address, Marital status, Dependents, Emergency contact, Education),
 **Statutory** (NIK, NPWP, BPJS Kesehatan number, BPJS Ketenagakerjaan number),

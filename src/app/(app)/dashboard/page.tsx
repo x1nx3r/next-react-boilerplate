@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import {
+  AlertCircleIcon,
   CheckCircleIcon as CheckCircle2,
   ChevronRightIcon,
   ClockIcon as Clock3,
@@ -19,6 +20,7 @@ import {
   Card,
   CardAction,
   CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -30,7 +32,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getDashboardData } from "@/lib/dashboard/queries";
+import {
+  getContractExpirySummary,
+  getDashboardData,
+} from "@/lib/dashboard/queries";
+import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import { requireActor } from "@/lib/identity/actor";
 import { hasPermission } from "@/lib/identity/actor-core";
 import { requireSession } from "@/lib/identity/session";
@@ -52,6 +58,15 @@ function statusVariant(status: string) {
     return "destructive" as const;
   }
   return "secondary" as const;
+}
+
+function formatDateOnly(value: string, localeId: string): string {
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return new Intl.DateTimeFormat(localeId, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(parsed);
 }
 
 export default async function DashboardPage() {
@@ -76,8 +91,82 @@ export default async function DashboardPage() {
   );
   const dateFormat = new Intl.DateTimeFormat(
     locale === "id" ? "id-ID" : "en-US",
-    { dateStyle: "medium" },
+    { dateStyle: "medium", timeZone: APP_TIME_ZONE },
   );
+  const localeId = locale === "id" ? "id-ID" : "en-US";
+  const contractSummary = await getContractExpirySummary(actor);
+  const contractCard = contractSummary ? (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("contracts.title")}</CardTitle>
+        <CardDescription>
+          {t("contracts.description", { days: contractSummary.windowDays })}
+        </CardDescription>
+        <CardAction>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/people">
+              {t("contracts.viewEmployees")}
+              <ChevronRightIcon data-icon="inline-end" />
+            </Link>
+          </Button>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <StatCard
+            label={t("contracts.expiring")}
+            value={numberFormat.format(contractSummary.expiringCount)}
+            icon={Clock3}
+          />
+          <StatCard
+            label={t("contracts.expired")}
+            value={numberFormat.format(contractSummary.expiredCount)}
+            icon={AlertCircleIcon}
+          />
+        </div>
+        {contractSummary.items.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {t("contracts.empty")}
+          </p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border">
+            {contractSummary.items.map((item) => (
+              <li
+                key={item.employeeId}
+                className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
+              >
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-medium">
+                    {item.employeeName}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {item.employeeCode}
+                    {item.companyName ? ` · ${item.companyName}` : ""}
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {formatDateOnly(item.contractEndDate, localeId)}
+                  </span>
+                  <Badge
+                    variant={
+                      item.state === "EXPIRED" ? "destructive" : "secondary"
+                    }
+                  >
+                    {item.daysRemaining < 0
+                      ? t("contracts.overdueDays", {
+                          days: Math.abs(item.daysRemaining),
+                        })
+                      : t("contracts.daysLeft", { days: item.daysRemaining })}
+                  </Badge>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  ) : null;
 
   if (!hasPermission(actor, "hris.identity.user.read")) {
     const photoUrl = await getActorProfilePhotoUrl(actor);
@@ -172,6 +261,7 @@ export default async function DashboardPage() {
             <Link href="/settings/security">{tCommon("security")}</Link>
           </Button>
         </div>
+        {contractCard}
       </div>
     );
   }
@@ -211,6 +301,7 @@ export default async function DashboardPage() {
           icon={ShieldCheck}
         />
       </div>
+      {contractCard}
       <DashboardCharts roleData={data.roleData} signupData={data.signupData} />
       <Card>
         <CardHeader>

@@ -97,9 +97,10 @@ export default async function CareerProfilePage({
   }
   const locale = await getLocale();
   const formatDate = (value: string) =>
-    new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
-      new Date(value),
-    );
+    new Intl.DateTimeFormat(locale, {
+      dateStyle: "medium",
+      timeZone: "Asia/Jakarta",
+    }).format(new Date(value));
   return (
     <>
       <PageHeader

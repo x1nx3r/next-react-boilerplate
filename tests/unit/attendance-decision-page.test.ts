@@ -23,9 +23,17 @@ vi.mock("next/cache", () => ({
 }));
 vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => key,
+  getLocale: async () => "en",
 }));
 vi.mock("@/lib/identity/actor", () => ({
   requireActor: async () => routeState.actor,
+}));
+vi.mock("@/components/attendance/queries", () => ({
+  getApprovalDisplayDirectory: async () => ({
+    employees: new Map([["employee-1", "Employee One"]]),
+    users: new Map([["manager-1", "Manager One"]]),
+  }),
+  getEmployeeTimezones: async () => new Map([["employee-1", "Asia/Jakarta"]]),
 }));
 vi.mock("@/lib/attendance/queries", () => ({
   getAttendanceCorrection: () => routeState.getCorrection(),

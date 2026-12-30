@@ -1,9 +1,14 @@
 import "server-only";
+import type { Prisma } from "@/generated/prisma/client";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { listDocuments } from "@/lib/documents/documents";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { can, requirePermission } from "@/lib/identity/authorize";
-import { assertEmployeeInScope, type ScopeDb } from "@/lib/identity/scope";
+import {
+  assertEmployeeInScope,
+  resolveActorEmployeeId,
+  type ScopeDb,
+} from "@/lib/identity/scope";
 import { listEmployees } from "@/lib/people/employee-queries";
 import { selectUsableCompanyOptions } from "@/lib/people/ui-record-helpers";
 import { getConfig } from "@/lib/platform/config";
@@ -23,12 +28,16 @@ export type EmployeeDocumentView = {
   hasCurrentVersion: boolean;
 };
 
-type DocumentTypeOption = {
+export type DocumentTypeOption = {
   id: string;
   code: string;
   name: string;
   sensitive: boolean;
 };
+
+type DocumentWithTypeAndVersion = Prisma.DocumentGetPayload<{
+  include: { documentType: true; currentVersion: true };
+}>;
 
 type EventOption = { id: string; label: string };
 type EventOrgUnitOption = EventOption & { companyId: string };
@@ -47,18 +56,10 @@ export type EmploymentEventOptions = {
   employmentTypes: EventEmploymentTypeOption[];
 };
 
-export async function listEmployeeDocuments(
-  actor: ActorContext,
-  employeeId: string,
-): Promise<EmployeeDocumentView[]> {
-  if (!can(actor, "hris.document.read")) return [];
-  const result = await listDocuments(actor, {
-    entityType: "EMPLOYEE",
-    entityId: employeeId,
-    includeArchived: false,
-    limit: 100,
-  });
-  return result.data.map((document) => ({
+function mapEmployeeDocument(
+  document: DocumentWithTypeAndVersion,
+): EmployeeDocumentView {
+  return {
     id: document.id,
     title: document.title ?? null,
     documentTypeCode: document.documentType.code,
@@ -73,7 +74,48 @@ export async function listEmployeeDocuments(
       : null,
     createdAt: document.createdAt.toISOString(),
     hasCurrentVersion: Boolean(document.currentVersion),
-  }));
+  };
+}
+
+export async function listEmployeeDocuments(
+  actor: ActorContext,
+  employeeId: string,
+): Promise<EmployeeDocumentView[]> {
+  if (!can(actor, "hris.document.read")) return [];
+  const result = await listDocuments(actor, {
+    entityType: "EMPLOYEE",
+    entityId: employeeId,
+    includeArchived: false,
+    limit: 100,
+  });
+  return result.data.map(mapEmployeeDocument);
+}
+
+/** Own employee documents, including files uploaded by HRD. */
+export async function listOwnEmployeeDocuments(
+  actor: ActorContext,
+): Promise<EmployeeDocumentView[]> {
+  requirePermission(actor, "hris.self.read", {
+    tenantId: actor.tenantId,
+  });
+  const db = getPlatformPrisma();
+  const employeeId = await resolveActorEmployeeId(
+    actor,
+    db as unknown as ScopeDb,
+  );
+  if (!employeeId) return [];
+  const rows = await db.document.findMany({
+    where: {
+      tenantId: actor.tenantId,
+      entityType: "EMPLOYEE",
+      entityId: employeeId,
+      archivedAt: null,
+    },
+    include: { documentType: true, currentVersion: true },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 100,
+  });
+  return rows.map(mapEmployeeDocument);
 }
 
 export async function listDocumentTypeOptions(
@@ -87,6 +129,23 @@ export async function listDocumentTypeOptions(
   }
   return getPlatformPrisma().documentType.findMany({
     where: { tenantId: actor.tenantId, active: true },
+    select: { id: true, code: true, name: true, sensitive: true },
+    orderBy: [{ name: "asc" }, { code: "asc" }],
+  });
+}
+
+export async function listOwnDocumentTypeOptions(
+  actor: ActorContext,
+): Promise<DocumentTypeOption[]> {
+  if (!can(actor, "hris.self.read") && !can(actor, "hris.self.update")) {
+    return [];
+  }
+  return getPlatformPrisma().documentType.findMany({
+    where: {
+      tenantId: actor.tenantId,
+      active: true,
+      code: { notIn: ["PAYSLIP", "PROFILE_PHOTO", "ATTENDANCE_PHOTO"] },
+    },
     select: { id: true, code: true, name: true, sensitive: true },
     orderBy: [{ name: "asc" }, { code: "asc" }],
   });
@@ -132,6 +191,7 @@ export async function listEmploymentEventOptions(
               id: true,
               title: true,
               companyId: true,
+              orgUnitId: true,
               tenantId: true,
             },
             orderBy: [{ title: "asc" }, { id: "asc" }],
@@ -175,6 +235,7 @@ export async function listEmploymentEventOptions(
     id: row.id,
     label: row.title,
     companyId: row.companyId,
+    orgUnitId: row.orgUnitId,
     tenantId: row.tenantId,
   }));
   const orgUnits = orgUnitRows.map((row) => ({

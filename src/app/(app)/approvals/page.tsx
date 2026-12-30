@@ -28,6 +28,7 @@ import {
 } from "@/components/attendance/helpers";
 import { resolveAttendanceActionError } from "@/components/attendance/schemas";
 import {
+  getApprovalDisplayDirectory,
   getTenantTimezoneContext,
   loadApprovalEntityDetail,
   resolveCompanyTimezone,
@@ -57,6 +58,18 @@ function formatInstant(
     dateStyle: "medium",
     timeStyle: "short",
     timeZone,
+  }).format(parsed);
+}
+
+function formatDateOnly(value: string | null, localeId: string): string {
+  if (!value) return "—";
+  const parsed = new Date(
+    /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00.000Z` : value,
+  );
+  if (Number.isNaN(parsed.getTime())) return value;
+  return new Intl.DateTimeFormat(localeId, {
+    dateStyle: "medium",
+    timeZone: "UTC",
   }).format(parsed);
 }
 
@@ -103,6 +116,30 @@ export default async function ApprovalsPage({
     }),
   );
   const detailMap = new Map(detailEntries);
+  const directory = await getApprovalDisplayDirectory(actor, {
+    userIds: supportedTasks.flatMap((task) => {
+      const key = `${task.instance.id}:${task.instance.type}:${task.instance.entityId}`;
+      const detail = detailMap.get(key);
+      return [
+        task.instance.requestedBy,
+        detail?.leave?.requestedBy,
+        detail?.correction?.requestedBy,
+        detail?.employmentEvent?.createdBy,
+        detail?.payrollAdjustment?.requestedBy,
+      ];
+    }),
+    employeeIds: supportedTasks.flatMap((task) => {
+      const key = `${task.instance.id}:${task.instance.type}:${task.instance.entityId}`;
+      const detail = detailMap.get(key);
+      return [
+        detail?.leave?.employeeId,
+        detail?.correction?.employeeId,
+        detail?.employmentEvent?.employeeId,
+        detail?.payrollAdjustment?.employeeId,
+        detail?.developmentPlan?.employeeId,
+      ];
+    }),
+  });
   const items: ApprovalTaskView[] = supportedTasks.map((task) => {
     const key = `${task.instance.id}:${task.instance.type}:${task.instance.entityId}`;
     const detail = detailMap.get(key) ?? {
@@ -112,6 +149,19 @@ export default async function ApprovalsPage({
       payrollAdjustment: null,
       developmentPlan: null,
     };
+    const employeeId =
+      detail.leave?.employeeId ??
+      detail.correction?.employeeId ??
+      detail.employmentEvent?.employeeId ??
+      detail.payrollAdjustment?.employeeId ??
+      detail.developmentPlan?.employeeId ??
+      null;
+    const requesterId =
+      detail.leave?.requestedBy ??
+      detail.correction?.requestedBy ??
+      detail.employmentEvent?.createdBy ??
+      detail.payrollAdjustment?.requestedBy ??
+      task.instance.requestedBy;
     return {
       taskId: task.id,
       instanceId: task.instance.id,
@@ -126,6 +176,12 @@ export default async function ApprovalsPage({
       createdAt: task.createdAt.toISOString(),
       entityId: task.instance.entityId,
       stepKey: task.stepKey,
+      employeeLabel: employeeId
+        ? (directory.employees.get(employeeId) ?? "—")
+        : null,
+      requesterLabel: requesterId
+        ? (directory.users.get(requesterId) ?? "—")
+        : null,
       leave: detail.leave,
       correction: detail.correction,
       employmentEvent: detail.employmentEvent,
@@ -230,8 +286,14 @@ export default async function ApprovalsPage({
                                     : item.workflowType === "ONBOARDING_WAIVER"
                                       ? t("types.ONBOARDING_WAIVER")
                                       : item.workflowType}
+                        {item.employeeLabel ? ` · ${item.employeeLabel}` : ""}
                       </CardTitle>
                       <CardDescription className="text-xs sm:text-sm">
+                        {item.requesterLabel ? (
+                          <span className="block">
+                            {t("fields.requester")}: {item.requesterLabel}
+                          </span>
+                        ) : null}
                         {t("fields.dueAt")}:{" "}
                         {formatInstant(item.dueAt, localeId, item.timezone)}
                       </CardDescription>
@@ -246,6 +308,22 @@ export default async function ApprovalsPage({
                     <dl className="grid gap-x-4 gap-y-2.5 sm:grid-cols-2">
                       <div className="min-w-0">
                         <dt className="text-xs text-muted-foreground sm:text-sm">
+                          {t("fields.employee")}
+                        </dt>
+                        <dd className="break-words">
+                          {item.employeeLabel ?? "—"}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
+                          {t("fields.requester")}
+                        </dt>
+                        <dd className="break-words">
+                          {item.requesterLabel ?? "—"}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
                           {t("fields.leaveType")}
                         </dt>
                         <dd className="break-words">
@@ -257,7 +335,8 @@ export default async function ApprovalsPage({
                           {t("fields.dates")}
                         </dt>
                         <dd className="break-words">
-                          {item.leave.startDate} → {item.leave.endDate}
+                          {formatDateOnly(item.leave.startDate, localeId)} →{" "}
+                          {formatDateOnly(item.leave.endDate, localeId)}
                         </dd>
                       </div>
                       <div className="min-w-0">
@@ -287,10 +366,26 @@ export default async function ApprovalsPage({
                     <dl className="grid gap-x-4 gap-y-2.5 sm:grid-cols-2">
                       <div className="min-w-0">
                         <dt className="text-xs text-muted-foreground sm:text-sm">
+                          {t("fields.employee")}
+                        </dt>
+                        <dd className="break-words">
+                          {item.employeeLabel ?? "—"}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
+                          {t("fields.requester")}
+                        </dt>
+                        <dd className="break-words">
+                          {item.requesterLabel ?? "—"}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">
                           {t("fields.workDate")}
                         </dt>
                         <dd className="break-words">
-                          {item.correction.workDate}
+                          {formatDateOnly(item.correction.workDate, localeId)}
                         </dd>
                       </div>
                       <div className="min-w-0">
@@ -369,7 +464,10 @@ export default async function ApprovalsPage({
                           {t("fields.effectiveDate")}
                         </dt>
                         <dd className="break-words">
-                          {item.employmentEvent.effectiveDate}
+                          {formatDateOnly(
+                            item.employmentEvent.effectiveDate,
+                            localeId,
+                          )}
                         </dd>
                       </div>
                       <div className="min-w-0">

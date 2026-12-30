@@ -10,6 +10,7 @@ import {
 } from "@x1nx3r/altics-react-icons";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
+import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import { MarkReadButton } from "@/components/notifications/mark-read-button";
 import { groupNotificationsByDay } from "@/components/notifications/helpers";
 
@@ -48,6 +49,7 @@ export function NotificationFeed({
   notifications,
   locale,
   labels,
+  timeZone = APP_TIME_ZONE,
 }: {
   notifications: readonly NotificationFeedItem[];
   locale: string;
@@ -58,13 +60,16 @@ export function NotificationFeed({
     untitled: string;
     noBody: string;
   };
+  timeZone?: string;
 }) {
   const localeTag = locale === "id" ? "id-ID" : "en-US";
   const dayFormatter = new Intl.DateTimeFormat(localeTag, {
     dateStyle: "full",
+    timeZone,
   });
   const timeFormatter = new Intl.DateTimeFormat(localeTag, {
     timeStyle: "short",
+    timeZone,
   });
   const groups = groupNotificationsByDay(notifications, (date) =>
     dayFormatter.format(date),

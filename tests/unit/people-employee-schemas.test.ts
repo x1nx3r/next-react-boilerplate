@@ -64,10 +64,22 @@ describe("employee zod schemas", () => {
       ...VALID_CREATE,
       npwp: "0123456789012345",
       dateOfBirth: "1990-04-20",
+      religion: "Islam",
     });
     expect(result.legalName).toBe("Ayu Lestari");
+    expect(result.religion).toBe("Islam");
     expect(result.startDate.toISOString()).toBe("2026-01-15T00:00:00.000Z");
     expect(result.dateOfBirth?.toISOString()).toBe("1990-04-20T00:00:00.000Z");
+  });
+
+  it("validates optional religion on profile patches", () => {
+    expect(
+      employeeProfilePatchSchema.safeParse({ religion: "Katolik" }).success,
+    ).toBe(true);
+    expect(
+      employeeProfilePatchSchema.safeParse({ religion: "x".repeat(81) })
+        .success,
+    ).toBe(false);
   });
 
   it("accepts 15 and 16 digit NPWP values and rejects malformed statutory values", () => {

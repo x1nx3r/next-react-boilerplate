@@ -1,4 +1,7 @@
-import { roundLeaveAmount } from "@/lib/attendance/leave-calc";
+import {
+  monthlyAccrualAmount,
+  roundLeaveAmount,
+} from "@/lib/attendance/leave-calc";
 
 const DEFAULT_LEAVE_WORKING_WEEK = [1, 2, 3, 4, 5] as const;
 const DEFAULT_LEAVE_APPROVAL_TIERS = ["MANAGER", "HRD"] as const;
@@ -255,6 +258,39 @@ export function computeLeaveDateCalculation(
     perYear.reduce((total, entry) => total + entry.days, 0),
   );
   return { daysRequested, leaveDates, perYear };
+}
+
+/**
+ * Projects the leave grant available for a future period year when no balance
+ * row exists yet (for example, a leave request that crosses into next year
+ * before the next accrual job has run). Returns null when the type has no
+ * enforced quota or the year is not in the future.
+ */
+export function projectedLeaveAvailable(input: {
+  periodYear: number;
+  currentYear: number;
+  annualQuota: number | null;
+  accrualMethod: string | null | undefined;
+  latestLeaveDateInYear?: Date | null;
+}): number | null {
+  if (
+    input.periodYear <= input.currentYear ||
+    input.annualQuota === null ||
+    !Number.isFinite(input.annualQuota) ||
+    input.annualQuota <= 0
+  ) {
+    return null;
+  }
+  if (input.accrualMethod === "MONTHLY") {
+    const month = input.latestLeaveDateInYear
+      ? input.latestLeaveDateInYear.getUTCMonth() + 1
+      : 1;
+    return Math.min(
+      input.annualQuota,
+      roundLeaveAmount(monthlyAccrualAmount(input.annualQuota) * month),
+    );
+  }
+  return input.annualQuota;
 }
 
 /** Validates that a half-day flag is only used on a single DAY request. */

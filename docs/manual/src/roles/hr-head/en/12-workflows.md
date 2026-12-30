@@ -18,7 +18,7 @@ Every list is filtered to the `COMPANY` scope of `hr.head@example.com`. If a see
 1. Open **People → Directory** (`/people`).
 2. Search by code, name or email and optionally filter by organisation unit and status; press **Apply**. Use **Clear** to reset.
 3. To create, press **New employee** (`hris.employee.create`) and complete [the new employee form](#hr-head-people-new):
-   - Identity: Legal name is required; provide preferred name, personal email, phone, date of birth and gender as available.
+   - Identity: Full name is required; provide preferred name, personal email, phone, date of birth and gender as available.
    - Statutory and bank: optional; NIK must be exactly 16 digits, NPWP 15–16 digits or formatted, bank account digits only.
    - Employment: choose Employment type, Organization unit and Position, set Start date (required) and optional Probation end date.
 4. Submit **Create employee**. Success shows _Employee created._ and the employee is available in the directory; the seeded code template allocates the next `STC-######` code.

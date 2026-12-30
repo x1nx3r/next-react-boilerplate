@@ -26,6 +26,7 @@ const record = {
   preferredName: "Siti",
   dateOfBirth: new Date("1990-05-17T00:00:00.000Z"),
   gender: "FEMALE",
+  religion: "ISLAM",
   photoDocumentId: "doc-photo-1",
   personalEmail: "siti.personal@example.com",
   phone: "+628123456789",
@@ -191,6 +192,7 @@ describe("maskPersonFields", () => {
 
     const serialized = JSON.stringify(result.data);
     for (const secret of [
+      "ISLAM",
       "3173010101900001",
       "09.123.456.7-890.000",
       "0001234567890",
@@ -326,6 +328,7 @@ describe("maskPersonFields", () => {
     expect(result.maskedFields).toEqual([
       "dateOfBirth",
       "gender",
+      "religion",
       "photoDocumentId",
       ...fieldsOf(
         "CONTACT",
@@ -353,6 +356,7 @@ describe("maskPersonFields", () => {
     expect(result.maskedFields).toEqual([
       "dateOfBirth",
       "gender",
+      "religion",
       "photoDocumentId",
       ...fieldsOf("CONTACT", "FAMILY_EMERGENCY_EDUCATION", "ASSESSMENT"),
     ]);

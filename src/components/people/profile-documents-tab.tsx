@@ -20,16 +20,22 @@ import {
   DocumentUploadDialog,
   type DocumentTypeOptionView,
 } from "@/components/people/document-dialogs";
+import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import type { EmployeeDocumentView } from "@/lib/people/ui-record-queries";
 import { formatFileSize } from "@/lib/people/ui-record-helpers";
 
-function formatUploadedAt(value: string | null, locale: string): string {
+function formatUploadedAt(
+  value: string | null,
+  locale: string,
+  timeZone: string = APP_TIME_ZONE,
+): string {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", {
     dateStyle: "medium",
     timeStyle: "short",
+    timeZone,
   }).format(date);
 }
 
@@ -39,12 +45,14 @@ export async function ProfileDocumentsTab({
   documentTypes,
   locale,
   canUpload,
+  selfService = false,
 }: {
   employeeId: string;
   documents: EmployeeDocumentView[];
   documentTypes: DocumentTypeOptionView[];
   locale: string;
   canUpload: boolean;
+  selfService?: boolean;
 }) {
   const t = await getTranslations("people.detail");
 
@@ -55,6 +63,7 @@ export async function ProfileDocumentsTab({
           <DocumentUploadDialog
             employeeId={employeeId}
             documentTypes={documentTypes}
+            mode={selfService ? "self" : "employee"}
           />
         </div>
       ) : null}

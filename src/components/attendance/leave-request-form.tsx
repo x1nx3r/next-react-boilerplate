@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FileUploadField } from "@/components/common/file-upload-field";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -40,6 +41,7 @@ import { roundLeaveAmount } from "@/lib/attendance/leave-calc";
 import {
   computeLeaveDateCalculation,
   parseCalendarDate,
+  projectedLeaveAvailable,
 } from "@/lib/attendance/leave-request-policy";
 import {
   generateClientRequestId,
@@ -59,11 +61,13 @@ export function LeaveRequestForm({
   balances,
   workingWeek,
   holidays,
+  today,
 }: {
   leaveTypes: LeaveTypeOption[];
   balances: OwnLeaveBalanceView[];
   workingWeek: number[];
   holidays: string[];
+  today: string;
 }) {
   const router = useRouter();
   const t = useTranslations("me.leave.form");
@@ -72,7 +76,6 @@ export function LeaveRequestForm({
   const tValidation = useTranslations("validation");
   const [formError, setFormError] = useState<string | null>(null);
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
-  const [attachmentInputKey, setAttachmentInputKey] = useState(0);
   const [uploading, setUploading] = useState(false);
   const form = useForm<LeaveRequestFormValues>({
     resolver: zodResolver(leaveRequestFormSchema),
@@ -115,22 +118,43 @@ export function LeaveRequestForm({
       .filter((balance) => balance.leaveTypeId === leaveTypeId)
       .map((balance) => [balance.periodYear, balance]),
   );
+  const latestLeaveDateByYear = new Map<number, Date>();
+  for (const leaveDate of preview?.leaveDates ?? []) {
+    const year = leaveDate.getUTCFullYear();
+    const previous = latestLeaveDateByYear.get(year);
+    if (!previous || leaveDate.getTime() > previous.getTime()) {
+      latestLeaveDateByYear.set(year, leaveDate);
+    }
+  }
+  const currentYear = Number(today.slice(0, 4));
   let previewMissingBalance = false;
   let previewInsufficientAvailable: number | null = null;
   let previewAvailableAfter: number | null = 0;
   if (preview && preview.perYear.length > 0) {
     for (const yearEntry of preview.perYear) {
       const yearBalance = balanceByYear.get(yearEntry.periodYear);
-      if (!yearBalance) {
+      const available =
+        yearBalance?.available ??
+        (selectedType
+          ? projectedLeaveAvailable({
+              periodYear: yearEntry.periodYear,
+              currentYear,
+              annualQuota: selectedType.annualQuota,
+              accrualMethod: selectedType.accrualMethod,
+              latestLeaveDateInYear:
+                latestLeaveDateByYear.get(yearEntry.periodYear) ?? null,
+            })
+          : null);
+      if (available === null) {
         previewMissingBalance = true;
         break;
       }
-      if (yearEntry.days > yearBalance.available) {
-        previewInsufficientAvailable = yearBalance.available;
+      if (yearEntry.days > available) {
+        previewInsufficientAvailable = available;
         break;
       }
       previewAvailableAfter = roundLeaveAmount(
-        (previewAvailableAfter ?? 0) + yearBalance.available - yearEntry.days,
+        (previewAvailableAfter ?? 0) + available - yearEntry.days,
       );
     }
   } else {
@@ -152,7 +176,6 @@ export function LeaveRequestForm({
     onSuccess: () => {
       toast.success(t("submitted"));
       setAttachmentFile(null);
-      setAttachmentInputKey((value) => value + 1);
       router.push("/me/leave" as Route);
     },
     onError: ({ error }) =>
@@ -346,15 +369,12 @@ export function LeaveRequestForm({
               <FieldLabel htmlFor="leave-attachment">
                 {t("attachment")}
               </FieldLabel>
-              <Input
-                key={attachmentInputKey}
+              <FileUploadField
                 id="leave-attachment"
-                type="file"
                 accept=".pdf,image/png,image/jpeg,.docx,.xlsx,.txt"
-                className="h-11 py-2 md:h-9"
-                onChange={(event) =>
-                  setAttachmentFile(event.target.files?.[0] ?? null)
-                }
+                file={attachmentFile}
+                onFileChange={setAttachmentFile}
+                onClear={() => setAttachmentFile(null)}
               />
               <p className="text-xs text-muted-foreground">
                 {attachmentRequired

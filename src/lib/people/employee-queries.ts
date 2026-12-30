@@ -39,6 +39,7 @@ const PERSON_FIELDS = [
   "preferredName",
   "dateOfBirth",
   "gender",
+  "religion",
   "personalEmail",
   "phone",
   "address",
@@ -158,6 +159,7 @@ function buildMaskSource(
     preferredName: string | null;
     dateOfBirth: Date | null;
     gender: string | null;
+    religion: string | null;
     personalEmail: string | null;
     phone: string | null;
     address: unknown;

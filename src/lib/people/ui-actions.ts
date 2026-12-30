@@ -9,7 +9,7 @@ import {
   updateEmployeeProfile,
   updateSelfProfile,
 } from "@/lib/people/employees";
-import { GENDER_VALUES } from "@/lib/people/ui-helpers";
+import { GENDER_OPTIONS } from "@/lib/people/ui-helpers";
 import {
   ActionError,
   authActionClient,
@@ -44,7 +44,7 @@ const nullableText = (max: number) =>
   z.string().trim().max(max).nullable().optional();
 const nullableDate = () =>
   z.union([z.string(), z.date()]).nullable().optional();
-const gender = z.enum(GENDER_VALUES).nullable().optional();
+const gender = z.enum(GENDER_OPTIONS).nullable().optional();
 
 const createEmployeeActionSchema = z.object({
   legalName: z.string().trim().min(1).max(200),
@@ -53,6 +53,7 @@ const createEmployeeActionSchema = z.object({
   phone: nullableText(40),
   dateOfBirth: nullableDate(),
   gender,
+  religion: nullableText(80),
   nik: nullableText(32),
   npwp: nullableText(32),
   bankName: nullableText(120),
@@ -74,6 +75,7 @@ const employeeProfilePatchActionSchema = z
     phone: nullableText(40),
     dateOfBirth: nullableDate(),
     gender,
+    religion: nullableText(80),
     maritalStatus: nullableText(80),
     nik: nullableText(32),
     npwp: nullableText(32),

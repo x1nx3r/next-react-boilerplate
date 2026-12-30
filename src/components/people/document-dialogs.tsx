@@ -5,6 +5,7 @@ import { PlusIcon } from "@x1nx3r/altics-react-icons";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FileUploadField } from "@/components/common/file-upload-field";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -68,9 +69,11 @@ function apiErrorFields(body: ApiErrorBody): Record<string, string> {
 export function DocumentUploadDialog({
   employeeId,
   documentTypes,
+  mode = "employee",
 }: {
   employeeId: string;
   documentTypes: DocumentTypeOptionView[];
+  mode?: "employee" | "self";
 }) {
   const t = useTranslations("people.detail.documents");
   const tAll = useTranslations();
@@ -137,14 +140,19 @@ export function DocumentUploadDialog({
       const body = new FormData();
       body.append("file", file);
       body.append("documentTypeCode", documentTypeCode);
-      body.append("entityType", "EMPLOYEE");
-      body.append("entityId", employeeId);
+      if (mode !== "self") {
+        body.append("entityType", "EMPLOYEE");
+        body.append("entityId", employeeId);
+      }
       if (title.trim().length > 0) body.append("title", title.trim());
-      const response = await fetch("/api/v1/documents", {
-        method: "POST",
-        headers: { "Idempotency-Key": crypto.randomUUID() },
-        body,
-      });
+      const response = await fetch(
+        mode === "self" ? "/api/v1/me/documents" : "/api/v1/documents",
+        {
+          method: "POST",
+          headers: { "Idempotency-Key": crypto.randomUUID() },
+          body,
+        },
+      );
       let json: ApiErrorBody = {};
       try {
         json = (await response.json()) as ApiErrorBody;
@@ -205,16 +213,16 @@ export function DocumentUploadDialog({
             <FieldLabel htmlFor={`document-file-${employeeId}`}>
               {t("file")}
             </FieldLabel>
-            <Input
+            <FileUploadField
               key={fileInputKey}
               id={`document-file-${employeeId}`}
-              type="file"
               accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx"
-              aria-invalid={!!fieldErrors.file}
-              onChange={(event) => {
+              invalid={!!fieldErrors.file}
+              file={file}
+              onFileChange={(nextFile) => {
                 setDraft({
                   ...activeDraft,
-                  file: event.target.files?.[0] ?? null,
+                  file: nextFile,
                 });
                 const nextErrors = { ...fieldErrors };
                 delete nextErrors.file;
@@ -223,6 +231,9 @@ export function DocumentUploadDialog({
                   formError,
                   fieldErrors: nextErrors,
                 });
+              }}
+              onClear={() => {
+                setDraft({ ...activeDraft, file: null });
               }}
             />
             <FieldError>{fieldErrors.file}</FieldError>

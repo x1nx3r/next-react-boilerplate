@@ -1031,6 +1031,31 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "attendance.correctionDecision.labels.viewPhoto",
       "approvals.detail.labels.photo",
       "approvals.detail.labels.viewPhoto",
+      "approvals.fields.requester",
+      "me.leave.approvalSectionTitle",
+      "me.leave.approvalSectionDescription",
+      "me.leave.approvalEmpty",
+      "me.leave.approvalReview",
+      "me.leave.approvalProgress",
+      "me.leave.approvalProgressPending",
+      "me.leave.form.manageTypes",
+      "common.chooseFile",
+      "common.changeFile",
+      "common.removeFile",
+      "people.fields.religion",
+      "dashboard.contracts.title",
+      "dashboard.contracts.description",
+      "dashboard.contracts.expiring",
+      "dashboard.contracts.expired",
+      "dashboard.contracts.empty",
+      "dashboard.contracts.daysLeft",
+      "dashboard.contracts.overdueDays",
+      "dashboard.contracts.viewEmployees",
+      "roles.form.systemNameReadOnly",
+      "roles.detail.systemEditable",
+      "roles.detail.systemProtected",
+      "roles.formDialog.editSystemTitle",
+      "roles.formDialog.editSystemDescription",
     ];
     for (const key of added) {
       expect(enKeys, key).toContain(key);
@@ -1044,8 +1069,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "491a1c5cc94b5210b26aa7cd5270827a336ac83e309033db5290aeb5d7afc1e7",
     );
-    expect(enKeys).toHaveLength(3821);
-    expect(idKeys).toHaveLength(3821);
+    expect(enKeys).toHaveLength(3846);
+    expect(idKeys).toHaveLength(3846);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 

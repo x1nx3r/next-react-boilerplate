@@ -233,13 +233,13 @@ filters** to update the URL query or **Reset** to clear it.
 
 ::: table {#tbl-recruiter-convert-fields caption="Conversion dialog fields and fallbacks"}
 
-| Field             | Required in UI | Server behaviour                                                                                                                  |
-| ----------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Start date        | no             | Uses accepted offer `proposedStartDate` when omitted; otherwise today in the company timezone                                     |
-| Employment type   | no             | Falls back to `vacancy.employmentTypeId`; if still missing returns `VALIDATION_FAILED` field `employmentTypeId: required`         |
-| Organization unit | no             | Falls back to `vacancy.orgUnitId`; if still missing returns `VALIDATION_FAILED` field `orgUnitId: required`                       |
-| Position          | no             | Falls back to `vacancy.positionId`; if still missing returns `VALIDATION_FAILED` field `positionId: required`                     |
-| Profile fields    | not in dialog  | Legal name, personal email, phone, NIK, NPWP, BPJS, bank and education data come from the candidate profile or conversion payload |
+| Field             | Required in UI | Server behaviour                                                                                                                 |
+| ----------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Start date        | no             | Uses accepted offer `proposedStartDate` when omitted; otherwise today in the company timezone                                    |
+| Employment type   | no             | Falls back to `vacancy.employmentTypeId`; if still missing returns `VALIDATION_FAILED` field `employmentTypeId: required`        |
+| Organization unit | no             | Falls back to `vacancy.orgUnitId`; if still missing returns `VALIDATION_FAILED` field `orgUnitId: required`                      |
+| Position          | no             | Falls back to `vacancy.positionId`; if still missing returns `VALIDATION_FAILED` field `positionId: required`                    |
+| Profile fields    | not in dialog  | Full name, personal email, phone, NIK, NPWP, BPJS, bank and education data come from the candidate profile or conversion payload |
 
 :::
 

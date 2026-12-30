@@ -148,7 +148,7 @@ below lists every code the Auditor can meet, the HTTP status and the remedy.
   omitted entirely and listed in the masking alert; payslip values render as
   `••••`.
 - **Why does the report alert list fields that are visible on my own row?** The alert aggregates every field masked in any row of the result,
-  for example Employee Code and Legal Name are masked on colleagues but
+  for example Employee Code and Full Name are masked on colleagues but
   visible on the Auditor's own row. Individual cells stay visible where the
   backend returned a value.
 - **Can the Auditor request unmasking?** Masking is permission-based; ask a

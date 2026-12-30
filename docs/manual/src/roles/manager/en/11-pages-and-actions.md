@@ -120,7 +120,7 @@ Ten coverage routes are reachable by guard or link but are not sidebar items. Ni
 | `/exports`                             | none; coverage direct guard                                      | redirects `/403`; needs report.export or audit.read       |
 | `/payroll/payslips/[id]`               | View action in payslip table when rows exist                     | 404 for unknown id; own id only; non-own 403              |
 | `/payslips/[id]`                       | Print action and payslip detail Printable view                   | 404 for unknown id; printable own payslip                 |
-| `/people/[id]`                         | Legal name link in Employee directory                            | direct report 200; other employees 403                    |
+| `/people/[id]`                         | Full name link in Employee directory                             | direct report 200; other employees 403                    |
 | `/reports/[key]`                       | Open report button in Reports catalog                            | seven reports 200; other report keys 403; unknown key 404 |
 
 :::

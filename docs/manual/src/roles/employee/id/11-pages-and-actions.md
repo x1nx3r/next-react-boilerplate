@@ -189,7 +189,7 @@ catatan karyawan Anda sendiri; formulir yang dapat disunting muncul hanya bila
 
 | Bidang            | Nilai hasil seed               | Sumber                      |
 | ----------------- | ------------------------------ | --------------------------- |
-| Nama legal        | Software Engineer              | `Person.legalName`          |
+| Nama Lengkap      | Software Engineer              | `Person.legalName`          |
 | Kode karyawan     | `STC-00008`                    | `Employee.employeeCode`     |
 | Status            | Active                         | `Employee.status`           |
 | Unit organisasi   | Engineering                    | `Employment.orgUnit`        |

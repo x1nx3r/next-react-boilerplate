@@ -3,6 +3,9 @@
     "appName": "Employee Platform - STC",
     "save": "Simpan",
     "saving": "Menyimpan...",
+    "chooseFile": "Pilih file",
+    "changeFile": "Ganti file",
+    "removeFile": "Hapus file",
     "cancel": "Batal",
     "create": "Buat",
     "edit": "Ubah",
@@ -416,7 +419,17 @@
     },
     "recentUsers": "Pengguna terbaru",
     "recentUsersEmpty": "Belum ada pengguna.",
-    "viewAll": "Lihat semua pengguna"
+    "viewAll": "Lihat semua pengguna",
+    "contracts": {
+      "title": "Kedaluwarsa kontrak",
+      "description": "Kontrak aktif yang berakhir dalam {days} hari.",
+      "expiring": "Segera berakhir",
+      "expired": "Sudah berakhir",
+      "empty": "Tidak ada kontrak yang segera berakhir.",
+      "daysLeft": "Sisa {days} hari",
+      "overdueDays": "Terlambat {days} hari",
+      "viewEmployees": "Lihat karyawan"
+    }
   },
   "users": {
     "title": "Pengguna",
@@ -640,6 +653,7 @@
       "code": "Kode",
       "codeHint": "Harus diawali CUSTOM_ dan hanya huruf besar, angka, atau garis bawah.",
       "codeReadOnly": "Kode peran tidak dapat diubah setelah dibuat.",
+      "systemNameReadOnly": "Nama peran sistem tidak dapat diubah.",
       "permissionsHint": "Pilih minimal satu izin.",
       "searchPermissions": "Cari izin...",
       "selectedCount": "{count} dipilih"
@@ -672,6 +686,8 @@
       "usersAssigned": "{count} pengguna",
       "groupedByModule": "Izin per modul",
       "systemReadOnly": "Peran sistem dibagikan ke semua tenant dan tidak dapat diubah atau dihapus.",
+      "systemEditable": "Izin peran sistem dibagikan ke semua tenant. Admin platform dapat mengubahnya; kode dan nama tetap.",
+      "systemProtected": "Peran Admin Platform dilindungi dan tidak dapat diubah atau dihapus.",
       "emptyPermissions": "Peran ini tidak memiliki izin.",
       "edit": "Ubah peran",
       "delete": "Hapus peran",
@@ -683,6 +699,8 @@
       "createDescription": "Buat peran lokal tenant dengan kode CUSTOM_ dan pilih izinnya.",
       "editTitle": "Ubah peran tenant",
       "editDescription": "Perbarui nama, deskripsi, dan izin peran.",
+      "editSystemTitle": "Ubah peran sistem",
+      "editSystemDescription": "Perbarui izin untuk peran sistem bersama ini. Kode dan nama tetap.",
       "create": "Buat peran",
       "save": "Simpan perubahan"
     },
@@ -1228,13 +1246,14 @@
   "people": {
     "maskedHint": "Beberapa nilai disamarkan untuk peran Anda.",
     "fields": {
-      "legalName": "Nama legal",
+      "legalName": "Nama Lengkap",
       "preferredName": "Nama panggilan",
       "personalEmail": "Email pribadi",
       "phone": "Telepon",
       "dateOfBirth": "Tanggal lahir",
       "gender": "Jenis kelamin",
       "genderPlaceholder": "Pilih jenis kelamin",
+      "religion": "Agama",
       "maritalStatus": "Status pernikahan",
       "nik": "NIK",
       "npwp": "NPWP",
@@ -1299,7 +1318,7 @@
       "clear": "Bersihkan",
       "columns": {
         "code": "Kode karyawan",
-        "name": "Nama legal",
+        "name": "Nama Lengkap",
         "orgUnit": "Unit organisasi",
         "position": "Jabatan",
         "status": "Status"
@@ -1809,6 +1828,12 @@
       "requestsDescription": "Permintaan yang Anda ajukan beserta status saat ini.",
       "requestsEmpty": "Belum ada permintaan cuti",
       "requestsHelper": "Ajukan cuti untuk melihatnya di sini.",
+      "approvalSectionTitle": "Permintaan persetujuan",
+      "approvalSectionDescription": "Permintaan cuti yang menunggu keputusan Anda.",
+      "approvalEmpty": "Tidak ada permintaan cuti yang menunggu persetujuan Anda.",
+      "approvalReview": "Tinjau",
+      "approvalProgress": "Menunggu persetujuan {step}",
+      "approvalProgressPending": "Menunggu persetujuan",
       "daysValue": "{count} hari",
       "statuses": {
         "DRAFT": "Draf",
@@ -1835,6 +1860,7 @@
         "description": "Pilih jenis cuti dan tanggal untuk melihat dampak kuota sebelum mengajukan.",
         "leaveType": "Jenis cuti",
         "leaveTypePlaceholder": "Pilih jenis cuti",
+        "manageTypes": "Kelola jenis cuti",
         "startDate": "Tanggal mulai",
         "endDate": "Tanggal selesai",
         "halfDay": "Setengah hari",
@@ -2144,7 +2170,7 @@
     },
     "correctionDecision": {
       "title": "Keputusan koreksi",
-      "description": "Tinjau dan putuskan koreksi kehadiran {id}.",
+      "description": "Tinjau dan putuskan koreksi kehadiran untuk {employee} pada {workDate}.",
       "summaryTitle": "Detail koreksi",
       "action": "Keputusan",
       "comment": "Komentar",
@@ -2175,7 +2201,7 @@
       "rowsHint": "Array dari '{' employeeId, workDate, correctionType, proposedTime, reason? '}'.",
       "dryRun": "Hanya uji coba",
       "submit": "Kirim batch",
-      "result": "Batch {batchId}: {applied} diterapkan, {failed} gagal.",
+      "result": "Koreksi diterapkan: {applied} berhasil, {failed} gagal.",
       "dryRunSummary": "Uji coba selesai: {applied} valid, {failed} tidak valid.",
       "back": "Kembali ke koreksi",
       "errorCode": "Gagal menjalankan batch: {code}"
@@ -4114,7 +4140,7 @@
       "leaveTypeCode": "Leave Type Code",
       "leaveTypeId": "Leave Type Id",
       "leaveTypeName": "Leave Type Name",
-      "legalName": "Legal Name",
+      "legalName": "Nama Lengkap",
       "month": "Month",
       "name": "Name",
       "net": "Net",
@@ -4388,6 +4414,7 @@
       "entityUnavailable": "Detail permintaan tertaut tidak tersedia untuk peran Anda.",
       "createdAt": "Dibuat",
       "employee": "Karyawan",
+      "requester": "Diminta oleh",
       "eventType": "Jenis peristiwa",
       "effectiveDate": "Tanggal efektif",
       "targetStatus": "Status baru",

@@ -188,7 +188,7 @@ your own employee record; the editable form appears only when
 
 | Field             | Seeded value                      | Source                      |
 | ----------------- | --------------------------------- | --------------------------- |
-| Legal name        | Software Engineer                 | `Person.legalName`          |
+| Full name         | Software Engineer                 | `Person.legalName`          |
 | Employee code     | `STC-00008`                       | `Employee.employeeCode`     |
 | Status            | Active                            | `Employee.status`           |
 | Organization unit | Engineering                       | `Employment.orgUnit`        |

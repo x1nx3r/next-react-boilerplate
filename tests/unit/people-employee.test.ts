@@ -590,6 +590,44 @@ describe("createEmployee", () => {
     },
     DB_TEST_TIMEOUT,
   );
+
+  it(
+    "rejects a position that belongs to a different org unit in the same company",
+    async () => {
+      await withRollback(async (tx) => {
+        const otherOrgUnit = await tx.organizationUnit.create({
+          data: {
+            tenantId,
+            companyId: companyAId,
+            type: "DEPARTMENT",
+            name: "Finance",
+            code: `FIN-${runMarker}`,
+            status: "ACTIVE",
+          },
+        });
+        const financePosition = await tx.position.create({
+          data: {
+            tenantId,
+            companyId: companyAId,
+            orgUnitId: otherOrgUnit.id,
+            title: "Finance Analyst",
+            status: "ACTIVE",
+          },
+        });
+        const error = await captureDomainError(
+          createEmployee(
+            hrActor(),
+            validCreate({ positionId: financePosition.id }),
+            tx,
+          ),
+        );
+        expect(error.code).toBe("VALIDATION_FAILED");
+        expect(error.httpStatus).toBe(422);
+        expect(error.fields?.positionId).toBe("invalid_or_inactive");
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
 });
 
 describe("rehireEmployee", () => {

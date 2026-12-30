@@ -10,7 +10,6 @@ import {
   CalendarCheck01Icon as HiringInterviews,
   ClipboardIcon as LeaveTypes,
   Columns03Icon as HiringPipeline,
-  Bell01Icon as Bell,
   Building06Icon as Companies,
   Building07Icon as Building,
   ClipboardCheckIcon as ClipboardCheck,
@@ -254,11 +253,6 @@ export const workNavItems: NavItem[] = [
     href: "/approvals",
     icon: Approvals,
     permissions: [...APPROVAL_PERMISSIONS],
-  },
-  {
-    titleKey: "notifications",
-    href: "/notifications",
-    icon: Bell,
   },
 ];
 export const hiringNavItems: NavItem[] = [

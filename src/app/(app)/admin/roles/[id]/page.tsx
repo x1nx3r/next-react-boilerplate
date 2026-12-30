@@ -19,8 +19,16 @@ import {
 } from "@/components/ui/card";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
-import { getIdentityRole, listPermissionCatalog } from "@/lib/identity/queries";
+import {
+  getActorAccountType,
+  getIdentityRole,
+  listPermissionCatalog,
+} from "@/lib/identity/queries";
 import { groupPermissionsByModule } from "@/lib/identity/schemas";
+import {
+  canEditSystemRolePermissions,
+  isProtectedSystemRole,
+} from "@/lib/identity/system-roles";
 
 export default async function RoleDetailPage({
   params,
@@ -37,14 +45,20 @@ export default async function RoleDetailPage({
   }
   const canManage = can(actor, "hris.identity.role.manage");
   const canReadPermissions = can(actor, "hris.identity.permission.read");
+  const actorAccountType = canManage ? await getActorAccountType(actor) : null;
   const tenantEditable =
     canManage &&
     canReadPermissions &&
     role.kind === "TENANT" &&
     !role.isSystem &&
     role.tenantId !== null;
+  const systemEditable =
+    canManage &&
+    canReadPermissions &&
+    canEditSystemRolePermissions(role, actorAccountType);
+  const roleEditable = tenantEditable || systemEditable;
   const [catalog, tDetail, tKind] = await Promise.all([
-    tenantEditable ? listPermissionCatalog(actor) : Promise.resolve([]),
+    roleEditable ? listPermissionCatalog(actor) : Promise.resolve([]),
     getTranslations("roles.detail"),
     getTranslations("roles.kind"),
   ]);
@@ -74,7 +88,7 @@ export default async function RoleDetailPage({
                 {tDetail("back")}
               </Link>
             </Button>
-            {tenantEditable ? (
+            {roleEditable ? (
               <RoleFormDialog
                 mode="edit"
                 permissions={permissionOptions}
@@ -84,6 +98,7 @@ export default async function RoleDetailPage({
                   name: role.name,
                   description: role.description,
                   permissionKeys,
+                  system: role.isSystem,
                 }}
               />
             ) : null}
@@ -141,7 +156,11 @@ export default async function RoleDetailPage({
         {role.isSystem ? (
           <CardFooter>
             <p className="text-sm text-muted-foreground">
-              {tDetail("systemReadOnly")}
+              {isProtectedSystemRole(role)
+                ? tDetail("systemProtected")
+                : systemEditable
+                  ? tDetail("systemEditable")
+                  : tDetail("systemReadOnly")}
             </p>
           </CardFooter>
         ) : null}

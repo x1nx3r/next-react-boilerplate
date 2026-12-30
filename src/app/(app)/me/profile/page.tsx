@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
+import { ProfileDocumentsTab } from "@/components/people/profile-documents-tab";
 import { ProfileField } from "@/components/people/profile-field";
 import { ProfilePhotoCard } from "@/components/people/profile-photo-card";
 import { SelfProfileForm } from "@/components/people/self-profile-form";
@@ -28,6 +29,10 @@ import {
 } from "@/lib/people/employee-schemas";
 import { getSelfProfileSummary } from "@/lib/people/ui-queries";
 import {
+  listOwnDocumentTypeOptions,
+  listOwnEmployeeDocuments,
+} from "@/lib/people/ui-record-queries";
+import {
   employeeProfileFormDefaults,
   formatDetailValue,
   GENDER_VALUES,
@@ -48,6 +53,7 @@ function formatDateLabel(value: unknown, locale: string): string {
   }
   return new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", {
     dateStyle: "medium",
+    timeZone: "UTC",
   }).format(date);
 }
 
@@ -143,6 +149,10 @@ export default async function SelfProfilePage() {
       : null,
   );
   const photoAllowed = canEdit && allowedFields.includes("photoDocumentId");
+  const [ownDocuments, ownDocumentTypes] = await Promise.all([
+    listOwnEmployeeDocuments(actor),
+    listOwnDocumentTypeOptions(actor),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -230,6 +240,15 @@ export default async function SelfProfilePage() {
           </dl>
         </CardContent>
       </Card>
+      <ProfileDocumentsTab
+        key={`${summary.employeeId}:documents`}
+        employeeId={summary.employeeId}
+        documents={ownDocuments}
+        documentTypes={ownDocumentTypes}
+        locale={locale}
+        canUpload={canEdit}
+        selfService
+      />
       {canEdit ? (
         <SelfProfileForm
           initialValues={employeeProfileFormDefaults(summary.person)}

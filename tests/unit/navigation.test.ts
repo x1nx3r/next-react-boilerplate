@@ -152,7 +152,6 @@ describe("navigation configuration", () => {
   it("hides the admin, people and me groups without permissions", () => {
     expect(filterNavGroups(noPermissions).map((group) => group.key)).toEqual([
       "home",
-      "work",
     ]);
     expect(filterNavItems(adminNavItems, noPermissions)).toEqual([]);
     expect(shouldShowAdminGroup(noPermissions)).toBe(false);
@@ -228,36 +227,22 @@ describe("navigation configuration", () => {
     ).toBe(true);
   });
 
-  it("shows /notifications in the work group to everyone and /approvals only with an approve token", () => {
-    const noPermWork = filterNavGroups(noPermissions).find(
-      (group) => group.key === "work",
-    );
-    expect(noPermWork?.items.map((item) => item.href)).toEqual([
-      "/notifications",
-    ]);
-    const notifications = noPermWork?.items[0];
-    expect(notifications).toBeDefined();
-    if (!notifications) return;
-    expect(notifications.permissions).toBeUndefined();
-    expect(canSeeNavItem(notifications, noPermissions)).toBe(true);
-
+  it("shows /approvals only with an approve token and keeps Notifications out of the sidebar", () => {
+    expect(
+      filterNavGroups(noPermissions).find((group) => group.key === "work"),
+    ).toBeUndefined();
     const adminWork = filterNavGroups(platformAdmin).find(
       (group) => group.key === "work",
     );
-    expect(adminWork?.items.map((item) => item.href)).toEqual([
-      "/approvals",
-      "/notifications",
-    ]);
+    expect(adminWork?.items.map((item) => item.href)).toEqual(["/approvals"]);
     const approvals = adminWork?.items[0];
     expect(approvals?.titleKey).toBe("approvals");
     expect(approvals?.permissions).toEqual([...APPROVAL_PERMISSIONS]);
-    for (const user of [noPermissions, platformAdmin]) {
-      const work = filterNavGroups(user).find((group) => group.key === "work");
-      const item = work?.items.find((entry) => entry.href === "/notifications");
-      expect(item).toBeDefined();
-      if (!item) return;
-      expect(canSeeNavItem(item, user)).toBe(true);
-    }
+    expect(
+      filterNavGroups(platformAdmin)
+        .flatMap((group) => group.items)
+        .some((entry) => entry.href === "/notifications"),
+    ).toBe(false);
   });
   it("shows the organization item in the people group only with hris.org.read", () => {
     expect(peopleNavItems.map((item) => item.href)).toEqual([
@@ -276,11 +261,7 @@ describe("navigation configuration", () => {
       permissions: ["hris.org.read"],
     };
     const withOrg = filterNavGroups(orgReader);
-    expect(withOrg.map((group) => group.key)).toEqual([
-      "home",
-      "people",
-      "work",
-    ]);
+    expect(withOrg.map((group) => group.key)).toEqual(["home", "people"]);
     expect(
       withOrg
         .find((group) => group.key === "people")
@@ -305,7 +286,6 @@ describe("navigation configuration", () => {
     expect(groups.map((group) => group.key)).toEqual([
       "home",
       "people",
-      "work",
       "admin",
     ]);
     const adminItems =
@@ -323,11 +303,7 @@ describe("navigation configuration", () => {
     expect(filterNavItems(peopleNavItems, selfOnly)).toEqual([]);
     const reader: NavUser = { permissions: ["hris.employee.read"] };
     const readerGroups = filterNavGroups(reader);
-    expect(readerGroups.map((group) => group.key)).toEqual([
-      "home",
-      "people",
-      "work",
-    ]);
+    expect(readerGroups.map((group) => group.key)).toEqual(["home", "people"]);
     const people = readerGroups.find((group) => group.key === "people");
     expect(people?.items.map((item) => item.href)).toEqual(["/people"]);
     expect(people?.items.map((item) => item.titleKey)).toEqual(["directory"]);
@@ -457,11 +433,7 @@ describe("navigation configuration", () => {
       ],
     };
     const groups = filterNavGroups(payrollAdmin);
-    expect(groups.map((group) => group.key)).toEqual([
-      "home",
-      "work",
-      "payroll",
-    ]);
+    expect(groups.map((group) => group.key)).toEqual(["home", "payroll"]);
     const payroll = groups.find((group) => group.key === "payroll");
     expect(payroll?.items.map((item) => item.href)).toEqual([
       "/payroll",

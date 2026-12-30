@@ -35,6 +35,7 @@ import { listAuditEvents } from "@/lib/audit/queries";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import { listIdentityUserOptions } from "@/lib/identity/queries";
+import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import {
   encodeCursorHistory,
   parseAuditSearchParams,
@@ -93,7 +94,7 @@ export default async function AuditPage({
   );
   const dateFormatter = new Intl.DateTimeFormat(
     locale === "id" ? "id-ID" : "en-US",
-    { dateStyle: "medium", timeStyle: "medium" },
+    { dateStyle: "medium", timeStyle: "medium", timeZone: APP_TIME_ZONE },
   );
   const rawFrom = firstParam(params.from);
   const rawTo = firstParam(params.to);

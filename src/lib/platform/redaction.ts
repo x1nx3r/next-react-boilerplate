@@ -22,6 +22,7 @@ export const SENSITIVE_AUDIT_KEYS = [
   "personName",
   "dateOfBirth",
   "gender",
+  "religion",
   "photo",
   "photoDocumentId",
   "cvDocumentId",

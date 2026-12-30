@@ -111,9 +111,7 @@ export default async function PrintablePayslipPage({
             <div className="flex flex-col gap-1">
               <dt className="text-xs text-muted-foreground">{t("employee")}</dt>
               <dd>
-                {employee
-                  ? `${employee.employeeCode} — ${employee.name}`
-                  : payslip.employeeId}
+                {employee ? `${employee.employeeCode} — ${employee.name}` : "—"}
               </dd>
             </div>
             <div className="flex flex-col gap-1">

@@ -32,6 +32,7 @@ const SELF_PERSON_FIELDS = [
   "preferredName",
   "dateOfBirth",
   "gender",
+  "religion",
   "personalEmail",
   "phone",
   "address",

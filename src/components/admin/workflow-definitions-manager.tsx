@@ -57,6 +57,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { translateFieldError } from "@/lib/i18n/translate-error";
+import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import { saveWorkflowDefinitionAction } from "@/lib/workflow/actions";
 import {
   WORKFLOW_APPROVER_SOURCES,
@@ -121,7 +122,7 @@ export function WorkflowDefinitionsManager({
   const locale = useLocale();
   const dateFormatter = new Intl.DateTimeFormat(
     locale === "id" ? "id-ID" : "en-US",
-    { dateStyle: "medium", timeStyle: "short" },
+    { dateStyle: "medium", timeStyle: "short", timeZone: APP_TIME_ZONE },
   );
   return (
     <div className="grid gap-4 lg:grid-cols-2">

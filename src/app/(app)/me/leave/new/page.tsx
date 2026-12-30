@@ -34,6 +34,7 @@ export default async function NewLeaveRequestPage() {
     getTranslations("me.leave.form"),
     getOwnAttendanceContext(actor),
   ]);
+  const canManageTypes = can(actor, "hris.leave.policy.manage");
   if (!context) {
     return (
       <div className="flex flex-col gap-6">
@@ -78,9 +79,16 @@ export default async function NewLeaveRequestPage() {
         title={t("title")}
         description={t("description")}
         actions={
-          <Button asChild variant="outline">
-            <Link href={"/me/leave" as Route}>{t("back")}</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {canManageTypes ? (
+              <Button asChild variant="outline">
+                <Link href={"/leave/types" as Route}>{t("manageTypes")}</Link>
+              </Button>
+            ) : null}
+            <Button asChild variant="outline">
+              <Link href={"/me/leave" as Route}>{t("back")}</Link>
+            </Button>
+          </div>
         }
       />
       {leaveTypes.length === 0 ? (
@@ -101,6 +109,7 @@ export default async function NewLeaveRequestPage() {
           balances={balances}
           workingWeek={normalizeWorkingWeek(workingWeekValue)}
           holidays={normalizeLeaveHolidays(holidaysValue)}
+          today={context.today}
         />
       )}
     </div>

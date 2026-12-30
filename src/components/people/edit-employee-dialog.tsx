@@ -39,8 +39,8 @@ import {
   buildEmployeeProfilePatch,
   EMPLOYEE_PROFILE_FIELDS,
   employeeProfileFormSchema,
-  GENDER_VALUES,
-  isGenderValue,
+  GENDER_OPTIONS,
+  isGenderOption,
   isMaskedField,
   MASKED_PLACEHOLDER,
   serverErrorMessageKey,
@@ -234,7 +234,11 @@ export function EditEmployeeDialog({
                   onValueChange={(value) =>
                     form.setValue(
                       "gender",
-                      value === "none" ? "" : isGenderValue(value) ? value : "",
+                      value === "none"
+                        ? ""
+                        : isGenderOption(value)
+                          ? value
+                          : "",
                       {
                         shouldValidate: true,
                       },
@@ -249,7 +253,7 @@ export function EditEmployeeDialog({
                     <SelectItem value="none">
                       {tFields("genderPlaceholder")}
                     </SelectItem>
-                    {GENDER_VALUES.map((value) => (
+                    {GENDER_OPTIONS.map((value) => (
                       <SelectItem key={value} value={value}>
                         {tGenders(value)}
                       </SelectItem>
@@ -271,6 +275,19 @@ export function EditEmployeeDialog({
                 />
                 <FieldError>
                   {fieldError(form.formState.errors.maritalStatus?.message)}
+                </FieldError>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="edit-religion">
+                  {tFields("religion")}
+                </FieldLabel>
+                <Input
+                  id="edit-religion"
+                  {...textProps("religion")}
+                  {...form.register("religion")}
+                />
+                <FieldError>
+                  {fieldError(form.formState.errors.religion?.message)}
                 </FieldError>
               </Field>
             </FieldGroup>

@@ -2,6 +2,7 @@ import {
   encodeCursorHistory,
   parseCursorHistory,
 } from "@/lib/identity/schemas";
+import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import type { VacancyView } from "@/lib/hiring/vacancies";
 import type { InterviewView } from "@/lib/hiring/interviews";
 import type {
@@ -198,16 +199,18 @@ export function formatDateTime(
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
+  const resolvedTimeZone = timeZone?.trim() || APP_TIME_ZONE;
   try {
     return new Intl.DateTimeFormat(locale, {
       dateStyle: "medium",
       timeStyle: "short",
-      ...(timeZone ? { timeZone } : {}),
+      timeZone: resolvedTimeZone,
     }).format(date);
   } catch {
     return new Intl.DateTimeFormat(locale, {
       dateStyle: "medium",
       timeStyle: "short",
+      timeZone: APP_TIME_ZONE,
     }).format(date);
   }
 }

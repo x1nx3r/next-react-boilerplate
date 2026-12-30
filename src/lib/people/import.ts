@@ -77,6 +77,7 @@ const COLUMN_ALIASES: Record<string, string> = {
   employeecode: "employeeCode",
   legalname: "legalName",
   preferredname: "preferredName",
+  religion: "religion",
   personalemail: "personalEmail",
   email: "email",
   phone: "phone",
@@ -489,6 +490,7 @@ async function createImportRow(
     positionId: position.id,
     employmentTypeId: employmentType.id,
     ...(values.preferredName ? { preferredName: values.preferredName } : {}),
+    ...(values.religion ? { religion: values.religion } : {}),
     ...(values.phone ? { phone: values.phone } : {}),
     ...(values.nik ? { nik: values.nik } : {}),
     ...(values.npwp ? { npwp: values.npwp } : {}),
@@ -530,6 +532,7 @@ async function updateImportRow(
   const directFields = [
     "legalName",
     "preferredName",
+    "religion",
     "phone",
     "nik",
     "npwp",

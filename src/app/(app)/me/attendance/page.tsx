@@ -1,26 +1,14 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { getTranslations } from "next-intl/server";
-import {
-  AlertCircleIcon,
-  CalendarIcon,
-  CalendarPlus01Icon,
-} from "@x1nx3r/altics-react-icons";
+import { AlertCircleIcon, CalendarIcon } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { AttendanceMobileHero } from "@/components/attendance/attendance-mobile-hero";
 import { NonWorkingDayCard } from "@/components/attendance/non-working-day-card";
 import { PunchCard } from "@/components/attendance/punch-card";
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Empty,
-  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
@@ -30,7 +18,6 @@ import {
   getOwnPunchState,
   getOwnTodayAttendanceDay,
   getOwnTodayWorkDayStatus,
-  listOwnLeaveBalances,
 } from "@/components/attendance/queries";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
@@ -61,33 +48,24 @@ export default async function MyAttendancePage() {
     );
   }
   const canReadHistory = can(actor, "hris.attendance.read");
-  const canReadLeave = can(actor, "hris.leave.read");
-  const [
-    todayDay,
-    balances,
-    punchState,
-    photoRequired,
-    wfhEnabled,
-    workDayStatus,
-  ] = await Promise.all([
-    getOwnTodayAttendanceDay(actor, context),
-    canReadLeave ? listOwnLeaveBalances(actor) : Promise.resolve([]),
-    getOwnPunchState(actor, context),
-    getConfig<boolean>(
-      actor.tenantId,
-      context.companyId,
-      "ATTENDANCE",
-      "photo_required",
-    ),
-    getConfig<boolean>(
-      actor.tenantId,
-      context.companyId,
-      "ATTENDANCE",
-      "wfh_enabled",
-    ),
-    getOwnTodayWorkDayStatus(actor, context),
-  ]);
-  const canRequestLeave = can(actor, "hris.leave.request");
+  const [todayDay, punchState, photoRequired, wfhEnabled, workDayStatus] =
+    await Promise.all([
+      getOwnTodayAttendanceDay(actor, context),
+      getOwnPunchState(actor, context),
+      getConfig<boolean>(
+        actor.tenantId,
+        context.companyId,
+        "ATTENDANCE",
+        "photo_required",
+      ),
+      getConfig<boolean>(
+        actor.tenantId,
+        context.companyId,
+        "ATTENDANCE",
+        "wfh_enabled",
+      ),
+      getOwnTodayWorkDayStatus(actor, context),
+    ]);
   const quote = dailyQuoteForDate(context.today, actor.userId);
   return (
     <div className="relative isolate flex flex-1 flex-col md:gap-6">
@@ -131,7 +109,6 @@ export default async function MyAttendancePage() {
             {canReadHistory ? (
               <Button
                 asChild
-                variant="outline"
                 className="h-12 rounded-2xl text-[13px] font-semibold"
               >
                 <Link href={"/me/attendance/history" as Route}>
@@ -159,11 +136,7 @@ export default async function MyAttendancePage() {
         </h2>
         <div className="grid gap-2 sm:flex sm:flex-wrap">
           {canReadHistory ? (
-            <Button
-              asChild
-              variant="outline"
-              className="min-h-11 w-full sm:min-h-0 sm:w-auto"
-            >
+            <Button asChild className="min-h-11 w-full sm:min-h-0 sm:w-auto">
               <Link href={"/me/attendance/history" as Route}>
                 <CalendarIcon />
                 {t("historyTitle")}
@@ -180,115 +153,8 @@ export default async function MyAttendancePage() {
               {t("requestCorrection")}
             </Link>
           </Button>
-          {canReadLeave ? (
-            <Button asChild className="min-h-11 w-full sm:min-h-0 sm:w-auto">
-              <Link href={"/me/leave" as Route}>
-                <CalendarPlus01Icon />
-                {t("requestLeave")}
-              </Link>
-            </Button>
-          ) : null}
         </div>
       </section>
-      {canReadLeave ? (
-        <section className="hidden flex-col gap-3 md:flex">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div className="flex flex-col gap-1">
-              <h2 className="text-xl font-medium tracking-tight">
-                {t("quotaTitle")}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {t("quotaDescription")}
-              </p>
-            </div>
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
-              <Button
-                asChild
-                variant="outline"
-                size="sm"
-                className="min-h-11 w-full sm:min-h-0 sm:w-auto"
-              >
-                <Link href={"/me/attendance/corrections" as Route}>
-                  {t("openCorrections")}
-                </Link>
-              </Button>
-              {canRequestLeave ? (
-                <Button
-                  asChild
-                  size="sm"
-                  className="min-h-11 w-full sm:min-h-0 sm:w-auto"
-                >
-                  <Link href={"/me/leave" as Route}>{t("openLeave")}</Link>
-                </Button>
-              ) : null}
-            </div>
-          </div>
-          {balances.length === 0 ? (
-            <Empty className="border border-dashed">
-              <EmptyHeader>
-                <EmptyTitle>{t("quotaEmpty")}</EmptyTitle>
-              </EmptyHeader>
-              {canReadLeave ? (
-                <EmptyContent>
-                  <Button
-                    asChild
-                    variant="outline"
-                    size="sm"
-                    className="min-h-11 w-full sm:min-h-0 sm:w-auto"
-                  >
-                    <Link href={"/me/leave" as Route}>{t("openLeave")}</Link>
-                  </Button>
-                </EmptyContent>
-              ) : null}
-            </Empty>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {balances.map((balance) => (
-                <Card key={balance.id} size="sm">
-                  <CardHeader>
-                    <CardTitle className="text-base">
-                      {balance.leaveType.name}
-                    </CardTitle>
-                    <CardDescription>
-                      {t("period", { year: balance.periodYear })}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex flex-col gap-3 text-sm">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-muted-foreground">
-                        {t("quotaAvailable")}
-                      </span>
-                      <span className="text-2xl font-semibold tabular-nums">
-                        {balance.available}
-                      </span>
-                    </div>
-                    <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                      <div className="flex justify-between gap-2">
-                        <dt>{t("quotaEntitlement")}</dt>
-                        <dd className="text-foreground tabular-nums">
-                          {balance.entitlement}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt>{t("quotaUsed")}</dt>
-                        <dd className="text-foreground tabular-nums">
-                          {balance.used}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt>{t("quotaPending")}</dt>
-                        <dd className="text-foreground tabular-nums">
-                          {balance.pending}
-                        </dd>
-                      </div>
-                    </dl>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-        </section>
-      ) : null}
     </div>
   );
 }

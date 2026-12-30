@@ -18,7 +18,7 @@ Setiap daftar difilter ke cakupan `COMPANY` milik `hrd@example.com`. Bila karyaw
 1. Buka **People → Directory** (`/people`).
 2. Cari berdasarkan kode, nama, atau email dan filter opsional unit organisasi dan status; tekan **Apply**. Gunakan **Clear** untuk reset.
 3. Untuk membuat, tekan **New employee** (`hris.employee.create`) dan lengkapi [formulir karyawan baru](#hr-admin-people-new):
-   - Identitas: Legal name wajib; isi preferred name, personal email, phone, tanggal lahir, dan gender bila tersedia.
+   - Identitas: Full name wajib; isi preferred name, personal email, phone, tanggal lahir, dan gender bila tersedia.
    - Statutory dan bank: opsional; NIK tepat 16 digit, NPWP 15–16 digit atau berformat, rekening hanya angka.
    - Employment: pilih Employment type, Organization unit, Position, isi Start date (wajib) dan Probation end date opsional.
 4. Kirim **Create employee**. Sukses menampilkan _Employee created._ dan karyawan tersedia di direktori; template kode seed mengalokasikan kode `STC-######` berikutnya.

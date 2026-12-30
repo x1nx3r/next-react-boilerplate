@@ -25,7 +25,12 @@ export const EMPLOYMENT_STATUS_VALUES = [
   "ARCHIVED",
 ] as const;
 
-const GENDER_VALUES = ["MALE", "FEMALE", "OTHER", "UNSPECIFIED"] as const;
+export const GENDER_OPTIONS = ["MALE", "FEMALE"] as const;
+export const GENDER_VALUES = [
+  ...GENDER_OPTIONS,
+  "OTHER",
+  "UNSPECIFIED",
+] as const;
 
 function canonicalSelfServiceField(field: string): string {
   const trimmed = field.trim();
@@ -149,9 +154,10 @@ const profileFields = {
   preferredName: optionalNullableString(120),
   dateOfBirth: nullableDateSchema,
   gender: z
-    .enum(GENDER_VALUES, { message: "validation.invalidStatus" })
+    .enum(GENDER_OPTIONS, { message: "validation.invalidStatus" })
     .nullable()
     .optional(),
+  religion: optionalNullableString(80),
   personalEmail: z.email("validation.email").nullable().optional(),
   phone: optionalNullableString(40),
   address: jsonSchema,

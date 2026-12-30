@@ -1446,6 +1446,7 @@ describe("W2.3 attendance corrections", () => {
       expect(adminEvents[0].occurredAt.toISOString()).toBe(
         localDateTimeToUtc(WORK_DATE, 7 * 60 + 55, TZ).toISOString(),
       );
+      expect(adminEvents[0].photoDocumentId).toBe(attachmentDocumentId);
       const originalAfter = await tx.attendanceEvent.findUnique({
         where: { id: checkin.event.id },
       });
@@ -1485,6 +1486,59 @@ describe("W2.3 attendance corrections", () => {
         },
       });
       expect(audit).not.toBeNull();
+    });
+  });
+
+  it("preserves the original punch photo when a correction replaces the event time", async () => {
+    await withRollback(async (tx) => {
+      const employeeActor = ownEmployeeActor();
+      const originalPhotoDocumentId = await createCorrectionAttachment(tx);
+      const correctionAttachmentDocumentId =
+        await createCorrectionAttachment(tx);
+      const checkin = await checkIn(
+        employeeActor,
+        { workMode: "WFO", latitude: -6.3047, longitude: 107.3 },
+        { tx, now: AT_0800, key: `photo-in-${runMarker}` },
+      );
+      await tx.attendanceEvent.update({
+        where: { id: checkin.event.id },
+        data: { photoDocumentId: originalPhotoDocumentId },
+      });
+      const correction = await createCorrection(
+        employeeActor,
+        {
+          workDate: WORK_DATE,
+          correctionType: "WRONG_TIME",
+          proposedTime: localDateTimeToUtc(
+            WORK_DATE,
+            7 * 60 + 55,
+            TZ,
+          ).toISOString(),
+          reason: "Earlier arrival",
+          attachmentDocumentId: correctionAttachmentDocumentId,
+          correctsEventId: checkin.event.id,
+        },
+        { tx, now: CORRECTION_NOW },
+      );
+      await decideCorrection(
+        managerActor(),
+        correction.id,
+        { action: "APPROVE" },
+        { tx, now: CORRECTION_NOW },
+      );
+      const adminEvent = await tx.attendanceEvent.findFirstOrThrow({
+        where: {
+          tenantId,
+          employeeId: employee1Id,
+          sourceType: "ADMIN",
+          idempotencyKey: `correction:${correction.id}`,
+        },
+      });
+      expect(adminEvent.correctsEventId).toBe(checkin.event.id);
+      expect(adminEvent.photoDocumentId).toBe(originalPhotoDocumentId);
+      expect(adminEvent.photoDocumentId).not.toBe(
+        correctionAttachmentDocumentId,
+      );
     });
   });
 

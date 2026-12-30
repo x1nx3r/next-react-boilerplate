@@ -74,6 +74,12 @@ dates; the default single role is `EMPLOYEE`.
 | HRIS-ROLE-010 | Attendance Admin       | sites, schedules, corrections                         | COMPANY            | site/geofence, schedule, shift, correction admin, attendance policy        |
 | HRIS-ROLE-011 | Auditor                | read-only audit and reporting                         | TENANT             | audit read, report view/export, read-only everywhere                       |
 
+Platform Admin may adjust permissions on seeded system roles through
+`/admin/roles/[id]` (`updateTenantRoleAction`), except the protected
+`HRIS-ROLE-001` Platform / Super Admin role. System role codes and names stay
+fixed and system roles cannot be deleted; seed reruns preserve edited system
+permissions.
+
 Permission tiers (not roles): Payroll Admin = `hris.payroll.run.execute` +
 `verify` + `component.manage` + `period.manage`; Payroll Owner =
 `hris.payroll.run.approve` + `finalize` + `paid` + `adjust`. The HR Head
@@ -256,7 +262,7 @@ Field groups and masking:
 
 | Group                          | Fields                                                   | Who sees unmasked                                                 |
 | ------------------------------ | -------------------------------------------------------- | ----------------------------------------------------------------- |
-| Identity                       | legal name, preferred name, DOB, gender, photo           | HR, self, manager (name only)                                     |
+| Identity                       | full name, preferred name, DOB, gender, religion, photo  | HR, self, manager (name only)                                     |
 | Contact                        | personal email, phone, address                           | HR, self                                                          |
 | Family / emergency / education | marital status, dependants, emergency contact, education | HR, self                                                          |
 | Administrative                 | employee code, org, position, employment status          | HR, manager (team), self                                          |

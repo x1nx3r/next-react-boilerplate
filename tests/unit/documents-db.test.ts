@@ -10,8 +10,10 @@ import {
   addDocumentVersion,
   archiveDocument,
   createDocument,
+  createOwnEmployeeDocument,
   getDocument,
   listDocuments,
+  resolveDocumentForDownload,
   sanitizeFileName,
 } from "@/lib/documents/documents";
 import { getStorage } from "@/lib/documents/storage";
@@ -253,6 +255,137 @@ describe("documents", () => {
         });
         expect(audits).toHaveLength(1);
         expect(audits[0]?.entityId).toBe(document.id);
+      });
+    },
+    DB_TEST_TIMEOUT,
+  );
+
+  it(
+    "lets an employee resolve and upload only their own documents",
+    async () => {
+      await withRollback(async (tx) => {
+        const employee = await createEmployee(tx, companyAId);
+        const user = await tx.user.create({
+          data: {
+            tenantId,
+            name: "Self Employee",
+            email: `self-${runMarker}-${ulid()}@example.com`,
+            accountType: "EMPLOYEE",
+            status: "ACTIVE",
+          },
+        });
+        await tx.identityLink.create({
+          data: {
+            userId: user.id,
+            tenantId,
+            provider: "PASSWORD",
+            externalSubject: user.id,
+            emailSnapshot: user.email,
+            personId: employee.personId,
+            employeeId: employee.id,
+          },
+        });
+        const selfActor = makeActor({
+          userId: user.id,
+          permissions: new Set(["hris.self.read", "hris.self.update"]),
+          scopes: [
+            {
+              scopeType: "OWN",
+              companyId: companyAId,
+              orgUnitId: null,
+              effectiveFrom: new Date(Date.now() - 60_000),
+              effectiveTo: null,
+            },
+          ],
+        });
+        const hrDocument = await createDocument(
+          makeActor(),
+          {
+            documentTypeCode: "CV",
+            entityType: "EMPLOYEE",
+            entityId: employee.id,
+            title: "HR uploaded CV",
+            fileName: "hr-cv.pdf",
+            mimeType: "application/pdf",
+            bytes: pdfBytes(),
+          },
+          tx,
+        );
+        const resolvedHr = await resolveDocumentForDownload(
+          selfActor,
+          hrDocument.id,
+          tx,
+        );
+        expect(resolvedHr.id).toBe(hrDocument.id);
+
+        const ownDocument = await createOwnEmployeeDocument(
+          selfActor,
+          {
+            documentTypeCode: "CV",
+            title: "My CV",
+            fileName: "my-cv.pdf",
+            mimeType: "application/pdf",
+            bytes: pdfBytes(),
+          },
+          tx,
+        );
+        expect(ownDocument.entityType).toBe("EMPLOYEE");
+        expect(ownDocument.entityId).toBe(employee.id);
+
+        const blocked = await captureError(
+          createOwnEmployeeDocument(
+            selfActor,
+            {
+              documentTypeCode: "PAYSLIP",
+              fileName: "payslip.pdf",
+              mimeType: "application/pdf",
+              bytes: pdfBytes(),
+            },
+            tx,
+          ),
+        );
+        expect(blocked).toBeInstanceOf(DomainError);
+        expect((blocked as DomainError).code).toBe("DOCUMENT_TYPE_NOT_ALLOWED");
+
+        const otherEmployee = await createEmployee(tx, companyAId);
+        const otherUser = await tx.user.create({
+          data: {
+            tenantId,
+            name: "Other Employee",
+            email: `other-${runMarker}-${ulid()}@example.com`,
+            accountType: "EMPLOYEE",
+            status: "ACTIVE",
+          },
+        });
+        await tx.identityLink.create({
+          data: {
+            userId: otherUser.id,
+            tenantId,
+            provider: "PASSWORD",
+            externalSubject: otherUser.id,
+            emailSnapshot: otherUser.email,
+            personId: otherEmployee.personId,
+            employeeId: otherEmployee.id,
+          },
+        });
+        const otherActor = makeActor({
+          userId: otherUser.id,
+          permissions: new Set(["hris.self.read", "hris.self.update"]),
+          scopes: [
+            {
+              scopeType: "OWN",
+              companyId: companyAId,
+              orgUnitId: null,
+              effectiveFrom: new Date(Date.now() - 60_000),
+              effectiveTo: null,
+            },
+          ],
+        });
+        const denied = await captureError(
+          resolveDocumentForDownload(otherActor, ownDocument.id, tx),
+        );
+        expect(denied).toBeInstanceOf(DomainError);
+        expect((denied as DomainError).code).toBe("NOT_FOUND");
       });
     },
     DB_TEST_TIMEOUT,

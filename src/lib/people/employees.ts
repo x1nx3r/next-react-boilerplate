@@ -38,6 +38,7 @@ import { generateOnboardingTasksForEmployee } from "@/lib/onboarding/tasks";
 
 const TERMINAL_EMPLOYMENT_STATUSES = new Set(["TERMINATED", "ARCHIVED"]);
 const SENSITIVE_WRITE_FIELDS = new Set([
+  "religion",
   "nik",
   "npwp",
   "bpjsKesehatanNo",
@@ -51,6 +52,7 @@ const PERSON_FIELDS = [
   "preferredName",
   "dateOfBirth",
   "gender",
+  "religion",
   "personalEmail",
   "phone",
   "address",
@@ -255,7 +257,8 @@ async function resolveAssignment(
   if (
     !position ||
     position.status !== "ACTIVE" ||
-    (position.companyId !== null && position.companyId !== orgUnit.companyId)
+    (position.companyId !== null && position.companyId !== orgUnit.companyId) ||
+    (position.orgUnitId !== null && position.orgUnitId !== orgUnit.id)
   ) {
     throw domainError("VALIDATION_FAILED", {
       positionId: "invalid_or_inactive",
@@ -344,6 +347,7 @@ function personCreateData(
     preferredName: input.preferredName ?? null,
     dateOfBirth: input.dateOfBirth ?? null,
     gender: input.gender ?? null,
+    religion: input.religion ?? null,
     personalEmail: input.personalEmail ?? null,
     phone: input.phone ?? null,
     address:

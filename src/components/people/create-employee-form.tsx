@@ -36,13 +36,14 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { translateFieldError } from "@/lib/i18n/translate-error";
+import { filterPositionsByOrgUnit } from "@/lib/people/position-filter";
 import { createEmployeeAction } from "@/lib/people/ui-actions";
 import {
   buildCreateEmployeeInput,
   createEmployeeFormDefaults,
   createEmployeeFormSchema,
-  GENDER_VALUES,
-  isGenderValue,
+  GENDER_OPTIONS,
+  isGenderOption,
   serverErrorMessageKey,
   serverFieldMessageKey,
   type CreateEmployeeFormInput,
@@ -90,6 +91,7 @@ export function CreateEmployeeForm({
   const positionId =
     useWatch({ control: form.control, name: "positionId" }) ?? "";
   const gender = useWatch({ control: form.control, name: "gender" }) ?? "";
+  const positionOptions = filterPositionsByOrgUnit(positions, orgUnitId);
   const fieldError = (message?: string) =>
     translateFieldError(
       message,
@@ -228,7 +230,11 @@ export function CreateEmployeeForm({
                   onValueChange={(value) =>
                     form.setValue(
                       "gender",
-                      value === "none" ? "" : isGenderValue(value) ? value : "",
+                      value === "none"
+                        ? ""
+                        : isGenderOption(value)
+                          ? value
+                          : "",
                       {
                         shouldValidate: true,
                       },
@@ -242,7 +248,7 @@ export function CreateEmployeeForm({
                     <SelectItem value="none">
                       {tFields("genderPlaceholder")}
                     </SelectItem>
-                    {GENDER_VALUES.map((value) => (
+                    {GENDER_OPTIONS.map((value) => (
                       <SelectItem key={value} value={value}>
                         {tGenders(value)}
                       </SelectItem>
@@ -251,6 +257,19 @@ export function CreateEmployeeForm({
                 </Select>
                 <FieldError>
                   {fieldError(form.formState.errors.gender?.message)}
+                </FieldError>
+              </Field>
+              <Field data-invalid={!!form.formState.errors.religion}>
+                <FieldLabel htmlFor="create-religion">
+                  {tFields("religion")}
+                </FieldLabel>
+                <Input
+                  id="create-religion"
+                  aria-invalid={!!form.formState.errors.religion}
+                  {...form.register("religion")}
+                />
+                <FieldError>
+                  {fieldError(form.formState.errors.religion?.message)}
                 </FieldError>
               </Field>
             </FieldGroup>
@@ -364,11 +383,12 @@ export function CreateEmployeeForm({
                 </FieldLabel>
                 <Select
                   value={orgUnitId || "none"}
-                  onValueChange={(value) =>
+                  onValueChange={(value) => {
                     form.setValue("orgUnitId", value === "none" ? "" : value, {
                       shouldValidate: true,
-                    })
-                  }
+                    });
+                    form.setValue("positionId", "", { shouldValidate: true });
+                  }}
                 >
                   <SelectTrigger id="create-org-unit" className="w-full">
                     <SelectValue placeholder={tFields("orgUnitPlaceholder")} />
@@ -408,7 +428,7 @@ export function CreateEmployeeForm({
                     <SelectItem value="none" disabled>
                       {tFields("positionPlaceholder")}
                     </SelectItem>
-                    {positions.map((position) => (
+                    {positionOptions.map((position) => (
                       <SelectItem key={position.id} value={position.id}>
                         {position.title}
                       </SelectItem>

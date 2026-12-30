@@ -25,9 +25,11 @@ import {
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import {
+  getActorAccountType,
   listIdentityRoles,
   listPermissionCatalog,
 } from "@/lib/identity/queries";
+import { canEditSystemRolePermissions } from "@/lib/identity/system-roles";
 
 export default async function RolesPage() {
   const actor = await requireActor();
@@ -37,9 +39,10 @@ export default async function RolesPage() {
   const canManage = can(actor, "hris.identity.role.manage");
   const canReadPermissions = can(actor, "hris.identity.permission.read");
   const canWriteRoles = canManage && canReadPermissions;
-  const [roles, catalog, t, tKind] = await Promise.all([
+  const [roles, catalog, actorAccountType, t, tKind] = await Promise.all([
     listIdentityRoles(actor),
     canWriteRoles ? listPermissionCatalog(actor) : Promise.resolve([]),
+    canWriteRoles ? getActorAccountType(actor) : Promise.resolve(null),
     getTranslations("roles"),
     getTranslations("roles.kind"),
   ]);
@@ -88,6 +91,10 @@ export default async function RolesPage() {
                   role.kind === "TENANT" &&
                   !role.isSystem &&
                   role.tenantId !== null;
+                const systemEditable =
+                  canWriteRoles &&
+                  canEditSystemRolePermissions(role, actorAccountType);
+                const roleEditable = tenantEditable || systemEditable;
                 const permissionKeys = role.permissions.map(
                   (entry) => entry.permission.key,
                 );
@@ -127,7 +134,7 @@ export default async function RolesPage() {
                             {t("detail.view")}
                           </Link>
                         </Button>
-                        {canWriteRoles && tenantEditable ? (
+                        {canWriteRoles && roleEditable ? (
                           <RoleFormDialog
                             mode="edit"
                             permissions={permissionOptions}
@@ -137,6 +144,7 @@ export default async function RolesPage() {
                               name: role.name,
                               description: role.description,
                               permissionKeys,
+                              system: role.isSystem,
                             }}
                           />
                         ) : null}

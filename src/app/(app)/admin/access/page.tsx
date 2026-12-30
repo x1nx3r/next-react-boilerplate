@@ -29,6 +29,7 @@ import {
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import { listIdentityAccessScopes } from "@/lib/identity/queries";
+import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 
 function scopeStatus(
   effectiveFrom: string,
@@ -100,7 +101,7 @@ export default async function AccessPage() {
   const now = new Date();
   const dateFormatter = new Intl.DateTimeFormat(
     locale === "id" ? "id-ID" : "en-US",
-    { dateStyle: "medium" },
+    { dateStyle: "medium", timeZone: APP_TIME_ZONE },
   );
   function targetLabel(scope: AccessScopeView) {
     const parts = [scope.orgUnitLabel, scope.companyLabel].filter(Boolean);

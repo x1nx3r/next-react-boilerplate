@@ -40,7 +40,9 @@ replaces the boilerplate single-role `users.role_id` model.
   Platform/Tenant Admin account types).
 - Platform-admin accounts and roles are protected: only the platform-admin
   account type can manage platform-admin accounts/roles, and self-escalation
-  is refused (`SELF_ESCALATION_FORBIDDEN`).
+  is refused (`SELF_ESCALATION_FORBIDDEN`). The Platform / Super Admin role
+  (`HRIS-ROLE-001`) is immutable; other seeded system role permissions can be
+  adjusted by the platform-admin account type.
 - HR provisions internal accounts from this screen; the demo seed includes 12
   accounts with assigned roles and scopes.
 
@@ -51,8 +53,10 @@ replaces the boilerplate single-role `users.role_id` model.
 - Lists the 11 system roles (`HRIS-ROLE-001..011`, kind `SYSTEM`) and tenant
   custom roles (kind `TENANT`, e.g. seeded `LEAVE_HR_HEAD`), with code, kind,
   description, permission count and assigned user count.
-- `/admin/roles/[id]` shows the role's permission tokens; system roles are
-  read-only. Tenant custom roles can be created/edited/deleted via
+- `/admin/roles/[id]` shows the role's permission tokens. Platform Admin can
+  edit permissions on seeded system roles except the protected
+  `HRIS-ROLE-001`; system role codes and names stay fixed and system roles
+  cannot be deleted. Tenant custom roles can be created/edited/deleted via
   `createTenantRoleAction` / `updateTenantRoleAction` /
   `deleteTenantRoleAction`; roles assigned to users cannot be deleted.
 - Permission tokens are picked from the 100-entry registry; invalid keys are

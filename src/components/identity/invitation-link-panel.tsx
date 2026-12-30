@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import { Input } from "@/components/ui/input";
 
 export function InvitationLinkPanel({
@@ -30,7 +31,7 @@ export function InvitationLinkPanel({
 
   const formattedExpiry = new Intl.DateTimeFormat(
     locale === "id" ? "id-ID" : "en-US",
-    { dateStyle: "medium", timeStyle: "short" },
+    { dateStyle: "medium", timeStyle: "short", timeZone: APP_TIME_ZONE },
   ).format(new Date(expiresAt));
 
   async function copyLink() {

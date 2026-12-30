@@ -853,7 +853,6 @@ async function generateEmployees(
       "FEMALE",
       "FEMALE",
       "MALE",
-      "OTHER",
     ]);
     const status = pickEmploymentStatus(`${key}:status`);
     const employmentTypeKey = seedPick(`${key}:type`, [

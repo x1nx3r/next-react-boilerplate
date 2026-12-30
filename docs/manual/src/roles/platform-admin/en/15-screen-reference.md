@@ -161,7 +161,7 @@ Create dialog fields: **Employee** (optional link; fills name and email), **Name
 
 **Route** `/people` · **Guard** `hris.employee.read` · **Navigation** People → Directory.
 
-**Fields.** Search box (placeholder **Code, name or email**), **New employee** (`hris.employee.create`), masked-fields hint when applicable, result counter (`Showing from-to of total`), table columns **Employee code**, **Legal name**, **Organization unit**, **Position**, **Status**. Each row opens `/people/[id]`. An invalid cursor shows a notice and returns to the first page.
+**Fields.** Search box (placeholder **Code, name or email**), **New employee** (`hris.employee.create`), masked-fields hint when applicable, result counter (`Showing from-to of total`), table columns **Employee code**, **Full name**, **Organization unit**, **Position**, **Status**. Each row opens `/people/[id]`. An invalid cursor shows a notice and returns to the first page.
 
 **States.** Loading: `people/loading.tsx`. Empty: **No employees found** with **Create the first employee to get started.** Error: `people/error.tsx` boundary. Disabled: **New employee** hidden without `hris.employee.create`. 403: missing `hris.employee.read` redirects to `/403`.
 

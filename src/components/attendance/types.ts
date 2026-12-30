@@ -94,6 +94,11 @@ export type OwnLeaveRequestView = {
   cancelledAt: string | null;
   createdAt: string;
   updatedAt: string;
+  workflow?: {
+    status: string;
+    currentStep: string | null;
+    actions: LeaveWorkflowActionView[];
+  } | null;
 };
 
 export type LeaveWorkflowActionView = {
@@ -122,6 +127,7 @@ export type LeaveTypeOption = {
   code: string;
   name: string;
   unit: "DAY" | "HOUR";
+  accrualMethod?: "ANNUAL_GRANT" | "MONTHLY" | "NONE";
   annualQuota: number | null;
   requiresAttachment: boolean;
   attachmentRequiredOverDays: number | null;
@@ -186,6 +192,8 @@ export type ApprovalTaskView = {
   createdAt: string;
   entityId: string;
   stepKey: string;
+  employeeLabel?: string | null;
+  requesterLabel?: string | null;
   leave: LeaveApprovalDetailView | null;
   correction:
     import("@/lib/attendance/serialize").AttendanceCorrectionView | null;

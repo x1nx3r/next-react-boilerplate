@@ -13,7 +13,10 @@ import {
   roundLeaveAmount,
   toLeaveNumber,
 } from "@/lib/attendance/leave-calc";
-import { formatCalendarDate } from "@/lib/attendance/leave-request-policy";
+import {
+  formatCalendarDate,
+  isLeaveEmploymentTypeEligible,
+} from "@/lib/attendance/leave-request-policy";
 import { getWorkflowInstance } from "@/lib/workflow";
 import {
   serializeAttendanceCorrection,
@@ -375,7 +378,25 @@ export async function listOwnLeaveRequests(
   const take = Math.min(Math.max(limit, 1), 100);
   const rows = await prisma.leaveRequest.findMany({
     where: { tenantId: actor.tenantId, employeeId: context.employeeId },
-    include: { leaveType: true },
+    include: {
+      leaveType: true,
+      workflowInstance: {
+        select: {
+          status: true,
+          currentStep: true,
+          actions: {
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            select: {
+              action: true,
+              actorUserId: true,
+              comment: true,
+              delegatedFromUserId: true,
+              createdAt: true,
+            },
+          },
+        },
+      },
+    },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take,
   });
@@ -404,6 +425,19 @@ export async function listOwnLeaveRequests(
     cancelledAt: row.cancelledAt ? row.cancelledAt.toISOString() : null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+    workflow: row.workflowInstance
+      ? {
+          status: row.workflowInstance.status,
+          currentStep: row.workflowInstance.currentStep,
+          actions: row.workflowInstance.actions.map((action) => ({
+            action: action.action,
+            actorUserId: action.actorUserId,
+            comment: action.comment,
+            delegatedFromUserId: action.delegatedFromUserId,
+            createdAt: action.createdAt.toISOString(),
+          })),
+        }
+      : null,
   }));
 }
 
@@ -411,45 +445,73 @@ export async function listOwnLeaveTypeOptions(
   actor: ActorContext,
 ): Promise<LeaveTypeOption[]> {
   if (!can(actor, "hris.leave.read")) return [];
-  const rows = await prisma.leaveType.findMany({
-    where: { tenantId: actor.tenantId, active: true },
-    select: {
-      id: true,
-      code: true,
-      name: true,
-      unit: true,
-      annualQuota: true,
-      requiresAttachment: true,
-      expiryPolicy: true,
-    },
-    orderBy: [{ code: "asc" }, { id: "asc" }],
-  });
-  return rows.map((row) => {
-    const policy =
-      row.expiryPolicy &&
-      typeof row.expiryPolicy === "object" &&
-      !Array.isArray(row.expiryPolicy)
-        ? (row.expiryPolicy as Record<string, unknown>)
-        : null;
-    const threshold = policy?.attachmentRequiredOverDays;
-    return {
-      id: row.id,
-      code: row.code,
-      name: row.name,
-      unit: row.unit === "HOUR" ? "HOUR" : "DAY",
-      annualQuota:
-        row.annualQuota === null || row.annualQuota === undefined
-          ? null
-          : toLeaveNumber(row.annualQuota),
-      requiresAttachment: row.requiresAttachment,
-      attachmentRequiredOverDays:
-        typeof threshold === "number" &&
-        Number.isInteger(threshold) &&
-        threshold >= 0
-          ? threshold
-          : null,
-    };
-  });
+  const context = await getOwnAttendanceContext(actor);
+  if (!context) return [];
+  const [employee, rows] = await Promise.all([
+    prisma.employee.findFirst({
+      where: { id: context.employeeId, tenantId: actor.tenantId },
+      select: {
+        employment: {
+          select: { employmentType: { select: { code: true } } },
+        },
+      },
+    }),
+    prisma.leaveType.findMany({
+      where: { tenantId: actor.tenantId, active: true },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        unit: true,
+        accrualMethod: true,
+        annualQuota: true,
+        requiresAttachment: true,
+        expiryPolicy: true,
+        eligibleEmploymentTypes: true,
+      },
+      orderBy: [{ code: "asc" }, { id: "asc" }],
+    }),
+  ]);
+  const employmentTypeCode = employee?.employment?.employmentType?.code ?? null;
+  return rows
+    .filter((row) =>
+      isLeaveEmploymentTypeEligible(
+        row.eligibleEmploymentTypes ?? [],
+        employmentTypeCode,
+      ),
+    )
+    .map((row) => {
+      const policy =
+        row.expiryPolicy &&
+        typeof row.expiryPolicy === "object" &&
+        !Array.isArray(row.expiryPolicy)
+          ? (row.expiryPolicy as Record<string, unknown>)
+          : null;
+      const threshold = policy?.attachmentRequiredOverDays;
+      return {
+        id: row.id,
+        code: row.code,
+        name: row.name,
+        unit: row.unit === "HOUR" ? "HOUR" : "DAY",
+        accrualMethod:
+          row.accrualMethod === "ANNUAL_GRANT" ||
+          row.accrualMethod === "MONTHLY" ||
+          row.accrualMethod === "NONE"
+            ? row.accrualMethod
+            : "NONE",
+        annualQuota:
+          row.annualQuota === null || row.annualQuota === undefined
+            ? null
+            : toLeaveNumber(row.annualQuota),
+        requiresAttachment: row.requiresAttachment,
+        attachmentRequiredOverDays:
+          typeof threshold === "number" &&
+          Number.isInteger(threshold) &&
+          threshold >= 0
+            ? threshold
+            : null,
+      };
+    });
 }
 
 export function mapEmployeeLabels(

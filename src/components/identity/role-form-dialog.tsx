@@ -49,6 +49,7 @@ export type RoleFormRole = {
   name: string;
   description: string | null;
   permissionKeys: string[];
+  system?: boolean;
 };
 
 export function RoleFormDialog({
@@ -172,12 +173,19 @@ export function RoleFormDialog({
       permissionKeys: values.permissionKeys,
     });
   }
+  const editingSystemRole = mode === "edit" && role?.system === true;
   const title =
-    mode === "create" ? t("formDialog.createTitle") : t("formDialog.editTitle");
+    mode === "create"
+      ? t("formDialog.createTitle")
+      : editingSystemRole
+        ? t("formDialog.editSystemTitle")
+        : t("formDialog.editTitle");
   const description =
     mode === "create"
       ? t("formDialog.createDescription")
-      : t("formDialog.editDescription");
+      : editingSystemRole
+        ? t("formDialog.editSystemDescription")
+        : t("formDialog.editDescription");
   return (
     <Dialog
       open={open}
@@ -233,9 +241,15 @@ export function RoleFormDialog({
                 </FieldLabel>
                 <Input
                   id={`role-name-${mode}`}
+                  disabled={editingSystemRole}
                   aria-invalid={!!form.formState.errors.name}
                   {...form.register("name")}
                 />
+                {editingSystemRole ? (
+                  <FieldDescription>
+                    {t("form.systemNameReadOnly")}
+                  </FieldDescription>
+                ) : null}
                 <FieldError>
                   {fieldError(form.formState.errors.name?.message)}
                 </FieldError>

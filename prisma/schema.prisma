@@ -1304,6 +1304,7 @@ model Person {
   preferredName      String?      @map("preferred_name")
   dateOfBirth        DateTime?    @map("date_of_birth") @db.Date
   gender             Gender?
+  religion           String?
   personalEmail      String?      @map("personal_email")
   phone              String?
   address            Json?

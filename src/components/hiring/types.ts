@@ -14,6 +14,7 @@ export type PositionOption = {
   id: string;
   title: string;
   companyId: string | null;
+  orgUnitId: string | null;
 };
 
 export type OrgUnitOption = {

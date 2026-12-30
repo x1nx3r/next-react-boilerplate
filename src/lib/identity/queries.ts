@@ -220,6 +220,17 @@ export async function getEmployeeInvitationTarget(
   };
 }
 
+/** Reads the actor's account type for role-management policy decisions. */
+export async function getActorAccountType(
+  actor: ActorContext,
+): Promise<string | null> {
+  const user = await prisma.user.findUnique({
+    where: { id: actor.userId },
+    select: { accountType: true },
+  });
+  return user?.accountType ?? null;
+}
+
 /** Roles visible to the actor: system roles plus tenant-local roles in scope. */
 export async function listIdentityRoles(actor: ActorContext) {
   requirePermission(actor, "hris.identity.role.read");

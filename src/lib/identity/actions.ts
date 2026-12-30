@@ -45,14 +45,17 @@ import { purgeEmployee } from "@/lib/identity/purge";
 import { relinkIdentityLink } from "@/lib/identity/relink";
 import { enforceTokenRateLimit } from "@/lib/platform/rate-limit";
 import {
+  DEFAULT_EMPLOYEE_ROLE_CODE,
+  PLATFORM_ADMIN_ROLE_CODE,
+  canEditSystemRolePermissions,
+  isProtectedSystemRole,
+} from "@/lib/identity/system-roles";
+import {
   ActionError,
   actionClient,
   authActionClient,
   permissionActionClient,
 } from "@/lib/safe-action";
-
-const PLATFORM_ADMIN_ROLE_CODE = "HRIS-ROLE-001";
-const DEFAULT_EMPLOYEE_ROLE_CODE = "HRIS-ROLE-008";
 
 function trimmedOrNull(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
@@ -796,12 +799,25 @@ export const updateTenantRoleAction = permissionActionClient(
       },
     });
     if (!role) throw new ActionError("errors.roleNotFound");
-    if (role.isSystem || role.kind !== "TENANT" || !role.tenantId) {
+    const isSystemRole = role.isSystem || role.kind === "SYSTEM";
+    let systemEdit = false;
+    if (isSystemRole) {
+      const actorAccountType = await getActorAccountType(actor);
+      if (
+        isProtectedSystemRole(role) ||
+        !canEditSystemRolePermissions(role, actorAccountType)
+      ) {
+        throw new ActionError("errors.immutableRole");
+      }
+      systemEdit = true;
+    } else if (role.kind !== "TENANT" || !role.tenantId) {
       throw new ActionError("errors.immutableRole");
+    } else {
+      await assertTenantAccess(actor, role.tenantId);
     }
-    await assertTenantAccess(actor, role.tenantId);
     const permissions = await resolvePermissionRows(parsedInput.permissionKeys);
     const description = trimmedOrNull(parsedInput.description);
+    const nextName = systemEdit ? role.name : parsedInput.name.trim();
     const beforeKeys = role.permissions
       .map((entry) => entry.permission.key)
       .sort();
@@ -829,7 +845,7 @@ export const updateTenantRoleAction = permissionActionClient(
       await tx.role.update({
         where: { id: role.id },
         data: {
-          name: parsedInput.name.trim(),
+          name: nextName,
           description,
         },
       });
@@ -845,7 +861,7 @@ export const updateTenantRoleAction = permissionActionClient(
           permissionKeys: beforeKeys,
         },
         after: {
-          name: parsedInput.name.trim(),
+          name: nextName,
           description,
           permissionKeys: permissions
             .map((permission) => permission.key)

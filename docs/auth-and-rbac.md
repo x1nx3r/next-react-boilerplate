@@ -89,8 +89,10 @@ Screens under `/admin`:
 
 - `/admin/users` — provision/update users, status, account type, role
   assignments, impersonation start/stop (`hris.identity.user.*`).
-- `/admin/roles`, `/admin/roles/[id]` — view system roles; create/edit/delete
-  tenant custom roles (`hris.identity.role.*`).
+- `/admin/roles`, `/admin/roles/[id]` — view system roles; Platform Admin can
+  edit permissions on seeded system roles except the protected
+  `HRIS-ROLE-001` (code/name stay fixed; system roles cannot be deleted);
+  create/edit/delete tenant custom roles (`hris.identity.role.*`).
 - `/admin/access` — effective-dated access scopes
   (`hris.identity.access.manage`).
 - `/admin/audit` — tenant-scoped audit log queries (`hris.audit.read`).

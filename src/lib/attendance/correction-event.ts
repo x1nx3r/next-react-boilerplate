@@ -133,6 +133,8 @@ export async function applyApprovedCorrection(
   }
   const proposedTime = parseDateTimeInput(rawProposedTime, "proposedTime");
   let correctsEventId: string | null = null;
+  let originalEventType: AttendanceEventType | null = null;
+  let originalPhotoDocumentId: string | null = null;
   if (typeof payload.correctsEventId === "string" && payload.correctsEventId) {
     const original = await db.attendanceEvent.findFirst({
       where: {
@@ -140,7 +142,7 @@ export async function applyApprovedCorrection(
         tenantId: current.tenantId,
         employeeId: current.employeeId,
       },
-      select: { id: true },
+      select: { id: true, eventType: true, photoDocumentId: true },
     });
     if (!original) {
       throw attendanceError("NOT_FOUND", 404, {
@@ -148,18 +150,14 @@ export async function applyApprovedCorrection(
       });
     }
     correctsEventId = original.id;
-  }
-  let originalEventType: AttendanceEventType | null = null;
-  if (correctsEventId) {
-    const original = await db.attendanceEvent.findUnique({
-      where: { id: correctsEventId },
-      select: { eventType: true },
-    });
-    originalEventType = original?.eventType ?? null;
+    originalEventType = original.eventType;
+    originalPhotoDocumentId = original.photoDocumentId ?? null;
   }
   const eventType =
     payload.eventType ??
     deriveCorrectionEventType(current.correctionType, originalEventType);
+  const photoDocumentId =
+    originalPhotoDocumentId ?? current.attachmentDocumentId ?? null;
   const uniqueWhere = {
     employeeId: current.employeeId,
     eventType,
@@ -180,6 +178,7 @@ export async function applyApprovedCorrection(
           sourceType: "ADMIN",
           occurredAt: proposedTime,
           receivedAt: input.completedAt,
+          photoDocumentId,
           normalizedStatus: "VALID",
           correctsEventId,
           batchId: current.batchId,

@@ -1,5 +1,6 @@
 import { AlertTriangleIcon } from "@x1nx3r/altics-react-icons";
 import { getLocale, getTranslations } from "next-intl/server";
+import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import { EndImpersonationButton } from "./end-impersonation-button";
 
 export type ImpersonationBannerProps = {
@@ -25,7 +26,7 @@ export async function ImpersonationBanner({
     impersonation.mode === "READ_WRITE" ? "READ_WRITE" : "READ_ONLY";
   const formattedExpiry = new Intl.DateTimeFormat(
     locale === "id" ? "id-ID" : "en-US",
-    { dateStyle: "medium", timeStyle: "short" },
+    { dateStyle: "medium", timeStyle: "short", timeZone: APP_TIME_ZONE },
   ).format(new Date(impersonation.expiresAt));
   return (
     <div

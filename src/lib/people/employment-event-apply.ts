@@ -123,6 +123,7 @@ async function loadActivePosition(
   tenantId: string,
   companyId: string,
   positionId: string,
+  orgUnitId?: string | null,
 ) {
   const position = await tx.position.findFirst({
     where: { id: positionId, tenantId },
@@ -130,7 +131,10 @@ async function loadActivePosition(
   if (
     !position ||
     position.status !== "ACTIVE" ||
-    (position.companyId !== null && position.companyId !== companyId)
+    (position.companyId !== null && position.companyId !== companyId) ||
+    (position.orgUnitId !== null &&
+      orgUnitId &&
+      position.orgUnitId !== orgUnitId)
   ) {
     throw domainError("VALIDATION_FAILED", {
       positionId: "invalid_or_inactive",
@@ -211,6 +215,7 @@ async function resolveCompanyChangeTarget(
     company.tenantId,
     company.id,
     positionId,
+    orgUnit.id,
   );
   const requestedType =
     typeof request.employmentTypeId === "string" &&
@@ -254,6 +259,7 @@ export async function validateEmploymentEventRequest(
         employment.tenantId,
         employment.companyId,
         requireString(request, "positionId"),
+        employment.orgUnitId,
       );
       return;
     }
@@ -749,6 +755,7 @@ export async function applyEmploymentEvent(
         employment.tenantId,
         employment.companyId,
         positionId,
+        employment.orgUnitId,
       );
       await tx.employment.update({
         where: { id: employment.id },

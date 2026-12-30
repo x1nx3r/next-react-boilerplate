@@ -18,10 +18,12 @@ import { dispatchEvents } from "@/lib/platform/outbox";
 import { projectLeaveCancellation } from "@/lib/attendance/leave-request-completion";
 import {
   getOrCreateLeaveBalance,
+  grantLeaveBalance,
   reserveLeaveBalance,
 } from "@/lib/attendance/leave-balances";
 import {
   computeAvailable,
+  monthlyAccrualAmount,
   roundLeaveAmount,
   toLeaveNumber,
 } from "@/lib/attendance/leave-calc";
@@ -42,6 +44,7 @@ import {
   normalizeLeaveHolidays,
   normalizeWorkingWeek,
   parseCalendarDate,
+  projectedLeaveAvailable,
   todayCalendarDateInTimeZone,
 } from "@/lib/attendance/leave-request-policy";
 import {
@@ -729,6 +732,9 @@ export async function submitLeave(
         requestedBy: actor.userId,
       },
     });
+    const currentYear = Number(
+      todayCalendarDateInTimeZone(new Date(), timezone).slice(0, 4),
+    );
     for (const allocation of calculation.perYear) {
       const effectiveQuota = await resolveEffectiveLeaveQuota(tx, {
         tenantId: actor.tenantId,
@@ -738,12 +744,83 @@ export async function submitLeave(
         leaveTypeAnnualQuota: leaveType.annualQuota,
       });
       const enforceBalance = effectiveQuota.annualQuota !== null;
-      const balance = await getOrCreateLeaveBalance(tx, {
+      const existingBalance = await tx.leaveBalance.findUnique({
+        where: {
+          employeeId_leaveTypeId_periodYear: {
+            employeeId: employee.id,
+            leaveTypeId: leaveType.id,
+            periodYear: allocation.periodYear,
+          },
+        },
+      });
+      let balance = await getOrCreateLeaveBalance(tx, {
         tenantId: actor.tenantId,
         employeeId: employee.id,
         leaveTypeId: leaveType.id,
         periodYear: allocation.periodYear,
       });
+      if (
+        !existingBalance &&
+        enforceBalance &&
+        effectiveQuota.annualQuota !== null &&
+        allocation.periodYear > currentYear
+      ) {
+        const latestLeaveDateInYear = calculation.leaveDates
+          .filter((date) => date.getUTCFullYear() === allocation.periodYear)
+          .sort((a, b) => a.getTime() - b.getTime())
+          .at(-1);
+        const projected = projectedLeaveAvailable({
+          periodYear: allocation.periodYear,
+          currentYear,
+          annualQuota: effectiveQuota.annualQuota,
+          accrualMethod: leaveType.accrualMethod,
+          latestLeaveDateInYear: latestLeaveDateInYear ?? null,
+        });
+        if (projected !== null && projected > 0) {
+          if (leaveType.accrualMethod === "MONTHLY") {
+            const monthly = monthlyAccrualAmount(effectiveQuota.annualQuota);
+            let grantedSoFar = 0;
+            const monthCount = latestLeaveDateInYear
+              ? latestLeaveDateInYear.getUTCMonth() + 1
+              : 1;
+            for (let month = 1; month <= monthCount; month += 1) {
+              const remaining = roundLeaveAmount(
+                effectiveQuota.annualQuota - grantedSoFar,
+              );
+              const grant = roundLeaveAmount(Math.min(monthly, remaining));
+              if (grant <= 0) break;
+              await grantLeaveBalance(tx, {
+                balanceId: balance.id,
+                days: grant,
+                reason: `Projected monthly accrual ${allocation.periodYear}-${String(month).padStart(2, "0")}`,
+                referenceType: "LEAVE_ACCRUAL",
+                referenceId: `${allocation.periodYear}-${String(month).padStart(2, "0")}`,
+              });
+              grantedSoFar = roundLeaveAmount(grantedSoFar + grant);
+            }
+          } else {
+            await grantLeaveBalance(tx, {
+              balanceId: balance.id,
+              days: projected,
+              reason:
+                leaveType.accrualMethod === "ANNUAL_GRANT"
+                  ? `Projected annual grant ${allocation.periodYear}`
+                  : `Projected leave entitlement ${allocation.periodYear}`,
+              referenceType:
+                leaveType.accrualMethod === "ANNUAL_GRANT"
+                  ? "LEAVE_ACCRUAL"
+                  : "LEAVE_TYPE_INITIAL",
+              referenceId:
+                leaveType.accrualMethod === "ANNUAL_GRANT"
+                  ? `${allocation.periodYear}`
+                  : `${leaveType.code}:${allocation.periodYear}`,
+            });
+          }
+          balance = await tx.leaveBalance.findUniqueOrThrow({
+            where: { id: balance.id },
+          });
+        }
+      }
       if (
         enforceBalance &&
         balanceAvailable(balance) + 1e-9 < allocation.days

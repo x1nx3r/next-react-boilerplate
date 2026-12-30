@@ -201,6 +201,10 @@ describe("correction request form UX", () => {
     path.join(process.cwd(), "src/components/attendance/correction-form.tsx"),
     "utf8",
   );
+  const uploadSource = readFileSync(
+    path.join(process.cwd(), "src/components/common/file-upload-field.tsx"),
+    "utf8",
+  );
 
   it("presents only two user-facing correction categories", () => {
     expect(source).toContain('t("typeOptions.MISSING")');
@@ -222,7 +226,8 @@ describe("correction request form UX", () => {
 
   it("makes a JPEG/PNG photo upload mandatory before submitting", () => {
     expect(source).toContain('accept="image/jpeg,image/png"');
-    expect(source).toContain('type="file"');
+    expect(source).toContain("FileUploadField");
+    expect(uploadSource).toContain('type="file"');
     expect(source).toContain("/api/v1/attendance/corrections/attachments");
     expect(source).toContain("attachmentDocumentId");
     expect(source).toContain("photoRequired");

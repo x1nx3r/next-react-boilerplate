@@ -161,7 +161,7 @@ Kolom dialog Buat: **Karyawan** (tautan opsional; mengisi nama dan email), **Nam
 
 **Rute** `/people` · **Penjaga** `hris.employee.read` · **Navigasi** Orang → Direktori.
 
-**Kolom.** Kotak cari (placeholder **Kode, nama, atau email**), **Karyawan baru** (`hris.employee.create`), petunjuk field tersamar bila relevan, penghitung hasil (`Menampilkan from-to dari total`), kolom tabel **Kode karyawan**, **Nama legal**, **Unit organisasi**, **Jabatan**, **Status**. Setiap baris membuka `/people/[id]`. Kursor tidak valid menampilkan pemberitahuan dan kembali ke halaman pertama.
+**Kolom.** Kotak cari (placeholder **Kode, nama, atau email**), **Karyawan baru** (`hris.employee.create`), petunjuk field tersamar bila relevan, penghitung hasil (`Menampilkan from-to dari total`), kolom tabel **Kode karyawan**, **Nama Lengkap**, **Unit organisasi**, **Jabatan**, **Status**. Setiap baris membuka `/people/[id]`. Kursor tidak valid menampilkan pemberitahuan dan kembali ke halaman pertama.
 
 **Status.** Memuat: `people/loading.tsx`. Kosong: **Tidak ada karyawan ditemukan** dengan **Buat karyawan pertama untuk memulai.** Kesalahan: batas `people/error.tsx`. Nonaktif: **Karyawan baru** tersembunyi tanpa `hris.employee.create`. 403: `hris.employee.read` hilang mengalihkan ke `/403`.
 

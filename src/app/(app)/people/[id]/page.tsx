@@ -99,6 +99,7 @@ function formatDateLabel(value: unknown, locale: string): string {
   }
   return new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", {
     dateStyle: "medium",
+    timeZone: "UTC",
   }).format(date);
 }
 
@@ -273,6 +274,10 @@ export default async function EmployeeDetailPage({
   const eventOptionsWithDocuments = {
     ...eventOptions,
     documents: documentOptions,
+    employeeOrgUnitId:
+      typeof detail.employment?.orgUnitId === "string"
+        ? detail.employment.orgUnitId
+        : null,
   };
   const [tAll, tDetail, tFields, tStatuses, tGenders, locale, masters] =
     await Promise.all([
@@ -476,6 +481,12 @@ export default async function EmployeeDetailPage({
                   label={tFields("gender")}
                   field="gender"
                   value={genderLabel}
+                  maskedFields={maskedFields}
+                />
+                <ProfileField
+                  label={tFields("religion")}
+                  field="religion"
+                  value={person.religion}
                   maskedFields={maskedFields}
                 />
               </dl>

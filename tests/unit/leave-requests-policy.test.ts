@@ -11,6 +11,7 @@ import {
   normalizeLeaveHolidays,
   normalizeWorkingWeek,
   parseCalendarDate,
+  projectedLeaveAvailable,
   todayCalendarDateInTimeZone,
 } from "@/lib/attendance/leave-request-policy";
 
@@ -211,6 +212,42 @@ describe("leave request calendar policy", () => {
     ]);
     expect(hrHead[0]?.roleCode).toBe("LEAVE_HR_HEAD");
     expect(() => buildLeaveApprovalTierSteps(["BOARD"])).toThrow();
+  });
+
+  it("projects future-year leave entitlement before accrual runs", () => {
+    expect(
+      projectedLeaveAvailable({
+        periodYear: 2027,
+        currentYear: 2026,
+        annualQuota: 12,
+        accrualMethod: "ANNUAL_GRANT",
+      }),
+    ).toBe(12);
+    expect(
+      projectedLeaveAvailable({
+        periodYear: 2027,
+        currentYear: 2026,
+        annualQuota: 12,
+        accrualMethod: "MONTHLY",
+        latestLeaveDateInYear: new Date("2027-03-15T00:00:00.000Z"),
+      }),
+    ).toBe(3);
+    expect(
+      projectedLeaveAvailable({
+        periodYear: 2026,
+        currentYear: 2026,
+        annualQuota: 12,
+        accrualMethod: "ANNUAL_GRANT",
+      }),
+    ).toBeNull();
+    expect(
+      projectedLeaveAvailable({
+        periodYear: 2027,
+        currentYear: 2026,
+        annualQuota: null,
+        accrualMethod: "NONE",
+      }),
+    ).toBeNull();
   });
 
   it("resolves today in the configured timezone", () => {

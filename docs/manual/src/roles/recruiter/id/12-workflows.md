@@ -240,13 +240,13 @@ menghapusnya.
 
 ::: table {#tbl-recruiter-convert-fields caption="Bidang dialog konversi dan nilai cadangannya"}
 
-| Bidang               | Wajib di UI     | Perilaku server                                                                                                              |
-| -------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Tanggal mulai        | tidak           | Memakai `proposedStartDate` penawaran yang diterima bila kosong; selain itu hari ini di zona waktu perusahaan                |
-| Jenis hubungan kerja | tidak           | Jatuh ke `vacancy.employmentTypeId`; bila tetap kosong mengembalikan `VALIDATION_FAILED` bidang `employmentTypeId: required` |
-| Unit organisasi      | tidak           | Jatuh ke `vacancy.orgUnitId`; bila tetap kosong mengembalikan `VALIDATION_FAILED` bidang `orgUnitId: required`               |
-| Posisi               | tidak           | Jatuh ke `vacancy.positionId`; bila tetap kosong mengembalikan `VALIDATION_FAILED` bidang `positionId: required`             |
-| Bidang profil        | tidak di dialog | Nama legal, email pribadi, telepon, NIK, NPWP, BPJS, bank, dan pendidikan berasal dari profil kandidat atau payload konversi |
+| Bidang               | Wajib di UI     | Perilaku server                                                                                                                |
+| -------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Tanggal mulai        | tidak           | Memakai `proposedStartDate` penawaran yang diterima bila kosong; selain itu hari ini di zona waktu perusahaan                  |
+| Jenis hubungan kerja | tidak           | Jatuh ke `vacancy.employmentTypeId`; bila tetap kosong mengembalikan `VALIDATION_FAILED` bidang `employmentTypeId: required`   |
+| Unit organisasi      | tidak           | Jatuh ke `vacancy.orgUnitId`; bila tetap kosong mengembalikan `VALIDATION_FAILED` bidang `orgUnitId: required`                 |
+| Posisi               | tidak           | Jatuh ke `vacancy.positionId`; bila tetap kosong mengembalikan `VALIDATION_FAILED` bidang `positionId: required`               |
+| Bidang profil        | tidak di dialog | Nama Lengkap, email pribadi, telepon, NIK, NPWP, BPJS, bank, dan pendidikan berasal dari profil kandidat atau payload konversi |
 
 :::
 

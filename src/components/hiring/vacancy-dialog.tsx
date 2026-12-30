@@ -37,6 +37,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { translateFieldError } from "@/lib/i18n/translate-error";
+import { filterPositionsByOrgUnit } from "@/lib/people/position-filter";
 import type { VacancyView } from "@/lib/hiring/vacancies";
 import {
   createVacancyAction,
@@ -143,6 +144,7 @@ export function VacancyDialog({
     reset();
   }, [mode, vacancy, options.companies, defaultPipeline, form, reset]);
   const companyId = useWatch({ control: form.control, name: "companyId" });
+  const orgUnitId = useWatch({ control: form.control, name: "orgUnitId" });
   const fieldError = (message?: string) =>
     translateFieldError(
       message,
@@ -184,9 +186,12 @@ export function VacancyDialog({
     if (mode === "edit" && vacancy) return vacancy.companyId;
     return companyId;
   })();
-  const positions = options.positions.filter(
+  const companyPositions = options.positions.filter(
     (position) => !position.companyId || position.companyId === companyScoped,
   );
+  const positions = orgUnitId
+    ? filterPositionsByOrgUnit(companyPositions, orgUnitId)
+    : companyPositions;
   const orgUnits = options.orgUnits.filter(
     (unit) => unit.companyId === companyScoped,
   );
@@ -347,7 +352,12 @@ export function VacancyDialog({
                       <OptionalSelect
                         id={`vacancy-${mode}-org-unit`}
                         value={field.value}
-                        onChange={field.onChange}
+                        onChange={(next) => {
+                          field.onChange(next);
+                          form.setValue("positionId", "", {
+                            shouldValidate: true,
+                          });
+                        }}
                         placeholder={t("common.none")}
                         options={orgUnits.map((unit) => ({
                           value: unit.id,
