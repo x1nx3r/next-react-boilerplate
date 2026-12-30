@@ -509,6 +509,29 @@ describe("vacancy configuration", () => {
       expect(otherCompany.code).toBe("FORBIDDEN_SCOPE");
     });
   });
+  it("rejects a vacancy position that belongs to another org unit", async () => {
+    await withRollback(async (tx) => {
+      const otherOrg = await tx.organizationUnit.create({
+        data: {
+          tenantId,
+          companyId: companyAId,
+          type: "DEPARTMENT",
+          name: "Finance",
+          code: `FIN-${runMarker}`,
+          status: "ACTIVE",
+        },
+      });
+      const error = await captureError(
+        createVacancy(
+          makeActor(),
+          makeValidCreate({ orgUnitId: otherOrg.id }),
+          { tx },
+        ),
+      );
+      expect(error.code).toBe("VALIDATION_FAILED");
+      expect(error.fields?.positionId).toBe("invalid_position");
+    });
+  });
   it("updates content and config, audits VACANCY_UPDATED and blocks closed edits", async () => {
     await withRollback(async (tx) => {
       const actor = makeActor();

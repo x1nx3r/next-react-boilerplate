@@ -174,6 +174,41 @@ async function assertOrgUnitReference(
     });
   }
 }
+
+async function assertPositionOrgUnitMatch(
+  tx: Prisma.TransactionClient,
+  actor: ActorContext,
+  positionId: string | null | undefined,
+  orgUnitId: string | null | undefined,
+): Promise<void> {
+  if (!positionId || !orgUnitId) return;
+  const [position, unit] = await Promise.all([
+    tx.position.findUnique({
+      where: { id: positionId },
+      select: { tenantId: true, companyId: true, orgUnitId: true },
+    }),
+    tx.organizationUnit.findUnique({
+      where: { id: orgUnitId },
+      select: { id: true, tenantId: true, companyId: true },
+    }),
+  ]);
+  if (
+    !position ||
+    !unit ||
+    position.tenantId !== actor.tenantId ||
+    unit.tenantId !== actor.tenantId
+  ) {
+    return;
+  }
+  if (
+    (position.orgUnitId !== null && position.orgUnitId !== unit.id) ||
+    (position.companyId !== null && position.companyId !== unit.companyId)
+  ) {
+    throw domainError("VALIDATION_FAILED", {
+      positionId: "invalid_position",
+    });
+  }
+}
 async function assertEmploymentTypeReference(
   tx: Prisma.TransactionClient,
   actor: ActorContext,
@@ -250,6 +285,12 @@ export async function createVacancy(
       await assertCompanyReference(tx, actor, input.companyId);
       await assertPositionReference(tx, actor, input.positionId);
       await assertOrgUnitReference(tx, actor, input.orgUnitId);
+      await assertPositionOrgUnitMatch(
+        tx,
+        actor,
+        input.positionId,
+        input.orgUnitId,
+      );
       await assertEmploymentTypeReference(tx, actor, input.employmentTypeId);
       await assertHiringManagerReference(
         tx,
@@ -340,6 +381,20 @@ export async function updateVacancy(
       }
       if (input.orgUnitId !== undefined) {
         await assertOrgUnitReference(tx, actor, input.orgUnitId);
+      }
+      if (input.positionId !== undefined || input.orgUnitId !== undefined) {
+        const nextPositionId =
+          input.positionId !== undefined
+            ? input.positionId
+            : vacancy.positionId;
+        const nextOrgUnitId =
+          input.orgUnitId !== undefined ? input.orgUnitId : vacancy.orgUnitId;
+        await assertPositionOrgUnitMatch(
+          tx,
+          actor,
+          nextPositionId,
+          nextOrgUnitId,
+        );
       }
       if (input.employmentTypeId !== undefined) {
         await assertEmploymentTypeReference(tx, actor, input.employmentTypeId);
