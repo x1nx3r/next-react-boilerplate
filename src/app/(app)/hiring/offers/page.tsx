@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { ClickableTableRow } from "@/components/common/clickable-table-row";
 import { PageHeader } from "@/components/common/page-header";
 import { RouteTabs } from "@/components/common/route-tabs";
 import type { TranslateFn } from "@/components/hiring/helpers";
@@ -232,7 +233,14 @@ export default async function HiringOffersPage({
                     "offeredSalary",
                   );
                   return (
-                    <TableRow key={offer.offerId}>
+                    <ClickableTableRow
+                      key={offer.offerId}
+                      href={
+                        canReadCandidates
+                          ? `/hiring/candidates/${offer.candidateId}`
+                          : null
+                      }
+                    >
                       <TableCell className="font-medium">
                         {canReadCandidates ? (
                           <Link
@@ -288,7 +296,7 @@ export default async function HiringOffersPage({
                           ) : null}
                         </div>
                       </TableCell>
-                    </TableRow>
+                    </ClickableTableRow>
                   );
                 })}
               </TableBody>

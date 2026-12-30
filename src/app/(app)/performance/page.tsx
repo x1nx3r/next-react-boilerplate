@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { ClickableTableRow } from "@/components/common/clickable-table-row";
 import { PageHeader } from "@/components/common/page-header";
 import { CycleDialog } from "@/components/performance/cycle-dialog";
 import {
@@ -201,7 +202,10 @@ export default async function PerformanceCyclesPage({
             </TableHeader>
             <TableBody>
               {cycles.map((cycle) => (
-                <TableRow key={cycle.id}>
+                <ClickableTableRow
+                  key={cycle.id}
+                  href={`/performance/cycles/${cycle.id}`}
+                >
                   <TableCell className="font-medium">
                     <Link
                       href={`/performance/cycles/${cycle.id}` as Route}
@@ -257,7 +261,7 @@ export default async function PerformanceCyclesPage({
                       ) : null}
                     </div>
                   </TableCell>
-                </TableRow>
+                </ClickableTableRow>
               ))}
             </TableBody>
           </Table>

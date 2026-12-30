@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { ClickableTableRow } from "@/components/common/clickable-table-row";
 import { PageHeader } from "@/components/common/page-header";
 import { CandidateFilters } from "@/components/hiring/candidate-filters";
 import type { TranslateFn } from "@/components/hiring/helpers";
@@ -187,7 +188,10 @@ export default async function HiringCandidatesPage({
               {result.data.map((candidate) => {
                 const latest = candidate.applications[0] ?? null;
                 return (
-                  <TableRow key={candidate.candidateId}>
+                  <ClickableTableRow
+                    key={candidate.candidateId}
+                    href={`/hiring/candidates/${candidate.candidateId}`}
+                  >
                     <TableCell className="font-medium">
                       <Link
                         href={
@@ -243,7 +247,7 @@ export default async function HiringCandidatesPage({
                         </Link>
                       </Button>
                     </TableCell>
-                  </TableRow>
+                  </ClickableTableRow>
                 );
               })}
             </TableBody>

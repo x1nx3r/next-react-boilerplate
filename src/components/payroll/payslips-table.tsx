@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import type { Route } from "next";
 import Link from "next/link";
+import { ClickableTableRow } from "@/components/common/clickable-table-row";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -175,7 +176,10 @@ export async function PayslipsTable({
           </TableHeader>
           <TableBody>
             {rows.map((row) => (
-              <TableRow key={row.id}>
+              <ClickableTableRow
+                key={row.id}
+                href={`/payroll/payslips/${row.id}`}
+              >
                 <TableCell>{row.payslipNumber ?? "—"}</TableCell>
                 <TableCell>{row.employeeLabel}</TableCell>
                 <TableCell>
@@ -211,7 +215,7 @@ export async function PayslipsTable({
                     </Button>
                   </div>
                 </TableCell>
-              </TableRow>
+              </ClickableTableRow>
             ))}
           </TableBody>
         </Table>

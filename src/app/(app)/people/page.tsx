@@ -3,6 +3,7 @@ import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PlusIcon } from "@x1nx3r/altics-react-icons";
+import { ClickableTableRow } from "@/components/common/clickable-table-row";
 import { PageHeader } from "@/components/common/page-header";
 import { DirectoryFilters } from "@/components/people/directory-filters";
 import { MaskedValue } from "@/components/people/masked-value";
@@ -205,7 +206,10 @@ export default async function PeoplePage({
               </TableHeader>
               <TableBody>
                 {rows.map((row) => (
-                  <TableRow key={row.employeeId}>
+                  <ClickableTableRow
+                    key={row.employeeId}
+                    href={`/people/${row.employeeId}`}
+                  >
                     <TableCell>
                       <MaskedAwareValue
                         value={row.employeeCode}
@@ -262,7 +266,7 @@ export default async function PeoplePage({
                         )
                       )}
                     </TableCell>
-                  </TableRow>
+                  </ClickableTableRow>
                 ))}
               </TableBody>
             </Table>

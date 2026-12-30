@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { ClickableTableRow } from "@/components/common/clickable-table-row";
 import { PageHeader } from "@/components/common/page-header";
 import type { TranslateFn } from "@/components/hiring/helpers";
 import {
@@ -290,7 +291,10 @@ export default async function HiringVacanciesPage({
             </TableHeader>
             <TableBody>
               {result.data.map((vacancy) => (
-                <TableRow key={vacancy.vacancyId}>
+                <ClickableTableRow
+                  key={vacancy.vacancyId}
+                  href={`/hiring/vacancies/${vacancy.vacancyId}`}
+                >
                   <TableCell className="font-medium">
                     <Link
                       href={`/hiring/vacancies/${vacancy.vacancyId}` as Route}
@@ -338,7 +342,7 @@ export default async function HiringVacanciesPage({
                       ) : null}
                     </div>
                   </TableCell>
-                </TableRow>
+                </ClickableTableRow>
               ))}
             </TableBody>
           </Table>

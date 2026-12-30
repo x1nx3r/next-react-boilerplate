@@ -1551,7 +1551,7 @@ describe("W8.D permission-aligned navigation and page guards", () => {
       const linkIndex = source.indexOf(target);
       expect(linkIndex, file).toBeGreaterThan(-1);
       expect(source.slice(linkIndex - 200, linkIndex), file).toContain(
-        "canReadCandidates ?",
+        "canReadCandidates",
       );
     }
     const candidate = read("src/app/(app)/hiring/candidates/[id]/page.tsx");

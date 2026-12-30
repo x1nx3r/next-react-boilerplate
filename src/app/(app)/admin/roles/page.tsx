@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { ClickableTableRow } from "@/components/common/clickable-table-row";
 import { PageHeader } from "@/components/common/page-header";
 import { RoleDeleteButton } from "@/components/identity/role-delete-button";
 import { RoleFormDialog } from "@/components/identity/role-form-dialog";
@@ -99,7 +100,10 @@ export default async function RolesPage() {
                   (entry) => entry.permission.key,
                 );
                 return (
-                  <TableRow key={role.id}>
+                  <ClickableTableRow
+                    key={role.id}
+                    href={`/admin/roles/${role.id}`}
+                  >
                     <TableCell>
                       <div className="flex flex-col gap-0.5">
                         <Link
@@ -156,7 +160,7 @@ export default async function RolesPage() {
                         ) : null}
                       </div>
                     </TableCell>
-                  </TableRow>
+                  </ClickableTableRow>
                 );
               })}
             </TableBody>

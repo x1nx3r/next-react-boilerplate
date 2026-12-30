@@ -2,6 +2,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { ClickableTableRow } from "@/components/common/clickable-table-row";
 import { PageHeader } from "@/components/common/page-header";
 import { RouteTabs } from "@/components/common/route-tabs";
 import { ClosePeriodDialog } from "@/components/payroll/close-period-dialog";
@@ -288,7 +289,10 @@ export default async function PayrollPage({
                       const currency =
                         companyMap.get(run.companyId)?.currency ?? "IDR";
                       return (
-                        <TableRow key={run.id}>
+                        <ClickableTableRow
+                          key={run.id}
+                          href={`/payroll/runs/${run.id}`}
+                        >
                           <TableCell>
                             {periodMonthLabel(run.periodMonth, locale)}
                           </TableCell>
@@ -324,7 +328,7 @@ export default async function PayrollPage({
                               </Link>
                             </Button>
                           </TableCell>
-                        </TableRow>
+                        </ClickableTableRow>
                       );
                     })}
                   </TableBody>

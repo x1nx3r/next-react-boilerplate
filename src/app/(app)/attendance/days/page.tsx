@@ -3,6 +3,7 @@ import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { FormAlert } from "@/components/auth/form-alert";
+import { ClickableTableRow } from "@/components/common/clickable-table-row";
 import { PageHeader } from "@/components/common/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -193,7 +194,14 @@ export default async function AttendanceDaysPage({
             </TableHeader>
             <TableBody>
               {rows.data.map((day) => (
-                <TableRow key={day.id}>
+                <ClickableTableRow
+                  key={day.id}
+                  href={
+                    canOpenProfile
+                      ? `/people/${day.employeeId}?tab=attendance`
+                      : null
+                  }
+                >
                   <TableCell>
                     {canOpenProfile ? (
                       <Link
@@ -232,7 +240,7 @@ export default async function AttendanceDaysPage({
                       {t(`statuses.${day.dayStatus}`)}
                     </Badge>
                   </TableCell>
-                </TableRow>
+                </ClickableTableRow>
               ))}
             </TableBody>
           </Table>
