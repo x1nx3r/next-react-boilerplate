@@ -204,7 +204,7 @@ export function CycleDialog({
               <FormAlert message={formError} />
               <FormSection
                 title={t("cycles.sections.schedule")}
-                className="grid gap-4 sm:grid-cols-2"
+                contentClassName="grid gap-4 sm:grid-cols-2"
               >
                 <Field data-invalid={!!form.formState.errors.name}>
                   <FieldLabel htmlFor={`cycle-${mode}-name`}>
@@ -321,7 +321,7 @@ export function CycleDialog({
               </FormSection>
               <FormSection
                 title={t("cycles.sections.scoring")}
-                className="grid gap-4 sm:grid-cols-2"
+                contentClassName="grid gap-4 sm:grid-cols-2"
               >
                 <Field data-invalid={!!form.formState.errors.ratingScale}>
                   <FieldLabel htmlFor={`cycle-${mode}-scale`}>

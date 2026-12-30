@@ -178,9 +178,9 @@ export function ShiftDialog({
               <FormAlert message={formError} />
               <FormSection
                 title={t("sections.identity")}
-                className="grid gap-4 sm:grid-cols-2"
+                contentClassName="grid gap-4 sm:grid-cols-2"
               >
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
                   <Field data-invalid={!!form.formState.errors.code}>
                     <FieldLabel htmlFor={`shift-${mode}-code`}>
                       {t("code")}
@@ -244,9 +244,9 @@ export function ShiftDialog({
               </FormSection>
               <FormSection
                 title={t("sections.schedule")}
-                className="grid gap-4 sm:grid-cols-2"
+                contentClassName="grid gap-4 sm:grid-cols-2"
               >
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
                   <Field data-invalid={!!form.formState.errors.startTime}>
                     <FieldLabel htmlFor={`shift-${mode}-start`}>
                       {t("startTime")}
@@ -299,7 +299,7 @@ export function ShiftDialog({
                 <p className="text-xs text-muted-foreground sm:col-span-2">
                   {t("crossesMidnightHint")}
                 </p>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
                   <Field data-invalid={!!form.formState.errors.breakMinutes}>
                     <FieldLabel htmlFor={`shift-${mode}-break`}>
                       {t("breakMinutes")}

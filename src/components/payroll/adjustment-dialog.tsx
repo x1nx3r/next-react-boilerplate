@@ -177,7 +177,7 @@ export function AdjustmentDialog({
               <FormAlert message={visibleFormError} />
               <FormSection
                 title={t("sections.target")}
-                className="grid gap-4 sm:grid-cols-2"
+                contentClassName="grid gap-4 sm:grid-cols-2"
               >
                 <input type="hidden" {...form.register("clientRequestId")} />
                 <input type="hidden" {...form.register("expectedVersion")} />
@@ -250,7 +250,7 @@ export function AdjustmentDialog({
               </FormSection>
               <FormSection
                 title={t("sections.adjustment")}
-                className="grid gap-4 sm:grid-cols-2"
+                contentClassName="grid gap-4 sm:grid-cols-2"
               >
                 <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
                   <Field data-invalid={!!form.formState.errors.adjustmentType}>

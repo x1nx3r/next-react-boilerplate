@@ -419,9 +419,12 @@ export function ScheduleDialog({
               </FormSection>
               <FormSection
                 title={t("sections.timing")}
-                className="grid gap-4 sm:grid-cols-2"
+                contentClassName="grid gap-4 sm:grid-cols-2"
               >
-                <Field data-invalid={!!form.formState.errors.shiftId}>
+                <Field
+                  data-invalid={!!form.formState.errors.shiftId}
+                  className="sm:col-span-2"
+                >
                   <FieldLabel htmlFor={`schedule-${mode}-shift`}>
                     {t("shift")}
                   </FieldLabel>
@@ -456,7 +459,7 @@ export function ScheduleDialog({
                     {fieldError(form.formState.errors.shiftId?.message)}
                   </FieldError>
                 </Field>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
                   <Field data-invalid={!!form.formState.errors.effectiveFrom}>
                     <FieldLabel htmlFor={`schedule-${mode}-from`}>
                       {t("effectiveFrom")}

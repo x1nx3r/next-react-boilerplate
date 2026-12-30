@@ -180,7 +180,7 @@ export function SiteDialog({
               <FormAlert message={formError} />
               <FormSection
                 title={t("sections.site")}
-                className="grid gap-4 sm:grid-cols-2"
+                contentClassName="grid gap-4 sm:grid-cols-2"
               >
                 <Field data-invalid={!!form.formState.errors.companyId}>
                   <FieldLabel htmlFor={`site-${mode}-company`}>
@@ -225,7 +225,10 @@ export function SiteDialog({
                     {fieldError(form.formState.errors.name?.message)}
                   </FieldError>
                 </Field>
-                <Field data-invalid={!!form.formState.errors.address}>
+                <Field
+                  data-invalid={!!form.formState.errors.address}
+                  className="sm:col-span-2"
+                >
                   <FieldLabel htmlFor={`site-${mode}-address`}>
                     {t("address")}
                   </FieldLabel>
@@ -242,6 +245,7 @@ export function SiteDialog({
                   <Field
                     orientation="horizontal"
                     data-invalid={!!form.formState.errors.active}
+                    className="sm:col-span-2"
                   >
                     <FieldLabel htmlFor={`site-${mode}-active`}>
                       {t("active")}

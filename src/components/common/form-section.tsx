@@ -10,12 +10,14 @@ export function FormSection({
   description,
   children,
   className,
+  contentClassName,
   actions,
 }: {
   title?: ReactNode;
   description?: ReactNode;
   children: ReactNode;
   className?: string;
+  contentClassName?: string;
   actions?: ReactNode;
 }) {
   return (
@@ -41,7 +43,12 @@ export function FormSection({
           {actions ? <div className="shrink-0">{actions}</div> : null}
         </div>
       ) : null}
-      <div className="flex flex-col gap-4">{children}</div>
+      <div
+        data-slot="form-section-content"
+        className={cn("flex flex-col gap-4", contentClassName)}
+      >
+        {children}
+      </div>
     </section>
   );
 }
