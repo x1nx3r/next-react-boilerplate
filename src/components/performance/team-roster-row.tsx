@@ -1,6 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
+import Link from "next/link";
+import type { Route } from "next";
 import { ChevronDownIcon, ChevronRightIcon } from "@x1nx3r/altics-react-icons";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
@@ -8,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { AssessmentDialog } from "./assessment-dialog";
 import { AssignPeerReviewersDialog } from "./peer-assignments-dialog";
-import { ChangeGoalTargetDialog, SetGoalsDialog } from "./goals-dialog";
+import { ChangeGoalTargetDialog } from "./goals-dialog";
 import {
   latestGoalVersion,
   parseScoreRecords,
@@ -122,13 +124,15 @@ export function TeamRosterRow({
         <TableCell className="text-right">
           <div className="flex flex-wrap justify-end gap-2">
             {canSetGoals ? (
-              <SetGoalsDialog
-                cycleId={cycleId}
-                ratingScale={ratingScale}
-                employees={[...employees]}
-                fixedEmployee={employee}
-                triggerLabel={t("goals.set")}
-              />
+              <Button asChild size="sm">
+                <Link
+                  href={
+                    `/performance/team/goals?cycleId=${encodeURIComponent(cycleId)}&employeeId=${encodeURIComponent(employee.id)}` as Route
+                  }
+                >
+                  {t("goals.set")}
+                </Link>
+              </Button>
             ) : null}
             {canAssess ? (
               <AssessmentDialog

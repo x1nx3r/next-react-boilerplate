@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FormSection } from "@/components/common/form-section";
 import { DialogErrorBoundary } from "@/components/organization/dialog-error-boundary";
 import { Button } from "@/components/ui/button";
 import {
@@ -192,7 +193,7 @@ export function CycleDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
@@ -201,50 +202,57 @@ export function CycleDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup className="gap-4">
               <FormAlert message={formError} />
-              <Field data-invalid={!!form.formState.errors.name}>
-                <FieldLabel htmlFor={`cycle-${mode}-name`}>
-                  {t("cycles.name")}
-                </FieldLabel>
-                <Input
-                  id={`cycle-${mode}-name`}
-                  aria-invalid={!!form.formState.errors.name}
-                  {...form.register("name")}
-                />
-                <FieldError>
-                  {fieldError(form.formState.errors.name?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.companyId}>
-                <FieldLabel htmlFor={`cycle-${mode}-company`}>
-                  {t("cycles.company")}
-                </FieldLabel>
-                <Select
-                  value={companyId ?? ""}
-                  disabled={mode === "edit"}
-                  onValueChange={(value) =>
-                    form.setValue("companyId", value, { shouldValidate: true })
-                  }
-                >
-                  <SelectTrigger
-                    id={`cycle-${mode}-company`}
-                    className="w-full"
-                    aria-invalid={!!form.formState.errors.companyId}
+              <FormSection
+                title={t("cycles.sections.schedule")}
+                className="grid gap-4 sm:grid-cols-2"
+              >
+                <Field data-invalid={!!form.formState.errors.name}>
+                  <FieldLabel htmlFor={`cycle-${mode}-name`}>
+                    {t("cycles.name")}
+                  </FieldLabel>
+                  <Input
+                    id={`cycle-${mode}-name`}
+                    aria-invalid={!!form.formState.errors.name}
+                    {...form.register("name")}
+                  />
+                  <FieldError>
+                    {fieldError(form.formState.errors.name?.message)}
+                  </FieldError>
+                </Field>
+                <Field data-invalid={!!form.formState.errors.companyId}>
+                  <FieldLabel htmlFor={`cycle-${mode}-company`}>
+                    {t("cycles.company")}
+                  </FieldLabel>
+                  <Select
+                    value={companyId ?? ""}
+                    disabled={mode === "edit"}
+                    onValueChange={(value) =>
+                      form.setValue("companyId", value, {
+                        shouldValidate: true,
+                      })
+                    }
                   >
-                    <SelectValue placeholder={t("cycles.companyPlaceholder")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {companies.map((company) => (
-                      <SelectItem key={company.id} value={company.id}>
-                        {company.code} — {company.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError>
-                  {fieldError(form.formState.errors.companyId?.message)}
-                </FieldError>
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
+                    <SelectTrigger
+                      id={`cycle-${mode}-company`}
+                      className="w-full"
+                      aria-invalid={!!form.formState.errors.companyId}
+                    >
+                      <SelectValue
+                        placeholder={t("cycles.companyPlaceholder")}
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {companies.map((company) => (
+                        <SelectItem key={company.id} value={company.id}>
+                          {company.code} — {company.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldError>
+                    {fieldError(form.formState.errors.companyId?.message)}
+                  </FieldError>
+                </Field>
                 <Field data-invalid={!!form.formState.errors.periodStart}>
                   <FieldLabel htmlFor={`cycle-${mode}-start`}>
                     {t("cycles.periodStart")}
@@ -273,9 +281,10 @@ export function CycleDialog({
                     {fieldError(form.formState.errors.periodEnd?.message)}
                   </FieldError>
                 </Field>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field data-invalid={!!form.formState.errors.frequency}>
+                <Field
+                  data-invalid={!!form.formState.errors.frequency}
+                  className="sm:col-span-2"
+                >
                   <FieldLabel htmlFor={`cycle-${mode}-frequency`}>
                     {t("cycles.frequency")}
                   </FieldLabel>
@@ -309,6 +318,11 @@ export function CycleDialog({
                     {fieldError(form.formState.errors.frequency?.message)}
                   </FieldError>
                 </Field>
+              </FormSection>
+              <FormSection
+                title={t("cycles.sections.scoring")}
+                className="grid gap-4 sm:grid-cols-2"
+              >
                 <Field data-invalid={!!form.formState.errors.ratingScale}>
                   <FieldLabel htmlFor={`cycle-${mode}-scale`}>
                     {t("cycles.ratingScale")}
@@ -328,8 +342,7 @@ export function CycleDialog({
                     {fieldError(form.formState.errors.ratingScale?.message)}
                   </FieldError>
                 </Field>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="hidden sm:block" aria-hidden />
                 <Field data-invalid={!!form.formState.errors.kpiWeight}>
                   <FieldLabel htmlFor={`cycle-${mode}-kpi`}>
                     {t("cycles.kpiWeight")}
@@ -370,12 +383,17 @@ export function CycleDialog({
                     )}
                   </FieldError>
                 </Field>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                {t("cycles.weightTotal", { total })}
-              </p>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field orientation="horizontal">
+                <p
+                  aria-live="polite"
+                  className={
+                    total === 100
+                      ? "text-sm text-muted-foreground sm:col-span-2"
+                      : "text-sm font-medium text-destructive sm:col-span-2"
+                  }
+                >
+                  {t("cycles.weightTotal", { total })}
+                </p>
+                <Field orientation="horizontal" className="sm:col-span-2">
                   <FieldLabel htmlFor={`cycle-${mode}-360`}>
                     {t("cycles.enable360")}
                   </FieldLabel>
@@ -391,7 +409,7 @@ export function CycleDialog({
                     )}
                   />
                 </Field>
-                <Field orientation="horizontal">
+                <Field orientation="horizontal" className="sm:col-span-2">
                   <FieldLabel htmlFor={`cycle-${mode}-calibration`}>
                     {t("cycles.enableCalibration")}
                   </FieldLabel>
@@ -407,7 +425,7 @@ export function CycleDialog({
                     )}
                   />
                 </Field>
-              </div>
+              </FormSection>
             </FieldGroup>
           </form>
           <DialogFooter>

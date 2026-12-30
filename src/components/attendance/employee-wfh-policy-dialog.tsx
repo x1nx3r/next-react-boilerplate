@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FormSection } from "@/components/common/form-section";
 import { DialogErrorBoundary } from "@/components/organization/dialog-error-boundary";
 import { Button } from "@/components/ui/button";
 import {
@@ -124,7 +125,7 @@ export function EmployeeWfhPolicyDialog({
           {t("wfh.trigger")}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
           <DialogHeader>
             <DialogTitle>{t("wfh.title")}</DialogTitle>
@@ -139,137 +140,155 @@ export function EmployeeWfhPolicyDialog({
           >
             <FieldGroup className="gap-4">
               <FormAlert message={formError} />
-              <input type="hidden" {...form.register("employeeId")} />
-              <Field data-invalid={!!form.formState.errors.effectiveFrom}>
-                <FieldLabel htmlFor="employee-wfh-effective-from">
-                  {t("fields.effectiveFrom")}
-                </FieldLabel>
-                <Input
-                  id="employee-wfh-effective-from"
-                  type="date"
-                  aria-invalid={!!form.formState.errors.effectiveFrom}
-                  {...form.register("effectiveFrom")}
-                />
-                <FieldError>
-                  {fieldError(form.formState.errors.effectiveFrom?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.wfhEnabled}>
-                <FieldLabel htmlFor="employee-wfh-enabled">
-                  {t("wfh.fields.access")}
-                </FieldLabel>
-                <Select
-                  value={wfhEnabled}
-                  onValueChange={(value) =>
-                    form.setValue(
-                      "wfhEnabled",
-                      value as EmployeeWfhPolicyFormValues["wfhEnabled"],
-                      { shouldValidate: true },
-                    )
-                  }
-                >
-                  <SelectTrigger id="employee-wfh-enabled" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="INHERIT">
-                      {t("options.inherit")}
-                    </SelectItem>
-                    <SelectItem value="ALLOWED">
-                      {t("options.allowed")}
-                    </SelectItem>
-                    <SelectItem value="NOT_ALLOWED">
-                      {t("options.notAllowed")}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <FieldError>
-                  {fieldError(form.formState.errors.wfhEnabled?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.quotaPeriod}>
-                <FieldLabel htmlFor="employee-wfh-period">
-                  {t("wfh.fields.quotaPeriod")}
-                </FieldLabel>
-                <Select
-                  value={quotaPeriod}
-                  onValueChange={(value) =>
-                    form.setValue(
-                      "quotaPeriod",
-                      value as EmployeeWfhPolicyFormValues["quotaPeriod"],
-                      { shouldValidate: true },
-                    )
-                  }
-                >
-                  <SelectTrigger id="employee-wfh-period" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="INHERIT">
-                      {t("options.inherit")}
-                    </SelectItem>
-                    <SelectItem value="MONTHLY">
-                      {t("periods.MONTHLY")}
-                    </SelectItem>
-                    <SelectItem value="WEEKLY">
-                      {t("periods.WEEKLY")}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <FieldError>
-                  {fieldError(form.formState.errors.quotaPeriod?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.quotaDays}>
-                <FieldLabel htmlFor="employee-wfh-quota-days">
-                  {t("wfh.fields.quotaDays")}
-                </FieldLabel>
-                <Input
-                  id="employee-wfh-quota-days"
-                  type="number"
-                  min={0}
-                  max={31}
-                  step={1}
-                  placeholder={t("options.inheritPlaceholder")}
-                  aria-invalid={!!form.formState.errors.quotaDays}
-                  {...form.register("quotaDays")}
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t("wfh.fields.quotaDaysHint")}
-                </p>
-                <FieldError>
-                  {fieldError(form.formState.errors.quotaDays?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.reason}>
-                <FieldLabel htmlFor="employee-wfh-reason">
-                  {t("fields.reason")}
-                </FieldLabel>
-                <Textarea
-                  id="employee-wfh-reason"
-                  rows={2}
-                  aria-invalid={!!form.formState.errors.reason}
-                  {...form.register("reason")}
-                />
-                <FieldError>
-                  {fieldError(form.formState.errors.reason?.message)}
-                </FieldError>
-              </Field>
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setOpen(false)}
-                  disabled={action.isPending}
-                >
-                  {tAll("common.cancel")}
-                </Button>
-                <Button type="submit" disabled={action.isPending}>
-                  {action.isPending ? <Spinner /> : null}
-                  {tAll("common.save")}
-                </Button>
-              </DialogFooter>
+              <FormSection title={t("wfh.sections.policy")}>
+                <input type="hidden" {...form.register("employeeId")} />
+                <Field data-invalid={!!form.formState.errors.effectiveFrom}>
+                  <FieldLabel htmlFor="employee-wfh-effective-from">
+                    {t("fields.effectiveFrom")}
+                  </FieldLabel>
+                  <Input
+                    id="employee-wfh-effective-from"
+                    type="date"
+                    aria-invalid={!!form.formState.errors.effectiveFrom}
+                    {...form.register("effectiveFrom")}
+                  />
+                  <FieldError>
+                    {fieldError(form.formState.errors.effectiveFrom?.message)}
+                  </FieldError>
+                </Field>
+                <Field data-invalid={!!form.formState.errors.wfhEnabled}>
+                  <FieldLabel htmlFor="employee-wfh-enabled">
+                    {t("wfh.fields.access")}
+                  </FieldLabel>
+                  <Select
+                    value={wfhEnabled}
+                    onValueChange={(value) =>
+                      form.setValue(
+                        "wfhEnabled",
+                        value as EmployeeWfhPolicyFormValues["wfhEnabled"],
+                        { shouldValidate: true },
+                      )
+                    }
+                  >
+                    <SelectTrigger id="employee-wfh-enabled" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="INHERIT">
+                        {t("options.inherit")}
+                      </SelectItem>
+                      <SelectItem value="ALLOWED">
+                        {t("options.allowed")}
+                      </SelectItem>
+                      <SelectItem value="NOT_ALLOWED">
+                        {t("options.notAllowed")}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FieldError>
+                    {fieldError(form.formState.errors.wfhEnabled?.message)}
+                  </FieldError>
+                </Field>
+                {wfhEnabled !== "NOT_ALLOWED" ? (
+                  <>
+                    <Field data-invalid={!!form.formState.errors.quotaPeriod}>
+                      <FieldLabel htmlFor="employee-wfh-period">
+                        {t("wfh.fields.quotaPeriod")}
+                      </FieldLabel>
+                      <Select
+                        value={quotaPeriod}
+                        onValueChange={(value) =>
+                          form.setValue(
+                            "quotaPeriod",
+                            value as EmployeeWfhPolicyFormValues["quotaPeriod"],
+                            { shouldValidate: true },
+                          )
+                        }
+                      >
+                        <SelectTrigger
+                          id="employee-wfh-period"
+                          className="w-full"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="INHERIT">
+                            {t("options.inherit")}
+                          </SelectItem>
+                          <SelectItem value="MONTHLY">
+                            {t("periods.MONTHLY")}
+                          </SelectItem>
+                          <SelectItem value="WEEKLY">
+                            {t("periods.WEEKLY")}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground">
+                        {t("wfh.fields.quotaPeriodHint")}
+                      </p>
+                      <FieldError>
+                        {fieldError(form.formState.errors.quotaPeriod?.message)}
+                      </FieldError>
+                    </Field>
+                    <Field data-invalid={!!form.formState.errors.quotaDays}>
+                      <FieldLabel htmlFor="employee-wfh-quota-days">
+                        {t("wfh.fields.quotaDays")}
+                      </FieldLabel>
+                      <Input
+                        id="employee-wfh-quota-days"
+                        type="number"
+                        min={0}
+                        max={31}
+                        step={1}
+                        placeholder={t("options.inheritPlaceholder")}
+                        aria-invalid={!!form.formState.errors.quotaDays}
+                        {...form.register("quotaDays")}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        {t("wfh.fields.quotaDaysHint")}
+                      </p>
+                      <FieldError>
+                        {fieldError(form.formState.errors.quotaDays?.message)}
+                      </FieldError>
+                    </Field>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    {t("wfh.quotaDisabledHint")}
+                  </p>
+                )}
+              </FormSection>
+              <FormSection title={t("wfh.sections.reason")}>
+                <Field data-invalid={!!form.formState.errors.reason}>
+                  <FieldLabel htmlFor="employee-wfh-reason">
+                    {t("fields.reason")}
+                  </FieldLabel>
+                  <Textarea
+                    id="employee-wfh-reason"
+                    rows={2}
+                    aria-invalid={!!form.formState.errors.reason}
+                    {...form.register("reason")}
+                  />
+                  <FieldError>
+                    {fieldError(form.formState.errors.reason?.message)}
+                  </FieldError>
+                </Field>
+              </FormSection>
             </FieldGroup>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setOpen(false)}
+                disabled={action.isPending}
+              >
+                {tAll("common.cancel")}
+              </Button>
+              <Button type="submit" disabled={action.isPending}>
+                {action.isPending ? <Spinner /> : null}
+                {tAll("common.save")}
+              </Button>
+            </DialogFooter>
           </form>
         </DialogErrorBoundary>
       </DialogContent>

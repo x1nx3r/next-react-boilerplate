@@ -12,6 +12,7 @@ import { useTranslations } from "next-intl";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FormSection } from "@/components/common/form-section";
 import { DialogErrorBoundary } from "@/components/organization/dialog-error-boundary";
 import { PerformanceEmployeePicker } from "./employee-picker";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   Field,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -182,72 +184,74 @@ export function FrameworkDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup className="gap-4">
               <FormAlert message={formError} />
-              <Field data-invalid={!!form.formState.errors.name}>
-                <FieldLabel htmlFor={`framework-${mode}-name`}>
-                  {t("frameworks.name")}
-                </FieldLabel>
-                <Input
-                  id={`framework-${mode}-name`}
-                  aria-invalid={!!form.formState.errors.name}
-                  {...form.register("name")}
-                />
-                <FieldError>
-                  {fieldError(form.formState.errors.name?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.status}>
-                <FieldLabel htmlFor={`framework-${mode}-status`}>
-                  {t("frameworks.status")}
-                </FieldLabel>
-                <Select
-                  value={status ?? "ACTIVE"}
-                  onValueChange={(value) =>
-                    form.setValue("status", value, { shouldValidate: true })
-                  }
-                >
-                  <SelectTrigger
-                    id={`framework-${mode}-status`}
-                    className="w-full"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(["ACTIVE", "INACTIVE", "ARCHIVED"] as const).map(
-                      (value) => (
-                        <SelectItem key={value} value={value}>
-                          {t(`enums.frameworkStatus.${value}`)}
-                        </SelectItem>
-                      ),
-                    )}
-                  </SelectContent>
-                </Select>
-                <FieldError>
-                  {fieldError(form.formState.errors.status?.message)}
-                </FieldError>
-              </Field>
-              {mode === "create" ? (
-                <Field orientation="horizontal">
-                  <FieldLabel htmlFor="framework-clone-shine">
-                    {t("frameworks.cloneShine")}
+              <FormSection>
+                <Field data-invalid={!!form.formState.errors.name}>
+                  <FieldLabel htmlFor={`framework-${mode}-name`}>
+                    {t("frameworks.name")}
                   </FieldLabel>
-                  <Controller
-                    control={form.control}
-                    name="cloneShine"
-                    render={({ field }) => (
-                      <Switch
-                        id="framework-clone-shine"
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    )}
+                  <Input
+                    id={`framework-${mode}-name`}
+                    aria-invalid={!!form.formState.errors.name}
+                    {...form.register("name")}
                   />
-                  <p className="w-full text-xs text-muted-foreground">
-                    {cloneShine
-                      ? t("frameworks.cloneShineHint")
-                      : t("frameworks.cloneShineOff")}
-                  </p>
+                  <FieldError>
+                    {fieldError(form.formState.errors.name?.message)}
+                  </FieldError>
                 </Field>
-              ) : null}
+                <Field data-invalid={!!form.formState.errors.status}>
+                  <FieldLabel htmlFor={`framework-${mode}-status`}>
+                    {t("frameworks.status")}
+                  </FieldLabel>
+                  <Select
+                    value={status ?? "ACTIVE"}
+                    onValueChange={(value) =>
+                      form.setValue("status", value, { shouldValidate: true })
+                    }
+                  >
+                    <SelectTrigger
+                      id={`framework-${mode}-status`}
+                      className="w-full"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(["ACTIVE", "INACTIVE", "ARCHIVED"] as const).map(
+                        (value) => (
+                          <SelectItem key={value} value={value}>
+                            {t(`enums.frameworkStatus.${value}`)}
+                          </SelectItem>
+                        ),
+                      )}
+                    </SelectContent>
+                  </Select>
+                  <FieldError>
+                    {fieldError(form.formState.errors.status?.message)}
+                  </FieldError>
+                </Field>
+                {mode === "create" ? (
+                  <Field orientation="horizontal">
+                    <FieldLabel htmlFor="framework-clone-shine">
+                      {t("frameworks.cloneShine")}
+                    </FieldLabel>
+                    <Controller
+                      control={form.control}
+                      name="cloneShine"
+                      render={({ field }) => (
+                        <Switch
+                          id="framework-clone-shine"
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      )}
+                    />
+                    <p className="w-full text-xs text-muted-foreground">
+                      {cloneShine
+                        ? t("frameworks.cloneShineHint")
+                        : t("frameworks.cloneShineOff")}
+                    </p>
+                  </Field>
+                ) : null}
+              </FormSection>
             </FieldGroup>
           </form>
           <DialogFooter>
@@ -394,7 +398,7 @@ export function CompetencyDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
@@ -403,109 +407,116 @@ export function CompetencyDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup className="gap-4">
               <FormAlert message={formError} />
-              <Field data-invalid={!!form.formState.errors.frameworkId}>
-                <FieldLabel htmlFor={`competency-${mode}-framework`}>
-                  {t("competencies.framework")}
-                </FieldLabel>
-                <Select
-                  value={frameworkId ?? ""}
-                  disabled={mode === "edit"}
-                  onValueChange={(value) =>
-                    form.setValue("frameworkId", value, {
-                      shouldValidate: true,
-                    })
-                  }
-                >
-                  <SelectTrigger
-                    id={`competency-${mode}-framework`}
-                    className="w-full"
-                    aria-invalid={!!form.formState.errors.frameworkId}
+              <FormSection title={t("competencies.sections.identity")}>
+                <Field data-invalid={!!form.formState.errors.frameworkId}>
+                  <FieldLabel htmlFor={`competency-${mode}-framework`}>
+                    {t("competencies.framework")}
+                  </FieldLabel>
+                  <Select
+                    value={frameworkId ?? ""}
+                    disabled={mode === "edit"}
+                    onValueChange={(value) =>
+                      form.setValue("frameworkId", value, {
+                        shouldValidate: true,
+                      })
+                    }
                   >
-                    <SelectValue
-                      placeholder={t("competencies.frameworkPlaceholder")}
+                    <SelectTrigger
+                      id={`competency-${mode}-framework`}
+                      className="w-full"
+                      aria-invalid={!!form.formState.errors.frameworkId}
+                    >
+                      <SelectValue
+                        placeholder={t("competencies.frameworkPlaceholder")}
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {frameworks.map((framework) => (
+                        <SelectItem key={framework.id} value={framework.id}>
+                          {framework.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldError>
+                    {fieldError(form.formState.errors.frameworkId?.message)}
+                  </FieldError>
+                </Field>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field data-invalid={!!form.formState.errors.code}>
+                    <FieldLabel htmlFor={`competency-${mode}-code`}>
+                      {t("competencies.code")}
+                    </FieldLabel>
+                    <Input
+                      id={`competency-${mode}-code`}
+                      aria-invalid={!!form.formState.errors.code}
+                      {...form.register("code")}
                     />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {frameworks.map((framework) => (
-                      <SelectItem key={framework.id} value={framework.id}>
-                        {framework.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError>
-                  {fieldError(form.formState.errors.frameworkId?.message)}
-                </FieldError>
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field data-invalid={!!form.formState.errors.code}>
-                  <FieldLabel htmlFor={`competency-${mode}-code`}>
-                    {t("competencies.code")}
+                    <FieldError>
+                      {fieldError(form.formState.errors.code?.message)}
+                    </FieldError>
+                  </Field>
+                  <Field data-invalid={!!form.formState.errors.category}>
+                    <FieldLabel htmlFor={`competency-${mode}-category`}>
+                      {t("competencies.category")}
+                    </FieldLabel>
+                    <Input
+                      id={`competency-${mode}-category`}
+                      aria-invalid={!!form.formState.errors.category}
+                      {...form.register("category")}
+                    />
+                    <FieldError>
+                      {fieldError(form.formState.errors.category?.message)}
+                    </FieldError>
+                  </Field>
+                </div>
+                <Field data-invalid={!!form.formState.errors.name}>
+                  <FieldLabel htmlFor={`competency-${mode}-name`}>
+                    {t("competencies.name")}
                   </FieldLabel>
                   <Input
-                    id={`competency-${mode}-code`}
-                    aria-invalid={!!form.formState.errors.code}
-                    {...form.register("code")}
+                    id={`competency-${mode}-name`}
+                    aria-invalid={!!form.formState.errors.name}
+                    {...form.register("name")}
                   />
                   <FieldError>
-                    {fieldError(form.formState.errors.code?.message)}
+                    {fieldError(form.formState.errors.name?.message)}
                   </FieldError>
                 </Field>
-                <Field data-invalid={!!form.formState.errors.category}>
-                  <FieldLabel htmlFor={`competency-${mode}-category`}>
-                    {t("competencies.category")}
+              </FormSection>
+              <FormSection title={t("competencies.sections.definition")}>
+                <Field data-invalid={!!form.formState.errors.description}>
+                  <FieldLabel htmlFor={`competency-${mode}-description`}>
+                    {t("competencies.description")}
                   </FieldLabel>
-                  <Input
-                    id={`competency-${mode}-category`}
-                    aria-invalid={!!form.formState.errors.category}
-                    {...form.register("category")}
+                  <Textarea
+                    id={`competency-${mode}-description`}
+                    aria-invalid={!!form.formState.errors.description}
+                    {...form.register("description")}
                   />
                   <FieldError>
-                    {fieldError(form.formState.errors.category?.message)}
+                    {fieldError(form.formState.errors.description?.message)}
                   </FieldError>
                 </Field>
-              </div>
-              <Field data-invalid={!!form.formState.errors.name}>
-                <FieldLabel htmlFor={`competency-${mode}-name`}>
-                  {t("competencies.name")}
-                </FieldLabel>
-                <Input
-                  id={`competency-${mode}-name`}
-                  aria-invalid={!!form.formState.errors.name}
-                  {...form.register("name")}
-                />
-                <FieldError>
-                  {fieldError(form.formState.errors.name?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.description}>
-                <FieldLabel htmlFor={`competency-${mode}-description`}>
-                  {t("competencies.description")}
-                </FieldLabel>
-                <Textarea
-                  id={`competency-${mode}-description`}
-                  aria-invalid={!!form.formState.errors.description}
-                  {...form.register("description")}
-                />
-                <FieldError>
-                  {fieldError(form.formState.errors.description?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.levelsJson}>
-                <FieldLabel htmlFor={`competency-${mode}-levels`}>
-                  {t("competencies.levelsJson")}
-                </FieldLabel>
-                <Textarea
-                  id={`competency-${mode}-levels`}
-                  className="font-mono text-xs"
-                  placeholder={t("competencies.levelsPlaceholder")}
-                  aria-invalid={!!form.formState.errors.levelsJson}
-                  {...form.register("levelsJson")}
-                />
-                <FieldError>
-                  {fieldError(form.formState.errors.levelsJson?.message)}
-                </FieldError>
-              </Field>
+                <Field data-invalid={!!form.formState.errors.levelsJson}>
+                  <FieldLabel htmlFor={`competency-${mode}-levels`}>
+                    {t("competencies.levelsJson")}
+                  </FieldLabel>
+                  <Textarea
+                    id={`competency-${mode}-levels`}
+                    className="font-mono text-xs"
+                    placeholder={t("competencies.levelsPlaceholder")}
+                    aria-invalid={!!form.formState.errors.levelsJson}
+                    {...form.register("levelsJson")}
+                  />
+                  <FieldDescription>
+                    {t("competencies.levelsHint")}
+                  </FieldDescription>
+                  <FieldError>
+                    {fieldError(form.formState.errors.levelsJson?.message)}
+                  </FieldError>
+                </Field>
+              </FormSection>
             </FieldGroup>
           </form>
           <DialogFooter>
@@ -581,9 +592,10 @@ export function MappingDialog({
     name: "competencyId",
   });
   const required = useWatch({ control: form.control, name: "required" });
-  const competencies =
-    frameworks.find((framework) => framework.id === selectedFrameworkId)
-      ?.competencies ?? [];
+  const selectedFramework =
+    frameworks.find((framework) => framework.id === selectedFrameworkId) ??
+    null;
+  const competencies = selectedFramework?.competencies ?? [];
   const fieldError = (message?: string) =>
     translateFieldError(
       message,
@@ -632,7 +644,7 @@ export function MappingDialog({
           {t("mappings.create")}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
           <DialogHeader>
             <DialogTitle>{t("mappings.createTitle")}</DialogTitle>
@@ -643,140 +655,152 @@ export function MappingDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup className="gap-4">
               <FormAlert message={formError} />
-              <Field data-invalid={!!form.formState.errors.positionId}>
-                <FieldLabel htmlFor="mapping-position">
-                  {t("mappings.position")}
-                </FieldLabel>
-                <Select
-                  value={positionId ?? ""}
-                  onValueChange={(value) =>
-                    form.setValue("positionId", value, {
-                      shouldValidate: true,
-                    })
-                  }
-                >
-                  <SelectTrigger id="mapping-position" className="w-full">
-                    <SelectValue
-                      placeholder={t("mappings.positionPlaceholder")}
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {positions.map((position) => (
-                      <SelectItem key={position.id} value={position.id}>
-                        {position.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError>
-                  {fieldError(form.formState.errors.positionId?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.frameworkId}>
-                <FieldLabel htmlFor="mapping-framework">
-                  {t("mappings.framework")}
-                </FieldLabel>
-                <Select
-                  value={selectedFrameworkId ?? ""}
-                  onValueChange={(value) => {
-                    form.setValue("frameworkId", value, {
-                      shouldValidate: true,
-                    });
-                    const first = frameworks.find(
-                      (framework) => framework.id === value,
-                    )?.competencies[0]?.id;
-                    form.setValue("competencyId", first ?? "", {
-                      shouldValidate: true,
-                    });
-                  }}
-                >
-                  <SelectTrigger id="mapping-framework" className="w-full">
-                    <SelectValue
-                      placeholder={t("mappings.frameworkPlaceholder")}
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {frameworks.map((framework) => (
-                      <SelectItem key={framework.id} value={framework.id}>
-                        {framework.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError>
-                  {fieldError(form.formState.errors.frameworkId?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.competencyId}>
-                <FieldLabel htmlFor="mapping-competency">
-                  {t("mappings.competency")}
-                </FieldLabel>
-                <Select
-                  value={competencyId ?? ""}
-                  onValueChange={(value) =>
-                    form.setValue("competencyId", value, {
-                      shouldValidate: true,
-                    })
-                  }
-                >
-                  <SelectTrigger id="mapping-competency" className="w-full">
-                    <SelectValue
-                      placeholder={t("mappings.competencyPlaceholder")}
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {competencies.map((competency) => (
-                      <SelectItem key={competency.id} value={competency.id}>
-                        {competency.code} — {competency.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError>
-                  {fieldError(form.formState.errors.competencyId?.message)}
-                </FieldError>
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field data-invalid={!!form.formState.errors.expectedLevel}>
-                  <FieldLabel htmlFor="mapping-expected">
-                    {t("mappings.expectedLevel")}
+              <FormSection title={t("mappings.sections.mapping")}>
+                <Field data-invalid={!!form.formState.errors.positionId}>
+                  <FieldLabel htmlFor="mapping-position">
+                    {t("mappings.position")}
                   </FieldLabel>
-                  <Input
-                    id="mapping-expected"
-                    type="number"
-                    min={1}
-                    step={1}
-                    aria-invalid={!!form.formState.errors.expectedLevel}
-                    {...form.register("expectedLevel", {
-                      setValueAs: parseOptionalIntegerInput,
-                    })}
-                  />
+                  <Select
+                    value={positionId ?? ""}
+                    onValueChange={(value) =>
+                      form.setValue("positionId", value, {
+                        shouldValidate: true,
+                      })
+                    }
+                  >
+                    <SelectTrigger id="mapping-position" className="w-full">
+                      <SelectValue
+                        placeholder={t("mappings.positionPlaceholder")}
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {positions.map((position) => (
+                        <SelectItem key={position.id} value={position.id}>
+                          {position.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FieldError>
-                    {fieldError(form.formState.errors.expectedLevel?.message)}
+                    {fieldError(form.formState.errors.positionId?.message)}
                   </FieldError>
                 </Field>
-                <Field orientation="horizontal">
-                  <FieldLabel htmlFor="mapping-required">
-                    {t("mappings.required")}
+                <Field data-invalid={!!form.formState.errors.frameworkId}>
+                  <FieldLabel htmlFor="mapping-framework">
+                    {t("mappings.framework")}
                   </FieldLabel>
-                  <Controller
-                    control={form.control}
-                    name="required"
-                    render={({ field }) => (
-                      <Switch
-                        id="mapping-required"
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
+                  <Select
+                    value={selectedFrameworkId ?? ""}
+                    onValueChange={(value) => {
+                      form.setValue("frameworkId", value, {
+                        shouldValidate: true,
+                      });
+                      const first = frameworks.find(
+                        (framework) => framework.id === value,
+                      )?.competencies[0]?.id;
+                      form.setValue("competencyId", first ?? "", {
+                        shouldValidate: true,
+                      });
+                    }}
+                  >
+                    <SelectTrigger id="mapping-framework" className="w-full">
+                      <SelectValue
+                        placeholder={t("mappings.frameworkPlaceholder")}
                       />
-                    )}
-                  />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {frameworks.map((framework) => (
+                        <SelectItem key={framework.id} value={framework.id}>
+                          {framework.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {selectedFramework ? (
+                    <p className="text-xs text-muted-foreground">
+                      {t("mappings.frameworkContext", {
+                        name: selectedFramework.name,
+                        count: selectedFramework.competencies.length,
+                      })}
+                    </p>
+                  ) : null}
+                  <FieldError>
+                    {fieldError(form.formState.errors.frameworkId?.message)}
+                  </FieldError>
                 </Field>
-              </div>
-              {required ? null : (
-                <p className="text-xs text-muted-foreground">
-                  {t("mappings.optionalHint")}
-                </p>
-              )}
+                <Field data-invalid={!!form.formState.errors.competencyId}>
+                  <FieldLabel htmlFor="mapping-competency">
+                    {t("mappings.competency")}
+                  </FieldLabel>
+                  <Select
+                    value={competencyId ?? ""}
+                    onValueChange={(value) =>
+                      form.setValue("competencyId", value, {
+                        shouldValidate: true,
+                      })
+                    }
+                  >
+                    <SelectTrigger id="mapping-competency" className="w-full">
+                      <SelectValue
+                        placeholder={t("mappings.competencyPlaceholder")}
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {competencies.map((competency) => (
+                        <SelectItem key={competency.id} value={competency.id}>
+                          {competency.code} — {competency.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldError>
+                    {fieldError(form.formState.errors.competencyId?.message)}
+                  </FieldError>
+                </Field>
+              </FormSection>
+              <FormSection title={t("mappings.sections.requirement")}>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field data-invalid={!!form.formState.errors.expectedLevel}>
+                    <FieldLabel htmlFor="mapping-expected">
+                      {t("mappings.expectedLevel")}
+                    </FieldLabel>
+                    <Input
+                      id="mapping-expected"
+                      type="number"
+                      min={1}
+                      step={1}
+                      aria-invalid={!!form.formState.errors.expectedLevel}
+                      {...form.register("expectedLevel", {
+                        setValueAs: parseOptionalIntegerInput,
+                      })}
+                    />
+                    <FieldError>
+                      {fieldError(form.formState.errors.expectedLevel?.message)}
+                    </FieldError>
+                  </Field>
+                  <Field orientation="horizontal">
+                    <FieldLabel htmlFor="mapping-required">
+                      {t("mappings.required")}
+                    </FieldLabel>
+                    <Controller
+                      control={form.control}
+                      name="required"
+                      render={({ field }) => (
+                        <Switch
+                          id="mapping-required"
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      )}
+                    />
+                  </Field>
+                </div>
+                {required ? null : (
+                  <p className="text-xs text-muted-foreground">
+                    {t("mappings.optionalHint")}
+                  </p>
+                )}
+              </FormSection>
             </FieldGroup>
           </form>
           <DialogFooter>
@@ -891,79 +915,86 @@ export function ComputeGapsDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup className="gap-4">
               <FormAlert message={formError} />
-              <Field>
-                <FieldLabel htmlFor="gaps-cycle">{t("gaps.cycle")}</FieldLabel>
-                <Select
-                  value={cycleId || NONE_OPTION}
-                  onValueChange={(value) =>
-                    form.setValue("cycleId", value === NONE_OPTION ? "" : value)
-                  }
-                >
-                  <SelectTrigger id="gaps-cycle" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE_OPTION}>
-                      {t("gaps.anyCycle")}
-                    </SelectItem>
-                    {cycles.map((cycle) => (
-                      <SelectItem key={cycle.id} value={cycle.id}>
-                        {cycle.name}
+              <FormSection>
+                <Field>
+                  <FieldLabel htmlFor="gaps-cycle">
+                    {t("gaps.cycle")}
+                  </FieldLabel>
+                  <Select
+                    value={cycleId || NONE_OPTION}
+                    onValueChange={(value) =>
+                      form.setValue(
+                        "cycleId",
+                        value === NONE_OPTION ? "" : value,
+                      )
+                    }
+                  >
+                    <SelectTrigger id="gaps-cycle" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NONE_OPTION}>
+                        {t("gaps.anyCycle")}
                       </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="gaps-employee">
-                  {t("gaps.employee")}
-                </FieldLabel>
-                <PerformanceEmployeePicker
-                  id="gaps-employee"
-                  options={[
-                    { id: NONE_OPTION, label: t("gaps.anyEmployee") },
-                    ...employees,
-                  ]}
-                  value={employeeId || NONE_OPTION}
-                  onValueChange={(value) =>
-                    form.setValue(
-                      "employeeId",
-                      value === NONE_OPTION ? "" : value,
-                    )
-                  }
-                  placeholder={t("gaps.anyEmployee")}
-                  searchPlaceholder={tAll("common.search")}
-                  emptyLabel={tAll("common.noResults")}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="gaps-position">
-                  {t("gaps.position")}
-                </FieldLabel>
-                <Select
-                  value={positionId || NONE_OPTION}
-                  onValueChange={(value) =>
-                    form.setValue(
-                      "positionId",
-                      value === NONE_OPTION ? "" : value,
-                    )
-                  }
-                >
-                  <SelectTrigger id="gaps-position" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE_OPTION}>
-                      {t("gaps.anyPosition")}
-                    </SelectItem>
-                    {positions.map((position) => (
-                      <SelectItem key={position.id} value={position.id}>
-                        {position.title}
+                      {cycles.map((cycle) => (
+                        <SelectItem key={cycle.id} value={cycle.id}>
+                          {cycle.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="gaps-employee">
+                    {t("gaps.employee")}
+                  </FieldLabel>
+                  <PerformanceEmployeePicker
+                    id="gaps-employee"
+                    options={[
+                      { id: NONE_OPTION, label: t("gaps.anyEmployee") },
+                      ...employees,
+                    ]}
+                    value={employeeId || NONE_OPTION}
+                    onValueChange={(value) =>
+                      form.setValue(
+                        "employeeId",
+                        value === NONE_OPTION ? "" : value,
+                      )
+                    }
+                    placeholder={t("gaps.anyEmployee")}
+                    searchPlaceholder={tAll("common.search")}
+                    emptyLabel={tAll("common.noResults")}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="gaps-position">
+                    {t("gaps.position")}
+                  </FieldLabel>
+                  <Select
+                    value={positionId || NONE_OPTION}
+                    onValueChange={(value) =>
+                      form.setValue(
+                        "positionId",
+                        value === NONE_OPTION ? "" : value,
+                      )
+                    }
+                  >
+                    <SelectTrigger id="gaps-position" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NONE_OPTION}>
+                        {t("gaps.anyPosition")}
                       </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
+                      {positions.map((position) => (
+                        <SelectItem key={position.id} value={position.id}>
+                          {position.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+              </FormSection>
             </FieldGroup>
           </form>
           <DialogFooter>

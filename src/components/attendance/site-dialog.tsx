@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FormSection } from "@/components/common/form-section";
 import { DialogErrorBoundary } from "@/components/organization/dialog-error-boundary";
 import { Button } from "@/components/ui/button";
 import {
@@ -168,7 +169,7 @@ export function SiteDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
@@ -177,170 +178,183 @@ export function SiteDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup className="gap-4">
               <FormAlert message={formError} />
-              <Field data-invalid={!!form.formState.errors.companyId}>
-                <FieldLabel htmlFor={`site-${mode}-company`}>
-                  {t("company")}
-                </FieldLabel>
-                <Select
-                  value={companyId ?? ""}
-                  onValueChange={(value) =>
-                    form.setValue("companyId", value, { shouldValidate: true })
-                  }
-                >
-                  <SelectTrigger id={`site-${mode}-company`} className="w-full">
-                    <SelectValue placeholder={t("companyPlaceholder")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {companies.map((company) => (
-                      <SelectItem key={company.id} value={company.id}>
-                        {company.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError>
-                  {fieldError(form.formState.errors.companyId?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.name}>
-                <FieldLabel htmlFor={`site-${mode}-name`}>
-                  {t("name")}
-                </FieldLabel>
-                <Input
-                  id={`site-${mode}-name`}
-                  aria-invalid={!!form.formState.errors.name}
-                  {...form.register("name")}
-                />
-                <FieldError>
-                  {fieldError(form.formState.errors.name?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.address}>
-                <FieldLabel htmlFor={`site-${mode}-address`}>
-                  {t("address")}
-                </FieldLabel>
-                <Input
-                  id={`site-${mode}-address`}
-                  aria-invalid={!!form.formState.errors.address}
-                  {...form.register("address")}
-                />
-                <FieldError>
-                  {fieldError(form.formState.errors.address?.message)}
-                </FieldError>
-              </Field>
-              <Field>
-                <FieldLabel>{t("mapLabel")}</FieldLabel>
-                <SiteLocationPicker
-                  latitude={latitude}
-                  longitude={longitude}
-                  radiusM={radiusM}
-                  shouldSuggestAddress={!address.trim()}
-                  onPick={(pickedLat, pickedLon) => {
-                    form.setValue("latitude", pickedLat, {
-                      shouldValidate: true,
-                      shouldDirty: true,
-                    });
-                    form.setValue("longitude", pickedLon, {
-                      shouldValidate: true,
-                      shouldDirty: true,
-                    });
-                  }}
-                  onAddressPick={(pickedAddress) => {
-                    if (!form.getValues("address").trim()) {
-                      form.setValue("address", pickedAddress.slice(0, 500), {
+              <FormSection
+                title={t("sections.site")}
+                className="grid gap-4 sm:grid-cols-2"
+              >
+                <Field data-invalid={!!form.formState.errors.companyId}>
+                  <FieldLabel htmlFor={`site-${mode}-company`}>
+                    {t("company")}
+                  </FieldLabel>
+                  <Select
+                    value={companyId ?? ""}
+                    onValueChange={(value) =>
+                      form.setValue("companyId", value, {
+                        shouldValidate: true,
+                      })
+                    }
+                  >
+                    <SelectTrigger
+                      id={`site-${mode}-company`}
+                      className="w-full"
+                    >
+                      <SelectValue placeholder={t("companyPlaceholder")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {companies.map((company) => (
+                        <SelectItem key={company.id} value={company.id}>
+                          {company.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldError>
+                    {fieldError(form.formState.errors.companyId?.message)}
+                  </FieldError>
+                </Field>
+                <Field data-invalid={!!form.formState.errors.name}>
+                  <FieldLabel htmlFor={`site-${mode}-name`}>
+                    {t("name")}
+                  </FieldLabel>
+                  <Input
+                    id={`site-${mode}-name`}
+                    aria-invalid={!!form.formState.errors.name}
+                    {...form.register("name")}
+                  />
+                  <FieldError>
+                    {fieldError(form.formState.errors.name?.message)}
+                  </FieldError>
+                </Field>
+                <Field data-invalid={!!form.formState.errors.address}>
+                  <FieldLabel htmlFor={`site-${mode}-address`}>
+                    {t("address")}
+                  </FieldLabel>
+                  <Input
+                    id={`site-${mode}-address`}
+                    aria-invalid={!!form.formState.errors.address}
+                    {...form.register("address")}
+                  />
+                  <FieldError>
+                    {fieldError(form.formState.errors.address?.message)}
+                  </FieldError>
+                </Field>
+                {mode === "edit" ? (
+                  <Field
+                    orientation="horizontal"
+                    data-invalid={!!form.formState.errors.active}
+                  >
+                    <FieldLabel htmlFor={`site-${mode}-active`}>
+                      {t("active")}
+                    </FieldLabel>
+                    <Switch
+                      id={`site-${mode}-active`}
+                      checked={active}
+                      onCheckedChange={(checked) =>
+                        form.setValue("active", checked, {
+                          shouldValidate: true,
+                        })
+                      }
+                    />
+                  </Field>
+                ) : null}
+              </FormSection>
+              <FormSection title={t("sections.geofence")}>
+                <Field>
+                  <SiteLocationPicker
+                    latitude={latitude}
+                    longitude={longitude}
+                    radiusM={radiusM}
+                    shouldSuggestAddress={!address.trim()}
+                    onPick={(pickedLat, pickedLon) => {
+                      form.setValue("latitude", pickedLat, {
                         shouldValidate: true,
                         shouldDirty: true,
                       });
-                    }
-                  }}
-                />
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field data-invalid={!!form.formState.errors.timezone}>
-                  <FieldLabel htmlFor={`site-${mode}-timezone`}>
-                    {t("timezone")}
-                  </FieldLabel>
-                  <Input
-                    id={`site-${mode}-timezone`}
-                    aria-invalid={!!form.formState.errors.timezone}
-                    {...form.register("timezone")}
-                  />
-                  <FieldError>
-                    {fieldError(form.formState.errors.timezone?.message)}
-                  </FieldError>
-                </Field>
-                <Field data-invalid={!!form.formState.errors.radiusM}>
-                  <FieldLabel htmlFor={`site-${mode}-radius`}>
-                    {t("radiusM")}
-                  </FieldLabel>
-                  <Input
-                    id={`site-${mode}-radius`}
-                    type="number"
-                    min={1}
-                    step={1}
-                    aria-invalid={!!form.formState.errors.radiusM}
-                    {...form.register("radiusM", {
-                      setValueAs: parseRequiredNumber,
-                    })}
-                  />
-                  <FieldError>
-                    {fieldError(form.formState.errors.radiusM?.message)}
-                  </FieldError>
-                </Field>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field data-invalid={!!form.formState.errors.latitude}>
-                  <FieldLabel htmlFor={`site-${mode}-latitude`}>
-                    {t("latitude")}
-                  </FieldLabel>
-                  <Input
-                    id={`site-${mode}-latitude`}
-                    type="number"
-                    step="any"
-                    aria-invalid={!!form.formState.errors.latitude}
-                    {...form.register("latitude", {
-                      setValueAs: parseOptionalNumber,
-                    })}
-                  />
-                  <FieldError>
-                    {fieldError(form.formState.errors.latitude?.message)}
-                  </FieldError>
-                </Field>
-                <Field data-invalid={!!form.formState.errors.longitude}>
-                  <FieldLabel htmlFor={`site-${mode}-longitude`}>
-                    {t("longitude")}
-                  </FieldLabel>
-                  <Input
-                    id={`site-${mode}-longitude`}
-                    type="number"
-                    step="any"
-                    aria-invalid={!!form.formState.errors.longitude}
-                    {...form.register("longitude", {
-                      setValueAs: parseOptionalNumber,
-                    })}
-                  />
-                  <FieldError>
-                    {fieldError(form.formState.errors.longitude?.message)}
-                  </FieldError>
-                </Field>
-              </div>
-              {mode === "edit" ? (
-                <Field
-                  orientation="horizontal"
-                  data-invalid={!!form.formState.errors.active}
-                >
-                  <FieldLabel htmlFor={`site-${mode}-active`}>
-                    {t("active")}
-                  </FieldLabel>
-                  <Switch
-                    id={`site-${mode}-active`}
-                    checked={active}
-                    onCheckedChange={(checked) =>
-                      form.setValue("active", checked, { shouldValidate: true })
-                    }
+                      form.setValue("longitude", pickedLon, {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      });
+                    }}
+                    onAddressPick={(pickedAddress) => {
+                      if (!form.getValues("address").trim()) {
+                        form.setValue("address", pickedAddress.slice(0, 500), {
+                          shouldValidate: true,
+                          shouldDirty: true,
+                        });
+                      }
+                    }}
                   />
                 </Field>
-              ) : null}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field data-invalid={!!form.formState.errors.timezone}>
+                    <FieldLabel htmlFor={`site-${mode}-timezone`}>
+                      {t("timezone")}
+                    </FieldLabel>
+                    <Input
+                      id={`site-${mode}-timezone`}
+                      aria-invalid={!!form.formState.errors.timezone}
+                      {...form.register("timezone")}
+                    />
+                    <FieldError>
+                      {fieldError(form.formState.errors.timezone?.message)}
+                    </FieldError>
+                  </Field>
+                  <Field data-invalid={!!form.formState.errors.radiusM}>
+                    <FieldLabel htmlFor={`site-${mode}-radius`}>
+                      {t("radiusM")}
+                    </FieldLabel>
+                    <Input
+                      id={`site-${mode}-radius`}
+                      type="number"
+                      min={1}
+                      step={1}
+                      aria-invalid={!!form.formState.errors.radiusM}
+                      {...form.register("radiusM", {
+                        setValueAs: parseRequiredNumber,
+                      })}
+                    />
+                    <FieldError>
+                      {fieldError(form.formState.errors.radiusM?.message)}
+                    </FieldError>
+                  </Field>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field data-invalid={!!form.formState.errors.latitude}>
+                    <FieldLabel htmlFor={`site-${mode}-latitude`}>
+                      {t("latitude")}
+                    </FieldLabel>
+                    <Input
+                      id={`site-${mode}-latitude`}
+                      type="number"
+                      step="any"
+                      aria-invalid={!!form.formState.errors.latitude}
+                      {...form.register("latitude", {
+                        setValueAs: parseOptionalNumber,
+                      })}
+                    />
+                    <FieldError>
+                      {fieldError(form.formState.errors.latitude?.message)}
+                    </FieldError>
+                  </Field>
+                  <Field data-invalid={!!form.formState.errors.longitude}>
+                    <FieldLabel htmlFor={`site-${mode}-longitude`}>
+                      {t("longitude")}
+                    </FieldLabel>
+                    <Input
+                      id={`site-${mode}-longitude`}
+                      type="number"
+                      step="any"
+                      aria-invalid={!!form.formState.errors.longitude}
+                      {...form.register("longitude", {
+                        setValueAs: parseOptionalNumber,
+                      })}
+                    />
+                    <FieldError>
+                      {fieldError(form.formState.errors.longitude?.message)}
+                    </FieldError>
+                  </Field>
+                </div>
+              </FormSection>
             </FieldGroup>
           </form>
           <DialogFooter>

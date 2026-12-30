@@ -95,7 +95,6 @@ export default async function AdminWorkflowsPage() {
       <PageHeader title={t("title")} description={t("description")} />
       <WorkflowDefinitionsManager
         rows={rows}
-        companies={options.companies}
         users={options.users}
         roles={options.roles}
       />

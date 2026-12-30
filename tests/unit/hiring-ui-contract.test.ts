@@ -51,18 +51,28 @@ const HIRING_PAGES: Array<{
   {
     path: "src/app/(app)/hiring/vacancies/page.tsx",
     tokens: ["hris.hiring.vacancy.read", "hris.hiring.vacancy.edit"],
-    contents: ["VacancyDialog"],
+    contents: ["/hiring/vacancies/new", "/edit"],
   },
   {
     path: "src/app/(app)/hiring/vacancies/[id]/page.tsx",
     tokens: ["hris.hiring.vacancy.read", "hris.hiring.vacancy.edit"],
     contents: [
-      "VacancyDialog",
+      "/edit",
       "PublishVacancyDialog",
       "HoldVacancyDialog",
       "CloseVacancyDialog",
       "ArchiveVacancyDialog",
     ],
+  },
+  {
+    path: "src/app/(app)/hiring/vacancies/new/page.tsx",
+    tokens: ["hris.hiring.vacancy.edit"],
+    contents: ["VacancyForm", "PageHeader"],
+  },
+  {
+    path: "src/app/(app)/hiring/vacancies/[id]/edit/page.tsx",
+    tokens: ["hris.hiring.vacancy.edit"],
+    contents: ["VacancyForm", "PageHeader"],
   },
   {
     path: "src/app/(app)/hiring/pipeline/page.tsx",

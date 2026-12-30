@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FormSection } from "@/components/common/form-section";
 import { DialogErrorBoundary } from "@/components/organization/dialog-error-boundary";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -272,7 +273,7 @@ export function ScheduleDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
@@ -281,234 +282,246 @@ export function ScheduleDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup className="gap-4">
               <FormAlert message={formError} />
-              <Field data-invalid={!!form.formState.errors.companyId}>
-                <FieldLabel htmlFor={`schedule-${mode}-company`}>
-                  {t("company")}
-                </FieldLabel>
-                <Select
-                  value={companyId}
-                  onValueChange={onCompanyChange}
-                  disabled={mode === "change"}
-                >
-                  <SelectTrigger
-                    id={`schedule-${mode}-company`}
-                    className="w-full"
-                  >
-                    <SelectValue placeholder={t("companyPlaceholder")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {companies.map((company) => (
-                      <SelectItem key={company.id} value={company.id}>
-                        {company.code} — {company.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError>
-                  {fieldError(form.formState.errors.companyId?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.scopeType}>
-                <FieldLabel htmlFor={`schedule-${mode}-scope`}>
-                  {t("scope")}
-                </FieldLabel>
-                <Select
-                  value={scopeType}
-                  onValueChange={(value) =>
-                    form.setValue(
-                      "scopeType",
-                      value as ScheduleFormValues["scopeType"],
-                      { shouldValidate: true },
-                    )
-                  }
-                >
-                  <SelectTrigger
-                    id={`schedule-${mode}-scope`}
-                    className="w-full"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="COMPANY">
-                      {t("scopes.COMPANY")}
-                    </SelectItem>
-                    <SelectItem value="ORG_UNIT">
-                      {t("scopes.ORG_UNIT")}
-                    </SelectItem>
-                    <SelectItem value="EMPLOYEE">
-                      {t("scopes.EMPLOYEE")}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">
-                  {t("scopeHint")}
-                </p>
-                <FieldError>
-                  {fieldError(form.formState.errors.scopeType?.message)}
-                </FieldError>
-              </Field>
-              {scopeType === "ORG_UNIT" ? (
-                <Field data-invalid={!!form.formState.errors.orgUnitIds}>
-                  <FieldLabel>{t("orgUnits")}</FieldLabel>
-                  {companyOrgUnits.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">
-                      {t("noOrgUnits")}
-                    </p>
-                  ) : (
-                    <div className="flex max-h-48 flex-col gap-2 overflow-y-auto rounded-lg border border-border p-3">
-                      {companyOrgUnits.map((unit) => {
-                        const checked = orgUnitIds.includes(unit.id);
-                        return (
-                          <label
-                            key={unit.id}
-                            htmlFor={`schedule-${mode}-unit-${unit.id}`}
-                            className="flex items-center gap-2 text-sm"
-                          >
-                            <Checkbox
-                              id={`schedule-${mode}-unit-${unit.id}`}
-                              checked={checked}
-                              onCheckedChange={(value) =>
-                                toggleOrgUnit(unit.id, value === true)
-                              }
-                            />
-                            <span>{unit.label}</span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  )}
-                  <FieldError>
-                    {fieldError(form.formState.errors.orgUnitIds?.message)}
-                  </FieldError>
-                </Field>
-              ) : null}
-              {scopeType === "EMPLOYEE" ? (
-                <Field data-invalid={!!form.formState.errors.employeeId}>
-                  <FieldLabel htmlFor={`schedule-${mode}-employee`}>
-                    {t("employee")}
+              <FormSection title={t("sections.scope")}>
+                <Field data-invalid={!!form.formState.errors.companyId}>
+                  <FieldLabel htmlFor={`schedule-${mode}-company`}>
+                    {t("company")}
                   </FieldLabel>
                   <Select
-                    value={employeeId ?? ""}
-                    onValueChange={(value) =>
-                      form.setValue("employeeId", value, {
-                        shouldValidate: true,
-                      })
-                    }
+                    value={companyId}
+                    onValueChange={onCompanyChange}
+                    disabled={mode === "change"}
                   >
                     <SelectTrigger
-                      id={`schedule-${mode}-employee`}
+                      id={`schedule-${mode}-company`}
                       className="w-full"
                     >
-                      <SelectValue placeholder={t("employeePlaceholder")} />
+                      <SelectValue placeholder={t("companyPlaceholder")} />
                     </SelectTrigger>
                     <SelectContent>
-                      {companyEmployees.map((employee) => (
-                        <SelectItem key={employee.id} value={employee.id}>
-                          {employee.label}
+                      {companies.map((company) => (
+                        <SelectItem key={company.id} value={company.id}>
+                          {company.code} — {company.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                   <FieldError>
-                    {fieldError(form.formState.errors.employeeId?.message)}
+                    {fieldError(form.formState.errors.companyId?.message)}
                   </FieldError>
                 </Field>
-              ) : null}
-              <Field data-invalid={!!form.formState.errors.shiftId}>
-                <FieldLabel htmlFor={`schedule-${mode}-shift`}>
-                  {t("shift")}
-                </FieldLabel>
-                <Select
-                  value={shiftId ?? "none"}
-                  onValueChange={(value) =>
-                    form.setValue("shiftId", value === "none" ? null : value, {
-                      shouldValidate: true,
-                    })
-                  }
-                >
-                  <SelectTrigger
-                    id={`schedule-${mode}-shift`}
-                    className="w-full"
+                <Field data-invalid={!!form.formState.errors.scopeType}>
+                  <FieldLabel htmlFor={`schedule-${mode}-scope`}>
+                    {t("scope")}
+                  </FieldLabel>
+                  <Select
+                    value={scopeType}
+                    onValueChange={(value) =>
+                      form.setValue(
+                        "scopeType",
+                        value as ScheduleFormValues["scopeType"],
+                        { shouldValidate: true },
+                      )
+                    }
                   >
-                    <SelectValue placeholder={t("shiftPlaceholder")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">{t("shiftNone")}</SelectItem>
-                    {companyShifts.map((shift) => (
-                      <SelectItem key={shift.id} value={shift.id}>
-                        {shift.code} — {shift.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError>
-                  {fieldError(form.formState.errors.shiftId?.message)}
-                </FieldError>
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field data-invalid={!!form.formState.errors.effectiveFrom}>
-                  <FieldLabel htmlFor={`schedule-${mode}-from`}>
-                    {t("effectiveFrom")}
-                  </FieldLabel>
-                  <Input
-                    id={`schedule-${mode}-from`}
-                    type="date"
-                    min={defaultEffectiveFrom(
-                      companies,
-                      companyId,
-                      mode === "change" ? schedule : undefined,
-                    )}
-                    aria-invalid={!!form.formState.errors.effectiveFrom}
-                    {...form.register("effectiveFrom")}
-                  />
-                  {mode === "change" ? (
-                    <p className="text-xs text-muted-foreground">
-                      {t("changeEffectiveHint")}
-                    </p>
-                  ) : null}
-                  <FieldError>
-                    {fieldError(form.formState.errors.effectiveFrom?.message)}
-                  </FieldError>
-                </Field>
-                <Field data-invalid={!!form.formState.errors.effectiveTo}>
-                  <FieldLabel htmlFor={`schedule-${mode}-to`}>
-                    {t("effectiveTo")}
-                  </FieldLabel>
-                  <Input
-                    id={`schedule-${mode}-to`}
-                    type="date"
-                    aria-invalid={!!form.formState.errors.effectiveTo}
-                    {...form.register("effectiveTo")}
-                  />
-                  <FieldError>
-                    {fieldError(form.formState.errors.effectiveTo?.message)}
-                  </FieldError>
-                </Field>
-              </div>
-              <Field data-invalid={!!form.formState.errors.workDays}>
-                <FieldLabel>{t("workDays")}</FieldLabel>
-                <div className="flex flex-wrap gap-3">
-                  {WORK_DAYS.map((day) => (
-                    <label
-                      key={day}
-                      htmlFor={`schedule-${mode}-day-${day}`}
-                      className="flex items-center gap-2 text-sm"
+                    <SelectTrigger
+                      id={`schedule-${mode}-scope`}
+                      className="w-full"
                     >
-                      <Checkbox
-                        id={`schedule-${mode}-day-${day}`}
-                        checked={workDays.includes(day)}
-                        onCheckedChange={(checked) =>
-                          toggleDay(day, checked === true)
-                        }
-                      />
-                      {tDays(attendanceDayKey(day))}
-                    </label>
-                  ))}
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="COMPANY">
+                        {t("scopes.COMPANY")}
+                      </SelectItem>
+                      <SelectItem value="ORG_UNIT">
+                        {t("scopes.ORG_UNIT")}
+                      </SelectItem>
+                      <SelectItem value="EMPLOYEE">
+                        {t("scopes.EMPLOYEE")}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    {t("scopeHint")}
+                  </p>
+                  <FieldError>
+                    {fieldError(form.formState.errors.scopeType?.message)}
+                  </FieldError>
+                </Field>
+                {scopeType === "ORG_UNIT" ? (
+                  <Field data-invalid={!!form.formState.errors.orgUnitIds}>
+                    <FieldLabel>{t("orgUnits")}</FieldLabel>
+                    {companyOrgUnits.length === 0 ? (
+                      <p className="text-xs text-muted-foreground">
+                        {t("noOrgUnits")}
+                      </p>
+                    ) : (
+                      <div className="flex max-h-48 flex-col gap-2 overflow-y-auto rounded-lg border border-border p-3">
+                        {companyOrgUnits.map((unit) => {
+                          const checked = orgUnitIds.includes(unit.id);
+                          return (
+                            <label
+                              key={unit.id}
+                              htmlFor={`schedule-${mode}-unit-${unit.id}`}
+                              className="flex items-center gap-2 text-sm"
+                            >
+                              <Checkbox
+                                id={`schedule-${mode}-unit-${unit.id}`}
+                                checked={checked}
+                                onCheckedChange={(value) =>
+                                  toggleOrgUnit(unit.id, value === true)
+                                }
+                              />
+                              <span>{unit.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <FieldError>
+                      {fieldError(form.formState.errors.orgUnitIds?.message)}
+                    </FieldError>
+                  </Field>
+                ) : null}
+                {scopeType === "EMPLOYEE" ? (
+                  <Field data-invalid={!!form.formState.errors.employeeId}>
+                    <FieldLabel htmlFor={`schedule-${mode}-employee`}>
+                      {t("employee")}
+                    </FieldLabel>
+                    <Select
+                      value={employeeId ?? ""}
+                      onValueChange={(value) =>
+                        form.setValue("employeeId", value, {
+                          shouldValidate: true,
+                        })
+                      }
+                    >
+                      <SelectTrigger
+                        id={`schedule-${mode}-employee`}
+                        className="w-full"
+                      >
+                        <SelectValue placeholder={t("employeePlaceholder")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {companyEmployees.map((employee) => (
+                          <SelectItem key={employee.id} value={employee.id}>
+                            {employee.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FieldError>
+                      {fieldError(form.formState.errors.employeeId?.message)}
+                    </FieldError>
+                  </Field>
+                ) : null}
+              </FormSection>
+              <FormSection
+                title={t("sections.timing")}
+                className="grid gap-4 sm:grid-cols-2"
+              >
+                <Field data-invalid={!!form.formState.errors.shiftId}>
+                  <FieldLabel htmlFor={`schedule-${mode}-shift`}>
+                    {t("shift")}
+                  </FieldLabel>
+                  <Select
+                    value={shiftId ?? "none"}
+                    onValueChange={(value) =>
+                      form.setValue(
+                        "shiftId",
+                        value === "none" ? null : value,
+                        {
+                          shouldValidate: true,
+                        },
+                      )
+                    }
+                  >
+                    <SelectTrigger
+                      id={`schedule-${mode}-shift`}
+                      className="w-full"
+                    >
+                      <SelectValue placeholder={t("shiftPlaceholder")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">{t("shiftNone")}</SelectItem>
+                      {companyShifts.map((shift) => (
+                        <SelectItem key={shift.id} value={shift.id}>
+                          {shift.code} — {shift.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldError>
+                    {fieldError(form.formState.errors.shiftId?.message)}
+                  </FieldError>
+                </Field>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field data-invalid={!!form.formState.errors.effectiveFrom}>
+                    <FieldLabel htmlFor={`schedule-${mode}-from`}>
+                      {t("effectiveFrom")}
+                    </FieldLabel>
+                    <Input
+                      id={`schedule-${mode}-from`}
+                      type="date"
+                      min={defaultEffectiveFrom(
+                        companies,
+                        companyId,
+                        mode === "change" ? schedule : undefined,
+                      )}
+                      aria-invalid={!!form.formState.errors.effectiveFrom}
+                      {...form.register("effectiveFrom")}
+                    />
+                    {mode === "change" ? (
+                      <p className="text-xs text-muted-foreground">
+                        {t("changeEffectiveHint")}
+                      </p>
+                    ) : null}
+                    <FieldError>
+                      {fieldError(form.formState.errors.effectiveFrom?.message)}
+                    </FieldError>
+                  </Field>
+                  <Field data-invalid={!!form.formState.errors.effectiveTo}>
+                    <FieldLabel htmlFor={`schedule-${mode}-to`}>
+                      {t("effectiveTo")}
+                    </FieldLabel>
+                    <Input
+                      id={`schedule-${mode}-to`}
+                      type="date"
+                      aria-invalid={!!form.formState.errors.effectiveTo}
+                      {...form.register("effectiveTo")}
+                    />
+                    <FieldError>
+                      {fieldError(form.formState.errors.effectiveTo?.message)}
+                    </FieldError>
+                  </Field>
                 </div>
-                <FieldError>
-                  {fieldError(form.formState.errors.workDays?.message)}
-                </FieldError>
-              </Field>
+              </FormSection>
+              <FormSection title={t("sections.workingDays")}>
+                <Field data-invalid={!!form.formState.errors.workDays}>
+                  <div className="grid grid-cols-2 gap-2 rounded-lg border border-border p-3 sm:grid-cols-4">
+                    {WORK_DAYS.map((day) => (
+                      <label
+                        key={day}
+                        htmlFor={`schedule-${mode}-day-${day}`}
+                        className="flex items-center gap-2 text-sm"
+                      >
+                        <Checkbox
+                          id={`schedule-${mode}-day-${day}`}
+                          checked={workDays.includes(day)}
+                          onCheckedChange={(checked) =>
+                            toggleDay(day, checked === true)
+                          }
+                        />
+                        {tDays(attendanceDayKey(day))}
+                      </label>
+                    ))}
+                  </div>
+                  <FieldError>
+                    {fieldError(form.formState.errors.workDays?.message)}
+                  </FieldError>
+                </Field>
+              </FormSection>
             </FieldGroup>
           </form>
           <DialogFooter>

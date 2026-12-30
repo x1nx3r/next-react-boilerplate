@@ -1,9 +1,11 @@
+import Link from "next/link";
+import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { PlusIcon } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
 import {
   CloseDevelopmentPlanDialog,
-  DevelopmentPlanDialog,
   SubmitPlanDialog,
 } from "@/components/performance/development-dialogs";
 import type { TranslateFn } from "@/components/performance/helpers";
@@ -15,6 +17,7 @@ import {
   listPerformanceCycles,
 } from "@/components/performance/queries";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -32,7 +35,6 @@ import {
 } from "@/components/ui/table";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
-import { listCompetencies } from "@/lib/performance/queries";
 import { listDevelopmentPlans } from "@/lib/performance/queries";
 import { redirectPerformancePageError } from "@/lib/performance/ui-page";
 
@@ -67,13 +69,6 @@ export default async function PerformanceDevelopmentPage() {
   const employeeLabels = new Map<string, string>(Object.entries(extraLabels));
   for (const employee of employees)
     employeeLabels.set(employee.id, employee.label);
-  const competencies =
-    can(actor, "hris.competency.gap.read") ||
-    can(actor, "hris.competency.framework.manage")
-      ? await listCompetencies(actor, { limit: 100 })
-          .then((page) => page.data)
-          .catch(() => [])
-      : [];
   const cycleName = new Map(cycles.map((cycle) => [cycle.id, cycle.name]));
   const labelFor = (employeeId: string) =>
     employeeLabels.get(employeeId) ?? "—";
@@ -84,12 +79,12 @@ export default async function PerformanceDevelopmentPage() {
         description={t("development.description")}
         actions={
           employees.length > 0 ? (
-            <DevelopmentPlanDialog
-              mode="create"
-              employees={employees}
-              cycles={cycles}
-              competencies={competencies}
-            />
+            <Button asChild size="sm">
+              <Link href={"/performance/development/new" as Route}>
+                <PlusIcon />
+                {t("development.create")}
+              </Link>
+            </Button>
           ) : null
         }
       />
@@ -101,12 +96,12 @@ export default async function PerformanceDevelopmentPage() {
           </EmptyHeader>
           {employees.length > 0 ? (
             <EmptyContent>
-              <DevelopmentPlanDialog
-                mode="create"
-                employees={employees}
-                cycles={cycles}
-                competencies={competencies}
-              />
+              <Button asChild size="sm">
+                <Link href={"/performance/development/new" as Route}>
+                  <PlusIcon />
+                  {t("development.create")}
+                </Link>
+              </Button>
             </EmptyContent>
           ) : null}
         </Empty>
@@ -170,13 +165,15 @@ export default async function PerformanceDevelopmentPage() {
                     <TableCell className="text-right">
                       <div className="flex flex-wrap justify-end gap-2">
                         {canEdit ? (
-                          <DevelopmentPlanDialog
-                            mode="edit"
-                            plan={plan}
-                            employees={employees}
-                            cycles={cycles}
-                            competencies={competencies}
-                          />
+                          <Button asChild size="sm" variant="outline">
+                            <Link
+                              href={
+                                `/performance/development/${plan.id}/edit` as Route
+                              }
+                            >
+                              {tAll("common.edit")}
+                            </Link>
+                          </Button>
                         ) : null}
                         {canSubmit ? <SubmitPlanDialog plan={plan} /> : null}
                         {canClose ? (

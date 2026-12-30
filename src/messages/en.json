@@ -69,7 +69,11 @@
     "add": "Add",
     "pagination": "Pagination",
     "breadcrumb": "Breadcrumb",
-    "pageNumber": "Page {page}"
+    "pageNumber": "Page {page}",
+    "formSteps": "Form steps",
+    "stepProgress": "Step {current} of {total}",
+    "formErrors": "{count} error(s)",
+    "review": "Review"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -568,7 +572,12 @@
       "initialPassword": "Initial password",
       "initialPasswordHint": "Optional. At least 8 characters; the account stays pending until activated.",
       "submit": "Create user",
-      "submitPending": "Creating..."
+      "submitPending": "Creating...",
+      "sections": {
+        "account": "Account",
+        "access": "Access"
+      },
+      "selectedCount": "{count} selected"
     },
     "impersonation": {
       "action": "Impersonate",
@@ -656,7 +665,12 @@
       "systemNameReadOnly": "System role names cannot be changed.",
       "permissionsHint": "Select at least one permission.",
       "searchPermissions": "Search permissions...",
-      "selectedCount": "{count} selected"
+      "selectedCount": "{count} selected",
+      "sections": {
+        "details": "Role details",
+        "permissions": "Permissions"
+      },
+      "selectModule": "Select all {module}"
     },
     "actions": {
       "create": "Create role",
@@ -995,7 +1009,12 @@
       "effectiveTo": "Effective to",
       "effectiveToHint": "Leave blank for no end date.",
       "create": "Grant scope",
-      "save": "Save changes"
+      "save": "Save changes",
+      "sections": {
+        "target": "Target",
+        "effective": "Effective window"
+      },
+      "scopeHint": "Company and organization unit targets depend on the selected scope type."
     },
     "status": {
       "active": "Effective",
@@ -1137,7 +1156,12 @@
       "parent": "Parent unit",
       "parentNone": "No parent (root)",
       "submitCreate": "Create unit",
-      "submitSave": "Save changes"
+      "submitSave": "Save changes",
+      "sections": {
+        "placement": "Placement",
+        "identity": "Identity"
+      },
+      "parentHint": "The parent determines where this unit sits in the organization tree."
     },
     "positions": {
       "create": "New position",
@@ -1192,6 +1216,10 @@
         "parent": "Parent",
         "description": "Description",
         "status": "Status"
+      },
+      "sections": {
+        "value": "Value",
+        "details": "Details"
       }
     },
     "enums": {
@@ -1465,7 +1493,12 @@
           "APPLIED": "Applied",
           "REJECTED": "Rejected",
           "CANCELLED": "Cancelled"
-        }
+        },
+        "sections": {
+          "event": "Event",
+          "details": "Event details"
+        },
+        "effectiveDateHint": "Changes take effect on this date and may require approval."
       },
       "documents": {
         "title": "Title (optional)",
@@ -1947,7 +1980,11 @@
       "active": "Active",
       "submitCreate": "Create site",
       "submitSave": "Save site",
-      "mapLabel": "Location on map"
+      "mapLabel": "Location on map",
+      "sections": {
+        "site": "Site",
+        "geofence": "Geofence"
+      }
     },
     "shifts": {
       "empty": "No shifts yet",
@@ -1982,7 +2019,12 @@
       "lateToleranceMinutes": "Late tolerance (minutes)",
       "active": "Active",
       "submitCreate": "Create shift",
-      "submitSave": "Save shift"
+      "submitSave": "Save shift",
+      "sections": {
+        "identity": "Identity",
+        "schedule": "Schedule"
+      },
+      "crossesMidnightHint": "When enabled, the end time falls on the next day."
     },
     "schedules": {
       "empty": "No schedules yet",
@@ -2037,7 +2079,12 @@
       },
       "orgUnits": "Organization units",
       "noOrgUnits": "No active organization units in this company.",
-      "submitChange": "Apply future change"
+      "submitChange": "Apply future change",
+      "sections": {
+        "scope": "Scope",
+        "timing": "Timing",
+        "workingDays": "Working days"
+      }
     },
     "field": {
       "invalidNumber": "Enter a valid number.",
@@ -2374,6 +2421,11 @@
         "MONTHLY": "Monthly",
         "NONE": "None"
       },
+      "tabs": {
+        "general": "General",
+        "accrual": "Accrual & Quota",
+        "eligibility": "Attachments & Eligibility"
+      },
       "yes": "Yes",
       "no": "No",
       "fields": {
@@ -2484,11 +2536,17 @@
           "access": "WFH access",
           "quotaPeriod": "Quota period",
           "quotaDays": "Quota limit (days)",
-          "quotaDaysHint": "Leave blank to inherit the policy limit. Zero means unlimited."
+          "quotaDaysHint": "Leave blank to inherit the policy limit. Zero means unlimited.",
+          "quotaPeriodHint": "Use policy default to inherit the company quota period."
         },
         "messages": {
           "saved": "WFH override saved."
-        }
+        },
+        "sections": {
+          "policy": "Policy",
+          "reason": "Reason"
+        },
+        "quotaDisabledHint": "Quota settings are not used when WFH access is not allowed."
       },
       "leave": {
         "cardTitle": "Leave quotas",
@@ -2865,7 +2923,13 @@
         "amount": "Amount",
         "reason": "Reason",
         "submit": "Create adjustment",
-        "success": "Adjustment submitted for approval."
+        "success": "Adjustment submitted for approval.",
+        "sections": {
+          "target": "Target",
+          "adjustment": "Adjustment"
+        },
+        "amountHint": "Enter the amount in the payroll currency.",
+        "selectedRunValue": "Selected run: {run}"
       }
     },
     "payslips": {
@@ -3003,6 +3067,10 @@
         "bpjsCategoryHint": "Used by deduction and employer-cost components in BPJS calculations.",
         "pph21Flag": "PPh 21 component",
         "pph21FlagHint": "Use this deduction component to store calculated PPh 21."
+      },
+      "sections": {
+        "component": "Component",
+        "tax": "Tax & BPJS"
       }
     },
     "settings": {
@@ -3137,6 +3205,10 @@
       },
       "messages": {
         "created": "Compensation record added."
+      },
+      "sections": {
+        "employeeSalary": "Employee & salary",
+        "allowances": "Allowances"
       }
     }
   },
@@ -3281,6 +3353,10 @@
         "scale": "Scale",
         "calibration": "Calibration",
         "status": "Status"
+      },
+      "sections": {
+        "schedule": "Schedule & scope",
+        "scoring": "Scoring & calibration"
       }
     },
     "cycleDetail": {
@@ -3373,7 +3449,11 @@
       "peerDescription": "Score {name} on their goals.",
       "peerDescriptionSelf": "Score this colleague on their goals.",
       "comments": "Comments",
-      "submit": "Submit assessment"
+      "submit": "Submit assessment",
+      "sections": {
+        "scores": "Scores"
+      },
+      "ratingHint": "Scale 1–{max}"
     },
     "my": {
       "title": "My performance",
@@ -3491,7 +3571,12 @@
       "levelsJson": "Levels (JSON)",
       "levelsPlaceholder": "Optional JSON array: ['{'\"level\": 1, \"label\": \"Basic\", \"description\": \"…\"'}']",
       "submitCreate": "Create competency",
-      "submitSave": "Save changes"
+      "submitSave": "Save changes",
+      "sections": {
+        "identity": "Identity",
+        "definition": "Definition"
+      },
+      "levelsHint": "Enter a JSON array of levels with level, label and optional description."
     },
     "mappings": {
       "create": "New mapping",
@@ -3510,7 +3595,12 @@
       "requiredYes": "Required",
       "requiredNo": "Optional",
       "optionalHint": "Optional mappings are informational.",
-      "createConfirm": "Save mapping"
+      "createConfirm": "Save mapping",
+      "sections": {
+        "mapping": "Mapping",
+        "requirement": "Requirement"
+      },
+      "frameworkContext": "Framework: {name} ({count} competencies)"
     },
     "gaps": {
       "compute": "Compute gaps",
@@ -3567,7 +3657,12 @@
       "closeTitle": "Close development plan",
       "closeDescription": "Mark the plan completed and closed with an evaluation note.",
       "evaluationNote": "Evaluation note",
-      "closeConfirm": "Close plan"
+      "closeConfirm": "Close plan",
+      "steps": {
+        "setup": "Setup",
+        "items": "Plan items",
+        "review": "Review"
+      }
     },
     "career": {
       "title": "Career",
@@ -3618,7 +3713,12 @@
       "submitSave": "Save changes",
       "unknown": "Not available",
       "tabReadiness": "Readiness",
-      "tabPaths": "Career paths"
+      "tabPaths": "Career paths",
+      "sections": {
+        "path": "Path",
+        "nextRoles": "Next roles",
+        "criteria": "Advanced readiness criteria"
+      }
     },
     "criteria": {
       "minPerformanceRating": "Minimum performance rating",
@@ -3790,6 +3890,12 @@
         "criterionMaxScore": "Max score",
         "closeReason": "Close reason",
         "activeApplications": "Active applications"
+      },
+      "sections": {
+        "basics": "Basics",
+        "assignment": "Assignment",
+        "pipeline": "Pipeline",
+        "scorecard": "Scorecard & review"
       }
     },
     "vacancyDetail": {
@@ -3961,8 +4067,18 @@
         "score": "Score",
         "comment": "Comment",
         "recommendation": "Recommendation",
-        "notes": "Notes"
-      }
+        "notes": "Notes",
+        "location": "Interview location",
+        "url": "Meeting URL"
+      },
+      "sections": {
+        "criteria": "Criteria",
+        "recommendation": "Recommendation & notes",
+        "interview": "Interview",
+        "logistics": "Logistics"
+      },
+      "interviewerSearch": "Search interviewers...",
+      "interviewerSelected": "{count} selected"
     },
     "offers": {
       "title": "Offers",
@@ -3999,8 +4115,14 @@
         "offeredSalary": "Offered salary (IDR)",
         "status": "Status",
         "proposedStartDate": "Proposed start date",
-        "deliveryChannel": "Delivery channel"
-      }
+        "deliveryChannel": "Delivery channel",
+        "expiryDate": "Expiry date"
+      },
+      "sections": {
+        "candidate": "Candidate & template",
+        "package": "Package & dates"
+      },
+      "expiryHint": "Leave blank to use the template default expiry."
     },
     "templates": {
       "title": "Offer templates",

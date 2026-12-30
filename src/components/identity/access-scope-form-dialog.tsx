@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FormSection } from "@/components/common/form-section";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -220,7 +221,7 @@ export function AccessScopeFormDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {mode === "create" ? t("createTitle") : t("editTitle")}
@@ -232,160 +233,170 @@ export function AccessScopeFormDialog({
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
           <FieldGroup className="gap-4">
             <FormAlert message={formError} />
-            {mode === "create" ? (
-              <Field>
-                <FieldLabel htmlFor="access-scope-user">
-                  {t("form.user")}
-                </FieldLabel>
-                <Select
-                  value={userId || "none"}
-                  onValueChange={(value) =>
-                    setUserId(value === "none" ? "" : value)
-                  }
-                >
-                  <SelectTrigger id="access-scope-user" className="w-full">
-                    <SelectValue placeholder={t("form.userPlaceholder")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none" disabled>
-                      {t("form.userPlaceholder")}
-                    </SelectItem>
-                    {users.map((user) => (
-                      <SelectItem key={user.id} value={user.id}>
-                        {user.name} · {user.email}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            ) : (
-              <Field>
-                <FieldLabel>{t("form.user")}</FieldLabel>
-                <p className="text-sm">{scope?.userName}</p>
-              </Field>
-            )}
-            <Field data-invalid={!!form.formState.errors.scopeType}>
-              <FieldLabel htmlFor="access-scope-type">
-                {t("form.scopeType")}
-              </FieldLabel>
-              <Select value={scopeType} onValueChange={selectScopeType}>
-                <SelectTrigger id="access-scope-type" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {SCOPE_TYPES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {tScopeTypes(value)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldError>
-                {fieldError(form.formState.errors.scopeType?.message)}
-              </FieldError>
-            </Field>
-            {!hideTargets ? (
-              <Field>
-                <FieldLabel htmlFor="access-scope-company">
-                  {t("form.company")}
-                </FieldLabel>
-                <Select
-                  value={companyId || "none"}
-                  onValueChange={(value) => {
-                    const next = value === "none" ? "" : value;
-                    form.setValue("companyId", next);
-                    if (
-                      orgUnitId &&
-                      orgUnits.some(
-                        (unit) =>
-                          unit.id === orgUnitId &&
-                          next !== "" &&
-                          unit.companyId !== next,
-                      )
-                    ) {
-                      form.setValue("orgUnitId", "");
+            <FormSection title={t("form.sections.target")}>
+              {mode === "create" ? (
+                <Field>
+                  <FieldLabel htmlFor="access-scope-user">
+                    {t("form.user")}
+                  </FieldLabel>
+                  <Select
+                    value={userId || "none"}
+                    onValueChange={(value) =>
+                      setUserId(value === "none" ? "" : value)
                     }
-                  }}
-                >
-                  <SelectTrigger id="access-scope-company" className="w-full">
-                    <SelectValue placeholder={t("form.companyNone")} />
+                  >
+                    <SelectTrigger id="access-scope-user" className="w-full">
+                      <SelectValue placeholder={t("form.userPlaceholder")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none" disabled>
+                        {t("form.userPlaceholder")}
+                      </SelectItem>
+                      {users.map((user) => (
+                        <SelectItem key={user.id} value={user.id}>
+                          {user.name} · {user.email}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+              ) : (
+                <Field>
+                  <FieldLabel>{t("form.user")}</FieldLabel>
+                  <p className="text-sm">{scope?.userName}</p>
+                </Field>
+              )}
+              <Field data-invalid={!!form.formState.errors.scopeType}>
+                <FieldLabel htmlFor="access-scope-type">
+                  {t("form.scopeType")}
+                </FieldLabel>
+                <Select value={scopeType} onValueChange={selectScopeType}>
+                  <SelectTrigger id="access-scope-type" className="w-full">
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">
-                      {t("form.companyNone")}
-                    </SelectItem>
-                    {tenantCompanies.map((company) => (
-                      <SelectItem key={company.id} value={company.id}>
-                        {company.code} · {company.name}
+                    {SCOPE_TYPES.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {tScopeTypes(value)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                <FieldDescription>{t("form.companyHint")}</FieldDescription>
+                <FieldDescription>{t("form.scopeHint")}</FieldDescription>
+                <FieldError>
+                  {fieldError(form.formState.errors.scopeType?.message)}
+                </FieldError>
               </Field>
-            ) : null}
-            {needsOrgUnit ? (
-              <Field data-invalid={!!form.formState.errors.orgUnitId}>
-                <FieldLabel htmlFor="access-scope-org-unit">
-                  {t("form.orgUnit")}
-                </FieldLabel>
-                <Select
-                  value={orgUnitId || "none"}
-                  onValueChange={(value) =>
-                    form.setValue("orgUnitId", value === "none" ? "" : value)
-                  }
-                >
-                  <SelectTrigger id="access-scope-org-unit" className="w-full">
-                    <SelectValue placeholder={t("form.orgUnitPlaceholder")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none" disabled>
-                      {t("form.orgUnitPlaceholder")}
-                    </SelectItem>
-                    {availableOrgUnits.map((unit) => (
-                      <SelectItem key={unit.id} value={unit.id}>
-                        {unit.code} · {unit.name}
+              {!hideTargets ? (
+                <Field>
+                  <FieldLabel htmlFor="access-scope-company">
+                    {t("form.company")}
+                  </FieldLabel>
+                  <Select
+                    value={companyId || "none"}
+                    onValueChange={(value) => {
+                      const next = value === "none" ? "" : value;
+                      form.setValue("companyId", next);
+                      if (
+                        orgUnitId &&
+                        orgUnits.some(
+                          (unit) =>
+                            unit.id === orgUnitId &&
+                            next !== "" &&
+                            unit.companyId !== next,
+                        )
+                      ) {
+                        form.setValue("orgUnitId", "");
+                      }
+                    }}
+                  >
+                    <SelectTrigger id="access-scope-company" className="w-full">
+                      <SelectValue placeholder={t("form.companyNone")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">
+                        {t("form.companyNone")}
                       </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldDescription>{t("form.orgUnitHint")}</FieldDescription>
-                <FieldError>
-                  {fieldError(form.formState.errors.orgUnitId?.message)}
-                </FieldError>
-              </Field>
-            ) : null}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field data-invalid={!!form.formState.errors.effectiveFrom}>
-                <FieldLabel htmlFor="access-effective-from">
-                  {t("form.effectiveFrom")}
-                </FieldLabel>
-                <Input
-                  id="access-effective-from"
-                  type="date"
-                  aria-invalid={!!form.formState.errors.effectiveFrom}
-                  {...form.register("effectiveFrom")}
-                />
-                <FieldError>
-                  {fieldError(form.formState.errors.effectiveFrom?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.effectiveTo}>
-                <FieldLabel htmlFor="access-effective-to">
-                  {t("form.effectiveTo")}
-                </FieldLabel>
-                <Input
-                  id="access-effective-to"
-                  type="date"
-                  aria-invalid={!!form.formState.errors.effectiveTo}
-                  {...form.register("effectiveTo")}
-                />
-                <FieldDescription>{t("form.effectiveToHint")}</FieldDescription>
-                <FieldError>
-                  {fieldError(form.formState.errors.effectiveTo?.message)}
-                </FieldError>
-              </Field>
-            </div>
+                      {tenantCompanies.map((company) => (
+                        <SelectItem key={company.id} value={company.id}>
+                          {company.code} · {company.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldDescription>{t("form.companyHint")}</FieldDescription>
+                </Field>
+              ) : null}
+              {needsOrgUnit ? (
+                <Field data-invalid={!!form.formState.errors.orgUnitId}>
+                  <FieldLabel htmlFor="access-scope-org-unit">
+                    {t("form.orgUnit")}
+                  </FieldLabel>
+                  <Select
+                    value={orgUnitId || "none"}
+                    onValueChange={(value) =>
+                      form.setValue("orgUnitId", value === "none" ? "" : value)
+                    }
+                  >
+                    <SelectTrigger
+                      id="access-scope-org-unit"
+                      className="w-full"
+                    >
+                      <SelectValue placeholder={t("form.orgUnitPlaceholder")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none" disabled>
+                        {t("form.orgUnitPlaceholder")}
+                      </SelectItem>
+                      {availableOrgUnits.map((unit) => (
+                        <SelectItem key={unit.id} value={unit.id}>
+                          {unit.code} · {unit.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldDescription>{t("form.orgUnitHint")}</FieldDescription>
+                  <FieldError>
+                    {fieldError(form.formState.errors.orgUnitId?.message)}
+                  </FieldError>
+                </Field>
+              ) : null}
+            </FormSection>
+            <FormSection title={t("form.sections.effective")}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field data-invalid={!!form.formState.errors.effectiveFrom}>
+                  <FieldLabel htmlFor="access-effective-from">
+                    {t("form.effectiveFrom")}
+                  </FieldLabel>
+                  <Input
+                    id="access-effective-from"
+                    type="date"
+                    aria-invalid={!!form.formState.errors.effectiveFrom}
+                    {...form.register("effectiveFrom")}
+                  />
+                  <FieldError>
+                    {fieldError(form.formState.errors.effectiveFrom?.message)}
+                  </FieldError>
+                </Field>
+                <Field data-invalid={!!form.formState.errors.effectiveTo}>
+                  <FieldLabel htmlFor="access-effective-to">
+                    {t("form.effectiveTo")}
+                  </FieldLabel>
+                  <Input
+                    id="access-effective-to"
+                    type="date"
+                    aria-invalid={!!form.formState.errors.effectiveTo}
+                    {...form.register("effectiveTo")}
+                  />
+                  <FieldDescription>
+                    {t("form.effectiveToHint")}
+                  </FieldDescription>
+                  <FieldError>
+                    {fieldError(form.formState.errors.effectiveTo?.message)}
+                  </FieldError>
+                </Field>
+              </div>
+            </FormSection>
           </FieldGroup>
         </form>
         <DialogFooter>

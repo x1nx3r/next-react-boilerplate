@@ -8,6 +8,11 @@ import { useTranslations } from "next-intl";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FormSection, FormSectionGrid } from "@/components/common/form-section";
+import {
+  AddRowButton,
+  RepeatableRowEditor,
+} from "@/components/common/repeatable-row-editor";
 import { DialogErrorBoundary } from "@/components/organization/dialog-error-boundary";
 import { Button } from "@/components/ui/button";
 import {
@@ -110,6 +115,10 @@ export function CareerPathDialog({
       active: true,
     };
   }, [path]);
+  const hasExistingCriteria = Object.values(defaults.criteria).some(
+    (value) => value !== null && value !== undefined,
+  );
+  const [criteriaExpanded, setCriteriaExpanded] = useState(false);
   const form = useForm<CareerPathFormValues>({
     resolver: zodResolver(careerPathFormSchema),
     defaultValues: defaults,
@@ -177,6 +186,7 @@ export function CareerPathDialog({
       onOpenChange={(next) => {
         setOpen(next);
         setFormError(null);
+        if (next) setCriteriaExpanded(hasExistingCriteria);
       }}
     >
       <DialogTrigger asChild>
@@ -192,7 +202,7 @@ export function CareerPathDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
@@ -201,138 +211,113 @@ export function CareerPathDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup className="gap-4">
               <FormAlert message={formError} />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field data-invalid={!!errors.fromPositionId}>
-                  <FieldLabel htmlFor={`career-${mode}-position`}>
-                    {t("career.fromPosition")}
-                  </FieldLabel>
-                  <Select
-                    value={fromPositionId || NONE_OPTION}
-                    onValueChange={(value) =>
-                      form.setValue(
-                        "fromPositionId",
-                        value === NONE_OPTION ? "" : value,
-                        { shouldValidate: true },
-                      )
-                    }
-                  >
-                    <SelectTrigger
-                      id={`career-${mode}-position`}
-                      className="w-full"
+              <FormSection title={t("career.sections.path")}>
+                <FormSectionGrid>
+                  <Field data-invalid={!!errors.fromPositionId}>
+                    <FieldLabel htmlFor={`career-${mode}-position`}>
+                      {t("career.fromPosition")}
+                    </FieldLabel>
+                    <Select
+                      value={fromPositionId || NONE_OPTION}
+                      onValueChange={(value) =>
+                        form.setValue(
+                          "fromPositionId",
+                          value === NONE_OPTION ? "" : value,
+                          { shouldValidate: true },
+                        )
+                      }
                     >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NONE_OPTION}>
-                        {t("career.noPosition")}
-                      </SelectItem>
-                      {positions.map((position) => (
-                        <SelectItem key={position.id} value={position.id}>
-                          {position.title}
+                      <SelectTrigger
+                        id={`career-${mode}-position`}
+                        className="w-full"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NONE_OPTION}>
+                          {t("career.noPosition")}
                         </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FieldError>
-                    {fieldError(errors.fromPositionId?.message)}
-                  </FieldError>
-                </Field>
-                <Field data-invalid={!!errors.jobFamilyId}>
-                  <FieldLabel htmlFor={`career-${mode}-family`}>
-                    {t("career.jobFamily")}
-                  </FieldLabel>
-                  <Select
-                    value={jobFamilyId || NONE_OPTION}
-                    onValueChange={(value) =>
-                      form.setValue(
-                        "jobFamilyId",
-                        value === NONE_OPTION ? "" : value,
-                        { shouldValidate: true },
-                      )
-                    }
-                  >
-                    <SelectTrigger
-                      id={`career-${mode}-family`}
-                      className="w-full"
+                        {positions.map((position) => (
+                          <SelectItem key={position.id} value={position.id}>
+                            {position.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FieldError>
+                      {fieldError(errors.fromPositionId?.message)}
+                    </FieldError>
+                  </Field>
+                  <Field data-invalid={!!errors.jobFamilyId}>
+                    <FieldLabel htmlFor={`career-${mode}-family`}>
+                      {t("career.jobFamily")}
+                    </FieldLabel>
+                    <Select
+                      value={jobFamilyId || NONE_OPTION}
+                      onValueChange={(value) =>
+                        form.setValue(
+                          "jobFamilyId",
+                          value === NONE_OPTION ? "" : value,
+                          { shouldValidate: true },
+                        )
+                      }
                     >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NONE_OPTION}>
-                        {t("career.noFamily")}
-                      </SelectItem>
-                      {jobFamilies.map((family) => (
-                        <SelectItem key={family.id} value={family.id}>
-                          {family.code} — {family.name}
+                      <SelectTrigger
+                        id={`career-${mode}-family`}
+                        className="w-full"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NONE_OPTION}>
+                          {t("career.noFamily")}
                         </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FieldError>
-                    {fieldError(errors.jobFamilyId?.message)}
-                  </FieldError>
+                        {jobFamilies.map((family) => (
+                          <SelectItem key={family.id} value={family.id}>
+                            {family.code} — {family.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FieldError>
+                      {fieldError(errors.jobFamilyId?.message)}
+                    </FieldError>
+                  </Field>
+                </FormSectionGrid>
+                <Field
+                  orientation="horizontal"
+                  className="rounded-lg border border-border p-4"
+                >
+                  <FieldLabel htmlFor={`career-${mode}-active`}>
+                    {t("career.active")}
+                  </FieldLabel>
+                  <Switch
+                    id={`career-${mode}-active`}
+                    checked={active}
+                    onCheckedChange={(checked) =>
+                      form.setValue("active", checked, {
+                        shouldValidate: true,
+                      })
+                    }
+                  />
                 </Field>
-              </div>
-              <div className="flex flex-col gap-3">
-                <p className="text-sm font-medium">{t("career.nextRoles")}</p>
+              </FormSection>
+              <FormSection
+                title={t("career.sections.nextRoles")}
+                actions={
+                  <AddRowButton onClick={() => append(emptyRow())}>
+                    {t("career.addRole")}
+                  </AddRowButton>
+                }
+              >
                 {fields.map((field, index) => {
                   const rowErrors = errors.nextRoles?.[index];
                   return (
-                    <div
+                    <RepeatableRowEditor
                       key={field.id}
-                      className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_1fr_auto]"
-                    >
-                      <Field data-invalid={!!rowErrors?.positionId}>
-                        <FieldLabel htmlFor={`career-${mode}-role-${index}`}>
-                          {t("career.role")}
-                        </FieldLabel>
-                        <Select
-                          value={
-                            nextRolesWatch?.[index]?.positionId || NONE_OPTION
-                          }
-                          onValueChange={(value) =>
-                            form.setValue(
-                              `nextRoles.${index}.positionId`,
-                              value === NONE_OPTION ? "" : value,
-                              { shouldValidate: true },
-                            )
-                          }
-                        >
-                          <SelectTrigger
-                            id={`career-${mode}-role-${index}`}
-                            className="w-full"
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value={NONE_OPTION}>
-                              {t("career.noPosition")}
-                            </SelectItem>
-                            {positions.map((position) => (
-                              <SelectItem key={position.id} value={position.id}>
-                                {position.title}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FieldError>
-                          {fieldError(rowErrors?.positionId?.message)}
-                        </FieldError>
-                      </Field>
-                      <Field data-invalid={!!rowErrors?.notes}>
-                        <FieldLabel htmlFor={`career-${mode}-notes-${index}`}>
-                          {t("career.notes")}
-                        </FieldLabel>
-                        <Input
-                          id={`career-${mode}-notes-${index}`}
-                          aria-invalid={!!rowErrors?.notes}
-                          {...form.register(`nextRoles.${index}.notes`)}
-                        />
-                        <FieldError>
-                          {fieldError(rowErrors?.notes?.message)}
-                        </FieldError>
-                      </Field>
-                      <div className="flex items-end">
+                      index={index}
+                      title={`${t("career.role")} ${index + 1}`}
+                      actions={
                         <Button
                           type="button"
                           variant="ghost"
@@ -343,8 +328,64 @@ export function CareerPathDialog({
                           <Trash02Icon />
                           {t("career.removeRole")}
                         </Button>
+                      }
+                    >
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <Field data-invalid={!!rowErrors?.positionId}>
+                          <FieldLabel htmlFor={`career-${mode}-role-${index}`}>
+                            {t("career.role")}
+                          </FieldLabel>
+                          <Select
+                            value={
+                              nextRolesWatch?.[index]?.positionId || NONE_OPTION
+                            }
+                            onValueChange={(value) =>
+                              form.setValue(
+                                `nextRoles.${index}.positionId`,
+                                value === NONE_OPTION ? "" : value,
+                                { shouldValidate: true },
+                              )
+                            }
+                          >
+                            <SelectTrigger
+                              id={`career-${mode}-role-${index}`}
+                              className="w-full"
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value={NONE_OPTION}>
+                                {t("career.noPosition")}
+                              </SelectItem>
+                              {positions.map((position) => (
+                                <SelectItem
+                                  key={position.id}
+                                  value={position.id}
+                                >
+                                  {position.title}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FieldError>
+                            {fieldError(rowErrors?.positionId?.message)}
+                          </FieldError>
+                        </Field>
+                        <Field data-invalid={!!rowErrors?.notes}>
+                          <FieldLabel htmlFor={`career-${mode}-notes-${index}`}>
+                            {t("career.notes")}
+                          </FieldLabel>
+                          <Input
+                            id={`career-${mode}-notes-${index}`}
+                            aria-invalid={!!rowErrors?.notes}
+                            {...form.register(`nextRoles.${index}.notes`)}
+                          />
+                          <FieldError>
+                            {fieldError(rowErrors?.notes?.message)}
+                          </FieldError>
+                        </Field>
                       </div>
-                    </div>
+                    </RepeatableRowEditor>
                   );
                 })}
                 {errors.nextRoles?.message ? (
@@ -352,111 +393,98 @@ export function CareerPathDialog({
                     {fieldError(errors.nextRoles.message)}
                   </FieldError>
                 ) : null}
-                <div className="flex justify-start">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => append(emptyRow())}
-                  >
-                    <PlusIcon />
-                    {t("career.addRole")}
-                  </Button>
+              </FormSection>
+              <details
+                open={criteriaExpanded}
+                onToggle={(event) =>
+                  setCriteriaExpanded(event.currentTarget.open)
+                }
+                className="rounded-xl border border-border bg-card"
+              >
+                <summary className="cursor-pointer list-none px-4 py-3 text-base font-medium tracking-tight sm:px-5">
+                  {t("career.sections.criteria")}
+                </summary>
+                <div className="border-t border-border p-4 sm:p-5">
+                  <FormSectionGrid>
+                    <Field
+                      data-invalid={!!errors.criteria?.minPerformanceRating}
+                    >
+                      <FieldLabel htmlFor={`career-${mode}-min-rating`}>
+                        {t("criteria.minPerformanceRating")}
+                      </FieldLabel>
+                      <Input
+                        id={`career-${mode}-min-rating`}
+                        type="number"
+                        step="any"
+                        min={0}
+                        {...form.register("criteria.minPerformanceRating", {
+                          setValueAs: parseOptionalNumberInput,
+                        })}
+                      />
+                      <FieldError>
+                        {fieldError(
+                          errors.criteria?.minPerformanceRating?.message,
+                        )}
+                      </FieldError>
+                    </Field>
+                    <Field data-invalid={!!errors.criteria?.maxCompetencyGap}>
+                      <FieldLabel htmlFor={`career-${mode}-max-gap`}>
+                        {t("criteria.maxCompetencyGap")}
+                      </FieldLabel>
+                      <Input
+                        id={`career-${mode}-max-gap`}
+                        type="number"
+                        step={1}
+                        min={0}
+                        {...form.register("criteria.maxCompetencyGap", {
+                          setValueAs: parseOptionalNumberInput,
+                        })}
+                      />
+                      <FieldError>
+                        {fieldError(errors.criteria?.maxCompetencyGap?.message)}
+                      </FieldError>
+                    </Field>
+                    <Field data-invalid={!!errors.criteria?.minTenureYears}>
+                      <FieldLabel htmlFor={`career-${mode}-min-tenure`}>
+                        {t("criteria.minTenureYears")}
+                      </FieldLabel>
+                      <Input
+                        id={`career-${mode}-min-tenure`}
+                        type="number"
+                        step="any"
+                        min={0}
+                        {...form.register("criteria.minTenureYears", {
+                          setValueAs: parseOptionalNumberInput,
+                        })}
+                      />
+                      <FieldError>
+                        {fieldError(errors.criteria?.minTenureYears?.message)}
+                      </FieldError>
+                    </Field>
+                    <Field
+                      data-invalid={!!errors.criteria?.maxOpenDevelopmentPlans}
+                    >
+                      <FieldLabel htmlFor={`career-${mode}-max-plans`}>
+                        {t("criteria.maxOpenDevelopmentPlans")}
+                      </FieldLabel>
+                      <Input
+                        id={`career-${mode}-max-plans`}
+                        type="number"
+                        step={1}
+                        min={0}
+                        {...form.register("criteria.maxOpenDevelopmentPlans", {
+                          setValueAs: parseOptionalNumberInput,
+                        })}
+                      />
+                      <FieldError>
+                        {fieldError(
+                          errors.criteria?.maxOpenDevelopmentPlans?.message,
+                        )}
+                      </FieldError>
+                    </Field>
+                  </FormSectionGrid>
                 </div>
-              </div>
-              <div className="flex flex-col gap-3">
-                <p className="text-sm font-medium">
-                  {t("career.criteriaTitle")}
-                </p>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field data-invalid={!!errors.criteria?.minPerformanceRating}>
-                    <FieldLabel htmlFor={`career-${mode}-min-rating`}>
-                      {t("criteria.minPerformanceRating")}
-                    </FieldLabel>
-                    <Input
-                      id={`career-${mode}-min-rating`}
-                      type="number"
-                      step="any"
-                      min={0}
-                      {...form.register("criteria.minPerformanceRating", {
-                        setValueAs: parseOptionalNumberInput,
-                      })}
-                    />
-                    <FieldError>
-                      {fieldError(
-                        errors.criteria?.minPerformanceRating?.message,
-                      )}
-                    </FieldError>
-                  </Field>
-                  <Field data-invalid={!!errors.criteria?.maxCompetencyGap}>
-                    <FieldLabel htmlFor={`career-${mode}-max-gap`}>
-                      {t("criteria.maxCompetencyGap")}
-                    </FieldLabel>
-                    <Input
-                      id={`career-${mode}-max-gap`}
-                      type="number"
-                      step={1}
-                      min={0}
-                      {...form.register("criteria.maxCompetencyGap", {
-                        setValueAs: parseOptionalNumberInput,
-                      })}
-                    />
-                    <FieldError>
-                      {fieldError(errors.criteria?.maxCompetencyGap?.message)}
-                    </FieldError>
-                  </Field>
-                  <Field data-invalid={!!errors.criteria?.minTenureYears}>
-                    <FieldLabel htmlFor={`career-${mode}-min-tenure`}>
-                      {t("criteria.minTenureYears")}
-                    </FieldLabel>
-                    <Input
-                      id={`career-${mode}-min-tenure`}
-                      type="number"
-                      step="any"
-                      min={0}
-                      {...form.register("criteria.minTenureYears", {
-                        setValueAs: parseOptionalNumberInput,
-                      })}
-                    />
-                    <FieldError>
-                      {fieldError(errors.criteria?.minTenureYears?.message)}
-                    </FieldError>
-                  </Field>
-                  <Field
-                    data-invalid={!!errors.criteria?.maxOpenDevelopmentPlans}
-                  >
-                    <FieldLabel htmlFor={`career-${mode}-max-plans`}>
-                      {t("criteria.maxOpenDevelopmentPlans")}
-                    </FieldLabel>
-                    <Input
-                      id={`career-${mode}-max-plans`}
-                      type="number"
-                      step={1}
-                      min={0}
-                      {...form.register("criteria.maxOpenDevelopmentPlans", {
-                        setValueAs: parseOptionalNumberInput,
-                      })}
-                    />
-                    <FieldError>
-                      {fieldError(
-                        errors.criteria?.maxOpenDevelopmentPlans?.message,
-                      )}
-                    </FieldError>
-                  </Field>
-                </div>
-              </div>
-              <Field orientation="horizontal">
-                <FieldLabel htmlFor={`career-${mode}-active`}>
-                  {t("career.active")}
-                </FieldLabel>
-                <Switch
-                  id={`career-${mode}-active`}
-                  checked={active}
-                  onCheckedChange={(checked) =>
-                    form.setValue("active", checked, { shouldValidate: true })
-                  }
-                />
-              </Field>
+              </details>
             </FieldGroup>
           </form>
           <DialogFooter>

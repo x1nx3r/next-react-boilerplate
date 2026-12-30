@@ -5,13 +5,13 @@ import { getLocale, getTranslations } from "next-intl/server";
 import {
   ArrowLeftIcon as ArrowLeft,
   Coins01Icon as CompensationIcon,
+  Edit02Icon as Edit,
 } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { EmployeeAttendanceTab } from "@/components/attendance/employee-attendance-tab";
 import { LeaveBalanceDialog } from "@/components/attendance/leave-balance-dialog";
 import { ProfilePolicyTab } from "@/components/attendance/profile-policy-tab";
 import { EmployeeInvitationButton } from "@/components/identity/employee-invitation-button";
-import { EditEmployeeDialog } from "@/components/people/edit-employee-dialog";
 import { ProfileDocumentsTab } from "@/components/people/profile-documents-tab";
 import { ProfileField } from "@/components/people/profile-field";
 import { ProfilePhotoCard } from "@/components/people/profile-photo-card";
@@ -62,7 +62,6 @@ import {
 import { DomainError } from "@/lib/platform/errors";
 import {
   displayFieldValue,
-  employeeProfileFormDefaults,
   formatDetailValue,
   GENDER_VALUES,
   isMaskedField,
@@ -401,11 +400,12 @@ export default async function EmployeeDetailPage({
               <EmployeeInvitationButton user={invitableAccount} />
             ) : null}
             {canUpdate ? (
-              <EditEmployeeDialog
-                employeeId={detail.employeeId}
-                initialValues={employeeProfileFormDefaults(person)}
-                maskedFields={maskedFields}
-              />
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/people/${detail.employeeId}/edit` as Route}>
+                  <Edit />
+                  {allText("common.edit")}
+                </Link>
+              </Button>
             ) : null}
           </>
         }

@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FormSection } from "@/components/common/form-section";
 import { DialogErrorBoundary } from "@/components/organization/dialog-error-boundary";
 import { Button } from "@/components/ui/button";
 import {
@@ -200,7 +201,7 @@ export function SalaryComponentDialog({
           {mode === "create" ? t("new") : tAll("common.edit")}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
           <DialogHeader>
             <DialogTitle>
@@ -215,187 +216,191 @@ export function SalaryComponentDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup className="gap-4">
               <FormAlert message={formError} />
-              <input type="hidden" {...form.register("clientRequestId")} />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field data-invalid={!!form.formState.errors.code}>
-                  <FieldLabel htmlFor="salary-component-code">
-                    {t("fields.code")}
-                  </FieldLabel>
-                  <Input
-                    id="salary-component-code"
-                    className="font-mono uppercase read-only:bg-muted/50"
-                    readOnly={mode === "edit"}
-                    autoComplete="off"
-                    aria-invalid={!!form.formState.errors.code}
-                    {...form.register("code")}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {t("fields.codeHint")}
-                  </p>
-                  <FieldError>
-                    {fieldError(form.formState.errors.code?.message)}
-                  </FieldError>
-                </Field>
-                <Field data-invalid={!!form.formState.errors.name}>
-                  <FieldLabel htmlFor="salary-component-name">
-                    {t("fields.name")}
-                  </FieldLabel>
-                  <Input
-                    id="salary-component-name"
-                    autoComplete="off"
-                    aria-invalid={!!form.formState.errors.name}
-                    {...form.register("name")}
-                  />
-                  <FieldError>
-                    {fieldError(form.formState.errors.name?.message)}
-                  </FieldError>
-                </Field>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field data-invalid={!!form.formState.errors.type}>
-                  <FieldLabel htmlFor="salary-component-type">
-                    {t("fields.type")}
-                  </FieldLabel>
-                  <Select value={type} onValueChange={handleTypeChange}>
-                    <SelectTrigger
-                      id="salary-component-type"
-                      className="w-full"
-                      aria-invalid={!!form.formState.errors.type}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {SALARY_COMPONENT_TYPE_VALUES.map((value) => (
-                        <SelectItem key={value} value={value}>
-                          {t(`types.${value}`)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FieldError>
-                    {fieldError(form.formState.errors.type?.message)}
-                  </FieldError>
-                </Field>
-                <Field data-invalid={!!form.formState.errors.defaultAmount}>
-                  <FieldLabel htmlFor="salary-component-default-amount">
-                    {t("fields.defaultAmount")}
-                  </FieldLabel>
-                  <Input
-                    id="salary-component-default-amount"
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    inputMode="decimal"
-                    aria-invalid={!!form.formState.errors.defaultAmount}
-                    {...form.register("defaultAmount")}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {t("fields.defaultAmountHint")}
-                  </p>
-                  <FieldError>
-                    {fieldError(form.formState.errors.defaultAmount?.message)}
-                  </FieldError>
-                </Field>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field data-invalid={!!form.formState.errors.bpjsCategory}>
-                  <FieldLabel htmlFor="salary-component-bpjs">
-                    {t("fields.bpjsCategory")}
-                  </FieldLabel>
-                  <Select
-                    value={bpjsCategory}
-                    onValueChange={(value) =>
-                      form.setValue(
-                        "bpjsCategory",
-                        value as BpjsCategoryFormValue,
-                        { shouldValidate: true },
-                      )
-                    }
-                    disabled={type === "EARNING"}
-                  >
-                    <SelectTrigger
-                      id="salary-component-bpjs"
-                      className="w-full"
-                      aria-invalid={!!form.formState.errors.bpjsCategory}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {BPJS_CATEGORY_FORM_VALUES.map((value) => (
-                        <SelectItem key={value} value={value}>
-                          {value === "NONE"
-                            ? t("fields.bpjsCategoryNone")
-                            : t(`bpjsCategories.${value}`)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">
-                    {t("fields.bpjsCategoryHint")}
-                  </p>
-                  <FieldError>
-                    {fieldError(form.formState.errors.bpjsCategory?.message)}
-                  </FieldError>
-                </Field>
-                <div className="flex flex-col gap-4">
-                  <div className="flex items-start justify-between gap-3 rounded-lg border border-border p-3">
-                    <div className="flex flex-col gap-1">
-                      <FieldLabel htmlFor="salary-component-taxable">
-                        {t("fields.taxable")}
-                      </FieldLabel>
-                      <p className="text-xs text-muted-foreground">
-                        {t("fields.taxableHint")}
-                      </p>
-                    </div>
-                    <Switch
-                      id="salary-component-taxable"
-                      checked={taxable}
-                      onCheckedChange={(checked) =>
-                        form.setValue("taxable", checked, {
-                          shouldValidate: true,
-                        })
-                      }
+              <FormSection title={t("sections.component")}>
+                <input type="hidden" {...form.register("clientRequestId")} />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field data-invalid={!!form.formState.errors.code}>
+                    <FieldLabel htmlFor="salary-component-code">
+                      {t("fields.code")}
+                    </FieldLabel>
+                    <Input
+                      id="salary-component-code"
+                      className="font-mono uppercase read-only:bg-muted/50"
+                      readOnly={mode === "edit"}
+                      autoComplete="off"
+                      aria-invalid={!!form.formState.errors.code}
+                      {...form.register("code")}
                     />
-                  </div>
-                  <div className="flex items-start justify-between gap-3 rounded-lg border border-border p-3">
-                    <div className="flex flex-col gap-1">
-                      <FieldLabel htmlFor="salary-component-pph21">
-                        {t("fields.pph21Flag")}
-                      </FieldLabel>
-                      <p className="text-xs text-muted-foreground">
-                        {t("fields.pph21FlagHint")}
-                      </p>
-                    </div>
-                    <Switch
-                      id="salary-component-pph21"
-                      checked={pph21Flag}
-                      disabled={type !== "DEDUCTION"}
-                      onCheckedChange={(checked) =>
-                        form.setValue("pph21Flag", checked, {
-                          shouldValidate: true,
-                        })
-                      }
+                    <p className="text-xs text-muted-foreground">
+                      {t("fields.codeHint")}
+                    </p>
+                    <FieldError>
+                      {fieldError(form.formState.errors.code?.message)}
+                    </FieldError>
+                  </Field>
+                  <Field data-invalid={!!form.formState.errors.name}>
+                    <FieldLabel htmlFor="salary-component-name">
+                      {t("fields.name")}
+                    </FieldLabel>
+                    <Input
+                      id="salary-component-name"
+                      autoComplete="off"
+                      aria-invalid={!!form.formState.errors.name}
+                      {...form.register("name")}
                     />
+                    <FieldError>
+                      {fieldError(form.formState.errors.name?.message)}
+                    </FieldError>
+                  </Field>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field data-invalid={!!form.formState.errors.type}>
+                    <FieldLabel htmlFor="salary-component-type">
+                      {t("fields.type")}
+                    </FieldLabel>
+                    <Select value={type} onValueChange={handleTypeChange}>
+                      <SelectTrigger
+                        id="salary-component-type"
+                        className="w-full"
+                        aria-invalid={!!form.formState.errors.type}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SALARY_COMPONENT_TYPE_VALUES.map((value) => (
+                          <SelectItem key={value} value={value}>
+                            {t(`types.${value}`)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FieldError>
+                      {fieldError(form.formState.errors.type?.message)}
+                    </FieldError>
+                  </Field>
+                  <Field data-invalid={!!form.formState.errors.defaultAmount}>
+                    <FieldLabel htmlFor="salary-component-default-amount">
+                      {t("fields.defaultAmount")}
+                    </FieldLabel>
+                    <Input
+                      id="salary-component-default-amount"
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      inputMode="decimal"
+                      aria-invalid={!!form.formState.errors.defaultAmount}
+                      {...form.register("defaultAmount")}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {t("fields.defaultAmountHint")}
+                    </p>
+                    <FieldError>
+                      {fieldError(form.formState.errors.defaultAmount?.message)}
+                    </FieldError>
+                  </Field>
+                </div>
+              </FormSection>
+              <FormSection title={t("sections.tax")}>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field data-invalid={!!form.formState.errors.bpjsCategory}>
+                    <FieldLabel htmlFor="salary-component-bpjs">
+                      {t("fields.bpjsCategory")}
+                    </FieldLabel>
+                    <Select
+                      value={bpjsCategory}
+                      onValueChange={(value) =>
+                        form.setValue(
+                          "bpjsCategory",
+                          value as BpjsCategoryFormValue,
+                          { shouldValidate: true },
+                        )
+                      }
+                      disabled={type === "EARNING"}
+                    >
+                      <SelectTrigger
+                        id="salary-component-bpjs"
+                        className="w-full"
+                        aria-invalid={!!form.formState.errors.bpjsCategory}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {BPJS_CATEGORY_FORM_VALUES.map((value) => (
+                          <SelectItem key={value} value={value}>
+                            {value === "NONE"
+                              ? t("fields.bpjsCategoryNone")
+                              : t(`bpjsCategories.${value}`)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                      {t("fields.bpjsCategoryHint")}
+                    </p>
+                    <FieldError>
+                      {fieldError(form.formState.errors.bpjsCategory?.message)}
+                    </FieldError>
+                  </Field>
+                  <div className="flex flex-col gap-4">
+                    <div className="flex items-start justify-between gap-3 rounded-lg border border-border p-3">
+                      <div className="flex flex-col gap-1">
+                        <FieldLabel htmlFor="salary-component-taxable">
+                          {t("fields.taxable")}
+                        </FieldLabel>
+                        <p className="text-xs text-muted-foreground">
+                          {t("fields.taxableHint")}
+                        </p>
+                      </div>
+                      <Switch
+                        id="salary-component-taxable"
+                        checked={taxable}
+                        onCheckedChange={(checked) =>
+                          form.setValue("taxable", checked, {
+                            shouldValidate: true,
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="flex items-start justify-between gap-3 rounded-lg border border-border p-3">
+                      <div className="flex flex-col gap-1">
+                        <FieldLabel htmlFor="salary-component-pph21">
+                          {t("fields.pph21Flag")}
+                        </FieldLabel>
+                        <p className="text-xs text-muted-foreground">
+                          {t("fields.pph21FlagHint")}
+                        </p>
+                      </div>
+                      <Switch
+                        id="salary-component-pph21"
+                        checked={pph21Flag}
+                        disabled={type !== "DEDUCTION"}
+                        onCheckedChange={(checked) =>
+                          form.setValue("pph21Flag", checked, {
+                            shouldValidate: true,
+                          })
+                        }
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={pending}
-                  onClick={() => setOpen(false)}
-                >
-                  {tAll("common.cancel")}
-                </Button>
-                <Button type="submit" disabled={pending}>
-                  {pending ? <Spinner /> : null}
-                  {mode === "create"
-                    ? t("actions.submitCreate")
-                    : t("actions.submitSave")}
-                </Button>
-              </DialogFooter>
+              </FormSection>
             </FieldGroup>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={pending}
+                onClick={() => setOpen(false)}
+              >
+                {tAll("common.cancel")}
+              </Button>
+              <Button type="submit" disabled={pending}>
+                {pending ? <Spinner /> : null}
+                {mode === "create"
+                  ? t("actions.submitCreate")
+                  : t("actions.submitSave")}
+              </Button>
+            </DialogFooter>
           </form>
         </DialogErrorBoundary>
       </DialogContent>

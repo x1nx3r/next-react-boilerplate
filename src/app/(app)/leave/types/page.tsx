@@ -3,7 +3,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
-import { LeaveTypeDialog } from "@/components/attendance/leave-type-dialog";
 import { LeaveTypeStatusButton } from "@/components/attendance/leave-type-status-button";
 import type { LeaveTypeView } from "@/components/attendance/types";
 import { Badge } from "@/components/ui/badge";
@@ -26,7 +25,6 @@ import {
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import { listLeaveTypes } from "@/lib/attendance/leave-types";
-import { listMasterValues } from "@/lib/people/org-queries";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 type StatusFilter = "ACTIVE" | "ARCHIVED" | "ALL";
@@ -59,24 +57,14 @@ export default async function LeaveTypesPage({
     redirect("/403");
   }
   const statusFilter = parseStatusFilter(query.status);
-  const [t, tAll, list, masterValues] = await Promise.all([
+  const [t, tAll, list] = await Promise.all([
     getTranslations("attendance.leaveTypes"),
     getTranslations(),
     listLeaveTypes(actor, {
       active: statusFilter === "ALL" ? undefined : statusFilter === "ACTIVE",
       limit: 200,
     }),
-    can(actor, "hris.master.read")
-      ? listMasterValues(actor, {
-          type: "EMPLOYMENT_TYPE",
-          active: true,
-        }).catch(() => [])
-      : Promise.resolve([]),
   ]);
-  const employmentTypes = masterValues.map((value) => ({
-    code: value.code,
-    name: value.name,
-  }));
   const leaveTypes: LeaveTypeView[] = list.data.map((row) => {
     const policy =
       row.expiryPolicy &&
@@ -122,10 +110,9 @@ export default async function LeaveTypesPage({
                   {tAll("attendance.policy.tabs.leave")}
                 </Link>
               </Button>
-              <LeaveTypeDialog
-                mode="create"
-                employmentTypes={employmentTypes}
-              />
+              <Button asChild size="sm">
+                <Link href={"/leave/types/new" as Route}>{t("new")}</Link>
+              </Button>
             </div>
           ) : null
         }
@@ -165,10 +152,9 @@ export default async function LeaveTypesPage({
           </EmptyHeader>
           {canManage ? (
             <EmptyContent>
-              <LeaveTypeDialog
-                mode="create"
-                employmentTypes={employmentTypes}
-              />
+              <Button asChild size="sm">
+                <Link href={"/leave/types/new" as Route}>{t("new")}</Link>
+              </Button>
             </EmptyContent>
           ) : null}
         </Empty>
@@ -230,11 +216,13 @@ export default async function LeaveTypesPage({
                   {canManage ? (
                     <TableCell className="text-right">
                       <div className="flex flex-wrap justify-end gap-2">
-                        <LeaveTypeDialog
-                          mode="edit"
-                          leaveType={leaveType}
-                          employmentTypes={employmentTypes}
-                        />
+                        <Button asChild size="sm" variant="outline">
+                          <Link
+                            href={`/leave/types/${leaveType.id}/edit` as Route}
+                          >
+                            {tAll("common.edit")}
+                          </Link>
+                        </Button>
                         <LeaveTypeStatusButton leaveType={leaveType} />
                       </div>
                     </TableCell>

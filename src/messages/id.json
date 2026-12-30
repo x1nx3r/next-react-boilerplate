@@ -69,7 +69,11 @@
     "add": "Tambah",
     "pagination": "Navigasi halaman",
     "breadcrumb": "Jejak navigasi",
-    "pageNumber": "Halaman {page}"
+    "pageNumber": "Halaman {page}",
+    "formSteps": "Langkah formulir",
+    "stepProgress": "Langkah {current} dari {total}",
+    "formErrors": "{count} galat",
+    "review": "Tinjau"
   },
   "nav": {
     "dashboard": "Dasbor",
@@ -568,7 +572,12 @@
       "initialPassword": "Kata sandi awal",
       "initialPasswordHint": "Opsional. Minimal 8 karakter; akun tetap menunggu hingga diaktifkan.",
       "submit": "Buat pengguna",
-      "submitPending": "Membuat..."
+      "submitPending": "Membuat...",
+      "sections": {
+        "account": "Akun",
+        "access": "Akses"
+      },
+      "selectedCount": "{count} dipilih"
     },
     "impersonation": {
       "action": "Samar",
@@ -656,7 +665,12 @@
       "systemNameReadOnly": "Nama peran sistem tidak dapat diubah.",
       "permissionsHint": "Pilih minimal satu izin.",
       "searchPermissions": "Cari izin...",
-      "selectedCount": "{count} dipilih"
+      "selectedCount": "{count} dipilih",
+      "sections": {
+        "details": "Detail peran",
+        "permissions": "Hak akses"
+      },
+      "selectModule": "Pilih semua {module}"
     },
     "actions": {
       "create": "Buat peran",
@@ -995,7 +1009,12 @@
       "effectiveTo": "Berlaku sampai",
       "effectiveToHint": "Kosongkan jika tanpa tanggal berakhir.",
       "create": "Berikan cakupan",
-      "save": "Simpan perubahan"
+      "save": "Simpan perubahan",
+      "sections": {
+        "target": "Target",
+        "effective": "Periode berlaku"
+      },
+      "scopeHint": "Target perusahaan dan unit organisasi bergantung pada jenis cakupan yang dipilih."
     },
     "status": {
       "active": "Efektif",
@@ -1137,7 +1156,12 @@
       "parent": "Unit induk",
       "parentNone": "Tanpa induk (akar)",
       "submitCreate": "Buat unit",
-      "submitSave": "Simpan perubahan"
+      "submitSave": "Simpan perubahan",
+      "sections": {
+        "placement": "Penempatan",
+        "identity": "Identitas"
+      },
+      "parentHint": "Induk menentukan posisi unit ini dalam pohon organisasi."
     },
     "positions": {
       "create": "Jabatan baru",
@@ -1192,6 +1216,10 @@
         "parent": "Induk",
         "description": "Deskripsi",
         "status": "Status"
+      },
+      "sections": {
+        "value": "Nilai",
+        "details": "Detail"
       }
     },
     "enums": {
@@ -1465,7 +1493,12 @@
           "APPLIED": "Diterapkan",
           "REJECTED": "Ditolak",
           "CANCELLED": "Dibatalkan"
-        }
+        },
+        "sections": {
+          "event": "Peristiwa",
+          "details": "Detail peristiwa"
+        },
+        "effectiveDateHint": "Perubahan berlaku pada tanggal ini dan mungkin memerlukan persetujuan."
       },
       "documents": {
         "title": "Judul (opsional)",
@@ -1947,7 +1980,11 @@
       "active": "Aktif",
       "submitCreate": "Buat lokasi",
       "submitSave": "Simpan lokasi",
-      "mapLabel": "Lokasi di peta"
+      "mapLabel": "Lokasi di peta",
+      "sections": {
+        "site": "Lokasi kerja",
+        "geofence": "Geofence"
+      }
     },
     "shifts": {
       "empty": "Belum ada shift",
@@ -1982,7 +2019,12 @@
       "lateToleranceMinutes": "Toleransi terlambat (menit)",
       "active": "Aktif",
       "submitCreate": "Buat shift",
-      "submitSave": "Simpan shift"
+      "submitSave": "Simpan shift",
+      "sections": {
+        "identity": "Identitas",
+        "schedule": "Jadwal"
+      },
+      "crossesMidnightHint": "Jika aktif, waktu selesai jatuh pada hari berikutnya."
     },
     "schedules": {
       "empty": "Belum ada jadwal",
@@ -2037,7 +2079,12 @@
       },
       "orgUnits": "Unit organisasi",
       "noOrgUnits": "Tidak ada unit organisasi aktif di perusahaan ini.",
-      "submitChange": "Terapkan perubahan"
+      "submitChange": "Terapkan perubahan",
+      "sections": {
+        "scope": "Cakupan",
+        "timing": "Waktu",
+        "workingDays": "Hari kerja"
+      }
     },
     "field": {
       "invalidNumber": "Masukkan angka yang valid.",
@@ -2374,6 +2421,11 @@
         "MONTHLY": "Bulanan",
         "NONE": "Tidak ada"
       },
+      "tabs": {
+        "general": "Umum",
+        "accrual": "Akrual & Kuota",
+        "eligibility": "Lampiran & Kelayakan"
+      },
       "yes": "Ya",
       "no": "Tidak",
       "fields": {
@@ -2484,11 +2536,17 @@
           "access": "Akses WFH",
           "quotaPeriod": "Periode kuota",
           "quotaDays": "Batas kuota (hari)",
-          "quotaDaysHint": "Biarkan kosong untuk mengikuti batas kebijakan. Nol berarti tanpa batas."
+          "quotaDaysHint": "Biarkan kosong untuk mengikuti batas kebijakan. Nol berarti tanpa batas.",
+          "quotaPeriodHint": "Gunakan default kebijakan untuk mewarisi periode kuota perusahaan."
         },
         "messages": {
           "saved": "Override WFH disimpan."
-        }
+        },
+        "sections": {
+          "policy": "Kebijakan",
+          "reason": "Alasan"
+        },
+        "quotaDisabledHint": "Pengaturan kuota tidak digunakan saat akses WFH tidak diizinkan."
       },
       "leave": {
         "cardTitle": "Kuota cuti",
@@ -2865,7 +2923,13 @@
         "amount": "Nominal",
         "reason": "Alasan",
         "submit": "Buat penyesuaian",
-        "success": "Penyesuaian dikirim untuk persetujuan."
+        "success": "Penyesuaian dikirim untuk persetujuan.",
+        "sections": {
+          "target": "Target",
+          "adjustment": "Penyesuaian"
+        },
+        "amountHint": "Masukkan nominal dalam mata uang penggajian.",
+        "selectedRunValue": "Run terpilih: {run}"
       }
     },
     "payslips": {
@@ -3003,6 +3067,10 @@
         "bpjsCategoryHint": "Dipakai komponen potongan dan biaya pemberi kerja dalam perhitungan BPJS.",
         "pph21Flag": "Komponen PPh 21",
         "pph21FlagHint": "Pakai komponen potongan ini untuk menyimpan hasil perhitungan PPh 21."
+      },
+      "sections": {
+        "component": "Komponen",
+        "tax": "Pajak & BPJS"
       }
     },
     "settings": {
@@ -3137,6 +3205,10 @@
       },
       "messages": {
         "created": "Catatan kompensasi ditambahkan."
+      },
+      "sections": {
+        "employeeSalary": "Karyawan & gaji",
+        "allowances": "Tunjangan"
       }
     }
   },
@@ -3281,6 +3353,10 @@
         "scale": "Skala",
         "calibration": "Kalibrasi",
         "status": "Status"
+      },
+      "sections": {
+        "schedule": "Jadwal & cakupan",
+        "scoring": "Penilaian & kalibrasi"
       }
     },
     "cycleDetail": {
@@ -3373,7 +3449,11 @@
       "peerDescription": "Nilai {name} pada sasarannya.",
       "peerDescriptionSelf": "Nilai rekan ini pada sasarannya.",
       "comments": "Komentar",
-      "submit": "Kirim penilaian"
+      "submit": "Kirim penilaian",
+      "sections": {
+        "scores": "Nilai"
+      },
+      "ratingHint": "Skala 1–{max}"
     },
     "my": {
       "title": "Kinerja saya",
@@ -3491,7 +3571,12 @@
       "levelsJson": "Level (JSON)",
       "levelsPlaceholder": "Array JSON opsional: ['{'\"level\": 1, \"label\": \"Dasar\", \"description\": \"…\"'}']",
       "submitCreate": "Buat kompetensi",
-      "submitSave": "Simpan perubahan"
+      "submitSave": "Simpan perubahan",
+      "sections": {
+        "identity": "Identitas",
+        "definition": "Definisi"
+      },
+      "levelsHint": "Masukkan array JSON level dengan level, label, dan deskripsi opsional."
     },
     "mappings": {
       "create": "Pemetaan baru",
@@ -3510,7 +3595,12 @@
       "requiredYes": "Wajib",
       "requiredNo": "Opsional",
       "optionalHint": "Pemetaan opsional bersifat informatif.",
-      "createConfirm": "Simpan pemetaan"
+      "createConfirm": "Simpan pemetaan",
+      "sections": {
+        "mapping": "Pemetaan",
+        "requirement": "Persyaratan"
+      },
+      "frameworkContext": "Kerangka: {name} ({count} kompetensi)"
     },
     "gaps": {
       "compute": "Hitung kesenjangan",
@@ -3567,7 +3657,12 @@
       "closeTitle": "Tutup rencana pengembangan",
       "closeDescription": "Tandai rencana selesai dan tutup dengan catatan evaluasi.",
       "evaluationNote": "Catatan evaluasi",
-      "closeConfirm": "Tutup rencana"
+      "closeConfirm": "Tutup rencana",
+      "steps": {
+        "setup": "Persiapan",
+        "items": "Item rencana",
+        "review": "Tinjau"
+      }
     },
     "career": {
       "title": "Karier",
@@ -3618,7 +3713,12 @@
       "submitSave": "Simpan perubahan",
       "unknown": "Tidak tersedia",
       "tabReadiness": "Kesiapan",
-      "tabPaths": "Jalur karier"
+      "tabPaths": "Jalur karier",
+      "sections": {
+        "path": "Jalur",
+        "nextRoles": "Peran berikutnya",
+        "criteria": "Kriteria kesiapan lanjutan"
+      }
     },
     "criteria": {
       "minPerformanceRating": "Nilai kinerja minimum",
@@ -3790,6 +3890,12 @@
         "criterionMaxScore": "Skor maksimum",
         "closeReason": "Alasan penutupan",
         "activeApplications": "Lamaran aktif"
+      },
+      "sections": {
+        "basics": "Dasar",
+        "assignment": "Penugasan",
+        "pipeline": "Pipeline",
+        "scorecard": "Scorecard & tinjau"
       }
     },
     "vacancyDetail": {
@@ -3961,8 +4067,18 @@
         "score": "Skor",
         "comment": "Komentar",
         "recommendation": "Rekomendasi",
-        "notes": "Catatan"
-      }
+        "notes": "Catatan",
+        "location": "Lokasi wawancara",
+        "url": "URL rapat"
+      },
+      "sections": {
+        "criteria": "Kriteria",
+        "recommendation": "Rekomendasi & catatan",
+        "interview": "Wawancara",
+        "logistics": "Logistik"
+      },
+      "interviewerSearch": "Cari pewawancara...",
+      "interviewerSelected": "{count} dipilih"
     },
     "offers": {
       "title": "Penawaran",
@@ -3999,8 +4115,14 @@
         "offeredSalary": "Gaji ditawarkan (IDR)",
         "status": "Status",
         "proposedStartDate": "Usulan tanggal mulai",
-        "deliveryChannel": "Kanal pengiriman"
-      }
+        "deliveryChannel": "Kanal pengiriman",
+        "expiryDate": "Tanggal kedaluwarsa"
+      },
+      "sections": {
+        "candidate": "Kandidat & templat",
+        "package": "Paket & tanggal"
+      },
+      "expiryHint": "Kosongkan untuk memakai kedaluwarsa bawaan templat."
     },
     "templates": {
       "title": "Templat penawaran",

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { PlusIcon } from "@x1nx3r/altics-react-icons";
 import { ClickableTableRow } from "@/components/common/clickable-table-row";
 import { PageHeader } from "@/components/common/page-header";
 import type { TranslateFn } from "@/components/hiring/helpers";
@@ -13,15 +14,7 @@ import {
   parseVacancyStatusFilter,
   serializeHistoryParam,
 } from "@/components/hiring/helpers";
-import {
-  listHiringCompanies,
-  listHiringDefaultPipeline,
-  listHiringEmployees,
-  listHiringEmploymentTypes,
-  listHiringOrgUnits,
-  listHiringPositions,
-} from "@/components/hiring/queries";
-import { VacancyDialog } from "@/components/hiring/vacancy-dialog";
+import { listHiringCompanies } from "@/components/hiring/queries";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -118,25 +111,8 @@ export default async function HiringVacanciesPage({
     getLocale(),
     listHiringCompanies(actor),
   ]);
-  const [positions, orgUnits, employmentTypes, employees, defaultPipeline] =
-    canEdit
-      ? await Promise.all([
-          listHiringPositions(actor),
-          listHiringOrgUnits(actor),
-          listHiringEmploymentTypes(actor),
-          listHiringEmployees(actor),
-          listHiringDefaultPipeline(actor),
-        ])
-      : [[], [], [], [], []];
   const t = tRaw as unknown as TranslateFn;
   const tAll = tAllRaw as unknown as TranslateFn;
-  const formOptions = {
-    companies,
-    positions,
-    orgUnits,
-    employmentTypes,
-    employees,
-  };
   const companyLabels = new Map(
     companies.map((company) => [
       company.id,
@@ -183,11 +159,12 @@ export default async function HiringVacanciesPage({
         description={t("vacancies.description")}
         actions={
           canEdit ? (
-            <VacancyDialog
-              mode="create"
-              options={formOptions}
-              defaultPipeline={defaultPipeline}
-            />
+            <Button asChild size="sm">
+              <Link href={"/hiring/vacancies/new" as Route}>
+                <PlusIcon />
+                {t("vacancies.create")}
+              </Link>
+            </Button>
           ) : null
         }
       />
@@ -266,11 +243,12 @@ export default async function HiringVacanciesPage({
           </EmptyHeader>
           {canEdit ? (
             <EmptyContent>
-              <VacancyDialog
-                mode="create"
-                options={formOptions}
-                defaultPipeline={defaultPipeline}
-              />
+              <Button asChild size="sm">
+                <Link href={"/hiring/vacancies/new" as Route}>
+                  <PlusIcon />
+                  {t("vacancies.create")}
+                </Link>
+              </Button>
             </EmptyContent>
           ) : null}
         </Empty>
@@ -333,12 +311,15 @@ export default async function HiringVacanciesPage({
                       {canEdit &&
                       vacancy.status !== "CLOSED" &&
                       vacancy.status !== "ARCHIVED" ? (
-                        <VacancyDialog
-                          mode="edit"
-                          vacancy={vacancy}
-                          options={formOptions}
-                          defaultPipeline={defaultPipeline}
-                        />
+                        <Button variant="outline" size="sm" asChild>
+                          <Link
+                            href={
+                              `/hiring/vacancies/${vacancy.vacancyId}/edit` as Route
+                            }
+                          >
+                            {tAll("common.edit")}
+                          </Link>
+                        </Button>
                       ) : null}
                     </div>
                   </TableCell>

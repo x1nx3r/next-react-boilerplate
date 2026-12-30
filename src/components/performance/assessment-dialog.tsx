@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FormSection } from "@/components/common/form-section";
 import { DialogErrorBoundary } from "@/components/organization/dialog-error-boundary";
 import { Button } from "@/components/ui/button";
 import {
@@ -214,6 +215,14 @@ export function AssessmentDialog({
       client_request_id: keyFor(JSON.stringify(payload)),
     });
   }
+  const hasWeights = criteria.some(
+    (criterion) => typeof criterion.weight === "number",
+  );
+  const weightTotal = criteria.reduce(
+    (sum, criterion) =>
+      sum + (typeof criterion.weight === "number" ? criterion.weight : 0),
+    0,
+  );
   const title = t(`assessment.${reviewType.toLowerCase()}Title`);
   const description = employeeLabel
     ? t(`assessment.${reviewType.toLowerCase()}Description`, {
@@ -234,7 +243,7 @@ export function AssessmentDialog({
           {triggerLabel}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
@@ -243,41 +252,65 @@ export function AssessmentDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup className="gap-4">
               <FormAlert message={formError} />
-              {criteria.map((criterion, index) => (
-                <Field
-                  key={criterion.id}
-                  data-invalid={!!form.formState.errors.scores?.[index]?.score}
-                >
-                  <FieldLabel htmlFor={`assessment-${reviewType}-${index}`}>
-                    {criterion.title}
-                    {typeof criterion.weight === "number"
-                      ? ` (${criterion.weight}%)`
-                      : ""}
-                  </FieldLabel>
-                  <input
-                    type="hidden"
-                    {...form.register(`scores.${index}.criterionId`)}
-                  />
-                  <Input
-                    id={`assessment-${reviewType}-${index}`}
-                    type="number"
-                    min={1}
-                    max={ratingScale}
-                    step={1}
-                    aria-invalid={
-                      !!form.formState.errors.scores?.[index]?.score
-                    }
-                    {...form.register(`scores.${index}.score`, {
-                      setValueAs: parseRequiredNumberInput,
-                    })}
-                  />
-                  <FieldError>
-                    {fieldError(
-                      form.formState.errors.scores?.[index]?.score?.message,
-                    )}
-                  </FieldError>
-                </Field>
-              ))}
+              <FormSection title={t("assessment.sections.scores")}>
+                <div className="flex flex-col gap-3">
+                  {criteria.map((criterion, index) => (
+                    <Field
+                      key={criterion.id}
+                      data-invalid={
+                        !!form.formState.errors.scores?.[index]?.score
+                      }
+                      className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-[1fr_160px] sm:items-start"
+                    >
+                      <div className="flex flex-col gap-1">
+                        <FieldLabel
+                          htmlFor={`assessment-${reviewType}-${index}`}
+                        >
+                          {criterion.title}
+                        </FieldLabel>
+                        <p className="text-xs text-muted-foreground">
+                          {typeof criterion.weight === "number"
+                            ? `${t("goals.weight")}: ${criterion.weight}%`
+                            : "—"}
+                        </p>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <input
+                          type="hidden"
+                          {...form.register(`scores.${index}.criterionId`)}
+                        />
+                        <Input
+                          id={`assessment-${reviewType}-${index}`}
+                          type="number"
+                          min={1}
+                          max={ratingScale}
+                          step={1}
+                          aria-invalid={
+                            !!form.formState.errors.scores?.[index]?.score
+                          }
+                          {...form.register(`scores.${index}.score`, {
+                            setValueAs: parseRequiredNumberInput,
+                          })}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          {t("assessment.ratingHint", { max: ratingScale })}
+                        </p>
+                        <FieldError>
+                          {fieldError(
+                            form.formState.errors.scores?.[index]?.score
+                              ?.message,
+                          )}
+                        </FieldError>
+                      </div>
+                    </Field>
+                  ))}
+                  {hasWeights ? (
+                    <p className="text-sm text-muted-foreground">
+                      {t("cycles.weightTotal", { total: weightTotal })}
+                    </p>
+                  ) : null}
+                </div>
+              </FormSection>
               <Field data-invalid={!!form.formState.errors.comments}>
                 <FieldLabel htmlFor={`assessment-${reviewType}-comments`}>
                   {t("assessment.comments")}

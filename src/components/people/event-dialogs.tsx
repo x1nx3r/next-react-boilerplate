@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useForm, useWatch, type FieldPath } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FormSection } from "@/components/common/form-section";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -282,7 +283,7 @@ export function EventCreateDialog({
           {t("trigger")}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
@@ -290,215 +291,242 @@ export function EventCreateDialog({
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
           <FieldGroup className="gap-4">
             <FormAlert message={formError} />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <SelectField
-                id="event-type"
-                label={t("type")}
-                value={eventType}
-                onValueChange={onEventTypeChange}
-                options={EMPLOYMENT_EVENT_TYPES.map((value) => ({
-                  id: value,
-                  label: t(`types.${value}`),
-                }))}
-                placeholder={t("typePlaceholder")}
-                error={fieldError(form.formState.errors.eventType?.message)}
-              />
-              <Field data-invalid={!!form.formState.errors.effectiveDate}>
-                <FieldLabel htmlFor="event-effective-date">
-                  {t("effectiveDate")}
-                </FieldLabel>
-                <Input
-                  id="event-effective-date"
-                  type="date"
-                  aria-invalid={!!form.formState.errors.effectiveDate}
-                  {...form.register("effectiveDate")}
+            <FormSection title={t("sections.event")}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <SelectField
+                  id="event-type"
+                  label={t("type")}
+                  value={eventType}
+                  onValueChange={onEventTypeChange}
+                  options={EMPLOYMENT_EVENT_TYPES.map((value) => ({
+                    id: value,
+                    label: t(`types.${value}`),
+                  }))}
+                  placeholder={t("typePlaceholder")}
+                  error={fieldError(form.formState.errors.eventType?.message)}
                 />
-                <FieldError>
-                  {fieldError(form.formState.errors.effectiveDate?.message)}
-                </FieldError>
-              </Field>
-            </div>
-            <Field data-invalid={!!form.formState.errors.reason}>
-              <FieldLabel htmlFor="event-reason">{t("reason")}</FieldLabel>
-              <Textarea
-                id="event-reason"
-                rows={3}
-                aria-invalid={!!form.formState.errors.reason}
-                placeholder={t("reasonPlaceholder")}
-                {...form.register("reason")}
-              />
-              <FieldError>
-                {fieldError(form.formState.errors.reason?.message)}
-              </FieldError>
-            </Field>
-            {fields.position ? (
-              <SelectField
-                id="event-position"
-                label={t("position")}
-                value={positionId}
-                onValueChange={(value) =>
-                  form.setValue("positionId", value, { shouldValidate: true })
-                }
-                options={positionOptions}
-                placeholder={t("positionPlaceholder")}
-                error={fieldError(form.formState.errors.positionId?.message)}
-              />
-            ) : null}
-            {fields.orgUnit ? (
-              <SelectField
-                id="event-org-unit"
-                label={t("orgUnit")}
-                value={orgUnitId}
-                onValueChange={(value) => {
-                  form.setValue("orgUnitId", value, { shouldValidate: true });
-                  if (fields.position) {
-                    form.setValue("positionId", "", { shouldValidate: true });
-                  }
-                }}
-                options={orgUnitOptions}
-                placeholder={t("orgUnitPlaceholder")}
-                error={fieldError(form.formState.errors.orgUnitId?.message)}
-              />
-            ) : null}
-            {fields.company ? (
-              <SelectField
-                id="event-company"
-                label={t("company")}
-                value={companyId}
-                onValueChange={(value) => {
-                  form.setValue("companyId", value, { shouldValidate: true });
-                  form.setValue("orgUnitId", "");
-                  form.setValue("positionId", "");
-                  form.setValue("employmentTypeId", "");
-                }}
-                options={options.companies}
-                placeholder={t("companyPlaceholder")}
-                error={fieldError(form.formState.errors.companyId?.message)}
-              />
-            ) : null}
-            {fields.employmentType ? (
-              <SelectField
-                id="event-employment-type"
-                label={t("employmentType")}
-                value={employmentTypeId}
-                onValueChange={(value) =>
-                  form.setValue("employmentTypeId", value, {
-                    shouldValidate: true,
-                  })
-                }
-                options={employmentTypeOptions}
-                placeholder={t("employmentTypePlaceholder")}
-                error={fieldError(
-                  form.formState.errors.employmentTypeId?.message,
-                )}
-              />
-            ) : null}
-            {fields.manager ? (
-              <SelectField
-                id="event-manager"
-                label={t("manager")}
-                value={managerEmployeeId}
-                onValueChange={(value) =>
-                  form.setValue("managerEmployeeId", value, {
-                    shouldValidate: true,
-                  })
-                }
-                options={options.managers}
-                placeholder={t("managerPlaceholder")}
-                error={fieldError(
-                  form.formState.errors.managerEmployeeId?.message,
-                )}
-              />
-            ) : null}
-            {fields.contractDates ? (
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Field data-invalid={!!form.formState.errors.contractEndDate}>
-                  <FieldLabel htmlFor="event-contract-end-date">
-                    {t("contractEndDate")}
+                <Field data-invalid={!!form.formState.errors.effectiveDate}>
+                  <FieldLabel htmlFor="event-effective-date">
+                    {t("effectiveDate")}
                   </FieldLabel>
                   <Input
-                    id="event-contract-end-date"
+                    id="event-effective-date"
                     type="date"
-                    aria-invalid={!!form.formState.errors.contractEndDate}
-                    {...form.register("contractEndDate")}
+                    aria-invalid={!!form.formState.errors.effectiveDate}
+                    {...form.register("effectiveDate")}
                   />
                   <FieldError>
-                    {fieldError(form.formState.errors.contractEndDate?.message)}
-                  </FieldError>
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="event-end-date">
-                    {t("endDate")}
-                  </FieldLabel>
-                  <Input
-                    id="event-end-date"
-                    type="date"
-                    {...form.register("endDate")}
-                  />
-                  <FieldError>
-                    {fieldError(form.formState.errors.endDate?.message)}
-                  </FieldError>
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="event-probation-end-date">
-                    {t("probationEndDate")}
-                  </FieldLabel>
-                  <Input
-                    id="event-probation-end-date"
-                    type="date"
-                    {...form.register("probationEndDate")}
-                  />
-                  <FieldError>
-                    {fieldError(
-                      form.formState.errors.probationEndDate?.message,
-                    )}
+                    {fieldError(form.formState.errors.effectiveDate?.message)}
                   </FieldError>
                 </Field>
               </div>
-            ) : null}
-            {fields.status ? (
+              <p className="text-xs text-muted-foreground">
+                {t("effectiveDateHint")}
+              </p>
+              <Field data-invalid={!!form.formState.errors.reason}>
+                <FieldLabel htmlFor="event-reason">{t("reason")}</FieldLabel>
+                <Textarea
+                  id="event-reason"
+                  rows={3}
+                  aria-invalid={!!form.formState.errors.reason}
+                  placeholder={t("reasonPlaceholder")}
+                  {...form.register("reason")}
+                />
+                <FieldError>
+                  {fieldError(form.formState.errors.reason?.message)}
+                </FieldError>
+              </Field>
+            </FormSection>
+            <FormSection title={t("sections.details")}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {fields.position ? (
+                  <SelectField
+                    id="event-position"
+                    label={t("position")}
+                    value={positionId}
+                    onValueChange={(value) =>
+                      form.setValue("positionId", value, {
+                        shouldValidate: true,
+                      })
+                    }
+                    options={positionOptions}
+                    placeholder={t("positionPlaceholder")}
+                    error={fieldError(
+                      form.formState.errors.positionId?.message,
+                    )}
+                  />
+                ) : null}
+                {fields.orgUnit ? (
+                  <SelectField
+                    id="event-org-unit"
+                    label={t("orgUnit")}
+                    value={orgUnitId}
+                    onValueChange={(value) => {
+                      form.setValue("orgUnitId", value, {
+                        shouldValidate: true,
+                      });
+                      if (fields.position) {
+                        form.setValue("positionId", "", {
+                          shouldValidate: true,
+                        });
+                      }
+                    }}
+                    options={orgUnitOptions}
+                    placeholder={t("orgUnitPlaceholder")}
+                    error={fieldError(form.formState.errors.orgUnitId?.message)}
+                  />
+                ) : null}
+                {fields.company ? (
+                  <SelectField
+                    id="event-company"
+                    label={t("company")}
+                    value={companyId}
+                    onValueChange={(value) => {
+                      form.setValue("companyId", value, {
+                        shouldValidate: true,
+                      });
+                      form.setValue("orgUnitId", "");
+                      form.setValue("positionId", "");
+                      form.setValue("employmentTypeId", "");
+                    }}
+                    options={options.companies}
+                    placeholder={t("companyPlaceholder")}
+                    error={fieldError(form.formState.errors.companyId?.message)}
+                  />
+                ) : null}
+                {fields.employmentType ? (
+                  <SelectField
+                    id="event-employment-type"
+                    label={t("employmentType")}
+                    value={employmentTypeId}
+                    onValueChange={(value) =>
+                      form.setValue("employmentTypeId", value, {
+                        shouldValidate: true,
+                      })
+                    }
+                    options={employmentTypeOptions}
+                    placeholder={t("employmentTypePlaceholder")}
+                    error={fieldError(
+                      form.formState.errors.employmentTypeId?.message,
+                    )}
+                  />
+                ) : null}
+                {fields.manager ? (
+                  <SelectField
+                    id="event-manager"
+                    label={t("manager")}
+                    value={managerEmployeeId}
+                    onValueChange={(value) =>
+                      form.setValue("managerEmployeeId", value, {
+                        shouldValidate: true,
+                      })
+                    }
+                    options={options.managers}
+                    placeholder={t("managerPlaceholder")}
+                    error={fieldError(
+                      form.formState.errors.managerEmployeeId?.message,
+                    )}
+                  />
+                ) : null}
+                {fields.contractDates ? (
+                  <div className="grid gap-4 sm:col-span-2 sm:grid-cols-3">
+                    <Field
+                      data-invalid={!!form.formState.errors.contractEndDate}
+                    >
+                      <FieldLabel htmlFor="event-contract-end-date">
+                        {t("contractEndDate")}
+                      </FieldLabel>
+                      <Input
+                        id="event-contract-end-date"
+                        type="date"
+                        aria-invalid={!!form.formState.errors.contractEndDate}
+                        {...form.register("contractEndDate")}
+                      />
+                      <FieldError>
+                        {fieldError(
+                          form.formState.errors.contractEndDate?.message,
+                        )}
+                      </FieldError>
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor="event-end-date">
+                        {t("endDate")}
+                      </FieldLabel>
+                      <Input
+                        id="event-end-date"
+                        type="date"
+                        {...form.register("endDate")}
+                      />
+                      <FieldError>
+                        {fieldError(form.formState.errors.endDate?.message)}
+                      </FieldError>
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor="event-probation-end-date">
+                        {t("probationEndDate")}
+                      </FieldLabel>
+                      <Input
+                        id="event-probation-end-date"
+                        type="date"
+                        {...form.register("probationEndDate")}
+                      />
+                      <FieldError>
+                        {fieldError(
+                          form.formState.errors.probationEndDate?.message,
+                        )}
+                      </FieldError>
+                    </Field>
+                  </div>
+                ) : null}
+                {fields.status ? (
+                  <SelectField
+                    id="event-status"
+                    label={t("status")}
+                    value={status}
+                    onValueChange={(value) =>
+                      form.setValue(
+                        "status",
+                        value as EventFormValues["status"],
+                        {
+                          shouldValidate: true,
+                        },
+                      )
+                    }
+                    options={statusOptions.map((value) => ({
+                      id: value,
+                      label: tStatuses(value),
+                    }))}
+                    placeholder={t("statusPlaceholder")}
+                    error={fieldError(form.formState.errors.status?.message)}
+                  />
+                ) : null}
+              </div>
               <SelectField
-                id="event-status"
-                label={t("status")}
-                value={status}
+                id="event-document"
+                label={t("document")}
+                value={documentId}
                 onValueChange={(value) =>
-                  form.setValue("status", value as EventFormValues["status"], {
-                    shouldValidate: true,
-                  })
+                  form.setValue("documentId", value, { shouldValidate: true })
                 }
-                options={statusOptions.map((value) => ({
-                  id: value,
-                  label: tStatuses(value),
-                }))}
-                placeholder={t("statusPlaceholder")}
-                error={fieldError(form.formState.errors.status?.message)}
+                options={documentOptions}
+                placeholder={
+                  fields.requiresDocument && documentOptions.length === 0
+                    ? t("noDocuments")
+                    : t("documentPlaceholder")
+                }
+                error={fieldError(form.formState.errors.documentId?.message)}
               />
-            ) : null}
-            <SelectField
-              id="event-document"
-              label={t("document")}
-              value={documentId}
-              onValueChange={(value) =>
-                form.setValue("documentId", value, { shouldValidate: true })
-              }
-              options={documentOptions}
-              placeholder={
-                fields.requiresDocument && documentOptions.length === 0
-                  ? t("noDocuments")
-                  : t("documentPlaceholder")
-              }
-              error={fieldError(form.formState.errors.documentId?.message)}
-            />
-            {fields.requiresDocument && documentOptions.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                {t("noDocuments")}
-              </p>
-            ) : null}
-            {fields.requiresDocument && documentOptions.length > 0 ? (
-              <p className="text-sm text-muted-foreground">
-                {t("documentRequiredHint")}
-              </p>
-            ) : null}
+              {fields.requiresDocument && documentOptions.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("noDocuments")}
+                </p>
+              ) : null}
+              {fields.requiresDocument && documentOptions.length > 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("documentRequiredHint")}
+                </p>
+              ) : null}
+            </FormSection>
           </FieldGroup>
           <DialogFooter className="mt-4">
             <Button
@@ -585,17 +613,19 @@ export function EventCancelDialog({
         </DialogHeader>
         <FieldGroup className="gap-4">
           <FormAlert message={formError} />
-          <Field>
-            <FieldLabel htmlFor={`cancel-event-reason-${eventId}`}>
-              {t("cancelReason")}
-            </FieldLabel>
-            <Textarea
-              id={`cancel-event-reason-${eventId}`}
-              rows={3}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </Field>
+          <FormSection>
+            <Field>
+              <FieldLabel htmlFor={`cancel-event-reason-${eventId}`}>
+                {t("cancelReason")}
+              </FieldLabel>
+              <Textarea
+                id={`cancel-event-reason-${eventId}`}
+                rows={3}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </Field>
+          </FormSection>
         </FieldGroup>
         <DialogFooter>
           <Button

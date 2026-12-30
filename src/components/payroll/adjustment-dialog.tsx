@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FormSection } from "@/components/common/form-section";
 import { DialogErrorBoundary } from "@/components/organization/dialog-error-boundary";
 import { Button } from "@/components/ui/button";
 import {
@@ -165,7 +166,7 @@ export function AdjustmentDialog({
           {t("trigger")}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
           <DialogHeader>
             <DialogTitle>{t("title")}</DialogTitle>
@@ -174,123 +175,152 @@ export function AdjustmentDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup className="gap-4">
               <FormAlert message={visibleFormError} />
-              <input type="hidden" {...form.register("clientRequestId")} />
-              <input type="hidden" {...form.register("expectedVersion")} />
-              <Field data-invalid={!!form.formState.errors.runId}>
-                <FieldLabel htmlFor="payroll-adj-run">{t("run")}</FieldLabel>
-                <Select value={runId ?? ""} onValueChange={handleRunChange}>
-                  <SelectTrigger id="payroll-adj-run" className="w-full">
-                    <SelectValue placeholder={t("runPlaceholder")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {runs.map((run) => (
-                      <SelectItem key={run.id} value={run.id}>
-                        {formatAdjustableRunOptionLabel(
-                          run,
-                          locale,
-                          tPayroll as unknown as Translate,
-                        )}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError>
-                  {fieldError(form.formState.errors.runId?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.employeeId}>
-                <FieldLabel htmlFor="payroll-adj-employee">
-                  {t("employee")}
-                </FieldLabel>
-                <Select
-                  value={employeeId ?? ""}
-                  onValueChange={(value) =>
-                    form.setValue("employeeId", value, {
-                      shouldValidate: true,
-                    })
-                  }
-                  disabled={noEmployees}
-                >
-                  <SelectTrigger id="payroll-adj-employee" className="w-full">
-                    <SelectValue placeholder={t("employeePlaceholder")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(selectedRun?.employees ?? []).map((employee) => (
-                      <SelectItem key={employee.id} value={employee.id}>
-                        {employee.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {noEmployees ? (
-                  <p className="text-xs text-muted-foreground">
-                    {t("noEmployees")}
-                  </p>
-                ) : null}
-                <FieldError>
-                  {fieldError(form.formState.errors.employeeId?.message)}
-                </FieldError>
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field data-invalid={!!form.formState.errors.adjustmentType}>
-                  <FieldLabel htmlFor="payroll-adj-type">
-                    {t("type")}
-                  </FieldLabel>
-                  <Select
-                    value={adjustmentType}
-                    onValueChange={(value) =>
-                      form.setValue(
-                        "adjustmentType",
-                        value as AdjustmentTypeValue,
-                        { shouldValidate: true },
-                      )
-                    }
-                  >
-                    <SelectTrigger id="payroll-adj-type" className="w-full">
-                      <SelectValue placeholder={t("typePlaceholder")} />
+              <FormSection
+                title={t("sections.target")}
+                className="grid gap-4 sm:grid-cols-2"
+              >
+                <input type="hidden" {...form.register("clientRequestId")} />
+                <input type="hidden" {...form.register("expectedVersion")} />
+                <Field data-invalid={!!form.formState.errors.runId}>
+                  <FieldLabel htmlFor="payroll-adj-run">{t("run")}</FieldLabel>
+                  <Select value={runId ?? ""} onValueChange={handleRunChange}>
+                    <SelectTrigger id="payroll-adj-run" className="w-full">
+                      <SelectValue placeholder={t("runPlaceholder")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="EARNING">
-                        {tPayroll("adjustmentTypes.EARNING")}
-                      </SelectItem>
-                      <SelectItem value="DEDUCTION">
-                        {tPayroll("adjustmentTypes.DEDUCTION")}
-                      </SelectItem>
+                      {runs.map((run) => (
+                        <SelectItem key={run.id} value={run.id}>
+                          {formatAdjustableRunOptionLabel(
+                            run,
+                            locale,
+                            tPayroll as unknown as Translate,
+                          )}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FieldError>
-                    {fieldError(form.formState.errors.adjustmentType?.message)}
+                    {fieldError(form.formState.errors.runId?.message)}
                   </FieldError>
                 </Field>
-                <Field data-invalid={!!form.formState.errors.amount}>
-                  <FieldLabel htmlFor="payroll-adj-amount">
-                    {t("amount")}
+                <Field data-invalid={!!form.formState.errors.employeeId}>
+                  <FieldLabel htmlFor="payroll-adj-employee">
+                    {t("employee")}
                   </FieldLabel>
-                  <Input
-                    id="payroll-adj-amount"
-                    inputMode="decimal"
-                    placeholder="500000"
-                    aria-invalid={!!form.formState.errors.amount}
-                    {...form.register("amount")}
+                  <Select
+                    value={employeeId ?? ""}
+                    onValueChange={(value) =>
+                      form.setValue("employeeId", value, {
+                        shouldValidate: true,
+                      })
+                    }
+                    disabled={noEmployees}
+                  >
+                    <SelectTrigger id="payroll-adj-employee" className="w-full">
+                      <SelectValue placeholder={t("employeePlaceholder")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(selectedRun?.employees ?? []).map((employee) => (
+                        <SelectItem key={employee.id} value={employee.id}>
+                          {employee.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {noEmployees ? (
+                    <p className="text-xs text-muted-foreground">
+                      {t("noEmployees")}
+                    </p>
+                  ) : null}
+                  <FieldError>
+                    {fieldError(form.formState.errors.employeeId?.message)}
+                  </FieldError>
+                </Field>
+                {selectedRun ? (
+                  <p className="text-xs text-muted-foreground sm:col-span-2">
+                    {t("selectedRunValue", {
+                      run: formatAdjustableRunOptionLabel(
+                        selectedRun,
+                        locale,
+                        tPayroll as unknown as Translate,
+                      ),
+                    })}
+                  </p>
+                ) : null}
+              </FormSection>
+              <FormSection
+                title={t("sections.adjustment")}
+                className="grid gap-4 sm:grid-cols-2"
+              >
+                <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
+                  <Field data-invalid={!!form.formState.errors.adjustmentType}>
+                    <FieldLabel htmlFor="payroll-adj-type">
+                      {t("type")}
+                    </FieldLabel>
+                    <Select
+                      value={adjustmentType}
+                      onValueChange={(value) =>
+                        form.setValue(
+                          "adjustmentType",
+                          value as AdjustmentTypeValue,
+                          { shouldValidate: true },
+                        )
+                      }
+                    >
+                      <SelectTrigger id="payroll-adj-type" className="w-full">
+                        <SelectValue placeholder={t("typePlaceholder")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="EARNING">
+                          {tPayroll("adjustmentTypes.EARNING")}
+                        </SelectItem>
+                        <SelectItem value="DEDUCTION">
+                          {tPayroll("adjustmentTypes.DEDUCTION")}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FieldError>
+                      {fieldError(
+                        form.formState.errors.adjustmentType?.message,
+                      )}
+                    </FieldError>
+                  </Field>
+                  <Field data-invalid={!!form.formState.errors.amount}>
+                    <FieldLabel htmlFor="payroll-adj-amount">
+                      {t("amount")}
+                    </FieldLabel>
+                    <Input
+                      id="payroll-adj-amount"
+                      inputMode="decimal"
+                      placeholder="500000"
+                      aria-invalid={!!form.formState.errors.amount}
+                      {...form.register("amount")}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {t("amountHint")}
+                    </p>
+                    <FieldError>
+                      {fieldError(form.formState.errors.amount?.message)}
+                    </FieldError>
+                  </Field>
+                </div>
+                <Field
+                  data-invalid={!!form.formState.errors.reason}
+                  className="sm:col-span-2"
+                >
+                  <FieldLabel htmlFor="payroll-adj-reason">
+                    {t("reason")}
+                  </FieldLabel>
+                  <Textarea
+                    id="payroll-adj-reason"
+                    aria-invalid={!!form.formState.errors.reason}
+                    {...form.register("reason")}
                   />
                   <FieldError>
-                    {fieldError(form.formState.errors.amount?.message)}
+                    {fieldError(form.formState.errors.reason?.message)}
                   </FieldError>
                 </Field>
-              </div>
-              <Field data-invalid={!!form.formState.errors.reason}>
-                <FieldLabel htmlFor="payroll-adj-reason">
-                  {t("reason")}
-                </FieldLabel>
-                <Textarea
-                  id="payroll-adj-reason"
-                  aria-invalid={!!form.formState.errors.reason}
-                  {...form.register("reason")}
-                />
-                <FieldError>
-                  {fieldError(form.formState.errors.reason?.message)}
-                </FieldError>
-              </Field>
+              </FormSection>
             </FieldGroup>
             <DialogFooter className="mt-4">
               <Button

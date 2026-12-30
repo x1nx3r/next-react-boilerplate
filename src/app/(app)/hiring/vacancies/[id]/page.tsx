@@ -13,9 +13,7 @@ import {
 } from "@/components/hiring/helpers";
 import {
   listHiringCompanies,
-  listHiringDefaultPipeline,
   listHiringEmployeeLabels,
-  listHiringEmployees,
   listHiringEmploymentTypes,
   listHiringOrgUnits,
   listHiringPositions,
@@ -26,7 +24,6 @@ import {
   HoldVacancyDialog,
   PublishVacancyDialog,
 } from "@/components/hiring/vacancy-lifecycle-actions";
-import { VacancyDialog } from "@/components/hiring/vacancy-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -74,34 +71,18 @@ export default async function HiringVacancyDetailPage({
     getLocale(),
     getVacancy(actor, id).catch(redirectHiringPageError),
   ]);
-  const [
-    companies,
-    employeeLabels,
-    positions,
-    orgUnits,
-    employmentTypes,
-    employees,
-    defaultPipeline,
-  ] = await Promise.all([
-    listHiringCompanies(actor),
-    vacancy.hiringManagerEmployeeId
-      ? listHiringEmployeeLabels(actor, [vacancy.hiringManagerEmployeeId])
-      : Promise.resolve<Record<string, string>>({}),
-    listHiringPositions(actor),
-    listHiringOrgUnits(actor),
-    listHiringEmploymentTypes(actor),
-    listHiringEmployees(actor),
-    listHiringDefaultPipeline(actor),
-  ]);
+  const [companies, employeeLabels, positions, orgUnits, employmentTypes] =
+    await Promise.all([
+      listHiringCompanies(actor),
+      vacancy.hiringManagerEmployeeId
+        ? listHiringEmployeeLabels(actor, [vacancy.hiringManagerEmployeeId])
+        : Promise.resolve<Record<string, string>>({}),
+      listHiringPositions(actor),
+      listHiringOrgUnits(actor),
+      listHiringEmploymentTypes(actor),
+    ]);
   const t = tRaw as unknown as TranslateFn;
   const tAll = tAllRaw as unknown as TranslateFn;
-  const formOptions = {
-    companies,
-    positions,
-    orgUnits,
-    employmentTypes,
-    employees,
-  };
   const company = companies.find((entry) => entry.id === vacancy.companyId);
   const companyLabel = company ? `${company.code} — ${company.name}` : "—";
   const positionLabel =
@@ -137,12 +118,13 @@ export default async function HiringVacancyDetailPage({
               </Link>
             </Button>
             {canEdit && editable ? (
-              <VacancyDialog
-                mode="edit"
-                vacancy={vacancy}
-                options={formOptions}
-                defaultPipeline={defaultPipeline}
-              />
+              <Button asChild variant="outline" size="sm">
+                <Link
+                  href={`/hiring/vacancies/${vacancy.vacancyId}/edit` as Route}
+                >
+                  {tAll("common.edit")}
+                </Link>
+              </Button>
             ) : null}
             {canEdit && canPublish ? (
               <PublishVacancyDialog vacancy={vacancy} />

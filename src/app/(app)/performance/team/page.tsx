@@ -3,7 +3,6 @@ import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
-import { SetGoalsDialog } from "@/components/performance/goals-dialog";
 import type { TranslateFn } from "@/components/performance/helpers";
 import {
   buildPerformanceHref,
@@ -143,11 +142,15 @@ export default async function PerformanceTeamPage({
           canManageGoals &&
           goalsEditable &&
           employees.length > 0 ? (
-            <SetGoalsDialog
-              cycleId={selectedCycle.id}
-              ratingScale={selectedCycle.ratingScale}
-              employees={employees}
-            />
+            <Button asChild size="sm">
+              <Link
+                href={
+                  `/performance/team/goals?cycleId=${encodeURIComponent(selectedCycle.id)}` as Route
+                }
+              >
+                {t("goals.set")}
+              </Link>
+            </Button>
           ) : null
         }
       />

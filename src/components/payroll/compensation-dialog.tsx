@@ -9,6 +9,11 @@ import { useTranslations } from "next-intl";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FormSection } from "@/components/common/form-section";
+import {
+  AddRowButton,
+  RepeatableRowEditor,
+} from "@/components/common/repeatable-row-editor";
 import { DialogErrorBoundary } from "@/components/organization/dialog-error-boundary";
 import { PerformanceEmployeePicker } from "@/components/performance/employee-picker";
 import { Button } from "@/components/ui/button";
@@ -111,7 +116,7 @@ export function CompensationDialog({
           {t("new")}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
           <DialogHeader>
             <DialogTitle>{t("createTitle")}</DialogTitle>
@@ -124,81 +129,74 @@ export function CompensationDialog({
             <FieldGroup className="gap-4">
               <FormAlert message={formError} />
               <input type="hidden" {...form.register("clientRequestId")} />
-              <Field data-invalid={!!form.formState.errors.employeeId}>
-                <FieldLabel htmlFor="compensation-employee">
-                  {t("fields.employee")}
-                </FieldLabel>
-                <PerformanceEmployeePicker
-                  id="compensation-employee"
-                  options={employeeOptions}
-                  value={employeeId}
-                  onValueChange={(value) =>
-                    form.setValue("employeeId", value, {
-                      shouldValidate: true,
-                    })
-                  }
-                  placeholder={t("fields.employeePlaceholder")}
-                  searchPlaceholder={tAll("common.search")}
-                  emptyLabel={tAll("common.noResults")}
-                  invalid={!!form.formState.errors.employeeId}
-                />
-                <FieldError>
-                  {fieldError(form.formState.errors.employeeId?.message)}
-                </FieldError>
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field data-invalid={!!form.formState.errors.effectiveDate}>
-                  <FieldLabel htmlFor="compensation-effective-date">
-                    {t("fields.effectiveDate")}
+              <FormSection title={t("sections.employeeSalary")}>
+                <Field data-invalid={!!form.formState.errors.employeeId}>
+                  <FieldLabel htmlFor="compensation-employee">
+                    {t("fields.employee")}
                   </FieldLabel>
-                  <Input
-                    id="compensation-effective-date"
-                    type="date"
-                    aria-invalid={!!form.formState.errors.effectiveDate}
-                    {...form.register("effectiveDate")}
+                  <PerformanceEmployeePicker
+                    id="compensation-employee"
+                    options={employeeOptions}
+                    value={employeeId}
+                    onValueChange={(value) =>
+                      form.setValue("employeeId", value, {
+                        shouldValidate: true,
+                      })
+                    }
+                    placeholder={t("fields.employeePlaceholder")}
+                    searchPlaceholder={tAll("common.search")}
+                    emptyLabel={tAll("common.noResults")}
+                    invalid={!!form.formState.errors.employeeId}
                   />
                   <FieldError>
-                    {fieldError(form.formState.errors.effectiveDate?.message)}
+                    {fieldError(form.formState.errors.employeeId?.message)}
                   </FieldError>
                 </Field>
-                <Field data-invalid={!!form.formState.errors.baseSalary}>
-                  <FieldLabel htmlFor="compensation-base-salary">
-                    {t("fields.baseSalary")}
-                  </FieldLabel>
-                  <Input
-                    id="compensation-base-salary"
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    inputMode="decimal"
-                    aria-invalid={!!form.formState.errors.baseSalary}
-                    {...form.register("baseSalary")}
-                  />
-                  <FieldError>
-                    {fieldError(form.formState.errors.baseSalary?.message)}
-                  </FieldError>
-                </Field>
-              </div>
-              <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex flex-col gap-1">
-                    <p className="text-sm font-medium">
-                      {t("fields.allowances")}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {t("fields.allowancesHint")}
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field data-invalid={!!form.formState.errors.effectiveDate}>
+                    <FieldLabel htmlFor="compensation-effective-date">
+                      {t("fields.effectiveDate")}
+                    </FieldLabel>
+                    <Input
+                      id="compensation-effective-date"
+                      type="date"
+                      aria-invalid={!!form.formState.errors.effectiveDate}
+                      {...form.register("effectiveDate")}
+                    />
+                    <FieldError>
+                      {fieldError(form.formState.errors.effectiveDate?.message)}
+                    </FieldError>
+                  </Field>
+                  <Field data-invalid={!!form.formState.errors.baseSalary}>
+                    <FieldLabel htmlFor="compensation-base-salary">
+                      {t("fields.baseSalary")}
+                    </FieldLabel>
+                    <Input
+                      id="compensation-base-salary"
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      inputMode="decimal"
+                      aria-invalid={!!form.formState.errors.baseSalary}
+                      {...form.register("baseSalary")}
+                    />
+                    <FieldError>
+                      {fieldError(form.formState.errors.baseSalary?.message)}
+                    </FieldError>
+                  </Field>
+                </div>
+              </FormSection>
+              <FormSection
+                title={t("sections.allowances")}
+                description={t("fields.allowancesHint")}
+                actions={
+                  <AddRowButton
                     onClick={() => append({ code: "", amount: "" })}
                   >
-                    <PlusIcon />
                     {t("actions.addAllowance")}
-                  </Button>
-                </div>
+                  </AddRowButton>
+                }
+              >
                 {fields.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
                     {t("fields.noAllowances")}
@@ -209,60 +207,65 @@ export function CompensationDialog({
                       const rowErrors =
                         form.formState.errors.allowances?.[index];
                       return (
-                        <div
+                        <RepeatableRowEditor
                           key={field.id}
-                          className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+                          index={index}
+                          title={`${t("fields.allowanceCode")} ${index + 1}`}
+                          actions={
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`${t("actions.removeAllowance")} ${index + 1}`}
+                              onClick={() => remove(index)}
+                            >
+                              <Trash02Icon />
+                            </Button>
+                          }
                         >
-                          <Field data-invalid={!!rowErrors?.code}>
-                            <FieldLabel
-                              htmlFor={`compensation-allowance-${field.id}-code`}
-                            >
-                              {t("fields.allowanceCode")}
-                            </FieldLabel>
-                            <Input
-                              id={`compensation-allowance-${field.id}-code`}
-                              autoComplete="off"
-                              aria-invalid={!!rowErrors?.code}
-                              {...form.register(`allowances.${index}.code`)}
-                            />
-                            <FieldError>
-                              {fieldError(rowErrors?.code?.message)}
-                            </FieldError>
-                          </Field>
-                          <Field data-invalid={!!rowErrors?.amount}>
-                            <FieldLabel
-                              htmlFor={`compensation-allowance-${field.id}-amount`}
-                            >
-                              {t("fields.allowanceAmount")}
-                            </FieldLabel>
-                            <Input
-                              id={`compensation-allowance-${field.id}-amount`}
-                              type="number"
-                              min={0}
-                              step="0.01"
-                              inputMode="decimal"
-                              aria-invalid={!!rowErrors?.amount}
-                              {...form.register(`allowances.${index}.amount`)}
-                            />
-                            <FieldError>
-                              {fieldError(rowErrors?.amount?.message)}
-                            </FieldError>
-                          </Field>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`${t("actions.removeAllowance")} ${index + 1}`}
-                            onClick={() => remove(index)}
-                          >
-                            <Trash02Icon />
-                          </Button>
-                        </div>
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            <Field data-invalid={!!rowErrors?.code}>
+                              <FieldLabel
+                                htmlFor={`compensation-allowance-${field.id}-code`}
+                              >
+                                {t("fields.allowanceCode")}
+                              </FieldLabel>
+                              <Input
+                                id={`compensation-allowance-${field.id}-code`}
+                                autoComplete="off"
+                                aria-invalid={!!rowErrors?.code}
+                                {...form.register(`allowances.${index}.code`)}
+                              />
+                              <FieldError>
+                                {fieldError(rowErrors?.code?.message)}
+                              </FieldError>
+                            </Field>
+                            <Field data-invalid={!!rowErrors?.amount}>
+                              <FieldLabel
+                                htmlFor={`compensation-allowance-${field.id}-amount`}
+                              >
+                                {t("fields.allowanceAmount")}
+                              </FieldLabel>
+                              <Input
+                                id={`compensation-allowance-${field.id}-amount`}
+                                type="number"
+                                min={0}
+                                step="0.01"
+                                inputMode="decimal"
+                                aria-invalid={!!rowErrors?.amount}
+                                {...form.register(`allowances.${index}.amount`)}
+                              />
+                              <FieldError>
+                                {fieldError(rowErrors?.amount?.message)}
+                              </FieldError>
+                            </Field>
+                          </div>
+                        </RepeatableRowEditor>
                       );
                     })}
                   </div>
                 )}
-              </div>
+              </FormSection>
               <DialogFooter>
                 <Button
                   type="button"

@@ -8,6 +8,11 @@ import { useTranslations } from "next-intl";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import {
+  FormErrorSummary,
+  type FormErrorSummaryItem,
+} from "@/components/common/form-error-summary";
+import { FormSection } from "@/components/common/form-section";
 import { DialogErrorBoundary } from "@/components/organization/dialog-error-boundary";
 import { Button } from "@/components/ui/button";
 import {
@@ -118,6 +123,22 @@ export function ScorecardDialog({
       client_request_id: keyFor(JSON.stringify(payload)),
     });
   }
+  const errorItems: FormErrorSummaryItem[] = [];
+  criteria.forEach((criterion, index) => {
+    const rowErrors = form.formState.errors.scores?.[index];
+    if (rowErrors?.score) {
+      errorItems.push({
+        label: `${criterion.label} — ${t("interviews.fields.score")}`,
+        targetId: `scorecard-${criterion.key}-score`,
+      });
+    }
+  });
+  if (form.formState.errors.recommendation) {
+    errorItems.push({
+      label: t("interviews.fields.recommendation"),
+      targetId: "scorecard-recommendation",
+    });
+  }
   return (
     <Dialog
       open={open}
@@ -137,7 +158,7 @@ export function ScorecardDialog({
           {t("interviews.scorecard")}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
           <DialogHeader>
             <DialogTitle>{t("interviews.scorecardTitle")}</DialogTitle>
@@ -155,108 +176,129 @@ export function ScorecardDialog({
             <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
               <FieldGroup className="gap-4">
                 <FormAlert message={formError} />
-                {criteria.map((criterion, index) => (
-                  <div
-                    key={criterion.key}
-                    className="flex flex-col gap-2 rounded-md border border-border p-3"
-                  >
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="text-sm font-medium">{criterion.label}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {t("interviews.scorecardCriterionHint", {
-                          weight: criterion.weight,
-                          maxScore: criterion.maxScore,
-                        })}
-                      </p>
-                    </div>
-                    <input
-                      type="hidden"
-                      {...form.register(`scores.${index}.key`)}
-                    />
-                    <Field
-                      data-invalid={
-                        !!form.formState.errors.scores?.[index]?.score
-                      }
+                {criteria.length > 3 && errorItems.length > 0 ? (
+                  <FormErrorSummary
+                    title={tAll("common.formErrors", {
+                      count: errorItems.length,
+                    })}
+                    items={errorItems}
+                  />
+                ) : null}
+                <FormSection title={t("interviews.sections.criteria")}>
+                  {criteria.map((criterion, index) => (
+                    <div
+                      key={criterion.key}
+                      className="flex flex-col gap-3 rounded-lg border border-border p-3"
                     >
-                      <FieldLabel htmlFor={`scorecard-${criterion.key}-score`}>
-                        {t("interviews.fields.score")}
-                      </FieldLabel>
-                      <Input
-                        id={`scorecard-${criterion.key}-score`}
-                        type="number"
-                        min={0}
-                        max={criterion.maxScore}
-                        step="any"
-                        aria-invalid={
-                          !!form.formState.errors.scores?.[index]?.score
-                        }
-                        {...form.register(`scores.${index}.score`, {
-                          valueAsNumber: true,
-                        })}
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <p className="text-sm font-medium">{criterion.label}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {t("interviews.scorecardCriterionHint", {
+                            weight: criterion.weight,
+                            maxScore: criterion.maxScore,
+                          })}
+                        </p>
+                      </div>
+                      <input
+                        type="hidden"
+                        {...form.register(`scores.${index}.key`)}
                       />
-                      <FieldError>
-                        {fieldError(
-                          form.formState.errors.scores?.[index]?.score?.message,
-                        )}
-                      </FieldError>
-                    </Field>
-                    <Field>
-                      <FieldLabel
-                        htmlFor={`scorecard-${criterion.key}-comment`}
-                      >
-                        {t("interviews.fields.comment")}
-                      </FieldLabel>
-                      <Textarea
-                        id={`scorecard-${criterion.key}-comment`}
-                        rows={2}
-                        {...form.register(`scores.${index}.comment`)}
-                      />
-                    </Field>
-                  </div>
-                ))}
-                <Field data-invalid={!!form.formState.errors.recommendation}>
-                  <FieldLabel htmlFor="scorecard-recommendation">
-                    {t("interviews.fields.recommendation")}
-                  </FieldLabel>
-                  <Controller
-                    control={form.control}
-                    name="recommendation"
-                    render={({ field }) => (
-                      <Select
-                        value={field.value}
-                        onValueChange={field.onChange}
-                      >
-                        <SelectTrigger
-                          id="scorecard-recommendation"
-                          className="w-full"
-                          aria-invalid={!!form.formState.errors.recommendation}
+                      <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
+                        <Field
+                          data-invalid={
+                            !!form.formState.errors.scores?.[index]?.score
+                          }
                         >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {SCORECARD_RECOMMENDATION_VALUES.map((value) => (
-                            <SelectItem key={value} value={value}>
-                              {t(`enums.recommendation.${value}`)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                  <FieldError>
-                    {fieldError(form.formState.errors.recommendation?.message)}
-                  </FieldError>
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="scorecard-notes">
-                    {t("interviews.fields.notes")}
-                  </FieldLabel>
-                  <Textarea
-                    id="scorecard-notes"
-                    rows={3}
-                    {...form.register("notes")}
-                  />
-                </Field>
+                          <FieldLabel
+                            htmlFor={`scorecard-${criterion.key}-score`}
+                          >
+                            {t("interviews.fields.score")}
+                          </FieldLabel>
+                          <Input
+                            id={`scorecard-${criterion.key}-score`}
+                            type="number"
+                            min={0}
+                            max={criterion.maxScore}
+                            step="any"
+                            aria-invalid={
+                              !!form.formState.errors.scores?.[index]?.score
+                            }
+                            {...form.register(`scores.${index}.score`, {
+                              valueAsNumber: true,
+                            })}
+                          />
+                          <FieldError>
+                            {fieldError(
+                              form.formState.errors.scores?.[index]?.score
+                                ?.message,
+                            )}
+                          </FieldError>
+                        </Field>
+                        <Field>
+                          <FieldLabel
+                            htmlFor={`scorecard-${criterion.key}-comment`}
+                          >
+                            {t("interviews.fields.comment")}
+                          </FieldLabel>
+                          <Textarea
+                            id={`scorecard-${criterion.key}-comment`}
+                            rows={2}
+                            {...form.register(`scores.${index}.comment`)}
+                          />
+                        </Field>
+                      </div>
+                    </div>
+                  ))}
+                </FormSection>
+                <FormSection title={t("interviews.sections.recommendation")}>
+                  <Field data-invalid={!!form.formState.errors.recommendation}>
+                    <FieldLabel htmlFor="scorecard-recommendation">
+                      {t("interviews.fields.recommendation")}
+                    </FieldLabel>
+                    <Controller
+                      control={form.control}
+                      name="recommendation"
+                      render={({ field }) => (
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger
+                            id="scorecard-recommendation"
+                            className="w-full"
+                            aria-invalid={
+                              !!form.formState.errors.recommendation
+                            }
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {SCORECARD_RECOMMENDATION_VALUES.map((value) => (
+                              <SelectItem key={value} value={value}>
+                                {t(`enums.recommendation.${value}`)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                    <FieldError>
+                      {fieldError(
+                        form.formState.errors.recommendation?.message,
+                      )}
+                    </FieldError>
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="scorecard-notes">
+                      {t("interviews.fields.notes")}
+                    </FieldLabel>
+                    <Textarea
+                      id="scorecard-notes"
+                      rows={3}
+                      {...form.register("notes")}
+                    />
+                  </Field>
+                </FormSection>
               </FieldGroup>
             </form>
           )}

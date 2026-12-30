@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FormSection } from "@/components/common/form-section";
 import { DialogErrorBoundary } from "./dialog-error-boundary";
 import { Button } from "@/components/ui/button";
 import {
@@ -183,7 +184,7 @@ export function OrgUnitDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
@@ -192,37 +193,39 @@ export function OrgUnitDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup className="gap-4">
               <FormAlert message={formError} />
-              <Field data-invalid={!!form.formState.errors.companyId}>
-                <FieldLabel htmlFor={`org-unit-company-${mode}`}>
-                  {t("company")}
-                </FieldLabel>
-                <Select
-                  value={companyId}
-                  disabled={mode === "edit"}
-                  onValueChange={(value) => {
-                    form.setValue("companyId", value, { shouldValidate: true });
-                    form.setValue("parentId", null);
-                  }}
-                >
-                  <SelectTrigger
-                    id={`org-unit-company-${mode}`}
-                    className="w-full"
+              <FormSection title={t("sections.placement")}>
+                <Field data-invalid={!!form.formState.errors.companyId}>
+                  <FieldLabel htmlFor={`org-unit-company-${mode}`}>
+                    {t("company")}
+                  </FieldLabel>
+                  <Select
+                    value={companyId}
+                    disabled={mode === "edit"}
+                    onValueChange={(value) => {
+                      form.setValue("companyId", value, {
+                        shouldValidate: true,
+                      });
+                      form.setValue("parentId", null);
+                    }}
                   >
-                    <SelectValue placeholder={t("companyPlaceholder")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {companies.map((company) => (
-                      <SelectItem key={company.id} value={company.id}>
-                        {company.code} · {company.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError>
-                  {fieldError(form.formState.errors.companyId?.message)}
-                </FieldError>
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
+                    <SelectTrigger
+                      id={`org-unit-company-${mode}`}
+                      className="w-full"
+                    >
+                      <SelectValue placeholder={t("companyPlaceholder")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {companies.map((company) => (
+                        <SelectItem key={company.id} value={company.id}>
+                          {company.code} · {company.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldError>
+                    {fieldError(form.formState.errors.companyId?.message)}
+                  </FieldError>
+                </Field>
                 <Field data-invalid={!!form.formState.errors.type}>
                   <FieldLabel htmlFor={`org-unit-type-${mode}`}>
                     {t("type")}
@@ -257,66 +260,77 @@ export function OrgUnitDialog({
                     {fieldError(form.formState.errors.type?.message)}
                   </FieldError>
                 </Field>
-                <Field data-invalid={!!form.formState.errors.code}>
-                  <FieldLabel htmlFor={`org-unit-code-${mode}`}>
-                    {t("code")}
+                <Field data-invalid={!!form.formState.errors.parentId}>
+                  <FieldLabel htmlFor={`org-unit-parent-${mode}`}>
+                    {t("parent")}
                   </FieldLabel>
-                  <Input
-                    id={`org-unit-code-${mode}`}
-                    aria-invalid={!!form.formState.errors.code}
-                    {...form.register("code")}
-                  />
-                  <FieldError>
-                    {fieldError(form.formState.errors.code?.message)}
-                  </FieldError>
-                </Field>
-              </div>
-              <Field data-invalid={!!form.formState.errors.name}>
-                <FieldLabel htmlFor={`org-unit-name-${mode}`}>
-                  {t("name")}
-                </FieldLabel>
-                <Input
-                  id={`org-unit-name-${mode}`}
-                  aria-invalid={!!form.formState.errors.name}
-                  {...form.register("name")}
-                />
-                <FieldError>
-                  {fieldError(form.formState.errors.name?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.parentId}>
-                <FieldLabel htmlFor={`org-unit-parent-${mode}`}>
-                  {t("parent")}
-                </FieldLabel>
-                <Select
-                  value={parentId ?? "none"}
-                  onValueChange={(value) =>
-                    form.setValue("parentId", value === "none" ? null : value, {
-                      shouldValidate: true,
-                    })
-                  }
-                >
-                  <SelectTrigger
-                    id={`org-unit-parent-${mode}`}
-                    className="w-full"
+                  <Select
+                    value={parentId ?? "none"}
+                    onValueChange={(value) =>
+                      form.setValue(
+                        "parentId",
+                        value === "none" ? null : value,
+                        {
+                          shouldValidate: true,
+                        },
+                      )
+                    }
                   >
-                    <SelectValue placeholder={t("parentNone")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">{t("parentNone")}</SelectItem>
-                    {parentOptions.map((option) => (
-                      <SelectItem key={option.id} value={option.id}>
-                        {option.depth > 0
-                          ? `${"— ".repeat(option.depth)}${option.label}`
-                          : option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError>
-                  {fieldError(form.formState.errors.parentId?.message)}
-                </FieldError>
-              </Field>
+                    <SelectTrigger
+                      id={`org-unit-parent-${mode}`}
+                      className="w-full"
+                    >
+                      <SelectValue placeholder={t("parentNone")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">{t("parentNone")}</SelectItem>
+                      {parentOptions.map((option) => (
+                        <SelectItem key={option.id} value={option.id}>
+                          {option.depth > 0
+                            ? `${"— ".repeat(option.depth)}${option.label}`
+                            : option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldError>
+                    {fieldError(form.formState.errors.parentId?.message)}
+                  </FieldError>
+                  <p className="text-xs text-muted-foreground">
+                    {t("parentHint")}
+                  </p>
+                </Field>
+              </FormSection>
+              <FormSection title={t("sections.identity")}>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field data-invalid={!!form.formState.errors.code}>
+                    <FieldLabel htmlFor={`org-unit-code-${mode}`}>
+                      {t("code")}
+                    </FieldLabel>
+                    <Input
+                      id={`org-unit-code-${mode}`}
+                      aria-invalid={!!form.formState.errors.code}
+                      {...form.register("code")}
+                    />
+                    <FieldError>
+                      {fieldError(form.formState.errors.code?.message)}
+                    </FieldError>
+                  </Field>
+                  <Field data-invalid={!!form.formState.errors.name}>
+                    <FieldLabel htmlFor={`org-unit-name-${mode}`}>
+                      {t("name")}
+                    </FieldLabel>
+                    <Input
+                      id={`org-unit-name-${mode}`}
+                      aria-invalid={!!form.formState.errors.name}
+                      {...form.register("name")}
+                    />
+                    <FieldError>
+                      {fieldError(form.formState.errors.name?.message)}
+                    </FieldError>
+                  </Field>
+                </div>
+              </FormSection>
             </FieldGroup>
           </form>
           <DialogFooter>

@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FormSection } from "@/components/common/form-section";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -188,7 +189,7 @@ export function CreateUserDialog({
           {t("submit")}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {createdInvite ? tInvite("createdTitle") : t("title")}
@@ -234,165 +235,190 @@ export function CreateUserDialog({
             <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
               <FieldGroup className="gap-4">
                 <FormAlert message={formError} />
-                <Field data-invalid={!!form.formState.errors.employeeId}>
-                  <FieldLabel htmlFor="create-user-employee">
-                    {t("employee")}
-                  </FieldLabel>
-                  <Select
-                    value={selectedEmployeeId || "none"}
-                    onValueChange={selectEmployee}
-                  >
-                    <SelectTrigger id="create-user-employee" className="w-full">
-                      <SelectValue placeholder={t("employeePlaceholder")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">{t("employeeNone")}</SelectItem>
-                      {employees.map((employee) => (
-                        <SelectItem key={employee.id} value={employee.id}>
-                          {employee.employeeCode} · {employee.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FieldError>
-                    {fieldError(form.formState.errors.employeeId?.message)}
-                  </FieldError>
-                </Field>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field data-invalid={!!form.formState.errors.name}>
-                    <FieldLabel htmlFor="create-user-name">
-                      {t("name")}
-                    </FieldLabel>
-                    <Input
-                      id="create-user-name"
-                      autoComplete="name"
-                      aria-invalid={!!form.formState.errors.name}
-                      {...form.register("name")}
-                    />
-                    <FieldError>
-                      {fieldError(form.formState.errors.name?.message)}
-                    </FieldError>
-                  </Field>
-                  <Field data-invalid={!!form.formState.errors.email}>
-                    <FieldLabel htmlFor="create-user-email">
-                      {t("email")}
-                    </FieldLabel>
-                    <Input
-                      id="create-user-email"
-                      type="email"
-                      autoComplete="email"
-                      aria-invalid={!!form.formState.errors.email}
-                      {...form.register("email")}
-                    />
-                    <FieldError>
-                      {fieldError(form.formState.errors.email?.message)}
-                    </FieldError>
-                  </Field>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field data-invalid={!!form.formState.errors.accountType}>
-                    <FieldLabel htmlFor="create-user-account-type">
-                      {t("accountType")}
+                <FormSection title={t("sections.account")} className="gap-5">
+                  <Field data-invalid={!!form.formState.errors.employeeId}>
+                    <FieldLabel htmlFor="create-user-employee">
+                      {t("employee")}
                     </FieldLabel>
                     <Select
-                      value={accountType}
-                      onValueChange={(value) =>
-                        form.setValue(
-                          "accountType",
-                          value as CreateUserInput["accountType"],
-                        )
-                      }
+                      value={selectedEmployeeId || "none"}
+                      onValueChange={selectEmployee}
                     >
                       <SelectTrigger
-                        id="create-user-account-type"
+                        id="create-user-employee"
                         className="w-full"
                       >
-                        <SelectValue />
+                        <SelectValue placeholder={t("employeePlaceholder")} />
                       </SelectTrigger>
                       <SelectContent>
-                        {ACCOUNT_TYPES.map((value) => (
-                          <SelectItem key={value} value={value}>
-                            {tAccountTypes(value)}
+                        <SelectItem value="none">
+                          {t("employeeNone")}
+                        </SelectItem>
+                        {employees.map((employee) => (
+                          <SelectItem key={employee.id} value={employee.id}>
+                            {employee.employeeCode} · {employee.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                     <FieldError>
-                      {fieldError(form.formState.errors.accountType?.message)}
+                      {fieldError(form.formState.errors.employeeId?.message)}
                     </FieldError>
                   </Field>
-                  <Field data-invalid={!!form.formState.errors.initialPassword}>
-                    <FieldLabel htmlFor="create-user-password">
-                      {t("initialPassword")}
-                    </FieldLabel>
-                    <Input
-                      id="create-user-password"
-                      type="password"
-                      autoComplete="new-password"
-                      aria-invalid={!!form.formState.errors.initialPassword}
-                      {...form.register("initialPassword")}
-                    />
-                    <FieldDescription>
-                      {t("initialPasswordHint")}
-                    </FieldDescription>
-                    <FieldError>
-                      {fieldError(
-                        form.formState.errors.initialPassword?.message,
-                      )}
-                    </FieldError>
-                  </Field>
-                </div>
-                {companies.length > 0 ? (
-                  <Field>
-                    <FieldLabel>{t("companyIds")}</FieldLabel>
-                    <div className="flex max-h-32 flex-col gap-2 overflow-y-auto rounded-lg border border-border p-3">
-                      {companies.map((company) => (
-                        <label
-                          key={company.id}
-                          className="flex items-center gap-2 text-sm"
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field data-invalid={!!form.formState.errors.name}>
+                      <FieldLabel htmlFor="create-user-name">
+                        {t("name")}
+                      </FieldLabel>
+                      <Input
+                        id="create-user-name"
+                        autoComplete="name"
+                        aria-invalid={!!form.formState.errors.name}
+                        {...form.register("name")}
+                      />
+                      <FieldError>
+                        {fieldError(form.formState.errors.name?.message)}
+                      </FieldError>
+                    </Field>
+                    <Field data-invalid={!!form.formState.errors.email}>
+                      <FieldLabel htmlFor="create-user-email">
+                        {t("email")}
+                      </FieldLabel>
+                      <Input
+                        id="create-user-email"
+                        type="email"
+                        autoComplete="email"
+                        aria-invalid={!!form.formState.errors.email}
+                        {...form.register("email")}
+                      />
+                      <FieldError>
+                        {fieldError(form.formState.errors.email?.message)}
+                      </FieldError>
+                    </Field>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field data-invalid={!!form.formState.errors.accountType}>
+                      <FieldLabel htmlFor="create-user-account-type">
+                        {t("accountType")}
+                      </FieldLabel>
+                      <Select
+                        value={accountType}
+                        onValueChange={(value) =>
+                          form.setValue(
+                            "accountType",
+                            value as CreateUserInput["accountType"],
+                          )
+                        }
+                      >
+                        <SelectTrigger
+                          id="create-user-account-type"
+                          className="w-full"
                         >
-                          <Checkbox
-                            checked={selectedCompanyIds.includes(company.id)}
-                            onCheckedChange={(checked) =>
-                              toggleCompany(company.id, checked === true)
-                            }
-                          />
-                          <span>
-                            {company.code} · {company.name}
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                    <FieldDescription>{t("companyIdsHint")}</FieldDescription>
-                  </Field>
-                ) : null}
-                {roles.length > 0 ? (
-                  <Field>
-                    <FieldLabel>{t("roleIds")}</FieldLabel>
-                    <div className="flex max-h-36 flex-col gap-2 overflow-y-auto rounded-lg border border-border p-3">
-                      {roles.map((role) => (
-                        <label
-                          key={role.id}
-                          className="flex items-center gap-2 text-sm"
-                        >
-                          <Checkbox
-                            checked={selectedRoleIds.includes(role.id)}
-                            onCheckedChange={(checked) =>
-                              toggleRole(role.id, checked === true)
-                            }
-                          />
-                          <span>
-                            {role.name}{" "}
-                            <span className="text-xs text-muted-foreground">
-                              ({role.code})
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ACCOUNT_TYPES.map((value) => (
+                            <SelectItem key={value} value={value}>
+                              {tAccountTypes(value)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FieldError>
+                        {fieldError(form.formState.errors.accountType?.message)}
+                      </FieldError>
+                    </Field>
+                    <Field
+                      data-invalid={!!form.formState.errors.initialPassword}
+                    >
+                      <FieldLabel htmlFor="create-user-password">
+                        {t("initialPassword")}
+                      </FieldLabel>
+                      <Input
+                        id="create-user-password"
+                        type="password"
+                        autoComplete="new-password"
+                        aria-invalid={!!form.formState.errors.initialPassword}
+                        {...form.register("initialPassword")}
+                      />
+                      <FieldDescription>
+                        {t("initialPasswordHint")}
+                      </FieldDescription>
+                      <FieldError>
+                        {fieldError(
+                          form.formState.errors.initialPassword?.message,
+                        )}
+                      </FieldError>
+                    </Field>
+                  </div>
+                </FormSection>
+                <FormSection title={t("sections.access")} className="gap-5">
+                  {companies.length > 0 ? (
+                    <Field>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <FieldLabel>{t("companyIds")}</FieldLabel>
+                        <span className="text-xs text-muted-foreground">
+                          {t("selectedCount", {
+                            count: selectedCompanyIds.length,
+                          })}
+                        </span>
+                      </div>
+                      <div className="grid max-h-32 gap-2 overflow-y-auto rounded-lg border border-border p-3 sm:grid-cols-2">
+                        {companies.map((company) => (
+                          <label
+                            key={company.id}
+                            className="flex items-center gap-2 text-sm"
+                          >
+                            <Checkbox
+                              checked={selectedCompanyIds.includes(company.id)}
+                              onCheckedChange={(checked) =>
+                                toggleCompany(company.id, checked === true)
+                              }
+                            />
+                            <span>
+                              {company.code} · {company.name}
                             </span>
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                    <FieldDescription>{t("roleIdsHint")}</FieldDescription>
-                  </Field>
-                ) : null}
+                          </label>
+                        ))}
+                      </div>
+                      <FieldDescription>{t("companyIdsHint")}</FieldDescription>
+                    </Field>
+                  ) : null}
+                  {roles.length > 0 ? (
+                    <Field>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <FieldLabel>{t("roleIds")}</FieldLabel>
+                        <span className="text-xs text-muted-foreground">
+                          {t("selectedCount", {
+                            count: selectedRoleIds.length,
+                          })}
+                        </span>
+                      </div>
+                      <div className="grid max-h-36 gap-2 overflow-y-auto rounded-lg border border-border p-3 sm:grid-cols-2">
+                        {roles.map((role) => (
+                          <label
+                            key={role.id}
+                            className="flex items-center gap-2 text-sm"
+                          >
+                            <Checkbox
+                              checked={selectedRoleIds.includes(role.id)}
+                              onCheckedChange={(checked) =>
+                                toggleRole(role.id, checked === true)
+                              }
+                            />
+                            <span>
+                              {role.name}{" "}
+                              <span className="text-xs text-muted-foreground">
+                                ({role.code})
+                              </span>
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                      <FieldDescription>{t("roleIdsHint")}</FieldDescription>
+                    </Field>
+                  ) : null}
+                </FormSection>
               </FieldGroup>
             </form>
             <DialogFooter>

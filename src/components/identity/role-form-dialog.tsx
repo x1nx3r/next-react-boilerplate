@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FormSection } from "@/components/common/form-section";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -148,6 +149,14 @@ export function RoleFormDialog({
         : selectedKeys.filter((value) => value !== key),
     );
   }
+  function toggleModule(keys: string[], checked: boolean) {
+    form.setValue(
+      "permissionKeys",
+      checked
+        ? Array.from(new Set([...selectedKeys, ...keys]))
+        : selectedKeys.filter((value) => !keys.includes(value)),
+    );
+  }
   function onSubmit(values: RoleFormInput) {
     setFormError(null);
     const description = values.description ?? "";
@@ -207,7 +216,7 @@ export function RoleFormDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -215,108 +224,129 @@ export function RoleFormDialog({
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
           <FieldGroup className="gap-4">
             <FormAlert message={formError} />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field data-invalid={!!form.formState.errors.code}>
-                <FieldLabel htmlFor={`role-code-${mode}`}>
-                  {t("form.code")}
-                </FieldLabel>
-                <Input
-                  id={`role-code-${mode}`}
-                  disabled={mode === "edit"}
-                  aria-invalid={!!form.formState.errors.code}
-                  {...form.register("code")}
-                />
-                <FieldDescription>
-                  {mode === "create"
-                    ? t("form.codeHint")
-                    : t("form.codeReadOnly")}
-                </FieldDescription>
-                <FieldError>
-                  {fieldError(form.formState.errors.code?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.name}>
-                <FieldLabel htmlFor={`role-name-${mode}`}>
-                  {t("form.name")}
-                </FieldLabel>
-                <Input
-                  id={`role-name-${mode}`}
-                  disabled={editingSystemRole}
-                  aria-invalid={!!form.formState.errors.name}
-                  {...form.register("name")}
-                />
-                {editingSystemRole ? (
+            <FormSection title={t("form.sections.details")} className="gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field data-invalid={!!form.formState.errors.code}>
+                  <FieldLabel htmlFor={`role-code-${mode}`}>
+                    {t("form.code")}
+                  </FieldLabel>
+                  <Input
+                    id={`role-code-${mode}`}
+                    disabled={mode === "edit"}
+                    aria-invalid={!!form.formState.errors.code}
+                    {...form.register("code")}
+                  />
                   <FieldDescription>
-                    {t("form.systemNameReadOnly")}
+                    {mode === "create"
+                      ? t("form.codeHint")
+                      : t("form.codeReadOnly")}
                   </FieldDescription>
-                ) : null}
+                  <FieldError>
+                    {fieldError(form.formState.errors.code?.message)}
+                  </FieldError>
+                </Field>
+                <Field data-invalid={!!form.formState.errors.name}>
+                  <FieldLabel htmlFor={`role-name-${mode}`}>
+                    {t("form.name")}
+                  </FieldLabel>
+                  <Input
+                    id={`role-name-${mode}`}
+                    disabled={editingSystemRole}
+                    aria-invalid={!!form.formState.errors.name}
+                    {...form.register("name")}
+                  />
+                  {editingSystemRole ? (
+                    <FieldDescription>
+                      {t("form.systemNameReadOnly")}
+                    </FieldDescription>
+                  ) : null}
+                  <FieldError>
+                    {fieldError(form.formState.errors.name?.message)}
+                  </FieldError>
+                </Field>
+              </div>
+              <Field data-invalid={!!form.formState.errors.description}>
+                <FieldLabel htmlFor={`role-description-${mode}`}>
+                  {t("form.description")}
+                </FieldLabel>
+                <Textarea
+                  id={`role-description-${mode}`}
+                  aria-invalid={!!form.formState.errors.description}
+                  {...form.register("description")}
+                />
                 <FieldError>
-                  {fieldError(form.formState.errors.name?.message)}
+                  {fieldError(form.formState.errors.description?.message)}
                 </FieldError>
               </Field>
-            </div>
-            <Field data-invalid={!!form.formState.errors.description}>
-              <FieldLabel htmlFor={`role-description-${mode}`}>
-                {t("form.description")}
-              </FieldLabel>
-              <Textarea
-                id={`role-description-${mode}`}
-                aria-invalid={!!form.formState.errors.description}
-                {...form.register("description")}
-              />
-              <FieldError>
-                {fieldError(form.formState.errors.description?.message)}
-              </FieldError>
-            </Field>
-            <Field data-invalid={!!form.formState.errors.permissionKeys}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <FieldLabel>{t("form.permissions")}</FieldLabel>
-                <span className="text-xs text-muted-foreground">
-                  {t("form.selectedCount", { count: selectedKeys.length })}
-                </span>
-              </div>
-              <Input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={t("form.searchPermissions")}
-                aria-label={t("form.searchPermissions")}
-              />
-              <div className="flex max-h-80 flex-col gap-4 overflow-y-auto rounded-lg border border-border p-3">
-                {grouped.map((group) => (
-                  <div key={group.module} className="flex flex-col gap-2">
-                    <p className="font-mono text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                      {group.module}
-                    </p>
-                    {group.permissions.map((permission) => (
-                      <label
-                        key={permission.key}
-                        className="flex items-start gap-2 text-sm"
-                      >
-                        <Checkbox
-                          className="mt-0.5"
-                          checked={selectedKeys.includes(permission.key)}
-                          onCheckedChange={(checked) =>
-                            togglePermission(permission.key, checked === true)
-                          }
-                        />
-                        <span className="flex flex-col">
-                          <span className="font-mono text-xs">
-                            {permission.key}
+            </FormSection>
+            <FormSection title={t("form.sections.permissions")}>
+              <Field data-invalid={!!form.formState.errors.permissionKeys}>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <span className="text-xs text-muted-foreground">
+                    {t("form.selectedCount", { count: selectedKeys.length })}
+                  </span>
+                </div>
+                <Input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder={t("form.searchPermissions")}
+                  aria-label={t("form.searchPermissions")}
+                />
+                <div className="flex max-h-80 flex-col gap-4 overflow-y-auto rounded-lg border border-border p-3">
+                  {grouped.map((group) => (
+                    <div key={group.module} className="flex flex-col gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-mono text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                          {group.module}
+                        </p>
+                        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <Checkbox
+                            checked={group.permissions.every((permission) =>
+                              selectedKeys.includes(permission.key),
+                            )}
+                            onCheckedChange={(checked) =>
+                              toggleModule(
+                                group.permissions.map(
+                                  (permission) => permission.key,
+                                ),
+                                checked === true,
+                              )
+                            }
+                          />
+                          {t("form.selectModule", { module: group.module })}
+                        </label>
+                      </div>
+                      {group.permissions.map((permission) => (
+                        <label
+                          key={permission.key}
+                          className="flex items-start gap-2 text-sm"
+                        >
+                          <Checkbox
+                            className="mt-0.5"
+                            checked={selectedKeys.includes(permission.key)}
+                            onCheckedChange={(checked) =>
+                              togglePermission(permission.key, checked === true)
+                            }
+                          />
+                          <span className="flex flex-col">
+                            <span className="font-mono text-xs">
+                              {permission.key}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {permission.label}
+                            </span>
                           </span>
-                          <span className="text-xs text-muted-foreground">
-                            {permission.label}
-                          </span>
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                ))}
-              </div>
-              <FieldDescription>{t("form.permissionsHint")}</FieldDescription>
-              <FieldError>
-                {fieldError(form.formState.errors.permissionKeys?.message)}
-              </FieldError>
-            </Field>
+                        </label>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+                <FieldDescription>{t("form.permissionsHint")}</FieldDescription>
+                <FieldError>
+                  {fieldError(form.formState.errors.permissionKeys?.message)}
+                </FieldError>
+              </Field>
+            </FormSection>
           </FieldGroup>
         </form>
         <DialogFooter>

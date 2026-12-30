@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FormSection } from "@/components/common/form-section";
 import { DialogErrorBoundary } from "@/components/organization/dialog-error-boundary";
 import { Button } from "@/components/ui/button";
 import {
@@ -148,7 +149,7 @@ export function CreateOfferDialog({
           {t("offers.create")}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
           <DialogHeader>
             <DialogTitle>{t("offers.createTitle")}</DialogTitle>
@@ -159,148 +160,157 @@ export function CreateOfferDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup className="gap-4">
               <FormAlert message={formError} />
-              <Field data-invalid={!!form.formState.errors.applicationId}>
-                <FieldLabel htmlFor="offer-application">
-                  {t("offers.fields.application")}
-                </FieldLabel>
-                <Select
-                  value={applicationId}
-                  onValueChange={(value) =>
-                    form.setValue("applicationId", value, {
-                      shouldValidate: true,
-                    })
-                  }
-                >
-                  <SelectTrigger
-                    id="offer-application"
-                    className="w-full"
-                    aria-invalid={!!form.formState.errors.applicationId}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {applications.map((application) => (
-                      <SelectItem key={application.id} value={application.id}>
-                        {application.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError>
-                  {fieldError(form.formState.errors.applicationId?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.templateId}>
-                <FieldLabel htmlFor="offer-template">
-                  {t("offers.fields.template")}
-                </FieldLabel>
-                <Select
-                  value={templateId.trim() ? templateId : NONE_VALUE}
-                  onValueChange={(value) =>
-                    form.setValue(
-                      "templateId",
-                      value === NONE_VALUE ? "" : value,
-                      { shouldValidate: true },
-                    )
-                  }
-                >
-                  <SelectTrigger id="offer-template" className="w-full">
-                    <SelectValue
-                      placeholder={t("offers.fields.defaultTemplate")}
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE_VALUE}>
-                      {t("offers.fields.defaultTemplate")}
-                    </SelectItem>
-                    {templates
-                      .filter((template) => template.active)
-                      .map((template) => (
-                        <SelectItem
-                          key={template.templateId}
-                          value={template.templateId}
-                        >
-                          {template.name}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field data-invalid={!!form.formState.errors.offeredSalary}>
-                  <FieldLabel htmlFor="offer-salary">
-                    {t("offers.fields.offeredSalary")}
-                  </FieldLabel>
-                  <Input
-                    id="offer-salary"
-                    inputMode="decimal"
-                    placeholder="8500000"
-                    aria-invalid={!!form.formState.errors.offeredSalary}
-                    {...form.register("offeredSalary")}
-                  />
-                  <FieldError>
-                    {fieldError(form.formState.errors.offeredSalary?.message)}
-                  </FieldError>
-                </Field>
-                <Field data-invalid={!!form.formState.errors.status}>
-                  <FieldLabel htmlFor="offer-status">
-                    {t("offers.fields.status")}
+              <FormSection title={t("offers.sections.candidate")}>
+                <Field data-invalid={!!form.formState.errors.applicationId}>
+                  <FieldLabel htmlFor="offer-application">
+                    {t("offers.fields.application")}
                   </FieldLabel>
                   <Select
-                    value={status}
+                    value={applicationId}
                     onValueChange={(value) =>
-                      form.setValue(
-                        "status",
-                        value as CreateOfferFormValues["status"],
-                        { shouldValidate: true },
-                      )
+                      form.setValue("applicationId", value, {
+                        shouldValidate: true,
+                      })
                     }
                   >
-                    <SelectTrigger id="offer-status" className="w-full">
+                    <SelectTrigger
+                      id="offer-application"
+                      className="w-full"
+                      aria-invalid={!!form.formState.errors.applicationId}
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {OFFER_CREATE_STATUS_VALUES.map((value) => (
-                        <SelectItem key={value} value={value}>
-                          {t(`enums.offerStatus.${value}`)}
+                      {applications.map((application) => (
+                        <SelectItem key={application.id} value={application.id}>
+                          {application.label}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                </Field>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field data-invalid={!!form.formState.errors.proposedStartDate}>
-                  <FieldLabel htmlFor="offer-start-date">
-                    {t("offers.fields.proposedStartDate")}
-                  </FieldLabel>
-                  <Input
-                    id="offer-start-date"
-                    type="date"
-                    aria-invalid={!!form.formState.errors.proposedStartDate}
-                    {...form.register("proposedStartDate")}
-                  />
                   <FieldError>
-                    {fieldError(
-                      form.formState.errors.proposedStartDate?.message,
-                    )}
+                    {fieldError(form.formState.errors.applicationId?.message)}
                   </FieldError>
                 </Field>
-                <Field data-invalid={!!form.formState.errors.expiryDate}>
-                  <FieldLabel htmlFor="offer-expiry-date">
-                    {tAll("common.optional")}
+                <Field data-invalid={!!form.formState.errors.templateId}>
+                  <FieldLabel htmlFor="offer-template">
+                    {t("offers.fields.template")}
                   </FieldLabel>
-                  <Input
-                    id="offer-expiry-date"
-                    type="date"
-                    aria-invalid={!!form.formState.errors.expiryDate}
-                    {...form.register("expiryDate")}
-                  />
-                  <FieldError>
-                    {fieldError(form.formState.errors.expiryDate?.message)}
-                  </FieldError>
+                  <Select
+                    value={templateId.trim() ? templateId : NONE_VALUE}
+                    onValueChange={(value) =>
+                      form.setValue(
+                        "templateId",
+                        value === NONE_VALUE ? "" : value,
+                        { shouldValidate: true },
+                      )
+                    }
+                  >
+                    <SelectTrigger id="offer-template" className="w-full">
+                      <SelectValue
+                        placeholder={t("offers.fields.defaultTemplate")}
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NONE_VALUE}>
+                        {t("offers.fields.defaultTemplate")}
+                      </SelectItem>
+                      {templates
+                        .filter((template) => template.active)
+                        .map((template) => (
+                          <SelectItem
+                            key={template.templateId}
+                            value={template.templateId}
+                          >
+                            {template.name}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
                 </Field>
-              </div>
+              </FormSection>
+              <FormSection title={t("offers.sections.package")}>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field data-invalid={!!form.formState.errors.offeredSalary}>
+                    <FieldLabel htmlFor="offer-salary">
+                      {t("offers.fields.offeredSalary")}
+                    </FieldLabel>
+                    <Input
+                      id="offer-salary"
+                      inputMode="decimal"
+                      placeholder="8500000"
+                      aria-invalid={!!form.formState.errors.offeredSalary}
+                      {...form.register("offeredSalary")}
+                    />
+                    <FieldError>
+                      {fieldError(form.formState.errors.offeredSalary?.message)}
+                    </FieldError>
+                  </Field>
+                  <Field data-invalid={!!form.formState.errors.status}>
+                    <FieldLabel htmlFor="offer-status">
+                      {t("offers.fields.status")}
+                    </FieldLabel>
+                    <Select
+                      value={status}
+                      onValueChange={(value) =>
+                        form.setValue(
+                          "status",
+                          value as CreateOfferFormValues["status"],
+                          { shouldValidate: true },
+                        )
+                      }
+                    >
+                      <SelectTrigger id="offer-status" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {OFFER_CREATE_STATUS_VALUES.map((value) => (
+                          <SelectItem key={value} value={value}>
+                            {t(`enums.offerStatus.${value}`)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    data-invalid={!!form.formState.errors.proposedStartDate}
+                  >
+                    <FieldLabel htmlFor="offer-start-date">
+                      {t("offers.fields.proposedStartDate")}
+                    </FieldLabel>
+                    <Input
+                      id="offer-start-date"
+                      type="date"
+                      aria-invalid={!!form.formState.errors.proposedStartDate}
+                      {...form.register("proposedStartDate")}
+                    />
+                    <FieldError>
+                      {fieldError(
+                        form.formState.errors.proposedStartDate?.message,
+                      )}
+                    </FieldError>
+                  </Field>
+                  <Field data-invalid={!!form.formState.errors.expiryDate}>
+                    <FieldLabel htmlFor="offer-expiry-date">
+                      {t("offers.fields.expiryDate")}
+                    </FieldLabel>
+                    <Input
+                      id="offer-expiry-date"
+                      type="date"
+                      aria-invalid={!!form.formState.errors.expiryDate}
+                      {...form.register("expiryDate")}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {t("offers.expiryHint")}
+                    </p>
+                    <FieldError>
+                      {fieldError(form.formState.errors.expiryDate?.message)}
+                    </FieldError>
+                  </Field>
+                </div>
+              </FormSection>
             </FieldGroup>
           </form>
           <DialogFooter>
@@ -400,36 +410,41 @@ export function SendOfferDialog({ offer }: { offer: OfferView }) {
           >
             <FieldGroup className="gap-4">
               <FormAlert message={formError} />
-              <Field data-invalid={!!form.formState.errors.deliveryChannel}>
-                <FieldLabel htmlFor="offer-channel">
-                  {t("offers.fields.deliveryChannel")}
-                </FieldLabel>
-                <Controller
-                  control={form.control}
-                  name="deliveryChannel"
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger
-                        id="offer-channel"
-                        className="w-full"
-                        aria-invalid={!!form.formState.errors.deliveryChannel}
+              <FormSection>
+                <Field data-invalid={!!form.formState.errors.deliveryChannel}>
+                  <FieldLabel htmlFor="offer-channel">
+                    {t("offers.fields.deliveryChannel")}
+                  </FieldLabel>
+                  <Controller
+                    control={form.control}
+                    name="deliveryChannel"
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
                       >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {OFFER_DELIVERY_CHANNELS.map((value) => (
-                          <SelectItem key={value} value={value}>
-                            {t(`enums.deliveryChannel.${value}`)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t("offers.sendChannelHelp")}
-                </p>
-              </Field>
+                        <SelectTrigger
+                          id="offer-channel"
+                          className="w-full"
+                          aria-invalid={!!form.formState.errors.deliveryChannel}
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {OFFER_DELIVERY_CHANNELS.map((value) => (
+                            <SelectItem key={value} value={value}>
+                              {t(`enums.deliveryChannel.${value}`)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {t("offers.sendChannelHelp")}
+                  </p>
+                </Field>
+              </FormSection>
             </FieldGroup>
           </form>
           <DialogFooter>
@@ -571,7 +586,7 @@ export function OfferTemplateDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
           <DialogHeader>
             <DialogTitle>
@@ -584,52 +599,54 @@ export function OfferTemplateDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup className="gap-4">
               <FormAlert message={formError} />
-              <Field data-invalid={!!form.formState.errors.name}>
-                <FieldLabel htmlFor={`template-${mode}-name`}>
-                  {t("templates.fields.name")}
-                </FieldLabel>
-                <Input
-                  id={`template-${mode}-name`}
-                  aria-invalid={!!form.formState.errors.name}
-                  {...form.register("name")}
-                />
-                <FieldError>
-                  {fieldError(form.formState.errors.name?.message)}
-                </FieldError>
-              </Field>
-              <Field data-invalid={!!form.formState.errors.bodyTemplate}>
-                <FieldLabel htmlFor={`template-${mode}-body`}>
-                  {t("templates.fields.bodyTemplate")}
-                </FieldLabel>
-                <Textarea
-                  id={`template-${mode}-body`}
-                  rows={8}
-                  aria-invalid={!!form.formState.errors.bodyTemplate}
-                  {...form.register("bodyTemplate")}
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t("templates.placeholders")}
-                </p>
-                <FieldError>
-                  {fieldError(form.formState.errors.bodyTemplate?.message)}
-                </FieldError>
-              </Field>
-              <Field orientation="horizontal">
-                <FieldLabel htmlFor={`template-${mode}-active`}>
-                  {t("templates.fields.active")}
-                </FieldLabel>
-                <Controller
-                  control={form.control}
-                  name="active"
-                  render={({ field }) => (
-                    <Switch
-                      id={`template-${mode}-active`}
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  )}
-                />
-              </Field>
+              <FormSection>
+                <Field data-invalid={!!form.formState.errors.name}>
+                  <FieldLabel htmlFor={`template-${mode}-name`}>
+                    {t("templates.fields.name")}
+                  </FieldLabel>
+                  <Input
+                    id={`template-${mode}-name`}
+                    aria-invalid={!!form.formState.errors.name}
+                    {...form.register("name")}
+                  />
+                  <FieldError>
+                    {fieldError(form.formState.errors.name?.message)}
+                  </FieldError>
+                </Field>
+                <Field data-invalid={!!form.formState.errors.bodyTemplate}>
+                  <FieldLabel htmlFor={`template-${mode}-body`}>
+                    {t("templates.fields.bodyTemplate")}
+                  </FieldLabel>
+                  <Textarea
+                    id={`template-${mode}-body`}
+                    rows={8}
+                    aria-invalid={!!form.formState.errors.bodyTemplate}
+                    {...form.register("bodyTemplate")}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {t("templates.placeholders")}
+                  </p>
+                  <FieldError>
+                    {fieldError(form.formState.errors.bodyTemplate?.message)}
+                  </FieldError>
+                </Field>
+                <Field orientation="horizontal">
+                  <FieldLabel htmlFor={`template-${mode}-active`}>
+                    {t("templates.fields.active")}
+                  </FieldLabel>
+                  <Controller
+                    control={form.control}
+                    name="active"
+                    render={({ field }) => (
+                      <Switch
+                        id={`template-${mode}-active`}
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    )}
+                  />
+                </Field>
+              </FormSection>
             </FieldGroup>
           </form>
           <DialogFooter>

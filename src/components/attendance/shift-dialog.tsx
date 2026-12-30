@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import { FormSection } from "@/components/common/form-section";
 import { DialogErrorBoundary } from "@/components/organization/dialog-error-boundary";
 import { Button } from "@/components/ui/button";
 import {
@@ -166,7 +167,7 @@ export function ShiftDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogErrorBoundary fallbackMessage={tAll("errors.unexpected")}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
@@ -175,176 +176,193 @@ export function ShiftDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup className="gap-4">
               <FormAlert message={formError} />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field data-invalid={!!form.formState.errors.code}>
-                  <FieldLabel htmlFor={`shift-${mode}-code`}>
-                    {t("code")}
-                  </FieldLabel>
-                  <Input
-                    id={`shift-${mode}-code`}
-                    aria-invalid={!!form.formState.errors.code}
-                    {...form.register("code")}
-                  />
-                  <FieldError>
-                    {fieldError(form.formState.errors.code?.message)}
-                  </FieldError>
-                </Field>
-                <Field data-invalid={!!form.formState.errors.name}>
-                  <FieldLabel htmlFor={`shift-${mode}-name`}>
-                    {t("name")}
-                  </FieldLabel>
-                  <Input
-                    id={`shift-${mode}-name`}
-                    aria-invalid={!!form.formState.errors.name}
-                    {...form.register("name")}
-                  />
-                  <FieldError>
-                    {fieldError(form.formState.errors.name?.message)}
-                  </FieldError>
-                </Field>
-              </div>
-              <Field data-invalid={!!form.formState.errors.companyId}>
-                <FieldLabel htmlFor={`shift-${mode}-company`}>
-                  {t("company")}
-                </FieldLabel>
-                <Select
-                  value={companyId ?? "none"}
-                  onValueChange={(value) =>
-                    form.setValue(
-                      "companyId",
-                      value === "none" ? null : value,
-                      { shouldValidate: true },
-                    )
-                  }
-                >
-                  <SelectTrigger
-                    id={`shift-${mode}-company`}
-                    className="w-full"
-                  >
-                    <SelectValue placeholder={t("companyPlaceholder")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">{t("companyNone")}</SelectItem>
-                    {companies.map((company) => (
-                      <SelectItem key={company.id} value={company.id}>
-                        {company.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError>
-                  {fieldError(form.formState.errors.companyId?.message)}
-                </FieldError>
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field data-invalid={!!form.formState.errors.startTime}>
-                  <FieldLabel htmlFor={`shift-${mode}-start`}>
-                    {t("startTime")}
-                  </FieldLabel>
-                  <Input
-                    id={`shift-${mode}-start`}
-                    type="time"
-                    aria-invalid={!!form.formState.errors.startTime}
-                    {...form.register("startTime")}
-                  />
-                  <FieldError>
-                    {fieldError(form.formState.errors.startTime?.message)}
-                  </FieldError>
-                </Field>
-                <Field data-invalid={!!form.formState.errors.endTime}>
-                  <FieldLabel htmlFor={`shift-${mode}-end`}>
-                    {t("endTime")}
-                  </FieldLabel>
-                  <Input
-                    id={`shift-${mode}-end`}
-                    type="time"
-                    aria-invalid={!!form.formState.errors.endTime}
-                    {...form.register("endTime")}
-                  />
-                  <FieldError>
-                    {fieldError(form.formState.errors.endTime?.message)}
-                  </FieldError>
-                </Field>
-              </div>
-              <Field
-                orientation="horizontal"
-                data-invalid={!!form.formState.errors.crossesMidnight}
+              <FormSection
+                title={t("sections.identity")}
+                className="grid gap-4 sm:grid-cols-2"
               >
-                <FieldLabel htmlFor={`shift-${mode}-midnight`}>
-                  {t("crossesMidnight")}
-                </FieldLabel>
-                <Switch
-                  id={`shift-${mode}-midnight`}
-                  checked={crossesMidnight}
-                  onCheckedChange={(checked) =>
-                    form.setValue("crossesMidnight", checked, {
-                      shouldValidate: true,
-                    })
-                  }
-                />
-              </Field>
-              <FieldError>
-                {fieldError(form.formState.errors.crossesMidnight?.message)}
-              </FieldError>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field data-invalid={!!form.formState.errors.breakMinutes}>
-                  <FieldLabel htmlFor={`shift-${mode}-break`}>
-                    {t("breakMinutes")}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field data-invalid={!!form.formState.errors.code}>
+                    <FieldLabel htmlFor={`shift-${mode}-code`}>
+                      {t("code")}
+                    </FieldLabel>
+                    <Input
+                      id={`shift-${mode}-code`}
+                      aria-invalid={!!form.formState.errors.code}
+                      {...form.register("code")}
+                    />
+                    <FieldError>
+                      {fieldError(form.formState.errors.code?.message)}
+                    </FieldError>
+                  </Field>
+                  <Field data-invalid={!!form.formState.errors.name}>
+                    <FieldLabel htmlFor={`shift-${mode}-name`}>
+                      {t("name")}
+                    </FieldLabel>
+                    <Input
+                      id={`shift-${mode}-name`}
+                      aria-invalid={!!form.formState.errors.name}
+                      {...form.register("name")}
+                    />
+                    <FieldError>
+                      {fieldError(form.formState.errors.name?.message)}
+                    </FieldError>
+                  </Field>
+                </div>
+                <Field data-invalid={!!form.formState.errors.companyId}>
+                  <FieldLabel htmlFor={`shift-${mode}-company`}>
+                    {t("company")}
                   </FieldLabel>
-                  <Input
-                    id={`shift-${mode}-break`}
-                    type="number"
-                    min={0}
-                    step={1}
-                    aria-invalid={!!form.formState.errors.breakMinutes}
-                    {...form.register("breakMinutes", {
-                      setValueAs: parseRequiredNumber,
-                    })}
-                  />
+                  <Select
+                    value={companyId ?? "none"}
+                    onValueChange={(value) =>
+                      form.setValue(
+                        "companyId",
+                        value === "none" ? null : value,
+                        { shouldValidate: true },
+                      )
+                    }
+                  >
+                    <SelectTrigger
+                      id={`shift-${mode}-company`}
+                      className="w-full"
+                    >
+                      <SelectValue placeholder={t("companyPlaceholder")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">{t("companyNone")}</SelectItem>
+                      {companies.map((company) => (
+                        <SelectItem key={company.id} value={company.id}>
+                          {company.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FieldError>
-                    {fieldError(form.formState.errors.breakMinutes?.message)}
+                    {fieldError(form.formState.errors.companyId?.message)}
                   </FieldError>
                 </Field>
-                <Field
-                  data-invalid={!!form.formState.errors.lateToleranceMinutes}
-                >
-                  <FieldLabel htmlFor={`shift-${mode}-late`}>
-                    {t("lateToleranceMinutes")}
-                  </FieldLabel>
-                  <Input
-                    id={`shift-${mode}-late`}
-                    type="number"
-                    min={0}
-                    step={1}
-                    aria-invalid={!!form.formState.errors.lateToleranceMinutes}
-                    {...form.register("lateToleranceMinutes", {
-                      setValueAs: parseRequiredNumber,
-                    })}
-                  />
-                  <FieldError>
-                    {fieldError(
-                      form.formState.errors.lateToleranceMinutes?.message,
-                    )}
-                  </FieldError>
-                </Field>
-              </div>
-              {mode === "edit" ? (
+              </FormSection>
+              <FormSection
+                title={t("sections.schedule")}
+                className="grid gap-4 sm:grid-cols-2"
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field data-invalid={!!form.formState.errors.startTime}>
+                    <FieldLabel htmlFor={`shift-${mode}-start`}>
+                      {t("startTime")}
+                    </FieldLabel>
+                    <Input
+                      id={`shift-${mode}-start`}
+                      type="time"
+                      aria-invalid={!!form.formState.errors.startTime}
+                      {...form.register("startTime")}
+                    />
+                    <FieldError>
+                      {fieldError(form.formState.errors.startTime?.message)}
+                    </FieldError>
+                  </Field>
+                  <Field data-invalid={!!form.formState.errors.endTime}>
+                    <FieldLabel htmlFor={`shift-${mode}-end`}>
+                      {t("endTime")}
+                    </FieldLabel>
+                    <Input
+                      id={`shift-${mode}-end`}
+                      type="time"
+                      aria-invalid={!!form.formState.errors.endTime}
+                      {...form.register("endTime")}
+                    />
+                    <FieldError>
+                      {fieldError(form.formState.errors.endTime?.message)}
+                    </FieldError>
+                  </Field>
+                </div>
                 <Field
                   orientation="horizontal"
-                  data-invalid={!!form.formState.errors.active}
+                  data-invalid={!!form.formState.errors.crossesMidnight}
                 >
-                  <FieldLabel htmlFor={`shift-${mode}-active`}>
-                    {t("active")}
+                  <FieldLabel htmlFor={`shift-${mode}-midnight`}>
+                    {t("crossesMidnight")}
                   </FieldLabel>
                   <Switch
-                    id={`shift-${mode}-active`}
-                    checked={active}
+                    id={`shift-${mode}-midnight`}
+                    checked={crossesMidnight}
                     onCheckedChange={(checked) =>
-                      form.setValue("active", checked, { shouldValidate: true })
+                      form.setValue("crossesMidnight", checked, {
+                        shouldValidate: true,
+                      })
                     }
                   />
                 </Field>
-              ) : null}
+                <FieldError>
+                  {fieldError(form.formState.errors.crossesMidnight?.message)}
+                </FieldError>
+                <p className="text-xs text-muted-foreground sm:col-span-2">
+                  {t("crossesMidnightHint")}
+                </p>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field data-invalid={!!form.formState.errors.breakMinutes}>
+                    <FieldLabel htmlFor={`shift-${mode}-break`}>
+                      {t("breakMinutes")}
+                    </FieldLabel>
+                    <Input
+                      id={`shift-${mode}-break`}
+                      type="number"
+                      min={0}
+                      step={1}
+                      aria-invalid={!!form.formState.errors.breakMinutes}
+                      {...form.register("breakMinutes", {
+                        setValueAs: parseRequiredNumber,
+                      })}
+                    />
+                    <FieldError>
+                      {fieldError(form.formState.errors.breakMinutes?.message)}
+                    </FieldError>
+                  </Field>
+                  <Field
+                    data-invalid={!!form.formState.errors.lateToleranceMinutes}
+                  >
+                    <FieldLabel htmlFor={`shift-${mode}-late`}>
+                      {t("lateToleranceMinutes")}
+                    </FieldLabel>
+                    <Input
+                      id={`shift-${mode}-late`}
+                      type="number"
+                      min={0}
+                      step={1}
+                      aria-invalid={
+                        !!form.formState.errors.lateToleranceMinutes
+                      }
+                      {...form.register("lateToleranceMinutes", {
+                        setValueAs: parseRequiredNumber,
+                      })}
+                    />
+                    <FieldError>
+                      {fieldError(
+                        form.formState.errors.lateToleranceMinutes?.message,
+                      )}
+                    </FieldError>
+                  </Field>
+                </div>
+                {mode === "edit" ? (
+                  <Field
+                    orientation="horizontal"
+                    data-invalid={!!form.formState.errors.active}
+                  >
+                    <FieldLabel htmlFor={`shift-${mode}-active`}>
+                      {t("active")}
+                    </FieldLabel>
+                    <Switch
+                      id={`shift-${mode}-active`}
+                      checked={active}
+                      onCheckedChange={(checked) =>
+                        form.setValue("active", checked, {
+                          shouldValidate: true,
+                        })
+                      }
+                    />
+                  </Field>
+                ) : null}
+              </FormSection>
             </FieldGroup>
           </form>
           <DialogFooter>
