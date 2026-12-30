@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createElement } from "react";
+import { createElement, type ComponentType } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
@@ -9,6 +9,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { ClickableTableRow } from "@/components/common/clickable-table-row";
+
+const Row = ClickableTableRow as ComponentType<{ href?: string | null }>;
 
 afterEach(() => {
   cleanup();
@@ -23,18 +25,17 @@ function renderRow(href: string | null = "/people/emp-1") {
       createElement(
         "tbody",
         null,
-        createElement(ClickableTableRow, {
-          href,
-          children: [
-            createElement("td", { key: "summary" }, "Summary cell"),
-            createElement(
-              "td",
-              { key: "actions" },
-              createElement("button", { type: "button" }, "Edit"),
-              createElement("a", { href: "/people/other" }, "Profile link"),
-            ),
-          ],
-        }),
+        createElement(
+          Row,
+          { href },
+          createElement("td", { key: "summary" }, "Summary cell"),
+          createElement(
+            "td",
+            { key: "actions" },
+            createElement("button", { type: "button" }, "Edit"),
+            createElement("a", { href: "/people/other" }, "Profile link"),
+          ),
+        ),
       ),
     ),
   );
