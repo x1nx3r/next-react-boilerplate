@@ -129,6 +129,8 @@ export type NavGroup = {
   titleKey: NavTitleKey;
   icon?: AppIcon;
   permissions?: string[];
+  /** Hide the group from the main sidebar while keeping routes and guards active. */
+  hidden?: boolean;
   items: NavItem[];
 };
 
@@ -454,6 +456,7 @@ export const navGroups: NavGroup[] = [
   {
     key: "performance",
     titleKey: "performance",
+    hidden: true,
     items: performanceNavItems,
   },
   {
@@ -510,6 +513,13 @@ export function filterNavGroups(
       items: filterNavItems(group.items, user),
     }))
     .filter((group) => group.items.length > 0);
+}
+
+export function filterSidebarNavGroups(
+  user: NavUser,
+  groups: readonly NavGroup[] = navGroups,
+): NavGroup[] {
+  return filterNavGroups(user, groups).filter((group) => !group.hidden);
 }
 
 export function shouldShowAdminGroup(user: NavUser): boolean {

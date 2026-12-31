@@ -3512,7 +3512,13 @@
       "receivedTitle": "Peer feedback received",
       "receivedDescription": "Aggregated and anonymous peer feedback by default.",
       "receivedEmpty": "No peer feedback yet",
-      "receivedEmptyHelper": "Peer feedback appears after assigned reviewers submit assessments."
+      "receivedEmptyHelper": "Peer feedback appears after assigned reviewers submit assessments.",
+      "selectedReviewers": "Selected reviewers",
+      "selectedCount": "{count} selected",
+      "clearSelection": "Clear all",
+      "selectedEmpty": "Pick one or more colleagues below.",
+      "searchPlaceholder": "Search colleagues...",
+      "noCandidates": "No colleagues match your search."
     },
     "team": {
       "title": "Team reviews",

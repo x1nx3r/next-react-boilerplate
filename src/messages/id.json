@@ -3512,7 +3512,13 @@
       "receivedTitle": "Umpan balik sejawat diterima",
       "receivedDescription": "Umpan balik sejawat teragregasi dan anonim secara bawaan.",
       "receivedEmpty": "Belum ada umpan balik sejawat",
-      "receivedEmptyHelper": "Umpan balik muncul setelah peninjau yang ditugaskan mengirim penilaian."
+      "receivedEmptyHelper": "Umpan balik muncul setelah peninjau yang ditugaskan mengirim penilaian.",
+      "selectedReviewers": "Peninjau terpilih",
+      "selectedCount": "{count} dipilih",
+      "clearSelection": "Hapus semua",
+      "selectedEmpty": "Pilih satu atau lebih rekan di bawah.",
+      "searchPlaceholder": "Cari rekan...",
+      "noCandidates": "Tidak ada rekan yang cocok dengan pencarian Anda."
     },
     "team": {
       "title": "Tinjauan tim",

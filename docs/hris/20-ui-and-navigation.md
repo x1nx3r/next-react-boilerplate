@@ -13,6 +13,9 @@ keys in both `en.json` and `id.json`.
   Admin). An item is shown only when the user holds one of the listed
   permissions; empty groups are filtered out. Positions, Masters and Onboarding
   are tabs on `/organization` and `/people/[id]`, not separate sidebar items.
+  The Performance group is temporarily hidden from the sidebar
+  (`hidden: true` in `navGroups`); its routes and permission guards remain
+  active for direct navigation.
 
 | Group       | Items (href)                                                                                                                                                                                                        | Visibility (any listed token)                                                                                                                                                                                                                                                                                                                                            |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

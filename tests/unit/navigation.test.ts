@@ -8,6 +8,7 @@ import {
   canSeeNavItem,
   filterNavGroups,
   filterNavItems,
+  filterSidebarNavGroups,
   hiringNavItems,
   mainNavItems,
   meNavItems,
@@ -643,6 +644,24 @@ describe("navigation configuration", () => {
         (group) => group.key === "performance",
       ),
     ).toBe(false);
+  });
+});
+
+describe("sidebar visibility", () => {
+  it("temporarily hides the performance group from the sidebar", () => {
+    expect(navGroups.find((group) => group.key === "performance")?.hidden).toBe(
+      true,
+    );
+    expect(
+      filterSidebarNavGroups(platformAdmin).some(
+        (group) => group.key === "performance",
+      ),
+    ).toBe(false);
+    expect(
+      filterNavGroups(platformAdmin).some(
+        (group) => group.key === "performance",
+      ),
+    ).toBe(true);
   });
 });
 

@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/sidebar";
 import { APP_NAME } from "@/config/app";
 import {
-  filterNavGroups,
+  filterSidebarNavGroups,
   type NavUser as NavUserConfig,
 } from "@/config/navigation";
 import type { SessionUser } from "@/types/auth";
@@ -27,7 +27,7 @@ export function AppSidebar({ user }: { user: SessionUser }) {
   const navUser: NavUserConfig = {
     permissions: user.permissions,
   };
-  const groups = filterNavGroups(navUser);
+  const groups = filterSidebarNavGroups(navUser);
 
   return (
     <Sidebar collapsible="icon" variant="sidebar">
