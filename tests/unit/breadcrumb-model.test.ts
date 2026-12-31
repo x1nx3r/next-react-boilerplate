@@ -31,15 +31,21 @@ describe("breadcrumb model", () => {
       exact: true,
     });
     expect(resolveBreadcrumbModel("/me/attendance/history")).toEqual({
-      groupKey: "me",
+      groupKey: "myWorkspace",
       itemKey: "attendanceHistory",
       href: "/me/attendance/history",
       exact: true,
     });
     expect(resolveBreadcrumbModel("/me/profile")).toEqual({
-      groupKey: "me",
+      groupKey: "myWorkspace",
       itemKey: "myProfile",
       href: "/me/profile",
+      exact: true,
+    });
+    expect(resolveBreadcrumbModel("/attendance")).toEqual({
+      groupKey: "attendanceLeave",
+      itemKey: "attendance",
+      href: "/attendance",
       exact: true,
     });
     expect(resolveBreadcrumbModel("/modules")).toEqual({
@@ -83,21 +89,25 @@ describe("breadcrumb model", () => {
     });
   });
 
-  it("links the group crumb to the first page the actor can open", () => {
+  it("links the group crumb to the owning module hub", () => {
     expect(
       resolveBreadcrumbGroupHref("performance", [
         "hris.performance.cycle.read",
       ]),
-    ).toBe("/performance/my");
-    expect(
-      resolveBreadcrumbGroupHref("performance", [
-        "hris.performance.cycle.read",
-        "hris.performance.cycle.manage",
-      ]),
-    ).toBe("/performance");
+    ).toBeNull();
     expect(
       resolveBreadcrumbGroupHref("administration", ["hris.identity.user.read"]),
-    ).toBe("/admin/users");
+    ).toBe("/modules/administration");
+    expect(
+      resolveBreadcrumbGroupHref("attendanceLeave", ["hris.attendance.read"]),
+    ).toBe("/modules/attendance-leave");
+    expect(resolveBreadcrumbGroupHref("myWorkspace", ["hris.self.read"])).toBe(
+      "/modules/my-workspace",
+    );
+    expect(resolveBreadcrumbGroupHref("people", ["hris.employee.read"])).toBe(
+      "/modules/people",
+    );
+    expect(resolveBreadcrumbGroupHref("people", [])).toBeNull();
     expect(resolveBreadcrumbGroupHref("settings", [])).toBe(
       "/settings/password",
     );

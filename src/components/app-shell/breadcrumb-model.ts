@@ -1,8 +1,8 @@
 import {
-  filterNavGroups,
+  filterNavItems,
   findModuleBySlug,
+  moduleDefinitions,
   moduleHubHref,
-  navGroups,
   settingsNavItems,
   type NavTitleKey,
 } from "@/config/navigation";
@@ -21,11 +21,11 @@ type RouteCandidate = {
 };
 
 const ROUTE_CANDIDATES: RouteCandidate[] = [
-  ...navGroups.flatMap((group) =>
-    group.items.map((item) => ({
+  ...moduleDefinitions.flatMap((moduleDef) =>
+    moduleDef.items.map((item) => ({
       href: item.href,
       itemKey: item.titleKey,
-      groupKey: group.titleKey,
+      groupKey: moduleDef.titleKey,
     })),
   ),
   ...settingsNavItems.map((item) => ({
@@ -78,7 +78,7 @@ export function resolveBreadcrumbModel(pathname: string): BreadcrumbModel {
   }
   if (path === "/me/attendance/history") {
     return {
-      groupKey: "me",
+      groupKey: "myWorkspace",
       itemKey: "attendanceHistory",
       href: "/me/attendance/history",
       exact: true,
@@ -116,7 +116,12 @@ export function resolveBreadcrumbGroupHref(
   permissions: readonly string[],
 ): string | null {
   if (groupKey === "settings") return "/settings/password";
-  const visibleGroups = filterNavGroups({ permissions: [...permissions] });
-  const group = visibleGroups.find((entry) => entry.titleKey === groupKey);
-  return group?.items[0]?.href ?? null;
+  const moduleDef = moduleDefinitions.find(
+    (entry) => entry.titleKey === groupKey,
+  );
+  if (!moduleDef || moduleDef.hidden) return null;
+  const visibleItems = filterNavItems(moduleDef.items, {
+    permissions: [...permissions],
+  });
+  return visibleItems.length > 0 ? moduleHubHref(moduleDef) : null;
 }

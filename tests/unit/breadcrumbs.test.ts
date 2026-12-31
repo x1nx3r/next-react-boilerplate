@@ -14,6 +14,10 @@ vi.mock("next-intl", () => ({
     (
       ({
         dashboard: "Dasbor",
+        administration: "Administrasi",
+        roles: "Peran",
+        people: "Karyawan",
+        directory: "Direktori",
         performance: "Kinerja",
         career: "Karier",
       }) as Record<string, string>
@@ -38,7 +42,32 @@ vi.mock("next/link", async () => {
 import { Breadcrumbs } from "@/components/app-shell/breadcrumbs";
 
 describe("breadcrumbs", () => {
-  it("makes the group crumb a clickable link to an accessible parent page", () => {
+  it("links the module crumb to the module hub and the leaf to its page", () => {
+    pathnameState.value = "/admin/roles/new";
+    const html = renderToStaticMarkup(
+      createElement(Breadcrumbs, {
+        permissions: ["hris.identity.role.read"],
+      }),
+    );
+    expect(html).toContain('href="/dashboard"');
+    expect(html).toContain('href="/modules/administration"');
+    expect(html).toContain(">Administrasi</a>");
+    expect(html).toContain('href="/admin/roles"');
+    expect(html).toContain(">Peran</a>");
+  });
+
+  it("keeps the leaf current on its own page", () => {
+    pathnameState.value = "/people";
+    const html = renderToStaticMarkup(
+      createElement(Breadcrumbs, {
+        permissions: ["hris.employee.read"],
+      }),
+    );
+    expect(html).toContain('href="/modules/people"');
+    expect(html).toContain(">Direktori</span>");
+  });
+
+  it("does not link a hidden module hub", () => {
     pathnameState.value = "/performance/career";
     const html = renderToStaticMarkup(
       createElement(Breadcrumbs, {
@@ -46,21 +75,8 @@ describe("breadcrumbs", () => {
       }),
     );
     expect(html).toContain('href="/dashboard"');
-    expect(html).toContain('href="/performance/my"');
-    expect(html).toContain(">Kinerja</a>");
+    expect(html).not.toContain('href="/modules/performance"');
+    expect(html).toContain(">Kinerja</span>");
     expect(html).toContain(">Karier</span>");
-  });
-
-  it("uses the group root when the actor can open it", () => {
-    pathnameState.value = "/performance/career";
-    const html = renderToStaticMarkup(
-      createElement(Breadcrumbs, {
-        permissions: [
-          "hris.performance.cycle.read",
-          "hris.performance.cycle.manage",
-        ],
-      }),
-    );
-    expect(html).toContain('href="/performance"');
   });
 });
