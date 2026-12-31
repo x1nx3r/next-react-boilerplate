@@ -1,26 +1,26 @@
 import { describe, expect, it } from "vitest";
 import {
   ADMIN_GROUP_PERMISSIONS,
+  activeModuleHubHref,
   activeNavHref,
   APPROVAL_PERMISSIONS,
   adminGroup,
   adminNavItems,
   canSeeNavItem,
-  filterHubSections,
+  filterModules,
   filterNavGroups,
   filterNavItems,
   filterSidebarNavGroups,
+  findModuleBySlug,
   hiringNavItems,
-  hubSections,
-  isModuleRoute,
   mainNavItems,
   meNavItems,
+  moduleDefinitions,
+  moduleHubHref,
   navGroups,
   payrollNavItems,
   peopleNavItems,
   settingsNavItems,
-  sidebarNavGroups,
-  sidebarNavItems,
   shouldShowAdminGroup,
   type NavGroup,
   type NavItem,
@@ -653,51 +653,68 @@ describe("navigation configuration", () => {
 });
 
 describe("sidebar visibility", () => {
-  it("keeps the sidebar to Dashboard, Modules and conditional Approvals", () => {
+  it("keeps modules in the sidebar and links each to its own hub", () => {
     expect(navGroups.find((group) => group.key === "performance")?.hidden).toBe(
       true,
     );
-    expect(sidebarNavGroups.map((group) => group.key)).toEqual([
-      "home",
-      "work",
-    ]);
-    expect(sidebarNavItems.map((item) => item.href)).toEqual([
-      "/dashboard",
-      "/modules",
-    ]);
-    expect(
-      filterSidebarNavGroups(noPermissions).map((group) => group.key),
-    ).toEqual(["home"]);
-    expect(
-      filterSidebarNavGroups(noPermissions).flatMap((group) =>
-        group.items.map((item) => item.href),
-      ),
-    ).toEqual(["/dashboard", "/modules"]);
-    expect(
-      filterSidebarNavGroups(platformAdmin).flatMap((group) =>
-        group.items.map((item) => item.href),
-      ),
-    ).toEqual(["/dashboard", "/modules", "/approvals"]);
-    expect(
-      filterNavGroups(platformAdmin).some(
-        (group) => group.key === "performance",
-      ),
-    ).toBe(true);
-  });
-
-  it("builds permission-filtered hub sections with performance hidden", () => {
-    expect(hubSections.map((section) => section.key)).toEqual([
-      "myWorkspace",
+    expect(moduleDefinitions.map((module) => module.slug)).toEqual([
+      "my-workspace",
       "people",
-      "attendanceLeave",
+      "attendance-leave",
       "payroll",
       "hiring",
       "performance",
       "reports",
       "administration",
     ]);
-    const adminSections = filterHubSections(platformAdmin);
-    expect(adminSections.map((section) => section.key)).toEqual([
+    const adminSidebar = filterSidebarNavGroups(platformAdmin);
+    expect(adminSidebar.map((group) => group.key)).toEqual([
+      "home",
+      "modules",
+      "work",
+    ]);
+    expect(adminSidebar[0].items.map((item) => item.href)).toEqual([
+      "/dashboard",
+    ]);
+    expect(adminSidebar[1].items.map((item) => item.href)).toEqual([
+      "/modules/my-workspace",
+      "/modules/people",
+      "/modules/attendance-leave",
+      "/modules/payroll",
+      "/modules/hiring",
+      "/modules/reports",
+      "/modules/administration",
+    ]);
+    expect(adminSidebar[2].items.map((item) => item.href)).toEqual([
+      "/approvals",
+    ]);
+    expect(
+      filterSidebarNavGroups(noPermissions).map((group) => group.key),
+    ).toEqual(["home"]);
+    expect(
+      filterSidebarNavGroups({
+        permissions: [
+          "hris.self.read",
+          "hris.attendance.read",
+          "hris.leave.read",
+          "hris.payroll.payslip.read",
+        ],
+      })
+        .find((group) => group.key === "modules")
+        ?.items.map((item) => item.href),
+    ).toEqual([
+      "/modules/my-workspace",
+      "/modules/attendance-leave",
+      "/modules/payroll",
+    ]);
+  });
+
+  it("filters module hub cards by permission and hides performance", () => {
+    expect(
+      moduleDefinitions.find((module) => module.key === "performance")?.hidden,
+    ).toBe(true);
+    const adminModules = filterModules(platformAdmin);
+    expect(adminModules.map((module) => module.key)).toEqual([
       "myWorkspace",
       "people",
       "attendanceLeave",
@@ -706,10 +723,10 @@ describe("sidebar visibility", () => {
       "reports",
       "administration",
     ]);
-    expect(adminSections.map((section) => section.items.length)).toEqual([
+    expect(adminModules.map((module) => module.items.length)).toEqual([
       4, 2, 3, 6, 5, 2, 7,
     ]);
-    const employeeSections = filterHubSections({
+    const employeeModules = filterModules({
       permissions: [
         "hris.self.read",
         "hris.attendance.read",
@@ -717,28 +734,33 @@ describe("sidebar visibility", () => {
         "hris.payroll.payslip.read",
       ],
     });
-    expect(employeeSections.map((section) => section.key)).toEqual([
+    expect(employeeModules.map((module) => module.key)).toEqual([
       "myWorkspace",
       "attendanceLeave",
       "payroll",
     ]);
-    expect(employeeSections.map((section) => section.items.length)).toEqual([
+    expect(employeeModules.map((module) => module.items.length)).toEqual([
       4, 1, 1,
     ]);
-    expect(
-      filterHubSections({
-        permissions: ["hris.developmentplan.manage"],
-      }),
-    ).toEqual([]);
+    expect(filterModules({ permissions: [] })).toEqual([]);
+    expect(findModuleBySlug("people")?.key).toBe("people");
+    expect(moduleHubHref(findModuleBySlug("attendance-leave")!)).toBe(
+      "/modules/attendance-leave",
+    );
+    expect(findModuleBySlug("missing")).toBeNull();
   });
 
-  it("marks module routes for the sidebar Modules shortcut", () => {
-    expect(isModuleRoute("/people")).toBe(true);
-    expect(isModuleRoute("/people/employee-1/edit")).toBe(true);
-    expect(isModuleRoute("/admin/roles/new")).toBe(true);
-    expect(isModuleRoute("/performance/my")).toBe(false);
-    expect(isModuleRoute("/dashboard")).toBe(false);
-    expect(isModuleRoute("/modules")).toBe(false);
+  it("maps submodule routes to the owning sidebar module", () => {
+    expect(activeModuleHubHref("/people")).toBe("/modules/people");
+    expect(activeModuleHubHref("/people/employee-1/edit")).toBe(
+      "/modules/people",
+    );
+    expect(activeModuleHubHref("/admin/roles/new")).toBe(
+      "/modules/administration",
+    );
+    expect(activeModuleHubHref("/me/attendance")).toBe("/modules/my-workspace");
+    expect(activeModuleHubHref("/performance/my")).toBeNull();
+    expect(activeModuleHubHref("/dashboard")).toBeNull();
   });
 });
 

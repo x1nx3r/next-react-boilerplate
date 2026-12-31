@@ -29,3 +29,4 @@ decision and its consequences. Supersede a record instead of rewriting history.
 | [0022](0022-user-invitation-links.md)                     | User invitation links for password setup                  |
 | [0023](0023-pwa-entry-point-my-attendance.md)             | PWA launch entry point is My Attendance                   |
 | [0024](0024-navigation-hub-and-card-grid.md)              | Navigation hub and card-grid layout                       |
+| [0025](0025-module-sidebar-with-submodule-hubs.md)        | Module sidebar with per-module submodule hubs             |

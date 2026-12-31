@@ -8,22 +8,24 @@ keys in both `en.json` and `id.json`.
 
 ## 1. Application shell
 
-- The main sidebar is intentionally short (ADR 0024): Home contains Dashboard
-  (`/dashboard`) and Modules (`/modules`), and Work contains Approvals
-  (`/approvals`) when the actor has an approval permission. Account menu,
-  settings, notifications and the mobile bottom bar keep their existing
-  destinations.
-- `/modules` is the permission-filtered, sectioned card-grid hub built from
-  the module registry in `src/config/navigation.ts` (`hubSections` derived from
-  `navGroups`: Home, People, Me, Work, Payroll, Hiring, Performance, Reports,
-  Admin). Sections are hidden when empty and follow the same permission checks
-  as the registry. Positions, Masters and Onboarding are tabs on
-  `/organization` and `/people/[id]`, not separate cards or sidebar items.
-- The Performance group is temporarily hidden (`PERFORMANCE_NAV_HIDDEN` in
-  `navGroups` and `hubSections`); its routes and permission guards remain
-  active for direct navigation.
+- The main sidebar keeps modules as direct entries (ADR 0025): Home contains
+  Dashboard (`/dashboard`), Modules contains My workspace, People, Attendance
+  & leave, Payroll, Hiring, Performance, Reports and Administration as module
+  links (`/modules/<slug>`), and Work contains Approvals (`/approvals`) when
+  the actor has an approval permission. A module entry appears only if the
+  actor can open at least one submodule. Account menu, settings, notifications
+  and the mobile bottom bar keep their existing destinations.
+- Each module link opens its own hub page `/modules/<slug>` with a module title,
+  description and 1/2/3-column card grid of that module's submodules as
+  shortcut cards (`moduleDefinitions` / `filterModules` in
+  `src/config/navigation.ts`). `/modules` shows the first visible module hub. The active module stays highlighted on its submodule routes.
+  Positions, Masters and Onboarding are tabs on `/organization` and
+  `/people/[id]`, not separate cards or sidebar items.
+- The Performance module is temporarily hidden (`PERFORMANCE_NAV_HIDDEN`);
+  its sidebar entry and hub are hidden while its routes and permission guards
+  remain active for direct navigation.
 
-The table below is the module registry used for hub cards; it is no longer
+The table below lists the submodule registry behind the module hubs; it is not
 rendered as the full sidebar.
 
 | Group       | Items (href)                                                                                                                                                                                                        | Visibility (any listed token)                                                                                                                                                                                                                                                                                                                                            |

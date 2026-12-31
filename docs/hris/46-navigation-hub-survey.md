@@ -68,70 +68,59 @@ adds 5, Employee adds 4 and Auditor adds 3.
    Auditor sees 23; HRD sees 16.
 2. Repeated/competing entry points exist: `My payslips` (`/me/payslips`) and
    `Payslips` (`/payroll/payslips`), and `My performance` versus module-level
-   performance pages. They serve different scopes and should keep distinct
-   labels, but both are navigation cards rather than permanently visible
-   sidebar rows.
+   performance pages. They serve different scopes and keep distinct labels.
 3. Mobile already uses a small, permission-aware bottom bar plus an icon-rail
-   sidebar sheet; moving module shortcuts to a hub makes desktop consistent
-   with that model.
-4. The boss sketch maps cleanly to a **sectioned card-grid hub page** reachable
-   from a short sidebar: **Dashboard**, **Modules**, and **Approvals**.
-5. Performance is currently hidden from the sidebar. The hub must honor the
-   same `hidden` group flag so the temporary disable remains one switch.
-6. Permissions do not need to change. Cards can reuse the existing
-   `NavItem` permission checks (`permissions` + `permissionGroups`) and the
-   existing `hidden` flag.
+   sidebar sheet; desktop follows the same model.
+4. The corrected target is **modules in the sidebar, submodules as cards on
+   each module hub page**. The boss sketch maps to a sidebar module entry that
+   opens a sectioned card grid of that module's submodules.
+5. Performance is currently hidden from the sidebar. The module registry uses
+   one `PERFORMANCE_NAV_HIDDEN` flag for both the sidebar entry and its hub.
+6. Permissions do not change. Hub cards reuse existing `NavItem` permission
+   checks (`permissions` + `permissionGroups`); empty modules are hidden.
 
-## 4. Proposed mapping
+## 4. Final mapping
 
-### 4.1 Sidebar (direct destinations)
+### 4.1 Sidebar
 
-| Sidebar item | Route        | Visibility                            |
-| ------------ | ------------ | ------------------------------------- |
-| Dashboard    | `/dashboard` | everyone                              |
-| Modules      | `/modules`   | everyone                              |
-| Approvals    | `/approvals` | existing `APPROVAL_PERMISSIONS` check |
+| Group   | Sidebar entries                                                                                                                                                                                                                                                                                                             |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home    | Dashboard (`/dashboard`)                                                                                                                                                                                                                                                                                                    |
+| Modules | My workspace (`/modules/my-workspace`), People (`/modules/people`), Attendance & leave (`/modules/attendance-leave`), Payroll (`/modules/payroll`), Hiring (`/modules/hiring`), Performance (`/modules/performance`, hidden while the flag is on), Reports (`/modules/reports`), Administration (`/modules/administration`) |
+| Work    | Approvals (`/approvals`) when the actor has an approval permission                                                                                                                                                                                                                                                          |
 
-Account/user menu remains Profile, Settings, Password, Security, Sign out.
-Notifications stays in the top bar. Mobile bottom bar remains unchanged.
+A module entry appears only if the actor can open at least one of its
+submodules. Account menu, settings, notifications and the mobile bottom bar
+remain unchanged. On a submodule route, its parent module is highlighted in the
+sidebar (`activeModuleHubHref`).
 
-### 4.2 Hub page `/modules`
+### 4.2 Module hub pages `/modules/<slug>`
 
-Section title: **Modules**; section subtitle explains that only workspaces
-available to the signed-in role are shown. Cards are 1 column on mobile,
-2 columns on tablet and 3 columns on desktop (matching the sketch). Each card
-shows icon, module title and a short description; the whole card is a link.
+Each module page has its module title and description (section title/subtitle)
+and renders its submodules as a 1/2/3-column responsive card grid. `/modules`
+shows the first visible module hub (or an empty state if none).
 
-| Section                                           | Cards (route)                                                                                                                                                                                                                  |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **My workspace**                                  | My profile (`/me/profile`), My attendance (`/me/attendance`), My leave (`/me/leave`), My payslips (`/me/payslips`)                                                                                                             |
-| **People**                                        | Directory (`/people`), Organization (`/organization`)                                                                                                                                                                          |
-| **Attendance & leave**                            | Attendance (`/attendance`), Leave types (`/leave/types`), Attendance settings (`/attendance/settings`)                                                                                                                         |
-| **Payroll**                                       | Periods & runs (`/payroll`), Salary components (`/payroll/components`), Payroll settings (`/payroll/settings`), Compensations (`/payroll/compensations`), Adjustments (`/payroll/adjustments`), Payslips (`/payroll/payslips`) |
-| **Hiring**                                        | Vacancies (`/hiring/vacancies`), Pipeline (`/hiring/pipeline`), Candidates (`/hiring/candidates`), Interviews (`/hiring/interviews`), Offers (`/hiring/offers`)                                                                |
-| **Performance** _(hidden while group flag is on)_ | Cycles (`/performance`), My performance (`/performance/my`), Team reviews (`/performance/team`), Competency (`/performance/competency`), Development (`/performance/development`), Career (`/performance/career`)              |
-| **Reports**                                       | Reports (`/reports`), Exports (`/exports`)                                                                                                                                                                                     |
-| **Administration**                                | Users (`/admin/users`), Roles (`/admin/roles`), Access scopes (`/admin/access`), Companies (`/admin/companies`), Audit log (`/admin/audit`), Workflows (`/admin/workflows`), Configuration (`/admin/configuration`)            |
+| Module (slug)                               | Submodule cards                                                                                                                                                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **My workspace** (`my-workspace`)           | My profile (`/me/profile`), My attendance (`/me/attendance`), My leave (`/me/leave`), My payslips (`/me/payslips`)                                                                                                             |
+| **People** (`people`)                       | Directory (`/people`), Organization (`/organization`)                                                                                                                                                                          |
+| **Attendance & leave** (`attendance-leave`) | Attendance (`/attendance`), Leave types (`/leave/types`), Attendance settings (`/attendance/settings`)                                                                                                                         |
+| **Payroll** (`payroll`)                     | Periods & runs (`/payroll`), Salary components (`/payroll/components`), Payroll settings (`/payroll/settings`), Compensations (`/payroll/compensations`), Adjustments (`/payroll/adjustments`), Payslips (`/payroll/payslips`) |
+| **Hiring** (`hiring`)                       | Vacancies (`/hiring/vacancies`), Pipeline (`/hiring/pipeline`), Candidates (`/hiring/candidates`), Interviews (`/hiring/interviews`), Offers (`/hiring/offers`)                                                                |
+| **Performance** (`performance`, hidden)     | Cycles (`/performance`), My performance (`/performance/my`), Team reviews (`/performance/team`), Competency (`/performance/competency`), Development (`/performance/development`), Career (`/performance/career`)              |
+| **Reports** (`reports`)                     | Reports (`/reports`), Exports (`/exports`)                                                                                                                                                                                     |
+| **Administration** (`administration`)       | Users (`/admin/users`), Roles (`/admin/roles`), Access scopes (`/admin/access`), Companies (`/admin/companies`), Audit log (`/admin/audit`), Workflows (`/admin/workflows`), Configuration (`/admin/configuration`)            |
 
-Rules:
+## 5. Implementation notes
 
-- Keep existing permissions and permission groups unchanged.
-- Hide a section when no card in it is visible; keep empty state friendly.
-- Reuse the existing icons, titles and nav order from `navigation.ts`; add
-  concise one-line descriptions and section subtitle keys in both locales.
-- `hidden: true` on a nav group hides its hub section too.
-- Sidebar `Modules` link should stay active or visually identify the current
-  module context; breadcrumbs remain the in-page route context.
-- Do not change mobile bottom navigation, `/me` hub, post-login landing or
-  existing route guards in the first implementation.
-
-## 5. Open questions before implementation
-
-1. Confirm final Indonesian/English labels for the hub title, section
-   subtitles and short card descriptions (proposed: `Modules` / `Modul`).
-2. Confirm whether **Approvals** should also appear as a hub card or stay a
-   sidebar-only shortcut (proposed: sidebar only).
-3. Confirm whether **My workspace** should stay first on mobile hub too
-   (proposed: yes, matching the sketch's top section).
-4. When Performance is re-enabled, decide whether its 6 cards should live
-   under one Performance section or split into Performance / Development.
+- `moduleDefinitions` and `filterModules` are the source for module sidebar
+  entries and hub pages; `navGroups` remains the submodule route registry for
+  breadcrumbs and compatibility.
+- `filterSidebarNavGroups` returns Home (Dashboard), visible module entries
+  with active-item counts, and Work (Approvals when permitted).
+- Clicking a module opens `/modules/<slug>` with submodule cards built from
+  `ModuleCard`; clicking a card opens the existing route unchanged.
+- Existing permissions, route guards, mobile bottom navigation, `/me` hub,
+  post-login landing and notifications placement remain unchanged.
+- Both-locale copy covers module descriptions, section subtitles and card
+  descriptions; the UI-hardening ledger is updated.

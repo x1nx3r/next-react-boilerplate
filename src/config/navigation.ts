@@ -95,7 +95,9 @@ export type NavTitleKey =
   | "configuration"
   | "workflows"
   | "notifications"
-  | "modules";
+  | "modules"
+  | "myWorkspace"
+  | "attendanceLeave";
 
 export type NavItem = {
   titleKey: NavTitleKey;
@@ -117,6 +119,7 @@ export type NavUser = {
 
 export type NavGroupKey =
   | "home"
+  | "modules"
   | "people"
   | "me"
   | "work"
@@ -136,7 +139,7 @@ export type NavGroup = {
   items: NavItem[];
 };
 
-export type HubSectionKey =
+export type ModuleKey =
   | "myWorkspace"
   | "people"
   | "attendanceLeave"
@@ -146,8 +149,11 @@ export type HubSectionKey =
   | "reports"
   | "administration";
 
-export type HubSection = {
-  key: HubSectionKey;
+export type ModuleDefinition = {
+  key: ModuleKey;
+  slug: string;
+  titleKey: NavTitleKey;
+  icon: AppIcon;
   hidden?: boolean;
   items: NavItem[];
 };
@@ -495,28 +501,6 @@ export const navGroups: NavGroup[] = [
   },
 ];
 
-export const sidebarNavItems: NavItem[] = [
-  mainNavItems[0],
-  {
-    titleKey: "modules",
-    href: "/modules",
-    icon: Modules,
-  },
-];
-
-export const sidebarNavGroups: NavGroup[] = [
-  {
-    key: "home",
-    titleKey: "home",
-    items: sidebarNavItems,
-  },
-  {
-    key: "work",
-    titleKey: "work",
-    items: workNavItems,
-  },
-];
-
 function pickNavItems(
   items: readonly NavItem[],
   hrefs: readonly string[],
@@ -524,17 +508,26 @@ function pickNavItems(
   return hrefs.flatMap((href) => items.filter((item) => item.href === href));
 }
 
-export const hubSections: HubSection[] = [
+export const moduleDefinitions: ModuleDefinition[] = [
   {
     key: "myWorkspace",
+    slug: "my-workspace",
+    titleKey: "myWorkspace",
+    icon: UserCircle,
     items: meNavItems,
   },
   {
     key: "people",
+    slug: "people",
+    titleKey: "people",
+    icon: Directory,
     items: pickNavItems(peopleNavItems, ["/people", "/organization"]),
   },
   {
     key: "attendanceLeave",
+    slug: "attendance-leave",
+    titleKey: "attendanceLeave",
+    icon: Attendance,
     items: pickNavItems(peopleNavItems, [
       "/attendance",
       "/leave/types",
@@ -543,38 +536,66 @@ export const hubSections: HubSection[] = [
   },
   {
     key: "payroll",
+    slug: "payroll",
+    titleKey: "payroll",
+    icon: Wallet,
     items: payrollNavItems,
   },
   {
     key: "hiring",
+    slug: "hiring",
+    titleKey: "hiring",
+    icon: HiringVacancies,
     items: hiringNavItems,
   },
   {
     key: "performance",
+    slug: "performance",
+    titleKey: "performance",
+    icon: PerformanceCycles,
     hidden: PERFORMANCE_NAV_HIDDEN,
     items: performanceNavItems,
   },
   {
     key: "reports",
+    slug: "reports",
+    titleKey: "reports",
+    icon: Reports,
     items: reportsNavItems,
   },
   {
     key: "administration",
+    slug: "administration",
+    titleKey: "administration",
+    icon: ShieldCheck,
     items: adminNavItems,
   },
 ];
 
-export function filterHubSections(
+export function moduleHubHref(
+  moduleDef: Pick<ModuleDefinition, "slug"> | string,
+): string {
+  const slug = typeof moduleDef === "string" ? moduleDef : moduleDef.slug;
+  return `/modules/${slug}`;
+}
+
+export function findModuleBySlug(slug: string): ModuleDefinition | null {
+  return (
+    moduleDefinitions.find((definition) => definition.slug === slug) ?? null
+  );
+}
+
+export function filterModules(
   user: NavUser,
-  sections: readonly HubSection[] = hubSections,
-): HubSection[] {
-  return sections
-    .filter((section) => !section.hidden)
-    .map((section) => ({
-      ...section,
-      items: filterNavItems(section.items, user),
+  modules: readonly ModuleDefinition[] = moduleDefinitions,
+): ModuleDefinition[] {
+  return modules
+    .filter((definition) => !definition.hidden)
+    .map((definition) => ({
+      ...definition,
+      items: filterNavItems(definition.items, user),
     }))
-    .filter((section) => section.items.length > 0);
+    .filter((definition) => definition.items.length > 0);
 }
 
 export function canSeeNavItem(item: NavItem, user: NavUser): boolean {
@@ -618,19 +639,45 @@ export function filterNavGroups(
     .filter((group) => group.items.length > 0);
 }
 
-export function filterSidebarNavGroups(
-  user: NavUser,
-  groups: readonly NavGroup[] = sidebarNavGroups,
-): NavGroup[] {
+export function filterSidebarNavGroups(user: NavUser): NavGroup[] {
+  const moduleItems: NavItem[] = filterModules(user).map((definition) => ({
+    titleKey: definition.titleKey,
+    href: moduleHubHref(definition),
+    icon: definition.icon,
+  }));
+  const groups: NavGroup[] = [
+    {
+      key: "home",
+      titleKey: "home",
+      items: mainNavItems,
+    },
+    ...(moduleItems.length > 0
+      ? [
+          {
+            key: "modules" as const,
+            titleKey: "modules" as const,
+            icon: Modules,
+            items: moduleItems,
+          },
+        ]
+      : []),
+    {
+      key: "work",
+      titleKey: "work",
+      items: workNavItems,
+    },
+  ];
   return filterNavGroups(user, groups).filter((group) => !group.hidden);
 }
 
-/** True when the pathname belongs to a visible module card route. */
-export function isModuleRoute(pathname: string): boolean {
-  return hubSections
-    .filter((section) => !section.hidden)
-    .flatMap((section) => section.items)
-    .some((item) => isActiveNavHref(pathname, item.href));
+/** Returns the hub href whose submodule contains the current pathname. */
+export function activeModuleHubHref(pathname: string): string | null {
+  const moduleDef = moduleDefinitions.find(
+    (entry) =>
+      !entry.hidden &&
+      entry.items.some((item) => isActiveNavHref(pathname, item.href)),
+  );
+  return moduleDef ? moduleHubHref(moduleDef) : null;
 }
 
 export function shouldShowAdminGroup(user: NavUser): boolean {

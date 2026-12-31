@@ -135,7 +135,9 @@
     "attendanceHistory": "Riwayat kehadiran",
     "workflows": "Alur kerja",
     "companies": "Perusahaan",
-    "modules": "Modul"
+    "modules": "Modul",
+    "myWorkspace": "Ruang kerja saya",
+    "attendanceLeave": "Kehadiran & cuti"
   },
   "auth": {
     "brand": {

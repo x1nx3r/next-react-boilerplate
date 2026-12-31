@@ -14,8 +14,8 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import {
+  activeModuleHubHref,
   activeNavHref,
-  isModuleRoute,
   type NavItem,
   type NavTitleKey,
 } from "@/config/navigation";
@@ -32,7 +32,7 @@ export function NavMain({
 
   if (items.length === 0) return null;
   const currentHref = activeNavHref(pathname, items);
-  const moduleRouteActive = isModuleRoute(pathname);
+  const activeModuleHref = activeModuleHubHref(pathname);
 
   return (
     <SidebarGroup>
@@ -42,8 +42,7 @@ export function NavMain({
           {items.map((item) => {
             const Icon = item.icon;
             const active =
-              item.href === currentHref ||
-              (item.href === "/modules" && moduleRouteActive);
+              item.href === currentHref || item.href === activeModuleHref;
 
             return (
               <SidebarMenuItem key={item.href}>

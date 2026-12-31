@@ -135,7 +135,9 @@
     "attendanceHistory": "Attendance history",
     "workflows": "Workflows",
     "companies": "Companies",
-    "modules": "Modules"
+    "modules": "Modules",
+    "myWorkspace": "My workspace",
+    "attendanceLeave": "Attendance & leave"
   },
   "auth": {
     "brand": {

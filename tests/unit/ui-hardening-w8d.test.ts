@@ -1201,6 +1201,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "modules.cards.audit",
       "modules.cards.workflows",
       "modules.cards.configuration",
+      "nav.myWorkspace",
+      "nav.attendanceLeave",
     ];
     for (const key of added) {
       expect(enKeys, key).toContain(key);
@@ -1214,8 +1216,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "491a1c5cc94b5210b26aa7cd5270827a336ac83e309033db5290aeb5d7afc1e7",
     );
-    expect(enKeys).toHaveLength(3991);
-    expect(idKeys).toHaveLength(3991);
+    expect(enKeys).toHaveLength(3993);
+    expect(idKeys).toHaveLength(3993);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 

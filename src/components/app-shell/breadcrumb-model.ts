@@ -1,5 +1,7 @@
 import {
   filterNavGroups,
+  findModuleBySlug,
+  moduleHubHref,
   navGroups,
   settingsNavItems,
   type NavTitleKey,
@@ -62,6 +64,17 @@ export function resolveBreadcrumbModel(pathname: string): BreadcrumbModel {
       href: "/modules",
       exact: true,
     };
+  }
+  if (path.startsWith("/modules/")) {
+    const moduleDef = findModuleBySlug(path.slice("/modules/".length));
+    if (moduleDef && !moduleDef.hidden) {
+      return {
+        groupKey: null,
+        itemKey: moduleDef.titleKey,
+        href: moduleHubHref(moduleDef),
+        exact: true,
+      };
+    }
   }
   if (path === "/me/attendance/history") {
     return {

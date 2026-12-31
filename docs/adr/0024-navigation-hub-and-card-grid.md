@@ -1,6 +1,6 @@
 # 0024 — Navigation hub and card-grid layout
 
-- Status: accepted
+- Status: superseded by [0025](0025-module-sidebar-with-submodule-hubs.md)
 - Date: 2026-12-31
 
 ## Context

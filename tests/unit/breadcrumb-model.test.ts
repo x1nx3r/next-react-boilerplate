@@ -48,6 +48,18 @@ describe("breadcrumb model", () => {
       href: "/modules",
       exact: true,
     });
+    expect(resolveBreadcrumbModel("/modules/people")).toEqual({
+      groupKey: null,
+      itemKey: "people",
+      href: "/modules/people",
+      exact: true,
+    });
+    expect(resolveBreadcrumbModel("/modules/attendance-leave")).toEqual({
+      groupKey: null,
+      itemKey: "attendanceLeave",
+      href: "/modules/attendance-leave",
+      exact: true,
+    });
     expect(resolveBreadcrumbModel("/settings/password")).toEqual({
       groupKey: "settings",
       itemKey: "password",
