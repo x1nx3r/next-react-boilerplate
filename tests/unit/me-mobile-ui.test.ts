@@ -19,6 +19,7 @@ vi.mock("@/lib/attendance/me-actions", () => ({
 }));
 
 import { PunchCard } from "@/components/attendance/punch-card";
+import { localMinutesOfInstant } from "@/lib/attendance/time";
 import { LeaveCancelButton } from "@/components/attendance/leave-cancel-button";
 import { NonWorkingDayCard } from "@/components/attendance/non-working-day-card";
 import { AttendanceMobileHero } from "@/components/attendance/attendance-mobile-hero";
@@ -36,9 +37,27 @@ if (!("ResizeObserver" in globalThis)) {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   window.innerWidth = 1024;
   delete (navigator as unknown as { mediaDevices?: unknown }).mediaDevices;
 });
+
+function currentJakartaTime() {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const values = Object.fromEntries(
+    parts.map((part) => [part.type, part.value]),
+  );
+  return {
+    today: `${values.year}-${values.month}-${values.day}`,
+    minutes: localMinutesOfInstant(now, "Asia/Jakarta"),
+  };
+}
 
 describe("mobile me components", () => {
   it("opens the punch sheet with work mode and photo capture", () => {
@@ -115,6 +134,90 @@ describe("mobile me components", () => {
     fireEvent.click(screen.getByRole("button", { name: "checkInButton" }));
     expect(screen.getByLabelText("photo")).toBeInTheDocument();
     expect(getUserMedia).toHaveBeenCalled();
+  });
+
+  it("asks for confirmation before clocking in outside the shift window", () => {
+    window.innerWidth = 1024;
+    const { today, minutes } = currentJakartaTime();
+    const startMinute = (minutes + 60) % 1440;
+    const endMinute = (startMinute + 60) % 1440;
+    render(
+      createElement(PunchCard, {
+        today,
+        workDate: today,
+        timezone: "Asia/Jakarta",
+        shift: {
+          startMinute,
+          endMinute,
+          crossesMidnight: false,
+        },
+        day: null,
+        openCheckIn: false,
+        fallbackClockInAt: null,
+        fallbackClockOutAt: null,
+        photoRequired: true,
+        wfhEnabled: true,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "checkInButton" }));
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    expect(screen.getByText("confirmClockInTitle")).toBeInTheDocument();
+    expect(screen.getByText("confirmClockInDescription")).toBeInTheDocument();
+    expect(screen.queryByLabelText("photo")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "cancel" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("skips the confirmation inside the shift window", () => {
+    window.innerWidth = 1024;
+    const { today } = currentJakartaTime();
+    render(
+      createElement(PunchCard, {
+        today,
+        workDate: today,
+        timezone: "Asia/Jakarta",
+        shift: {
+          startMinute: 0,
+          endMinute: 1440,
+          crossesMidnight: false,
+        },
+        day: null,
+        openCheckIn: false,
+        fallbackClockInAt: null,
+        fallbackClockOutAt: null,
+        photoRequired: true,
+        wfhEnabled: true,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "checkInButton" }));
+    expect(screen.queryByText("confirmClockInTitle")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("photo")).toBeInTheDocument();
+  });
+
+  it("asks for confirmation before clocking out before the shift ends", () => {
+    window.innerWidth = 1024;
+    const { today } = currentJakartaTime();
+    render(
+      createElement(PunchCard, {
+        today,
+        workDate: today,
+        timezone: "Asia/Jakarta",
+        shift: {
+          startMinute: 0,
+          endMinute: 1440,
+          crossesMidnight: false,
+        },
+        day: null,
+        openCheckIn: true,
+        fallbackClockInAt: null,
+        fallbackClockOutAt: null,
+        photoRequired: true,
+        wfhEnabled: true,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "checkOutButton" }));
+    expect(screen.getByText("confirmClockOutTitle")).toBeInTheDocument();
+    expect(screen.getByText("confirmClockOutDescription")).toBeInTheDocument();
   });
 
   it("renders a non-working day state without a punch action", () => {

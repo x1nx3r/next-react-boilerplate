@@ -1839,7 +1839,13 @@
       },
       "fortuneLabel": "Motivasi hari ini",
       "historyAction": "Riwayat",
-      "correctionsAction": "Koreksi"
+      "correctionsAction": "Koreksi",
+      "confirmClockInTitle": "Yakin Anda absen masuk sekarang?",
+      "confirmClockOutTitle": "Yakin Anda absen keluar sekarang?",
+      "confirmClockInDescription": "Jadwal shift Anda {range}. Absen ini di luar rentang shift Anda. Konfirmasi bahwa Anda ingin melanjutkan.",
+      "confirmClockOutDescription": "Jadwal shift Anda {range}. Anda absen keluar sebelum shift berakhir. Konfirmasi bahwa Anda ingin melanjutkan.",
+      "confirmClockInAction": "Ya, absen masuk",
+      "confirmClockOutAction": "Ya, absen keluar"
     },
     "leave": {
       "title": "Cuti saya",

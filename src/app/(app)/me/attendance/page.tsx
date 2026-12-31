@@ -96,7 +96,9 @@ export default async function MyAttendancePage() {
           ) : (
             <PunchCard
               today={context.today}
+              workDate={punchState.workDate}
               timezone={context.timezone}
+              shift={punchState.shift}
               day={todayDay}
               openCheckIn={punchState.openCheckIn}
               fallbackClockInAt={punchState.clockInAt}

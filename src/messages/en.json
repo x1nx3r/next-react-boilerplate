@@ -1839,7 +1839,13 @@
       },
       "fortuneLabel": "Daily motivation",
       "historyAction": "History",
-      "correctionsAction": "Corrections"
+      "correctionsAction": "Corrections",
+      "confirmClockInTitle": "Are you sure you're clocking in now?",
+      "confirmClockOutTitle": "Are you sure you're clocking out now?",
+      "confirmClockInDescription": "Your scheduled shift is {range}. This punch is outside your shift window. Confirm that you want to continue.",
+      "confirmClockOutDescription": "Your scheduled shift is {range}. You are clocking out before the shift ends. Confirm that you want to continue.",
+      "confirmClockInAction": "Yes, clock in",
+      "confirmClockOutAction": "Yes, clock out"
     },
     "leave": {
       "title": "My leave",

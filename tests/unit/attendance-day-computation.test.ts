@@ -18,6 +18,7 @@ import {
   localDateString,
   localDateTimeToUtc,
   localMinutesOfInstant,
+  needsPunchTimingConfirmation,
   resolveWorkDateForInstant,
 } from "@/lib/attendance/time";
 
@@ -393,5 +394,110 @@ describe("attendance request validation schemas", () => {
     });
     expect(bulk.reason).toBe("Fix missing punches");
     expect(bulk.dryRun).toBeUndefined();
+  });
+});
+
+describe("punch timing confirmation", () => {
+  const dayShift = {
+    startMinute: 8 * 60,
+    endMinute: 17 * 60,
+    crossesMidnight: false,
+  };
+  const nightShift = {
+    startMinute: 20 * 60,
+    endMinute: 5 * 60,
+    crossesMidnight: true,
+  };
+
+  it("confirms clock-in outside the shift window", () => {
+    const base = {
+      eventType: "CLOCK_IN" as const,
+      timeZone: "Asia/Jakarta",
+      workDate: "2026-12-24",
+      shift: dayShift,
+    };
+    expect(
+      needsPunchTimingConfirmation({
+        ...base,
+        now: new Date("2026-12-24T00:00:00.000Z"), // 07:00 local
+      }),
+    ).toBe(true);
+    expect(
+      needsPunchTimingConfirmation({
+        ...base,
+        now: new Date("2026-12-24T02:00:00.000Z"), // 09:00 local
+      }),
+    ).toBe(false);
+    expect(
+      needsPunchTimingConfirmation({
+        ...base,
+        now: new Date("2026-12-24T11:00:00.000Z"), // 18:00 local
+      }),
+    ).toBe(true);
+  });
+
+  it("confirms early clock-out but allows overtime clock-out", () => {
+    const base = {
+      eventType: "CLOCK_OUT" as const,
+      timeZone: "Asia/Jakarta",
+      workDate: "2026-12-24",
+      shift: dayShift,
+    };
+    expect(
+      needsPunchTimingConfirmation({
+        ...base,
+        now: new Date("2026-12-24T09:00:00.000Z"), // 16:00 local
+      }),
+    ).toBe(true);
+    expect(
+      needsPunchTimingConfirmation({
+        ...base,
+        now: new Date("2026-12-24T10:00:00.000Z"), // 17:00 local
+      }),
+    ).toBe(false);
+    expect(
+      needsPunchTimingConfirmation({
+        ...base,
+        now: new Date("2026-12-24T12:00:00.000Z"), // 19:00 local
+      }),
+    ).toBe(false);
+  });
+
+  it("handles overnight shift timing and missing schedules", () => {
+    const base = {
+      timeZone: "Asia/Jakarta",
+      workDate: "2026-12-24",
+      shift: nightShift,
+    };
+    expect(
+      needsPunchTimingConfirmation({
+        ...base,
+        eventType: "CLOCK_IN",
+        now: new Date("2026-12-24T14:00:00.000Z"), // 21:00 local
+      }),
+    ).toBe(false);
+    expect(
+      needsPunchTimingConfirmation({
+        ...base,
+        eventType: "CLOCK_OUT",
+        now: new Date("2026-12-24T18:00:00.000Z"), // 01:00 next local day
+      }),
+    ).toBe(true);
+    expect(
+      needsPunchTimingConfirmation({
+        ...base,
+        eventType: "CLOCK_OUT",
+        now: new Date("2026-12-24T22:00:00.000Z"), // 05:00 next local day
+      }),
+    ).toBe(false);
+    expect(
+      needsPunchTimingConfirmation({
+        eventType: "CLOCK_IN",
+        now: new Date(),
+        timeZone: "Asia/Jakarta",
+        workDate: "2026-12-24",
+        shift: null,
+      }),
+    ).toBe(false);
   });
 });

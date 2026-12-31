@@ -29,6 +29,8 @@ const mocks = vi.hoisted(() => ({
     identityLink: { findFirst: vi.fn() },
     employee: { findFirst: vi.fn() },
     workSite: { findFirst: vi.fn() },
+    organizationUnit: { findMany: vi.fn().mockResolvedValue([]) },
+    workSchedule: { findMany: vi.fn().mockResolvedValue([]) },
     attendanceDay: { findMany: vi.fn(), findUnique: vi.fn() },
     attendanceEvent: { findMany: vi.fn() },
     attendanceCorrection: { findMany: vi.fn() },
@@ -83,7 +85,12 @@ function primeOwnEmployee() {
           person: { legalName: "Self Employee" },
         };
       }
-      return { id: "emp-1" };
+      return {
+        id: "emp-1",
+        tenantId: "tenant-1",
+        companyId: "company-1",
+        employment: { orgUnitId: null },
+      };
     },
   );
   mocks.prisma.workSite.findFirst.mockResolvedValue({
@@ -329,6 +336,78 @@ describe("W2.6 own-attendance query behavior", () => {
       const withRead = makeActor(["hris.attendance.read"]);
       const history = await listOwnAttendanceDays(withRead, 30);
       expect(history[0]?.workDate).toBe("2026-12-24");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not carry yesterday's open check-in into today after the date changes", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-25T05:00:00.000Z"));
+    try {
+      primeOwnEmployee();
+      mocks.prisma.workSchedule.findMany.mockResolvedValue([]);
+      mocks.prisma.attendanceEvent.findMany.mockResolvedValue([
+        {
+          eventType: "CLOCK_IN",
+          occurredAt: new Date("2026-12-24T01:00:00.000Z"),
+        },
+      ]);
+      const actor = makeActor([]);
+      const context = await getOwnAttendanceContext(actor);
+      expect(context?.today).toBe("2026-12-25");
+      const punch = await getOwnPunchState(actor, context!);
+      expect(punch.workDate).toBe("2026-12-25");
+      expect(punch.openCheckIn).toBe(false);
+      expect(punch.clockInAt).toBeNull();
+      expect(punch.clockOutAt).toBeNull();
+      expect(punch.hasTodayEvents).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps an overnight shift's open check-in during the early morning", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-24T18:30:00.000Z"));
+    try {
+      primeOwnEmployee();
+      mocks.prisma.workSchedule.findMany.mockResolvedValue([
+        {
+          id: "schedule-night",
+          companyId: "company-1",
+          scopeType: "COMPANY",
+          employeeId: null,
+          effectiveFrom: new Date("2026-01-01T00:00:00.000Z"),
+          createdAt: new Date("2026-01-01T00:00:00.000Z"),
+          targets: [],
+          shift: {
+            startMinute: 20 * 60,
+            endMinute: 5 * 60,
+            crossesMidnight: true,
+            breakMinutes: 0,
+            lateToleranceMinutes: 0,
+          },
+        },
+      ]);
+      mocks.prisma.attendanceEvent.findMany.mockResolvedValue([
+        {
+          eventType: "CLOCK_IN",
+          occurredAt: new Date("2026-12-24T13:30:00.000Z"),
+        },
+      ]);
+      const actor = makeActor([]);
+      const context = await getOwnAttendanceContext(actor);
+      expect(context?.today).toBe("2026-12-25");
+      const punch = await getOwnPunchState(actor, context!);
+      expect(punch.workDate).toBe("2026-12-24");
+      expect(punch.openCheckIn).toBe(true);
+      expect(punch.clockInAt).toBe("2026-12-24T13:30:00.000Z");
+      expect(punch.shift).toEqual({
+        startMinute: 20 * 60,
+        endMinute: 5 * 60,
+        crossesMidnight: true,
+      });
     } finally {
       vi.useRealTimers();
     }

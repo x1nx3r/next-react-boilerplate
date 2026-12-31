@@ -1132,6 +1132,12 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "performance.mappings.sections.mapping",
       "performance.mappings.sections.requirement",
       "performance.mappings.frameworkContext",
+      "me.attendance.confirmClockInTitle",
+      "me.attendance.confirmClockOutTitle",
+      "me.attendance.confirmClockInDescription",
+      "me.attendance.confirmClockOutDescription",
+      "me.attendance.confirmClockInAction",
+      "me.attendance.confirmClockOutAction",
     ];
     for (const key of added) {
       expect(enKeys, key).toContain(key);
@@ -1145,8 +1151,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "491a1c5cc94b5210b26aa7cd5270827a336ac83e309033db5290aeb5d7afc1e7",
     );
-    expect(enKeys).toHaveLength(3922);
-    expect(idKeys).toHaveLength(3922);
+    expect(enKeys).toHaveLength(3928);
+    expect(idKeys).toHaveLength(3928);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 

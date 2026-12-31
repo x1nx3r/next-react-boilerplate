@@ -109,7 +109,11 @@ exception moves to `PENDING` when a correction is submitted, and to
   geolocation capture), history list, correction request form, leave quota
   summary. On non-working days the today card is replaced by a non-working
   state on mobile and desktop, naming the reason: public holiday, weekly day
-  off, or approved leave (with leave type).
+  off, or approved leave (with leave type). Punch state follows the current
+  work date, so a previous day's open check-in does not carry over after the
+  date changes (an active overnight shift keeps its shift-date open check-in).
+  The card asks for confirmation before a clock-in outside the shift window or
+  a clock-out before shift end; overtime clock-outs do not prompt.
 - `/attendance` (manager/HR/attendance admin): day list, filters, exceptions,
   bulk correction, sites, shifts, schedules tabs.
 - `/me/leave`, `/me/leave/new` — own requests, quota, request form (with

@@ -12,6 +12,16 @@ import { cn } from "cn";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -31,7 +41,11 @@ import {
   type PunchCameraState,
 } from "./punch-camera";
 import { resolveAttendanceActionError } from "./schemas";
-import { generateClientRequestId } from "./helpers";
+import { formatShiftRange, generateClientRequestId } from "./helpers";
+import {
+  needsPunchTimingConfirmation,
+  type PunchShiftWindow,
+} from "@/lib/attendance/time";
 import type { AttendanceDayView } from "./types";
 
 type GeoPosition = {
@@ -104,7 +118,9 @@ function getCurrentPosition(): Promise<GeoPosition> {
 
 export function PunchCard({
   today,
+  workDate,
   timezone,
+  shift = null,
   day,
   openCheckIn,
   fallbackClockInAt,
@@ -113,7 +129,9 @@ export function PunchCard({
   wfhEnabled,
 }: {
   today: string;
+  workDate?: string;
   timezone: string;
+  shift?: PunchShiftWindow | null;
   day: AttendanceDayView | null;
   openCheckIn: boolean;
   fallbackClockInAt: string | null;
@@ -140,7 +158,11 @@ export function PunchCard({
   const [stageOpen, setStageOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [cameraState, setCameraState] = useState<PunchCameraState>("starting");
+  const [pendingConfirm, setPendingConfirm] = useState<
+    "CLOCK_IN" | "CLOCK_OUT" | null
+  >(null);
   const cameraRef = useRef<PunchCameraHandle>(null);
+  const effectiveWorkDate = workDate ?? today;
   const [errorState, setErrorState] = useState<{
     key: string;
     message: string;
@@ -268,10 +290,10 @@ export function PunchCard({
     setCameraState("starting");
   }
 
-  function handleRestingAction() {
+  function proceedWithPunch(eventType: "CLOCK_IN" | "CLOCK_OUT") {
     setError(null);
     if (!photoRequired) {
-      void submitPunch(primaryEvent);
+      void submitPunch(eventType);
       return;
     }
     setPhotoFile(null);
@@ -281,6 +303,24 @@ export function PunchCard({
     } else {
       setStageOpen(true);
     }
+  }
+
+  function handleRestingAction() {
+    setError(null);
+    const eventType = primaryEvent;
+    if (
+      needsPunchTimingConfirmation({
+        eventType,
+        now: new Date(),
+        timeZone: timezone,
+        workDate: effectiveWorkDate,
+        shift,
+      })
+    ) {
+      setPendingConfirm(eventType);
+      return;
+    }
+    proceedWithPunch(eventType);
   }
 
   function handleFallbackPhoto(file: File | null) {
@@ -440,6 +480,23 @@ export function PunchCard({
     );
   }
 
+  const confirmTitle =
+    pendingConfirm === "CLOCK_OUT"
+      ? t("confirmClockOutTitle")
+      : t("confirmClockInTitle");
+  const confirmDescription = shift
+    ? t(
+        pendingConfirm === "CLOCK_OUT"
+          ? "confirmClockOutDescription"
+          : "confirmClockInDescription",
+        { range: formatShiftRange(shift) },
+      )
+    : "";
+  const confirmActionLabel =
+    pendingConfirm === "CLOCK_OUT"
+      ? t("confirmClockOutAction")
+      : t("confirmClockInAction");
+
   const restingButton = (
     <Button
       type="button"
@@ -522,6 +579,37 @@ export function PunchCard({
           )}
         </div>
       </CardContent>
+
+      <AlertDialog
+        open={pendingConfirm !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingConfirm(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{confirmTitle}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmDescription}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending !== null}>
+              {tCommon("cancel")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={pending !== null}
+              onClick={() => {
+                const eventType = pendingConfirm;
+                setPendingConfirm(null);
+                if (eventType) proceedWithPunch(eventType);
+              }}
+            >
+              {confirmActionLabel}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {isMobile ? (
         <Sheet

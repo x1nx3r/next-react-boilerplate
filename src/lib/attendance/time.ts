@@ -224,3 +224,32 @@ export function shiftStartInstantUtc(
 ): Date {
   return localDateTimeToUtc(workDate, shift.startMinute, timeZone);
 }
+
+export type PunchShiftWindow = {
+  startMinute: number;
+  endMinute: number;
+  crossesMidnight: boolean;
+};
+
+/**
+ * Returns true when a punch should ask for confirmation because it falls
+ * outside the normal timing for its shift:
+ * - CLOCK_IN before the shift starts or after it ends;
+ * - CLOCK_OUT before the shift ends (overtime clock-outs are normal).
+ */
+export function needsPunchTimingConfirmation(input: {
+  eventType: "CLOCK_IN" | "CLOCK_OUT";
+  now: Date;
+  timeZone: string;
+  workDate: string;
+  shift: PunchShiftWindow | null;
+}): boolean {
+  const { eventType, now, timeZone, workDate, shift } = input;
+  if (!shift) return false;
+  const start = shiftStartInstantUtc(workDate, shift, timeZone);
+  const end = shiftEndInstantUtc(workDate, shift, timeZone);
+  if (eventType === "CLOCK_IN") {
+    return now.getTime() < start.getTime() || now.getTime() > end.getTime();
+  }
+  return now.getTime() < end.getTime();
+}

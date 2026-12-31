@@ -27,10 +27,16 @@ import {
   addDaysToDateOnly,
   localDateString,
   localMidnightUtc,
+  localMinutesOfInstant,
+  resolveWorkDateForInstant,
   utcDateFromDateOnly,
+  type PunchShiftWindow,
 } from "@/lib/attendance/time";
 import { getWorkDayStatus } from "@/lib/attendance/day";
-import type { AttendanceDb } from "@/lib/attendance/context";
+import {
+  findScheduleForDate,
+  type AttendanceDb,
+} from "@/lib/attendance/context";
 import type { WorkDayStatus } from "@/lib/attendance/day-computation";
 import type {
   CompanyOption,
@@ -524,20 +530,45 @@ export type OwnPunchState = {
   clockInAt: string | null;
   clockOutAt: string | null;
   hasTodayEvents: boolean;
+  workDate: string;
+  shift: PunchShiftWindow | null;
 };
 
 export async function getOwnPunchState(
   actor: ActorContext,
   context: OwnAttendanceContext,
 ): Promise<OwnPunchState> {
+  const now = new Date();
+  const db = prisma as unknown as AttendanceDb;
+  let workDate = context.today;
+  const todaySchedule = await findScheduleForDate(
+    db,
+    context.employeeId,
+    actor.tenantId ?? "",
+    utcDateFromDateOnly(context.today),
+  );
+  let shift = todaySchedule?.shift ?? null;
+  if (
+    shift?.crossesMidnight &&
+    localMinutesOfInstant(now, context.timezone) <= shift.endMinute
+  ) {
+    const previousDate = addDaysToDateOnly(context.today, -1);
+    const previousSchedule = await findScheduleForDate(
+      db,
+      context.employeeId,
+      actor.tenantId ?? "",
+      utcDateFromDateOnly(previousDate),
+    );
+    workDate = previousDate;
+    if (previousSchedule) {
+      shift = previousSchedule.shift ?? shift;
+    }
+  }
   const from = localMidnightUtc(
-    addDaysToDateOnly(context.today, -1),
+    addDaysToDateOnly(workDate, -1),
     context.timezone,
   );
-  const to = localMidnightUtc(
-    addDaysToDateOnly(context.today, 2),
-    context.timezone,
-  );
+  const to = localMidnightUtc(addDaysToDateOnly(workDate, 2), context.timezone);
   const events = await prisma.attendanceEvent.findMany({
     where: {
       tenantId: actor.tenantId,
@@ -549,15 +580,16 @@ export async function getOwnPunchState(
     orderBy: [{ occurredAt: "asc" }, { id: "asc" }],
     select: { eventType: true, occurredAt: true },
   });
-  const latest = events[events.length - 1];
-  const todayEvents = events.filter(
+  const workDateEvents = events.filter(
     (event) =>
-      localDateString(event.occurredAt, context.timezone) === context.today,
+      resolveWorkDateForInstant(event.occurredAt, context.timezone, shift) ===
+      workDate,
   );
-  const clockInEvent = todayEvents.find(
+  const latest = workDateEvents[workDateEvents.length - 1];
+  const clockInEvent = workDateEvents.find(
     (event) => event.eventType === "CLOCK_IN",
   );
-  const clockOutEvents = todayEvents.filter(
+  const clockOutEvents = workDateEvents.filter(
     (event) => event.eventType === "CLOCK_OUT",
   );
   const clockOutEvent = clockOutEvents[clockOutEvents.length - 1];
@@ -565,7 +597,15 @@ export async function getOwnPunchState(
     openCheckIn: latest?.eventType === "CLOCK_IN",
     clockInAt: clockInEvent ? clockInEvent.occurredAt.toISOString() : null,
     clockOutAt: clockOutEvent ? clockOutEvent.occurredAt.toISOString() : null,
-    hasTodayEvents: todayEvents.length > 0,
+    hasTodayEvents: workDateEvents.length > 0,
+    workDate,
+    shift: shift
+      ? {
+          startMinute: shift.startMinute,
+          endMinute: shift.endMinute,
+          crossesMidnight: shift.crossesMidnight,
+        }
+      : null,
   };
 }
 export type TenantTimezoneContext = {
