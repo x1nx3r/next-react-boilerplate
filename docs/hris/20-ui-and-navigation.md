@@ -8,21 +8,30 @@ keys in both `en.json` and `id.json`.
 
 ## 1. Application shell
 
-- Top-level groups in the sidebar from `src/config/navigation.ts`
-  (`navGroups`: Home, People, Me, Work, Payroll, Hiring, Performance, Reports,
-  Admin). An item is shown only when the user holds one of the listed
-  permissions; empty groups are filtered out. Positions, Masters and Onboarding
-  are tabs on `/organization` and `/people/[id]`, not separate sidebar items.
-  The Performance group is temporarily hidden from the sidebar
-  (`hidden: true` in `navGroups`); its routes and permission guards remain
+- The main sidebar is intentionally short (ADR 0024): Home contains Dashboard
+  (`/dashboard`) and Modules (`/modules`), and Work contains Approvals
+  (`/approvals`) when the actor has an approval permission. Account menu,
+  settings, notifications and the mobile bottom bar keep their existing
+  destinations.
+- `/modules` is the permission-filtered, sectioned card-grid hub built from
+  the module registry in `src/config/navigation.ts` (`hubSections` derived from
+  `navGroups`: Home, People, Me, Work, Payroll, Hiring, Performance, Reports,
+  Admin). Sections are hidden when empty and follow the same permission checks
+  as the registry. Positions, Masters and Onboarding are tabs on
+  `/organization` and `/people/[id]`, not separate cards or sidebar items.
+- The Performance group is temporarily hidden (`PERFORMANCE_NAV_HIDDEN` in
+  `navGroups` and `hubSections`); its routes and permission guards remain
   active for direct navigation.
+
+The table below is the module registry used for hub cards; it is no longer
+rendered as the full sidebar.
 
 | Group       | Items (href)                                                                                                                                                                                                        | Visibility (any listed token)                                                                                                                                                                                                                                                                                                                                            |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Home        | Dashboard (`/dashboard`)                                                                                                                                                                                            | everyone                                                                                                                                                                                                                                                                                                                                                                 |
 | People      | Directory (`/people`), Organization (`/organization`), Attendance (`/attendance`)                                                                                                                                   | `hris.employee.read` / `hris.org.read` / `hris.attendance.read`, `hris.attendance.schedule.manage`, `hris.attendance.site.manage`                                                                                                                                                                                                                                        |
 | Me          | My profile (`/me/profile`), My attendance (`/me/attendance`), My leave (`/me/leave`), My payslips (`/me/payslips`)                                                                                                  | `hris.self.read` / `hris.attendance.read` or `hris.self.read` / `hris.leave.read` / `hris.self.read`                                                                                                                                                                                                                                                                     |
-| Work        | Approvals (`/approvals`), Notifications (`/notifications`)                                                                                                                                                          | any `hris.leave.approve`, `hris.attendance.correction.approve`, `hris.developmentplan.approve`, `hris.payroll.run.approve` / everyone                                                                                                                                                                                                                                    |
+| Work        | Approvals (`/approvals`)                                                                                                                                                                                            | any `hris.leave.approve`, `hris.attendance.correction.approve`, `hris.developmentplan.approve`, `hris.payroll.run.approve` / everyone                                                                                                                                                                                                                                    |
 | Payroll     | Periods & runs (`/payroll`), Adjustments (`/payroll/adjustments`), Payslips (`/payroll/payslips`)                                                                                                                   | `hris.payroll.period.read` or `hris.payroll.run.read` / `hris.payroll.adjustment.read` or `hris.payroll.adjust` / `hris.payroll.payslip.read`                                                                                                                                                                                                                            |
 | Hiring      | Vacancies (`/hiring/vacancies`), Pipeline (`/hiring/pipeline`), Candidates (`/hiring/candidates`), Interviews (`/hiring/interviews`), Offers (`/hiring/offers`)                                                     | `hris.hiring.vacancy.read` / `hris.hiring.vacancy.read` / `hris.hiring.candidate.read` / `hris.hiring.candidate.read` or `hris.hiring.application.manage` / `hris.hiring.offer.manage` or `hris.hiring.candidate.read`                                                                                                                                                   |
 | Performance | Cycles (`/performance`), My performance (`/performance/my`), Team reviews (`/performance/team`), Competency (`/performance/competency`), Development (`/performance/development`), Career (`/performance/career`)   | `hris.performance.cycle.manage` or `hris.performance.calibrate` / `hris.performance.cycle.read` / `hris.performance.assessment.manager` or `hris.performance.goal.manage` / `hris.competency.gap.read`, `hris.competency.framework.manage`, `hris.competency.mapping.manage` / `hris.developmentplan.manage` / `hris.performance.cycle.read` or `hris.careerpath.manage` |

@@ -1146,6 +1146,61 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "performance.peers.noCandidates",
       "organization.positions.sections.details",
       "organization.positions.sections.classification",
+      "nav.modules",
+      "modules.title",
+      "modules.description",
+      "modules.empty",
+      "modules.sections.myWorkspace",
+      "modules.sections.people",
+      "modules.sections.attendanceLeave",
+      "modules.sections.payroll",
+      "modules.sections.hiring",
+      "modules.sections.performance",
+      "modules.sections.reports",
+      "modules.sections.administration",
+      "modules.sectionDescriptions.myWorkspace",
+      "modules.sectionDescriptions.people",
+      "modules.sectionDescriptions.attendanceLeave",
+      "modules.sectionDescriptions.payroll",
+      "modules.sectionDescriptions.hiring",
+      "modules.sectionDescriptions.performance",
+      "modules.sectionDescriptions.reports",
+      "modules.sectionDescriptions.administration",
+      "modules.cards.myProfile",
+      "modules.cards.myAttendance",
+      "modules.cards.myLeave",
+      "modules.cards.myPayslips",
+      "modules.cards.directory",
+      "modules.cards.organization",
+      "modules.cards.attendance",
+      "modules.cards.leaveTypes",
+      "modules.cards.attendanceSettings",
+      "modules.cards.periodsRuns",
+      "modules.cards.salaryComponents",
+      "modules.cards.payrollSettings",
+      "modules.cards.payrollCompensations",
+      "modules.cards.payrollAdjustments",
+      "modules.cards.payslips",
+      "modules.cards.vacancies",
+      "modules.cards.pipeline",
+      "modules.cards.candidates",
+      "modules.cards.interviews",
+      "modules.cards.offers",
+      "modules.cards.cycles",
+      "modules.cards.myPerformance",
+      "modules.cards.teamReviews",
+      "modules.cards.competency",
+      "modules.cards.development",
+      "modules.cards.career",
+      "modules.cards.reports",
+      "modules.cards.exports",
+      "modules.cards.users",
+      "modules.cards.roles",
+      "modules.cards.access",
+      "modules.cards.companies",
+      "modules.cards.audit",
+      "modules.cards.workflows",
+      "modules.cards.configuration",
     ];
     for (const key of added) {
       expect(enKeys, key).toContain(key);
@@ -1159,8 +1214,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "491a1c5cc94b5210b26aa7cd5270827a336ac83e309033db5290aeb5d7afc1e7",
     );
-    expect(enKeys).toHaveLength(3936);
-    expect(idKeys).toHaveLength(3936);
+    expect(enKeys).toHaveLength(3991);
+    expect(idKeys).toHaveLength(3991);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 

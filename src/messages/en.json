@@ -134,7 +134,8 @@
     },
     "attendanceHistory": "Attendance history",
     "workflows": "Workflows",
-    "companies": "Companies"
+    "companies": "Companies",
+    "modules": "Modules"
   },
   "auth": {
     "brand": {
@@ -4907,6 +4908,68 @@
         "archived": "Company archived.",
         "activated": "Company activated."
       }
+    }
+  },
+  "modules": {
+    "title": "Modules",
+    "description": "Choose a workspace. Only modules available to your role are shown.",
+    "empty": "No modules are available for your role.",
+    "sections": {
+      "myWorkspace": "My workspace",
+      "people": "People",
+      "attendanceLeave": "Attendance & leave",
+      "payroll": "Payroll",
+      "hiring": "Hiring",
+      "performance": "Performance",
+      "reports": "Reports",
+      "administration": "Administration"
+    },
+    "sectionDescriptions": {
+      "myWorkspace": "Your profile, attendance, leave and payslips.",
+      "people": "Employee directory and organization structure.",
+      "attendanceLeave": "Attendance administration, leave types and policy settings.",
+      "payroll": "Payroll runs, components, compensations, adjustments and payslips.",
+      "hiring": "Vacancies, pipeline, candidates, interviews and offers.",
+      "performance": "Performance cycles, reviews, competencies, development and career.",
+      "reports": "Report catalog and export center.",
+      "administration": "Users, roles, access, companies, audit, workflows and configuration."
+    },
+    "cards": {
+      "myProfile": "Update your personal and contact information.",
+      "myAttendance": "Clock in and out, view today's status and history.",
+      "myLeave": "Request leave and track your leave balances.",
+      "myPayslips": "View and download your payslips.",
+      "directory": "Search employees and open their profiles.",
+      "organization": "Manage organization units, positions and master data.",
+      "attendance": "Review attendance days, corrections and exceptions.",
+      "leaveTypes": "Configure leave categories, quotas and rules.",
+      "attendanceSettings": "Set attendance and leave policy defaults.",
+      "periodsRuns": "Open periods and process payroll runs.",
+      "salaryComponents": "Define earnings, deductions and employer costs.",
+      "payrollSettings": "Configure payroll calculation and statutory settings.",
+      "payrollCompensations": "Maintain employee salary and allowance history.",
+      "payrollAdjustments": "Create and track post-final payroll adjustments.",
+      "payslips": "Review employee payslips and payroll history.",
+      "vacancies": "Create, publish and manage job vacancies.",
+      "pipeline": "Configure hiring pipeline stages and applications.",
+      "candidates": "Review candidates and their application progress.",
+      "interviews": "Schedule interviews and submit scorecards.",
+      "offers": "Create and send offer letters to candidates.",
+      "cycles": "Create and manage performance cycles and calibration.",
+      "myPerformance": "View your goals, assessments and results.",
+      "teamReviews": "Set team goals and complete manager assessments.",
+      "competency": "Manage frameworks, mappings and competency gaps.",
+      "development": "Create and track employee development plans.",
+      "career": "Configure career paths and view promotion readiness.",
+      "reports": "Browse and view available reports.",
+      "exports": "Track report and data exports.",
+      "users": "Create and manage user accounts.",
+      "roles": "Manage roles and their permission mappings.",
+      "access": "Grant and update effective-dated access scopes.",
+      "companies": "Manage companies, timezone and settings.",
+      "audit": "Review the immutable audit log.",
+      "workflows": "Configure approval workflows and steps.",
+      "configuration": "Manage platform, attendance and notification configuration."
     }
   }
 }

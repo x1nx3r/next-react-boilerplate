@@ -55,6 +55,14 @@ export function resolveBreadcrumbModel(pathname: string): BreadcrumbModel {
       exact: true,
     };
   }
+  if (path === "/modules") {
+    return {
+      groupKey: null,
+      itemKey: "modules",
+      href: "/modules",
+      exact: true,
+    };
+  }
   if (path === "/me/attendance/history") {
     return {
       groupKey: "me",

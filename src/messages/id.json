@@ -134,7 +134,8 @@
     },
     "attendanceHistory": "Riwayat kehadiran",
     "workflows": "Alur kerja",
-    "companies": "Perusahaan"
+    "companies": "Perusahaan",
+    "modules": "Modul"
   },
   "auth": {
     "brand": {
@@ -4907,6 +4908,68 @@
         "archived": "Perusahaan diarsipkan.",
         "activated": "Perusahaan diaktifkan."
       }
+    }
+  },
+  "modules": {
+    "title": "Modul",
+    "description": "Pilih ruang kerja. Hanya modul yang tersedia untuk peran Anda yang ditampilkan.",
+    "empty": "Tidak ada modul yang tersedia untuk peran Anda.",
+    "sections": {
+      "myWorkspace": "Ruang kerja saya",
+      "people": "Karyawan",
+      "attendanceLeave": "Kehadiran & cuti",
+      "payroll": "Penggajian",
+      "hiring": "Rekrutmen",
+      "performance": "Kinerja",
+      "reports": "Laporan",
+      "administration": "Administrasi"
+    },
+    "sectionDescriptions": {
+      "myWorkspace": "Profil, kehadiran, cuti, dan slip gaji Anda.",
+      "people": "Direktori karyawan dan struktur organisasi.",
+      "attendanceLeave": "Administrasi kehadiran, jenis cuti, dan pengaturan kebijakan.",
+      "payroll": "Proses penggajian, komponen, kompensasi, penyesuaian, dan slip gaji.",
+      "hiring": "Lowongan, pipeline, kandidat, wawancara, dan penawaran.",
+      "performance": "Siklus kinerja, tinjauan, kompetensi, pengembangan, dan karier.",
+      "reports": "Katalog laporan dan pusat ekspor.",
+      "administration": "Pengguna, peran, akses, perusahaan, audit, alur kerja, dan konfigurasi."
+    },
+    "cards": {
+      "myProfile": "Perbarui informasi pribadi dan kontak Anda.",
+      "myAttendance": "Absen masuk dan keluar, lihat status hari ini dan riwayat.",
+      "myLeave": "Ajukan cuti dan pantau saldo cuti Anda.",
+      "myPayslips": "Lihat dan unduh slip gaji Anda.",
+      "directory": "Cari karyawan dan buka profil mereka.",
+      "organization": "Kelola unit organisasi, jabatan, dan data master.",
+      "attendance": "Tinjau hari kehadiran, koreksi, dan pengecualian.",
+      "leaveTypes": "Atur kategori cuti, kuota, dan aturan.",
+      "attendanceSettings": "Atur kebijakan bawaan kehadiran dan cuti.",
+      "periodsRuns": "Buka periode dan proses penggajian.",
+      "salaryComponents": "Tentukan pendapatan, potongan, dan biaya perusahaan.",
+      "payrollSettings": "Atur perhitungan penggajian dan pengaturan statutory.",
+      "payrollCompensations": "Kelola riwayat gaji dan tunjangan karyawan.",
+      "payrollAdjustments": "Buat dan pantau penyesuaian penggajian setelah final.",
+      "payslips": "Tinjau slip gaji karyawan dan riwayat penggajian.",
+      "vacancies": "Buat, terbitkan, dan kelola lowongan kerja.",
+      "pipeline": "Atur tahap pipeline rekrutmen dan lamaran.",
+      "candidates": "Tinjau kandidat dan perkembangan lamaran mereka.",
+      "interviews": "Jadwalkan wawancara dan kirim penilaian.",
+      "offers": "Buat dan kirim surat penawaran kepada kandidat.",
+      "cycles": "Buat dan kelola siklus kinerja serta kalibrasi.",
+      "myPerformance": "Lihat tujuan, penilaian, dan hasil Anda.",
+      "teamReviews": "Tetapkan tujuan tim dan selesaikan penilaian manajer.",
+      "competency": "Kelola kerangka, pemetaan, dan kesenjangan kompetensi.",
+      "development": "Buat dan pantau rencana pengembangan karyawan.",
+      "career": "Atur jalur karier dan lihat kesiapan promosi.",
+      "reports": "Jelajahi dan lihat laporan yang tersedia.",
+      "exports": "Pantau ekspor laporan dan data.",
+      "users": "Buat dan kelola akun pengguna.",
+      "roles": "Kelola peran dan pemetaan izinnya.",
+      "access": "Berikan dan perbarui cakupan akses berbasis tanggal berlaku.",
+      "companies": "Kelola perusahaan, zona waktu, dan pengaturan.",
+      "audit": "Tinjau log audit yang tidak dapat diubah.",
+      "workflows": "Atur alur persetujuan dan langkahnya.",
+      "configuration": "Kelola konfigurasi platform, kehadiran, dan notifikasi."
     }
   }
 }

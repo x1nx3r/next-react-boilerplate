@@ -6,6 +6,7 @@ import {
   CheckCircleIcon as Approvals,
   BarChartSquare03Icon as PerformanceCycles,
   FileDownload01Icon as Exports,
+  Grid01Icon as Modules,
   Briefcase01Icon as HiringVacancies,
   CalendarCheck01Icon as HiringInterviews,
   ClipboardIcon as LeaveTypes,
@@ -93,7 +94,8 @@ export type NavTitleKey =
   | "audit"
   | "configuration"
   | "workflows"
-  | "notifications";
+  | "notifications"
+  | "modules";
 
 export type NavItem = {
   titleKey: NavTitleKey;
@@ -133,6 +135,25 @@ export type NavGroup = {
   hidden?: boolean;
   items: NavItem[];
 };
+
+export type HubSectionKey =
+  | "myWorkspace"
+  | "people"
+  | "attendanceLeave"
+  | "payroll"
+  | "hiring"
+  | "performance"
+  | "reports"
+  | "administration";
+
+export type HubSection = {
+  key: HubSectionKey;
+  hidden?: boolean;
+  items: NavItem[];
+};
+
+/** Temporary feature flag for the Performance module group. */
+export const PERFORMANCE_NAV_HIDDEN = true;
 
 export const mainNavItems: NavItem[] = [
   {
@@ -456,7 +477,7 @@ export const navGroups: NavGroup[] = [
   {
     key: "performance",
     titleKey: "performance",
-    hidden: true,
+    hidden: PERFORMANCE_NAV_HIDDEN,
     items: performanceNavItems,
   },
   {
@@ -473,6 +494,88 @@ export const navGroups: NavGroup[] = [
     items: adminNavItems,
   },
 ];
+
+export const sidebarNavItems: NavItem[] = [
+  mainNavItems[0],
+  {
+    titleKey: "modules",
+    href: "/modules",
+    icon: Modules,
+  },
+];
+
+export const sidebarNavGroups: NavGroup[] = [
+  {
+    key: "home",
+    titleKey: "home",
+    items: sidebarNavItems,
+  },
+  {
+    key: "work",
+    titleKey: "work",
+    items: workNavItems,
+  },
+];
+
+function pickNavItems(
+  items: readonly NavItem[],
+  hrefs: readonly string[],
+): NavItem[] {
+  return hrefs.flatMap((href) => items.filter((item) => item.href === href));
+}
+
+export const hubSections: HubSection[] = [
+  {
+    key: "myWorkspace",
+    items: meNavItems,
+  },
+  {
+    key: "people",
+    items: pickNavItems(peopleNavItems, ["/people", "/organization"]),
+  },
+  {
+    key: "attendanceLeave",
+    items: pickNavItems(peopleNavItems, [
+      "/attendance",
+      "/leave/types",
+      "/attendance/settings",
+    ]),
+  },
+  {
+    key: "payroll",
+    items: payrollNavItems,
+  },
+  {
+    key: "hiring",
+    items: hiringNavItems,
+  },
+  {
+    key: "performance",
+    hidden: PERFORMANCE_NAV_HIDDEN,
+    items: performanceNavItems,
+  },
+  {
+    key: "reports",
+    items: reportsNavItems,
+  },
+  {
+    key: "administration",
+    items: adminNavItems,
+  },
+];
+
+export function filterHubSections(
+  user: NavUser,
+  sections: readonly HubSection[] = hubSections,
+): HubSection[] {
+  return sections
+    .filter((section) => !section.hidden)
+    .map((section) => ({
+      ...section,
+      items: filterNavItems(section.items, user),
+    }))
+    .filter((section) => section.items.length > 0);
+}
 
 export function canSeeNavItem(item: NavItem, user: NavUser): boolean {
   const permissionMatch = item.permissions?.length
@@ -517,9 +620,17 @@ export function filterNavGroups(
 
 export function filterSidebarNavGroups(
   user: NavUser,
-  groups: readonly NavGroup[] = navGroups,
+  groups: readonly NavGroup[] = sidebarNavGroups,
 ): NavGroup[] {
   return filterNavGroups(user, groups).filter((group) => !group.hidden);
+}
+
+/** True when the pathname belongs to a visible module card route. */
+export function isModuleRoute(pathname: string): boolean {
+  return hubSections
+    .filter((section) => !section.hidden)
+    .flatMap((section) => section.items)
+    .some((item) => isActiveNavHref(pathname, item.href));
 }
 
 export function shouldShowAdminGroup(user: NavUser): boolean {
