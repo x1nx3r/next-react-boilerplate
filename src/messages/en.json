@@ -1189,7 +1189,11 @@
       "status": "Status",
       "noneOption": "None",
       "submitCreate": "Create position",
-      "submitSave": "Save changes"
+      "submitSave": "Save changes",
+      "sections": {
+        "details": "Position details",
+        "classification": "Classification"
+      }
     },
     "masters": {
       "create": "New value",

@@ -533,3 +533,93 @@ Do not apply one pattern to every modal.
 `CompanyStatusButton`, `AttendanceArchiveButton`, `AttendancePunchPhoto`, `LeaveTypeStatusButton`, `PunchCard` photo sheet, `TransitionVacancyDialog`, `InvitationLinkDialog`, `RoleDeleteButton`, `UserRowActions` dialogs, `ArchiveButton` (organization), `ClosePeriodDialog`, `ConfirmDialog` (run step controls), `SalaryComponentStatusButton`, `PublishCycleDialog`, `SubmitPlanDialog`, `DeleteSavedViewButton`, `SecuritySettings`, sidebar mobile sheet.
 
 These need no input redesign; keep as `AlertDialog` for destructive confirmations and as standard dialogs for compact status/link actions.
+
+## 8. Second-pass complete modal tally (2026-12-31)
+
+Re-audit of every `DialogContent`, `SheetContent` and `AlertDialogContent` in
+`src/app` and `src/components` (excluding `src/components/ui`), after the
+first redesign pass. This pass caught two gaps from the first tally:
+
+- **M-25 RoleFormDialog** was still a modal permission matrix even though
+  `/admin/roles/[id]` already existed. It is now full-page create/edit routes:
+  `/admin/roles/new` and `/admin/roles/[id]/edit`.
+- **M-29 PositionDialog** was omitted from the first tally. It actually has
+  six controls (title, organization unit, job family, level, grade, status);
+  it is now a `sm:max-w-2xl` dialog with **Position details** and
+  **Classification** sections.
+
+### 8.1 Full-page forms (no longer modals)
+
+| ID   | Flow                               | Routes                                                               |
+| ---- | ---------------------------------- | -------------------------------------------------------------------- |
+| M-01 | Employee profile edit              | `/people/[id]/edit`                                                  |
+| M-02 | Vacancy create/edit                | `/hiring/vacancies/new`, `/hiring/vacancies/[id]/edit`               |
+| M-03 | Workflow definition                | `/admin/workflows/[type]`                                            |
+| M-04 | Team goals                         | `/performance/team/goals`                                            |
+| M-05 | Leave type create/edit             | `/leave/types/new`, `/leave/types/[id]/edit`                         |
+| M-11 | Development plan create/edit       | `/performance/development/new`, `/performance/development/[id]/edit` |
+| M-25 | Role create/edit + permission grid | `/admin/roles/new`, `/admin/roles/[id]/edit`                         |
+
+Legacy modal exports for M-01, M-02, M-04, M-05 and M-11 remain only because
+existing unit tests import them directly; the app no longer renders them.
+
+### 8.2 Active modals at or above the threshold (kept as wide dialogs)
+
+| ID   | Modal                   | Controls / structure                     | Pattern                                  |
+| ---- | ----------------------- | ---------------------------------------- | ---------------------------------------- |
+| M-06 | CycleDialog             | 10                                       | Wide sections, live weight total         |
+| M-07 | ShiftDialog             | 9                                        | Wide sections, midnight hint             |
+| M-08 | SiteDialog              | 8 + full-width map picker                | Wide sections + dedicated geofence card  |
+| M-09 | ScheduleDialog          | 8 groups, two conditional checkbox lists | Three sections, conditional targets      |
+| M-10 | CareerPathDialog        | 7 + repeatable next-role rows            | Repeatable rows, collapsible criteria    |
+| M-12 | AssessmentDialog        | N criteria + comments                    | Wide scoring rows with weight/scale hint |
+| M-13 | ScorecardDialog         | 2N criteria + recommendation + notes     | Wide scoring cards + error summary       |
+| M-14 | CompensationDialog      | 3 + repeatable allowance rows            | Wide modal + repeatable row editor       |
+| M-15 | EventCreateDialog       | 5–8 conditional fields                   | Wide sections, dynamic details           |
+| M-16 | CreateUserDialog        | 7 groups incl. two checkbox lists        | Wide sections with selected counts       |
+| M-17 | SalaryComponentDialog   | 7                                        | Wide Component + Tax & BPJS sections     |
+| M-18 | CreateOfferDialog       | 6                                        | Wide Candidate & Package sections        |
+| M-19 | AccessScopeFormDialog   | 6                                        | Wide Target + Effective window sections  |
+| M-20 | MasterDialog            | 6                                        | Wide Value + Details sections            |
+| M-21 | CompetencyDialog        | 6                                        | Wide Identity + Definition sections      |
+| M-22 | ScheduleInterviewDialog | 6 incl. interviewer picker               | Wide Interview + Logistics sections      |
+| M-23 | UpdateInterviewDialog   | 5 incl. interviewer picker               | Wide Interview + Logistics sections      |
+| M-24 | EmployeeWfhPolicyDialog | 5                                        | Wide sections, conditional quota fields  |
+| M-26 | OrgUnitDialog           | 5                                        | Wide Placement + Identity sections       |
+| M-27 | AdjustmentDialog        | 5                                        | Wide Target + Adjustment sections        |
+| M-28 | MappingDialog           | 5                                        | Wide Mapping + Requirement sections      |
+| M-29 | PositionDialog          | 6                                        | Wide Position details + Classification   |
+
+`AssignPeerReviewersDialog` is a selection picker rather than a scalar form:
+it uses a wide `sm:max-w-3xl` dialog with selected chips, clear-all, search,
+and a two-column scrollable checklist.
+
+### 8.3 Active modals below the threshold (intentionally kept as modals)
+
+| Module       | Dialogs and control counts                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admin        | CompanyFormDialog (4)                                                                                                                                   |
+| Attendance   | LeaveBalanceDialog (4), EmployeeLeaveQuotaDialog (3), Document/punch-photo viewers (0–1)                                                                |
+| Hiring       | ConvertApplicationDialog (4), OfferTemplateDialog (3), StageMoveDialog (2), CloseVacancyDialog (2)                                                      |
+| Identity     | AssignRoleDialog (4), EditUserDialog (4), ImpersonateDialog (3), RelinkUserDialog (2), RevokeRoleDialog (2)                                             |
+| Organization | Position/OrgUnit referenced above; no other active form dialogs                                                                                         |
+| Payroll      | OpenPeriodDialog (4), CreateRunDialog (3), RunStepControls payout (3), RunStepControls verify/confirm dialogs (0–1)                                     |
+| People       | DocumentUploadDialog (3), CompleteTaskDialog (1), WaiveTaskDialog (1), EventCancelDialog (1)                                                            |
+| Performance  | FrameworkDialog (3), ComputeGapsDialog (2), ChangeGoalTargetDialog (4), CloseCycleDialog (2), CalibrateReviewDialog (2), CloseDevelopmentPlanDialog (1) |
+| Reporting    | ExportRequestDialog (2), SavedViewDialog (2)                                                                                                            |
+| Settings     | Security settings dialogs (1–2)                                                                                                                         |
+| Sheets       | Leave cancel sheet (1–2), approval decision sheet (1–2), mobile punch sheet (camera/photo capture), mobile sidebar sheet                                |
+
+Zero-field confirmation, archive, publish, delete, status, invitation-link and
+photo-preview dialogs remain standard `AlertDialog`/preview dialogs.
+
+### 8.4 Rules applied in this pass
+
+1. A form with a dedicated detail page and a large matrix/editor (role
+   permissions) uses page routes, not a modal.
+2. Any modal with 5+ controls is at least a wide (`sm:max-w-2xl`/`3xl`) dialog
+   using titled sections; repeated rows use `RepeatableRowEditor`.
+3. Selection-heavy modals use search + selected chips + scrollable grid +
+   count instead of a flat checkbox list.
+4. Every new section/action/search string is in both locale files and the
+   UI-hardening ledger.

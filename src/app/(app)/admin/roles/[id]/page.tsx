@@ -1,12 +1,10 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeftIcon } from "@x1nx3r/altics-react-icons";
+import { ArrowLeftIcon, Edit01Icon } from "@x1nx3r/altics-react-icons";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
 import { RoleDeleteButton } from "@/components/identity/role-delete-button";
-import { RoleFormDialog } from "@/components/identity/role-form-dialog";
-import type { PermissionOption } from "@/components/identity/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,11 +17,7 @@ import {
 } from "@/components/ui/card";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
-import {
-  getActorAccountType,
-  getIdentityRole,
-  listPermissionCatalog,
-} from "@/lib/identity/queries";
+import { getActorAccountType, getIdentityRole } from "@/lib/identity/queries";
 import { groupPermissionsByModule } from "@/lib/identity/schemas";
 import {
   canEditSystemRolePermissions,
@@ -57,17 +51,10 @@ export default async function RoleDetailPage({
     canReadPermissions &&
     canEditSystemRolePermissions(role, actorAccountType);
   const roleEditable = tenantEditable || systemEditable;
-  const [catalog, tDetail, tKind] = await Promise.all([
-    roleEditable ? listPermissionCatalog(actor) : Promise.resolve([]),
+  const [tDetail, tKind] = await Promise.all([
     getTranslations("roles.detail"),
     getTranslations("roles.kind"),
   ]);
-  const permissionOptions: PermissionOption[] = catalog.map((permission) => ({
-    key: permission.key,
-    module: permission.module,
-    label: permission.label,
-  }));
-  const permissionKeys = role.permissions.map((entry) => entry.permission.key);
   const grouped = groupPermissionsByModule(
     role.permissions.map((entry) => ({
       key: entry.permission.key,
@@ -89,18 +76,12 @@ export default async function RoleDetailPage({
               </Link>
             </Button>
             {roleEditable ? (
-              <RoleFormDialog
-                mode="edit"
-                permissions={permissionOptions}
-                role={{
-                  id: role.id,
-                  code: role.code,
-                  name: role.name,
-                  description: role.description,
-                  permissionKeys,
-                  system: role.isSystem,
-                }}
-              />
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/admin/roles/${role.id}/edit` as Route}>
+                  <Edit01Icon />
+                  {tDetail("edit")}
+                </Link>
+              </Button>
             ) : null}
             {canManage && role.kind === "TENANT" && !role.isSystem ? (
               <RoleDeleteButton

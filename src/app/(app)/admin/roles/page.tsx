@@ -2,11 +2,10 @@ import Link from "next/link";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { Edit01Icon, PlusIcon } from "@x1nx3r/altics-react-icons";
 import { ClickableTableRow } from "@/components/common/clickable-table-row";
 import { PageHeader } from "@/components/common/page-header";
 import { RoleDeleteButton } from "@/components/identity/role-delete-button";
-import { RoleFormDialog } from "@/components/identity/role-form-dialog";
-import type { PermissionOption } from "@/components/identity/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,11 +24,7 @@ import {
 } from "@/components/ui/table";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
-import {
-  getActorAccountType,
-  listIdentityRoles,
-  listPermissionCatalog,
-} from "@/lib/identity/queries";
+import { getActorAccountType, listIdentityRoles } from "@/lib/identity/queries";
 import { canEditSystemRolePermissions } from "@/lib/identity/system-roles";
 
 export default async function RolesPage() {
@@ -40,18 +35,12 @@ export default async function RolesPage() {
   const canManage = can(actor, "hris.identity.role.manage");
   const canReadPermissions = can(actor, "hris.identity.permission.read");
   const canWriteRoles = canManage && canReadPermissions;
-  const [roles, catalog, actorAccountType, t, tKind] = await Promise.all([
+  const [roles, actorAccountType, t, tKind] = await Promise.all([
     listIdentityRoles(actor),
-    canWriteRoles ? listPermissionCatalog(actor) : Promise.resolve([]),
     canWriteRoles ? getActorAccountType(actor) : Promise.resolve(null),
     getTranslations("roles"),
     getTranslations("roles.kind"),
   ]);
-  const permissionOptions: PermissionOption[] = catalog.map((permission) => ({
-    key: permission.key,
-    module: permission.module,
-    label: permission.label,
-  }));
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -59,7 +48,12 @@ export default async function RolesPage() {
         description={t("description")}
         actions={
           canWriteRoles ? (
-            <RoleFormDialog mode="create" permissions={permissionOptions} />
+            <Button asChild size="sm">
+              <Link href={"/admin/roles/new" as Route}>
+                <PlusIcon />
+                {t("formDialog.create")}
+              </Link>
+            </Button>
           ) : null
         }
       />
@@ -96,9 +90,6 @@ export default async function RolesPage() {
                   canWriteRoles &&
                   canEditSystemRolePermissions(role, actorAccountType);
                 const roleEditable = tenantEditable || systemEditable;
-                const permissionKeys = role.permissions.map(
-                  (entry) => entry.permission.key,
-                );
                 return (
                   <ClickableTableRow
                     key={role.id}
@@ -139,18 +130,14 @@ export default async function RolesPage() {
                           </Link>
                         </Button>
                         {canWriteRoles && roleEditable ? (
-                          <RoleFormDialog
-                            mode="edit"
-                            permissions={permissionOptions}
-                            role={{
-                              id: role.id,
-                              code: role.code,
-                              name: role.name,
-                              description: role.description,
-                              permissionKeys,
-                              system: role.isSystem,
-                            }}
-                          />
+                          <Button asChild variant="outline" size="sm">
+                            <Link
+                              href={`/admin/roles/${role.id}/edit` as Route}
+                            >
+                              <Edit01Icon />
+                              {t("detail.edit")}
+                            </Link>
+                          </Button>
                         ) : null}
                         {canManage && tenantEditable ? (
                           <RoleDeleteButton

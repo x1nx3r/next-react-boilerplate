@@ -1189,7 +1189,11 @@
       "status": "Status",
       "noneOption": "Tidak ada",
       "submitCreate": "Buat jabatan",
-      "submitSave": "Simpan perubahan"
+      "submitSave": "Simpan perubahan",
+      "sections": {
+        "details": "Detail jabatan",
+        "classification": "Klasifikasi"
+      }
     },
     "masters": {
       "create": "Nilai baru",
