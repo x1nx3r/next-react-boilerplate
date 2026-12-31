@@ -28,3 +28,4 @@ decision and its consequences. Supersede a record instead of rewriting history.
 | [0021](0021-osm-site-geo-picker.md)                       | OpenStreetMap embed for site geofence picking             |
 | [0022](0022-user-invitation-links.md)                     | User invitation links for password setup                  |
 | [0023](0023-pwa-entry-point-my-attendance.md)             | PWA launch entry point is My Attendance                   |
+| [0024](0024-navigation-hub-and-card-grid.md)              | Navigation hub and card-grid layout                       |
