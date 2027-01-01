@@ -1,7 +1,7 @@
 # 51 — Data table P3 + P4: Payroll, reports, detail tables and mobile QA
 
 - Date: 2027-01-01
-- Status: ready for trial deployment
+- Status: deployed to trial (`d99487c`); production not deployed yet
 - Builds on: [`48-data-table-p0.md`](48-data-table-p0.md),
   [`49-data-table-p1-migration.md`](49-data-table-p1-migration.md),
   [`50-data-table-p2-migration.md`](50-data-table-p2-migration.md), ADR 0026
