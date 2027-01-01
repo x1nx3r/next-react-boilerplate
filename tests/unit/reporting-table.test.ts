@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { getReportDefinition } from "@/lib/reporting/catalog";
-import { visibleReportColumns } from "@/lib/reporting/queries";
+import {
+  reportQueryMaskedFields,
+  visibleReportColumns,
+} from "@/lib/reporting/queries";
+import {
+  applyReportRowQuery,
+  matchesStringFilter,
+  reportDateRange,
+} from "@/lib/reporting/query";
 import {
   applyReportTableQuery,
   hasReportTableQuery,
@@ -166,5 +174,65 @@ describe("report table column contracts", () => {
     expect(hasReportTableQuery({ "f.status": "ACTIVE" })).toBe(true);
     expect(hasReportTableQuery({ sort: "name:asc" })).toBe(true);
     expect(hasReportTableQuery(new URLSearchParams("f.name=Ayu"))).toBe(true);
+  });
+
+  it("masks directory query controls when the actor lacks employee update", () => {
+    const definition = getReportDefinition("employee.directory")!;
+    const manager = actorWith(["hris.employee.read", "hris.report.view"]);
+    const { columns } = visibleReportColumns(manager, definition);
+    const masked = reportQueryMaskedFields(manager, columns);
+    expect(masked).toContain("legalName");
+    expect(masked).toContain("employeeCode");
+    expect(masked).not.toContain("baseSalary");
+    const hr = actorWith([
+      "hris.employee.read",
+      "hris.report.view",
+      "hris.employee.update",
+    ]);
+    const hrColumns = visibleReportColumns(hr, definition).columns;
+    expect(reportQueryMaskedFields(hr, hrColumns)).toEqual([]);
+  });
+
+  it("applies aggregate row queries, date ranges and string filters", () => {
+    const rows = [
+      { status: "PAID", required: true, amount: "20.5" },
+      { status: "DRAFT", required: false, amount: "3" },
+    ];
+    const filtered = applyReportRowQuery(
+      rows,
+      {
+        filters: { status: { kind: "text", value: "PAI" } },
+        sort: { key: "amount", direction: "asc" },
+      },
+      [
+        { key: "status", type: "text" },
+        { key: "amount", type: "currency" },
+      ],
+    );
+    expect(filtered).toEqual([rows[0]]);
+    expect(
+      reportDateRange(
+        {
+          filters: {
+            workDate: {
+              kind: "date",
+              from: "2027-01-01",
+              to: "2027-01-31",
+            },
+          },
+          sort: null,
+        },
+        "workDate",
+      ),
+    ).toEqual({
+      from: new Date("2027-01-01T00:00:00.000Z"),
+      to: new Date("2027-01-31T23:59:59.999Z"),
+    });
+    expect(matchesStringFilter({ kind: "text", value: "day" }, "DAY")).toBe(
+      true,
+    );
+    expect(
+      matchesStringFilter({ kind: "enum", values: ["PRESENT"] }, "ABSENT"),
+    ).toBe(false);
   });
 });

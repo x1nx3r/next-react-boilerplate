@@ -18,6 +18,16 @@ import {
   sliceReportPage,
   type ReportPageRequest,
 } from "@/lib/reporting/pagination";
+import {
+  applyReportRowQuery,
+  reportDateFilter,
+  reportDateRange,
+  reportList,
+  reportNumberRange,
+  reportSort,
+  reportText,
+} from "@/lib/reporting/query";
+import type { TableQueryState } from "@/lib/table/query";
 type DbClient = Prisma.TransactionClient;
 type FilterInput = Record<string, unknown>;
 function filterString(
@@ -213,11 +223,41 @@ export function personDirectorySearchWhere(
   ]);
   return clauses.length > 0 ? { OR: clauses } : { id: { in: [] } };
 }
+async function loadLatestSalaryMap(
+  db: DbClient,
+  tenantId: string,
+  employeeIds: readonly string[],
+  now: Date,
+): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  if (employeeIds.length === 0) return map;
+  const compensations = await db.$queryRaw<
+    Array<{ employeeId: string; baseSalary: string }>
+  >`
+    SELECT DISTINCT ON (c.employee_id)
+      c.employee_id AS "employeeId",
+      c.base_salary::text AS "baseSalary"
+    FROM compensations c
+    WHERE c.tenant_id = ${tenantId}
+      AND c.employee_id IN (${Prisma.join(employeeIds)})
+      AND c.effective_date <= ${now}
+    ORDER BY c.employee_id, c.effective_date DESC, c.created_at DESC
+  `;
+  for (const compensation of compensations) {
+    map.set(
+      compensation.employeeId,
+      new Prisma.Decimal(compensation.baseSalary).toString(),
+    );
+  }
+  return map;
+}
+
 export async function employeeDirectoryReport(
   actor: ActorContext,
   filters: FilterInput = {},
   tx?: DbClient,
   page?: ReportPageRequest,
+  tableQuery?: TableQueryState,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -260,70 +300,308 @@ export async function employeeDirectoryReport(
     await assertEmploymentTypeFilter(db, actor, employmentTypeId);
     and.push({ employment: { is: { employmentTypeId } } });
   }
-  const where: Prisma.EmployeeWhereInput = { AND: and };
-  const [total, employees] = await Promise.all([
-    db.employee.count({ where }),
-    db.employee.findMany({
-      where,
-      orderBy: [{ employeeCode: "asc" }, { id: "asc" }],
-      ...(page ? { skip: page.offset, take: page.limit } : {}),
-      select: {
-        id: true,
-        employeeCode: true,
-        status: true,
-        person: {
-          select: {
-            legalName: true,
-            preferredName: true,
-            personalEmail: true,
-            phone: true,
-            nik: true,
-            npwp: true,
-            bpjsKesehatanNo: true,
-            bpjsTkNo: true,
-            bankName: true,
-            bankAccountNumber: true,
-            bankAccountHolder: true,
-          },
-        },
-        employment: {
-          select: {
-            orgUnitId: true,
-            startDate: true,
-            orgUnit: { select: { code: true, name: true } },
-            position: { select: { title: true } },
-            employmentType: { select: { id: true, code: true } },
+
+  const employeeCodeFilter = reportText(tableQuery, "employeeCode");
+  if (employeeCodeFilter) {
+    and.push({
+      employeeCode: { contains: employeeCodeFilter, mode: "insensitive" },
+    });
+  }
+  const personTextKeys = [
+    "legalName",
+    "preferredName",
+    "personalEmail",
+    "phone",
+    "nik",
+    "npwp",
+    "bpjsKesehatanNo",
+    "bpjsTkNo",
+    "bankName",
+    "bankAccountNumber",
+    "bankAccountHolder",
+  ] as const;
+  for (const key of personTextKeys) {
+    const value = reportText(tableQuery, key);
+    if (value) {
+      and.push({
+        person: { [key]: { contains: value, mode: "insensitive" } },
+      } as Prisma.EmployeeWhereInput);
+    }
+  }
+  const orgUnitCodeFilter = reportText(tableQuery, "orgUnitCode");
+  if (orgUnitCodeFilter) {
+    and.push({
+      employment: {
+        is: {
+          orgUnit: {
+            code: { contains: orgUnitCodeFilter, mode: "insensitive" },
           },
         },
       },
-    }),
-  ]);
+    });
+  }
+  const orgUnitNameFilter = reportText(tableQuery, "orgUnitName");
+  if (orgUnitNameFilter) {
+    and.push({
+      employment: {
+        is: {
+          orgUnit: {
+            name: { contains: orgUnitNameFilter, mode: "insensitive" },
+          },
+        },
+      },
+    });
+  }
+  const positionTitleFilter = reportText(tableQuery, "positionTitle");
+  if (positionTitleFilter) {
+    and.push({
+      employment: {
+        is: {
+          position: {
+            title: { contains: positionTitleFilter, mode: "insensitive" },
+          },
+        },
+      },
+    });
+  }
+  const employmentTypeCodeFilter = reportText(tableQuery, "employmentTypeCode");
+  if (employmentTypeCodeFilter) {
+    and.push({
+      employment: {
+        is: {
+          employmentType: {
+            code: {
+              contains: employmentTypeCodeFilter,
+              mode: "insensitive",
+            },
+          },
+        },
+      },
+    });
+  }
+  const tableStatuses = reportList(tableQuery, "status").filter((value) =>
+    (EMPLOYMENT_STATUS_VALUES as readonly string[]).includes(value),
+  );
+  if (tableStatuses.length > 0) {
+    and.push({
+      status: {
+        in: tableStatuses as Array<(typeof EMPLOYMENT_STATUS_VALUES)[number]>,
+      },
+    });
+  }
+  const startDateRange = reportDateFilter(
+    reportDateRange(tableQuery, "startDate"),
+  );
+  if (startDateRange) {
+    and.push({ employment: { is: { startDate: startDateRange } } });
+  }
+
+  const where: Prisma.EmployeeWhereInput = { AND: and };
+  const sort = reportSort(tableQuery);
+  const sortDirection = sort?.direction === "asc" ? "asc" : "desc";
+  let orderBy: Prisma.EmployeeOrderByWithRelationInput[] = [
+    { employeeCode: "asc" },
+    { id: "asc" },
+  ];
+  if (sort && sort.key !== "baseSalary") {
+    let primary: Prisma.EmployeeOrderByWithRelationInput | null = null;
+    switch (sort.key) {
+      case "employeeCode":
+        primary = { employeeCode: sortDirection };
+        break;
+      case "legalName":
+        primary = { person: { legalName: sortDirection } };
+        break;
+      case "preferredName":
+        primary = { person: { preferredName: sortDirection } };
+        break;
+      case "personalEmail":
+        primary = { person: { personalEmail: sortDirection } };
+        break;
+      case "phone":
+        primary = { person: { phone: sortDirection } };
+        break;
+      case "status":
+        primary = { status: sortDirection };
+        break;
+      case "orgUnitCode":
+        primary = { employment: { orgUnit: { code: sortDirection } } };
+        break;
+      case "orgUnitName":
+        primary = { employment: { orgUnit: { name: sortDirection } } };
+        break;
+      case "positionTitle":
+        primary = { employment: { position: { title: sortDirection } } };
+        break;
+      case "employmentTypeCode":
+        primary = {
+          employment: { employmentType: { code: sortDirection } },
+        };
+        break;
+      case "startDate":
+        primary = { employment: { startDate: sortDirection } };
+        break;
+      case "nik":
+        primary = { person: { nik: sortDirection } };
+        break;
+      case "npwp":
+        primary = { person: { npwp: sortDirection } };
+        break;
+      case "bpjsKesehatanNo":
+        primary = { person: { bpjsKesehatanNo: sortDirection } };
+        break;
+      case "bpjsTkNo":
+        primary = { person: { bpjsTkNo: sortDirection } };
+        break;
+      case "bankName":
+        primary = { person: { bankName: sortDirection } };
+        break;
+      case "bankAccountNumber":
+        primary = { person: { bankAccountNumber: sortDirection } };
+        break;
+      case "bankAccountHolder":
+        primary = { person: { bankAccountHolder: sortDirection } };
+        break;
+      default:
+        primary = null;
+    }
+    if (primary) orderBy = [primary, { id: sortDirection }];
+  }
+
+  const employeeSelect = {
+    id: true,
+    employeeCode: true,
+    status: true,
+    person: {
+      select: {
+        legalName: true,
+        preferredName: true,
+        personalEmail: true,
+        phone: true,
+        nik: true,
+        npwp: true,
+        bpjsKesehatanNo: true,
+        bpjsTkNo: true,
+        bankName: true,
+        bankAccountNumber: true,
+        bankAccountHolder: true,
+      },
+    },
+    employment: {
+      select: {
+        orgUnitId: true,
+        startDate: true,
+        orgUnit: { select: { code: true, name: true } },
+        position: { select: { title: true } },
+        employmentType: { select: { id: true, code: true } },
+      },
+    },
+  } satisfies Prisma.EmployeeSelect;
+  type DirectoryEmployee = Prisma.EmployeeGetPayload<{
+    select: typeof employeeSelect;
+  }>;
+
   const now = new Date();
   const salaryVisible = can(actor, "hris.salary.view", {
     tenantId: actor.tenantId,
   });
-  const salaryByEmployee = new Map<string, string>();
-  if (salaryVisible && employees.length > 0) {
-    const employeeIds = employees.map((employee) => employee.id);
-    const compensations = await db.$queryRaw<
-      Array<{ employeeId: string; baseSalary: string }>
-    >`
-      SELECT DISTINCT ON (c.employee_id)
-        c.employee_id AS "employeeId",
-        c.base_salary::text AS "baseSalary"
-      FROM compensations c
-      WHERE c.tenant_id = ${actor.tenantId}
-        AND c.employee_id IN (${Prisma.join(employeeIds)})
-        AND c.effective_date <= ${now}
-      ORDER BY c.employee_id, c.effective_date DESC, c.created_at DESC
-    `;
-    for (const compensation of compensations) {
-      salaryByEmployee.set(
-        compensation.employeeId,
-        new Prisma.Decimal(compensation.baseSalary).toString(),
-      );
+  const salaryRange = salaryVisible
+    ? reportNumberRange(tableQuery, "baseSalary")
+    : undefined;
+  const hasSalaryFilter =
+    salaryRange?.min !== undefined || salaryRange?.max !== undefined;
+  const hasSalaryControl =
+    salaryVisible && (hasSalaryFilter || sort?.key === "baseSalary");
+  let totalCount = 0;
+  let employees: DirectoryEmployee[] = [];
+  let salaryByEmployee = new Map<string, string>();
+  if (hasSalaryControl) {
+    const idRows = await db.employee.findMany({
+      where,
+      orderBy:
+        sort?.key === "baseSalary"
+          ? [{ employeeCode: "asc" }, { id: "asc" }]
+          : orderBy,
+      select: { id: true },
+    });
+    const allIds = idRows.map((row) => row.id);
+    salaryByEmployee = await loadLatestSalaryMap(
+      db,
+      actor.tenantId,
+      allIds,
+      now,
+    );
+    let matchedIds = allIds.filter((id) => {
+      if (!hasSalaryFilter) return true;
+      const value = salaryByEmployee.get(id);
+      if (value === undefined) return false;
+      const numeric = Number(value);
+      if (!Number.isFinite(numeric)) return false;
+      if (salaryRange?.min !== undefined && numeric < salaryRange.min) {
+        return false;
+      }
+      if (salaryRange?.max !== undefined && numeric > salaryRange.max) {
+        return false;
+      }
+      return true;
+    });
+    if (sort?.key === "baseSalary") {
+      const order = new Map(allIds.map((id, index) => [id, index]));
+      const direction = sort.direction === "asc" ? 1 : -1;
+      matchedIds = [...matchedIds].sort((left, right) => {
+        const leftValue = Number(salaryByEmployee.get(left));
+        const rightValue = Number(salaryByEmployee.get(right));
+        const leftNull = !Number.isFinite(leftValue);
+        const rightNull = !Number.isFinite(rightValue);
+        if (leftNull || rightNull) {
+          if (leftNull && rightNull) {
+            return (order.get(left) ?? 0) - (order.get(right) ?? 0);
+          }
+          return leftNull ? 1 : -1;
+        }
+        if (leftValue !== rightValue) {
+          return (leftValue - rightValue) * direction;
+        }
+        return (order.get(left) ?? 0) - (order.get(right) ?? 0);
+      });
     }
+    totalCount = matchedIds.length;
+    const offset = page?.offset ?? 0;
+    const limit = page?.limit ?? matchedIds.length;
+    const pageIds = matchedIds.slice(offset, offset + limit);
+    const pageRows =
+      pageIds.length > 0
+        ? await db.employee.findMany({
+            where: { AND: [where, { id: { in: pageIds } }] },
+            select: employeeSelect,
+          })
+        : [];
+    const byId = new Map(pageRows.map((row) => [row.id, row]));
+    employees = pageIds
+      .map((id) => byId.get(id))
+      .filter((row): row is DirectoryEmployee => Boolean(row));
+  } else {
+    const [count, rows] = await Promise.all([
+      db.employee.count({ where }),
+      db.employee.findMany({
+        where,
+        orderBy,
+        ...(page ? { skip: page.offset, take: page.limit } : {}),
+        select: employeeSelect,
+      }),
+    ]);
+    totalCount = count;
+    employees = rows;
+    salaryByEmployee = salaryVisible
+      ? await loadLatestSalaryMap(
+          db,
+          actor.tenantId,
+          employees.map((employee) => employee.id),
+          now,
+        )
+      : new Map();
   }
+
   const allMaskedFields = new Set<string>();
   const rows = employees.map((employee) => {
     const source: Record<string, unknown> = {
@@ -352,9 +630,6 @@ export async function employeeDirectoryReport(
     });
     for (const field of masked.maskedFields) allMaskedFields.add(field);
     const data = masked.data as Record<string, unknown>;
-    // Employment summary cells belong to the ADMINISTRATIVE field group;
-    // when maskPersonFields masks that group, do not bypass it with raw
-    // relations. Mirrors the legacy people export masking.
     const administrativeVisible = !masked.maskedFields.includes("status");
     const administrative = (value: unknown) =>
       administrativeVisible ? (value ?? null) : null;
@@ -400,16 +675,18 @@ export async function employeeDirectoryReport(
   });
   return {
     rows,
-    total: page ? total : rows.length,
+    total: page ? totalCount : rows.length,
     asOf: now.toISOString(),
     maskedFields: [...allMaskedFields],
   };
 }
+
 export async function employeeHeadcountReport(
   actor: ActorContext,
   filters: FilterInput = {},
   tx?: DbClient,
   page?: ReportPageRequest,
+  tableQuery?: TableQueryState,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -435,8 +712,58 @@ export async function employeeHeadcountReport(
   const status = statusFilter(filterString(filters, "status"));
   if (status) {
     and.push({ status: status as (typeof EMPLOYMENT_STATUS_VALUES)[number] });
-  } else {
+  }
+  const tableStatuses = reportList(tableQuery, "status").filter((value) =>
+    (EMPLOYMENT_STATUS_VALUES as readonly string[]).includes(value),
+  );
+  if (tableStatuses.length > 0) {
+    and.push({
+      status: {
+        in: tableStatuses as Array<(typeof EMPLOYMENT_STATUS_VALUES)[number]>,
+      },
+    });
+  }
+  if (!status && tableStatuses.length === 0) {
     and.push({ status: { notIn: ["TERMINATED", "ARCHIVED"] } });
+  }
+  const tableOrgUnitCode = reportText(tableQuery, "orgUnitCode");
+  if (tableOrgUnitCode) {
+    and.push({
+      employment: {
+        is: {
+          orgUnit: {
+            code: { contains: tableOrgUnitCode, mode: "insensitive" },
+          },
+        },
+      },
+    });
+  }
+  const tableOrgUnitName = reportText(tableQuery, "orgUnitName");
+  if (tableOrgUnitName) {
+    and.push({
+      employment: {
+        is: {
+          orgUnit: {
+            name: { contains: tableOrgUnitName, mode: "insensitive" },
+          },
+        },
+      },
+    });
+  }
+  const tableEmploymentTypeCode = reportText(tableQuery, "employmentTypeCode");
+  if (tableEmploymentTypeCode) {
+    and.push({
+      employment: {
+        is: {
+          employmentType: {
+            code: {
+              contains: tableEmploymentTypeCode,
+              mode: "insensitive",
+            },
+          },
+        },
+      },
+    });
   }
   const employees = await db.employee.findMany({
     where: { AND: and },
@@ -517,7 +844,23 @@ export async function employeeHeadcountReport(
       String(right.orgUnitId ?? ""),
     );
   });
-  if (!page) return { rows, total: rows.length, asOf: now.toISOString() };
-  const sliced = sliceReportPage(rows, page);
+  const filteredRows = applyReportRowQuery(rows, tableQuery, [
+    { key: "month", type: "code" },
+    { key: "orgUnitId", type: "code" },
+    { key: "orgUnitCode", type: "code" },
+    { key: "orgUnitName", type: "text" },
+    { key: "status", type: "enum" },
+    { key: "employmentTypeId", type: "code" },
+    { key: "employmentTypeCode", type: "code" },
+    { key: "headcount", type: "number" },
+  ]);
+  if (!page) {
+    return {
+      rows: filteredRows,
+      total: filteredRows.length,
+      asOf: now.toISOString(),
+    };
+  }
+  const sliced = sliceReportPage(filteredRows, page);
   return { rows: sliced.rows, total: sliced.total, asOf: now.toISOString() };
 }

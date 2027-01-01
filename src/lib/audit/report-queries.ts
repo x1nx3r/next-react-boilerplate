@@ -5,6 +5,13 @@ import { listAuditEvents } from "@/lib/audit/queries";
 import { redactSensitiveFields } from "@/lib/audit/write";
 import { domainError } from "@/lib/platform/errors";
 import type { ReportPageRequest } from "@/lib/reporting/pagination";
+import {
+  reportBoolean,
+  reportDateTimeRange,
+  reportSort,
+  reportText,
+} from "@/lib/reporting/query";
+import type { TableQueryState } from "@/lib/table/query";
 type DbClient = Prisma.TransactionClient;
 type FilterInput = Record<string, unknown>;
 function filterString(
@@ -28,6 +35,7 @@ export async function auditEventsReport(
   filters: FilterInput = {},
   tx?: DbClient,
   page?: ReportPageRequest,
+  tableQuery?: TableQueryState,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -61,15 +69,39 @@ export async function auditEventsReport(
       asOf: new Date().toISOString(),
     };
   }
+  let from = filterString(filters, "from", "dateFrom");
+  let to = filterString(filters, "to", "dateTo");
+  const occurredRange = reportDateTimeRange(tableQuery, "occurredAt");
+  if (occurredRange?.from) {
+    const typedFrom = occurredRange.from.toISOString();
+    from = from
+      ? new Date(from).getTime() >= occurredRange.from.getTime()
+        ? from
+        : typedFrom
+      : typedFrom;
+  }
+  if (occurredRange?.to) {
+    const typedTo = occurredRange.to.toISOString();
+    to = to
+      ? new Date(to).getTime() <= occurredRange.to.getTime()
+        ? to
+        : typedTo
+      : typedTo;
+  }
+  const sort = reportSort(tableQuery);
   const result = await listAuditEvents(
     actor,
     {
       actorUserId: filterString(filters, "actorUserId", "actor"),
       action: filterString(filters, "action"),
+      actionContains: reportText(tableQuery, "action"),
       entityType: filterString(filters, "entityType", "entity"),
+      entityTypeContains: reportText(tableQuery, "entityType"),
       entityId: filterString(filters, "entityId"),
-      from: filterString(filters, "from", "dateFrom"),
-      to: filterString(filters, "to", "dateTo"),
+      sensitive: reportBoolean(tableQuery, "sensitive"),
+      from,
+      to,
+      ...(sort ? { sort: `${sort.key}:${sort.direction}` } : {}),
       limit,
       ...(page ? { offset: page.offset, withTotal: true } : {}),
     },

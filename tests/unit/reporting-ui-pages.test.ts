@@ -121,6 +121,7 @@ vi.mock("@/lib/identity/actor", () => ({
 vi.mock("@/lib/reporting/queries", () => ({
   listReportCatalog: (...args: unknown[]) => mocks.listReportCatalog(...args),
   canViewReport: (...args: unknown[]) => mocks.canViewReport(...args),
+  reportQueryMaskedFields: () => [],
   runReport: (...args: unknown[]) => mocks.runReport(...args),
 }));
 vi.mock("@/lib/reporting/catalog", () => ({

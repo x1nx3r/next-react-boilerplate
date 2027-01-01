@@ -55,7 +55,11 @@ import { requireActor } from "@/lib/identity/actor";
 import { DomainError } from "@/lib/platform/errors";
 import { getReportDefinition } from "@/lib/reporting/catalog";
 import { REPORT_DEFAULT_PAGE_SIZE } from "@/lib/reporting/pagination";
-import { canViewReport, runReport } from "@/lib/reporting/queries";
+import {
+  canViewReport,
+  reportQueryMaskedFields,
+  runReport,
+} from "@/lib/reporting/queries";
 import {
   hasReportTableQuery,
   parseReportTableQuery,
@@ -159,8 +163,14 @@ export default async function ReportDetailPage({
   const maskedFieldLabels = result
     ? collectMaskedFieldLabels(result.columns, displayMaskedFields, t)
     : [];
+  const queryMaskedFields = result
+    ? reportQueryMaskedFields(actor, result.columns)
+    : [];
+  const controlMaskedFields = [
+    ...new Set([...displayMaskedFields, ...queryMaskedFields]),
+  ];
   const tableContracts = result
-    ? reportColumnContracts(definition.key, result.columns, displayMaskedFields)
+    ? reportColumnContracts(definition.key, result.columns, controlMaskedFields)
     : [];
   const tableQueryState = hasTableQuery
     ? parseReportTableQuery(rawSearch, tableContracts)
@@ -422,6 +432,7 @@ export default async function ReportDetailPage({
             columns={result.columns}
             rows={result.rows}
             maskedFields={displayMaskedFields}
+            controlMaskedFields={controlMaskedFields}
             columnLabels={columnLabels}
             caption={t("detail.tableCaption", { report: reportTitle })}
             emptyValue={t("common.dash")}

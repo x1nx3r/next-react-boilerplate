@@ -6,6 +6,15 @@ import { getAllowedTenantIds, type ScopeDb } from "@/lib/identity/scope";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
 import type { ReportPageRequest } from "@/lib/reporting/pagination";
+import {
+  applyReportRowQuery,
+  matchesStringFilter,
+  reportBoolean,
+  reportSort,
+  reportStringValues,
+  reportText,
+} from "@/lib/reporting/query";
+import type { TableQueryState } from "@/lib/table/query";
 type DbClient = Prisma.TransactionClient;
 type FilterInput = Record<string, unknown>;
 const VIEW_VALUES = [
@@ -68,6 +77,7 @@ export async function identityAccessReviewReport(
   filters: FilterInput = {},
   tx?: DbClient,
   page?: ReportPageRequest,
+  tableQuery?: TableQueryState,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -170,7 +180,149 @@ export async function identityAccessReviewReport(
       ],
     });
   }
+  const nameFilter = reportText(tableQuery, "name");
+  if (nameFilter) {
+    andClauses.push({ name: { contains: nameFilter, mode: "insensitive" } });
+  }
+  const emailFilter = reportText(tableQuery, "email");
+  if (emailFilter) {
+    andClauses.push({ email: { contains: emailFilter, mode: "insensitive" } });
+  }
+  const userStatuses = reportStringValues(tableQuery, "status").filter(
+    (value) =>
+      ["PENDING_ACTIVATION", "ACTIVE", "SUSPENDED", "REVOKED"].includes(value),
+  );
+  if (userStatuses.length > 0) {
+    andClauses.push({
+      status: {
+        in: userStatuses as Array<
+          "PENDING_ACTIVATION" | "ACTIVE" | "SUSPENDED" | "REVOKED"
+        >,
+      },
+    });
+  }
+  const accountTypes = reportStringValues(tableQuery, "accountType").filter(
+    (value) =>
+      [
+        "PLATFORM_ADMIN",
+        "TENANT_ADMIN",
+        "HRD",
+        "PAYROLL",
+        "RECRUITER",
+        "HIRING_MANAGER",
+        "MANAGER",
+        "EMPLOYEE",
+        "FINANCE",
+        "ATTENDANCE_ADMIN",
+        "AUDITOR",
+        "CANDIDATE",
+      ].includes(value),
+  );
+  if (accountTypes.length > 0) {
+    andClauses.push({
+      accountType: {
+        in: accountTypes as Array<
+          | "PLATFORM_ADMIN"
+          | "TENANT_ADMIN"
+          | "HRD"
+          | "PAYROLL"
+          | "RECRUITER"
+          | "HIRING_MANAGER"
+          | "MANAGER"
+          | "EMPLOYEE"
+          | "FINANCE"
+          | "ATTENDANCE_ADMIN"
+          | "AUDITOR"
+          | "CANDIDATE"
+        >,
+      },
+    });
+  }
+  const expiringFilter = reportBoolean(tableQuery, "expiring");
+  if (expiringFilter !== undefined) {
+    const expiryOr: Prisma.UserWhereInput = {
+      OR: [
+        {
+          userRoles: {
+            some: { effectiveTo: { gt: now, lte: expiryDate } },
+          },
+        },
+        {
+          accessScopes: {
+            some: { effectiveTo: { gt: now, lte: expiryDate } },
+          },
+        },
+      ],
+    };
+    andClauses.push(expiringFilter ? expiryOr : { NOT: expiryOr });
+  }
+  const recordFilter = tableQuery?.filters.recordType;
+  if (recordFilter) {
+    const withRolesAllowed = matchesStringFilter(
+      recordFilter,
+      "USER_WITH_ROLES",
+    );
+    const withoutRolesAllowed = matchesStringFilter(
+      recordFilter,
+      "USER_WITHOUT_ROLES",
+    );
+    if (withRolesAllowed && !withoutRolesAllowed) {
+      andClauses.push({ userRoles: { some: activeWindow } });
+    } else if (!withRolesAllowed && withoutRolesAllowed) {
+      andClauses.push({ userRoles: { none: activeWindow } });
+    } else if (!withRolesAllowed && !withoutRolesAllowed) {
+      andClauses.push({ id: { in: [] } });
+    }
+  }
+  const roleCodeFilter =
+    reportText(tableQuery, "roleCodes") ?? reportText(tableQuery, "roles");
+  if (roleCodeFilter) {
+    andClauses.push({
+      userRoles: {
+        some: {
+          role: { code: { contains: roleCodeFilter, mode: "insensitive" } },
+        },
+      },
+    });
+  }
   if (andClauses.length > 0) userWhere.AND = andClauses;
+  const sort = reportSort(tableQuery);
+  const derivedKeys = new Set([
+    "roles",
+    "roleCodes",
+    "scopes",
+    "scopeTypes",
+    "expiresAt",
+  ]);
+  const usesDerivedControls = Boolean(
+    (sort && derivedKeys.has(sort.key)) ||
+    Object.keys(tableQuery?.filters ?? {}).some((key) => derivedKeys.has(key)),
+  );
+  const direction = sort?.direction === "asc" ? "asc" : "desc";
+  let orderBy: Prisma.UserOrderByWithRelationInput[] = [
+    { createdAt: "asc" },
+    { id: "asc" },
+  ];
+  if (sort && !derivedKeys.has(sort.key)) {
+    let primary: Prisma.UserOrderByWithRelationInput | null = null;
+    switch (sort.key) {
+      case "name":
+        primary = { name: direction };
+        break;
+      case "email":
+        primary = { email: direction };
+        break;
+      case "status":
+        primary = { status: direction };
+        break;
+      case "accountType":
+        primary = { accountType: direction };
+        break;
+      default:
+        primary = null;
+    }
+    if (primary) orderBy = [primary, { id: direction }];
+  }
   const userSelect = {
     id: true,
     name: true,
@@ -195,16 +347,29 @@ export async function identityAccessReviewReport(
       },
     },
   } satisfies Prisma.UserSelect;
-  const [total, users] = await Promise.all([
-    db.user.count({ where: userWhere }),
-    db.user.findMany({
+  let total = 0;
+  let users: Prisma.UserGetPayload<{ select: typeof userSelect }>[] = [];
+  if (usesDerivedControls) {
+    users = await db.user.findMany({
       where: userWhere,
       select: userSelect,
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      ...(page ? { skip: page.offset, take: page.limit } : {}),
-    }),
-  ]);
-  const rows: Array<Record<string, unknown>> = [];
+      orderBy,
+    });
+    total = users.length;
+  } else {
+    const [count, found] = await Promise.all([
+      db.user.count({ where: userWhere }),
+      db.user.findMany({
+        where: userWhere,
+        select: userSelect,
+        orderBy,
+        ...(page ? { skip: page.offset, take: page.limit } : {}),
+      }),
+    ]);
+    total = count;
+    users = found;
+  }
+  let rows: Array<Record<string, unknown>> = [];
   for (const user of users) {
     const companyBindings = [
       ...user.userRoles.map((role) => role.companyId),
@@ -254,6 +419,25 @@ export async function identityAccessReviewReport(
       expiring,
       expiresAt: futureExpiries[0] ? futureExpiries[0].toISOString() : null,
     });
+  }
+  if (usesDerivedControls) {
+    rows = applyReportRowQuery(rows, tableQuery, [
+      { key: "recordType", type: "enum" },
+      { key: "name", type: "text" },
+      { key: "email", type: "text" },
+      { key: "status", type: "enum" },
+      { key: "accountType", type: "enum" },
+      { key: "roles", type: "longText" },
+      { key: "roleCodes", type: "longText" },
+      { key: "scopes", type: "longText" },
+      { key: "scopeTypes", type: "longText" },
+      { key: "expiring", type: "boolean" },
+      { key: "expiresAt", type: "datetime" },
+    ]);
+    total = rows.length;
+    if (page) {
+      rows = rows.slice(page.offset, page.offset + page.limit);
+    }
   }
   return {
     rows,

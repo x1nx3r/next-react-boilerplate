@@ -20,6 +20,7 @@ export function ReportTable({
   columns,
   rows,
   maskedFields,
+  controlMaskedFields,
   columnLabels,
   caption,
   emptyValue,
@@ -31,6 +32,7 @@ export function ReportTable({
   columns: ReportResult["columns"];
   rows: ReportResult["rows"];
   maskedFields: readonly string[];
+  controlMaskedFields?: readonly string[];
   columnLabels: Record<string, string>;
   caption: string;
   emptyValue: string;
@@ -44,7 +46,9 @@ export function ReportTable({
   const tableColumns: DataTableColumn<ReportRow>[] = displayColumns.map(
     (column) => {
       const type = reportColumnType(column);
-      const masked = maskedFields.includes(column.key);
+      const valueMasked = maskedFields.includes(column.key);
+      const masked =
+        valueMasked || Boolean(controlMaskedFields?.includes(column.key));
       const translateKey = (key: string) => translate(key);
       const filter = masked
         ? false
@@ -88,6 +92,8 @@ export function ReportTable({
       query={query}
       label={caption}
       resultCount={resultCount ?? rows.length}
+      filterRow={displayColumns.length <= 8}
+      tableClassName="table-fixed"
     />
   );
 }

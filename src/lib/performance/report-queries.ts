@@ -13,6 +13,17 @@ import {
   sliceReportPage,
   type ReportPageRequest,
 } from "@/lib/reporting/pagination";
+import {
+  applyReportRowQuery,
+  reportDateFilter,
+  reportDateTimeRange,
+  reportNumberRange,
+  reportRangeFilter,
+  reportSort,
+  reportStringValues,
+  reportText,
+} from "@/lib/reporting/query";
+import type { TableQueryState } from "@/lib/table/query";
 type DbClient = Prisma.TransactionClient;
 type FilterInput = Record<string, unknown>;
 const GAP_STATUSES = ["OPEN", "ACKNOWLEDGED", "RESOLVED"] as const;
@@ -91,6 +102,7 @@ export async function performanceRatingDistributionReport(
   filters: FilterInput = {},
   tx?: DbClient,
   page?: ReportPageRequest,
+  tableQuery?: TableQueryState,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -131,11 +143,51 @@ export async function performanceRatingDistributionReport(
       AND: [employeeWhere, { companyId }],
     };
   }
+  const orgUnitCodeFilter = reportText(tableQuery, "orgUnitCode");
+  if (orgUnitCodeFilter) {
+    employeeWhere = {
+      AND: [
+        employeeWhere,
+        {
+          employment: {
+            is: {
+              orgUnit: {
+                code: { contains: orgUnitCodeFilter, mode: "insensitive" },
+              },
+            },
+          },
+        },
+      ],
+    };
+  }
+  const orgUnitNameFilter = reportText(tableQuery, "orgUnitName");
+  if (orgUnitNameFilter) {
+    employeeWhere = {
+      AND: [
+        employeeWhere,
+        {
+          employment: {
+            is: {
+              orgUnit: {
+                name: { contains: orgUnitNameFilter, mode: "insensitive" },
+              },
+            },
+          },
+        },
+      ],
+    };
+  }
   const where: Prisma.PerformanceReviewWhereInput = {
     tenantId: actor.tenantId,
     employee: { is: employeeWhere },
   };
   if (cycleId) where.cycleId = cycleId;
+  const cycleNameFilter = reportText(tableQuery, "cycleName");
+  if (cycleNameFilter) {
+    where.AND = [
+      { cycle: { name: { contains: cycleNameFilter, mode: "insensitive" } } },
+    ];
+  }
   const cycleRead = can(actor, "hris.performance.cycle.read", {
     tenantId: actor.tenantId,
   });
@@ -209,13 +261,23 @@ export async function performanceRatingDistributionReport(
     cursor = reviews[reviews.length - 1]?.id;
     if (!cursor) break;
   }
-  const rows = [...groups.values()].sort(
-    (left, right) =>
-      left.cycleId.localeCompare(right.cycleId) ||
-      String(left.orgUnitId ?? "").localeCompare(
-        String(right.orgUnitId ?? ""),
-      ) ||
-      String(left.rating ?? "").localeCompare(String(right.rating ?? "")),
+  const rows = applyReportRowQuery(
+    [...groups.values()].sort(
+      (left, right) =>
+        left.cycleId.localeCompare(right.cycleId) ||
+        String(left.orgUnitId ?? "").localeCompare(
+          String(right.orgUnitId ?? ""),
+        ) ||
+        String(left.rating ?? "").localeCompare(String(right.rating ?? "")),
+    ),
+    tableQuery,
+    [
+      { key: "cycleName", type: "text" },
+      { key: "orgUnitCode", type: "code" },
+      { key: "orgUnitName", type: "text" },
+      { key: "rating", type: "number" },
+      { key: "count", type: "number" },
+    ],
   );
   if (!page) {
     return { rows, total: rows.length, asOf: new Date().toISOString() };
@@ -232,6 +294,7 @@ export async function performanceCompetencyGapReport(
   filters: FilterInput = {},
   tx?: DbClient,
   page?: ReportPageRequest,
+  tableQuery?: TableQueryState,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -295,6 +358,174 @@ export async function performanceCompetencyGapReport(
   if (cycleId) where.cycleId = cycleId;
   if (competencyId) where.competencyId = competencyId;
   if (status) where.status = status;
+  const extra: Prisma.CompetencyGapWhereInput[] = [];
+  const employeeCodeFilter = reportText(tableQuery, "employeeCode");
+  if (employeeCodeFilter) {
+    extra.push({
+      employee: {
+        is: {
+          employeeCode: { contains: employeeCodeFilter, mode: "insensitive" },
+        },
+      },
+    });
+  }
+  const employeeNameFilter = reportText(tableQuery, "employeeName");
+  if (employeeNameFilter) {
+    extra.push({
+      employee: {
+        is: {
+          person: {
+            OR: [
+              {
+                preferredName: {
+                  contains: employeeNameFilter,
+                  mode: "insensitive",
+                },
+              },
+              {
+                legalName: {
+                  contains: employeeNameFilter,
+                  mode: "insensitive",
+                },
+              },
+            ],
+          },
+        },
+      },
+    });
+  }
+  const orgUnitCodeFilter = reportText(tableQuery, "orgUnitCode");
+  if (orgUnitCodeFilter) {
+    extra.push({
+      employee: {
+        is: {
+          employment: {
+            is: {
+              orgUnit: {
+                code: { contains: orgUnitCodeFilter, mode: "insensitive" },
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+  const orgUnitNameFilter = reportText(tableQuery, "orgUnitName");
+  if (orgUnitNameFilter) {
+    extra.push({
+      employee: {
+        is: {
+          employment: {
+            is: {
+              orgUnit: {
+                name: { contains: orgUnitNameFilter, mode: "insensitive" },
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+  const competencyCodeFilter = reportText(tableQuery, "competencyCode");
+  if (competencyCodeFilter) {
+    extra.push({
+      competency: {
+        is: {
+          code: { contains: competencyCodeFilter, mode: "insensitive" },
+        },
+      },
+    });
+  }
+  const competencyNameFilter = reportText(tableQuery, "competencyName");
+  if (competencyNameFilter) {
+    extra.push({
+      competency: {
+        is: {
+          name: { contains: competencyNameFilter, mode: "insensitive" },
+        },
+      },
+    });
+  }
+  const expectedRange = reportRangeFilter(
+    reportNumberRange(tableQuery, "expectedLevel"),
+  );
+  if (expectedRange) extra.push({ expectedLevel: expectedRange });
+  const currentRange = reportRangeFilter(
+    reportNumberRange(tableQuery, "currentLevel"),
+  );
+  if (currentRange) extra.push({ currentLevel: currentRange });
+  const gapRange = reportRangeFilter(reportNumberRange(tableQuery, "gap"));
+  if (gapRange) extra.push({ gap: gapRange });
+  const tableStatuses = reportStringValues(tableQuery, "status").filter(
+    (value) => (GAP_STATUSES as readonly string[]).includes(value),
+  );
+  if (tableStatuses.length > 0) {
+    extra.push({
+      status: {
+        in: tableStatuses as Array<(typeof GAP_STATUSES)[number]>,
+      },
+    });
+  }
+  const computedRange = reportDateFilter(
+    reportDateTimeRange(tableQuery, "computedAt"),
+  );
+  if (computedRange) extra.push({ computedAt: computedRange });
+  if (extra.length > 0) {
+    const existing = Array.isArray(where.AND)
+      ? where.AND
+      : where.AND
+        ? [where.AND]
+        : [];
+    where.AND = [...existing, ...extra];
+  }
+  const sort = reportSort(tableQuery);
+  const direction = sort?.direction === "asc" ? "asc" : "desc";
+  let orderBy: Prisma.CompetencyGapOrderByWithRelationInput[] = [{ id: "asc" }];
+  if (sort) {
+    let primary: Prisma.CompetencyGapOrderByWithRelationInput | null = null;
+    switch (sort.key) {
+      case "employeeCode":
+        primary = { employee: { employeeCode: direction } };
+        break;
+      case "employeeName":
+        primary = { employee: { person: { legalName: direction } } };
+        break;
+      case "orgUnitCode":
+        primary = {
+          employee: { employment: { orgUnit: { code: direction } } },
+        };
+        break;
+      case "orgUnitName":
+        primary = {
+          employee: { employment: { orgUnit: { name: direction } } },
+        };
+        break;
+      case "competencyCode":
+        primary = { competency: { code: direction } };
+        break;
+      case "competencyName":
+        primary = { competency: { name: direction } };
+        break;
+      case "expectedLevel":
+        primary = { expectedLevel: direction };
+        break;
+      case "currentLevel":
+        primary = { currentLevel: direction };
+        break;
+      case "gap":
+        primary = { gap: direction };
+        break;
+      case "status":
+        primary = { status: direction };
+        break;
+      case "computedAt":
+        primary = { computedAt: direction };
+        break;
+      default:
+        primary = null;
+    }
+    if (primary) orderBy = [primary, { id: direction }];
+  }
   const [total, gaps] = await Promise.all([
     page ? db.competencyGap.count({ where }) : Promise.resolve(0),
     db.competencyGap.findMany({
@@ -314,7 +545,7 @@ export async function performanceCompetencyGapReport(
         },
         competency: { select: { code: true, name: true } },
       },
-      orderBy: [{ id: "asc" }],
+      orderBy,
       ...(page ? { skip: page.offset, take: page.limit } : {}),
     }),
   ]);

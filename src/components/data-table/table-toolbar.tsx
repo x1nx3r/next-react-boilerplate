@@ -32,11 +32,13 @@ export function TableToolbar({
   query,
   resultCount,
   quickSearch,
+  inlineFilterRow = true,
 }: {
   columns: readonly DataTableColumnMeta[];
   query: TableQueryState;
   resultCount: number;
   quickSearch?: DataTableQuickSearch;
+  inlineFilterRow?: boolean;
 }) {
   const t = useTranslations("table");
   const update = useTableUrlUpdater();
@@ -84,7 +86,7 @@ export function TableToolbar({
               type="button"
               variant="outline"
               size="sm"
-              className="lg:hidden"
+              className={inlineFilterRow ? "lg:hidden" : undefined}
               onClick={() => setSheetOpen(true)}
             >
               <FilterFunnel01Icon aria-hidden="true" />

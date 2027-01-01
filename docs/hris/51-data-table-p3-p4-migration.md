@@ -1,7 +1,7 @@
 # 51 — Data table P3 + P4: Payroll, reports, detail tables and mobile QA
 
 - Date: 2027-01-01
-- Status: deployed to trial (`d99487c`); production not deployed yet
+- Status: ready for trial deployment
 - Builds on: [`48-data-table-p0.md`](48-data-table-p0.md),
   [`49-data-table-p1-migration.md`](49-data-table-p1-migration.md),
   [`50-data-table-p2-migration.md`](50-data-table-p2-migration.md), ADR 0026
@@ -74,24 +74,69 @@ Legacy mappings:
 
 ### Reports
 
-- `ReportTable` now renders through `DataTable`. It receives the parsed table
-  query, result total and translation function. Only visible report columns
-  become controls; masked/restricted columns stay visible as masked cells (or
-  are absent when permission-denied) with no filter/sort control.
-- `/reports/[key]` keeps the existing report-level filter form and saved views.
-  `parseReportFiltersFromSearchParams` ignores `f.*` and `sort`; the page passes
-  `tableQuery` to `runReport` only when the URL contains table controls, so
-  existing call signatures remain stable.
-- `runReport` applies typed table controls after tenant/scope/permission
-  checks:
-  1. Visible columns come from the definition + actor permissions.
-  2. If the raw query has typed controls, the report query is run without page
-     slicing, row-level `maskedFields` are inspected, and the contracts are
-     rebuilt with those fields masked.
-  3. Filter/sort is applied to the scoped rows, then the requested page is
-     sliced and `total`/`nextOffset` reflect the filtered count.
-  4. Attempts to filter or sort restricted or row-masked columns are ignored,
-     and the report page drops those controls from the parsed URL state.
+- `ReportTable` renders through `DataTable`. Reports with more than eight
+  visible columns use a fixed table layout with wrapping headers/cells and
+  collapse the inline filter row; the toolbar `Filters` button opens the filter
+  sheet at every breakpoint. Smaller reports keep the inline filter row.
+- `runReport` parses typed controls once after actor permission checks and
+  passes the allowed `TableQueryState` to the report's query function. Reports
+  no longer fetch all scoped rows into `runReport` just to filter or sort them.
+- Column control permissions:
+  - Restricted columns (`permission` / `sensitive`) are removed before parsing;
+    salary/statutory filters and sorts are ignored without the matching token.
+  - `queryPermission` marks directory fields that can be row-masked by scope
+    (`legalName`, `employeeCode`, contact, status, org/position/employment type,
+    start date) as non-filterable/non-sortable without
+    `hris.employee.update`. Values remain visible where masking allows, while
+    `ReportTable` receives separate `controlMaskedFields` metadata.
+- Query pushdown per report:
+  - `employee.directory`: Prisma `where`/`orderBy` for directory fields,
+    relation filters for org/position/employment type and status facets, with
+    DB count and offset pagination. Salary filter/sort uses an ID query, latest
+    compensation map and salary ordering only when the actor holds salary
+    permission; employees without a compensation are kept for salary sorting
+    and sorted last.
+  - `employee.headcount`: org unit, status and employment-type filters push
+    into the employee query; month/headcount/output sort runs over the grouped
+    monthly rows before pagination.
+  - `attendance.recap`: employee, status, date/time, worked/late, work-mode and
+    geofence filters push into the `AttendanceDay` query. `recordType` can skip
+    the day query or summary grouping entirely; summary rows are evaluated for
+    output filters; default pagination keeps the day/summary split in SQL
+    counts and groupBy. Custom sort buffers only the filtered day/summary rows
+    because the result is a union of daily rows and per-employee aggregates.
+  - `leave.balances`: `listLeaveBalances` accepts leave-type code/name text
+    filters, period-year and stored numeric ranges, a server sort allowlist and
+    Prisma count/offset pagination. Computed `available` filter/sort uses a
+    scoped candidate-row pass only when that column is controlled.
+  - `leave.recap`: all visible column filters and sorts map to Prisma
+    `where`/`orderBy` with DB count and pagination.
+  - `payroll.summary`: company name/code, period month, status, finalized-at and
+    employee-count filters push into the run query; computed salary columns and
+    remaining output sort/filter run on the grouped run rows before slicing.
+  - `payroll.variance`: typed controls filter/sort variance rows over the
+    already scoped current/previous item comparison and slice the page; the
+    existing query path is unchanged when no typed controls are present.
+  - `hiring.pipeline`: vacancy title/stage/source filters push into the
+    application filter used by groupBy; count ranges and sort apply to grouped
+    rows before pagination.
+  - `hiring.candidates`: candidate name/email/phone/status filters and direct
+    candidate sorts push into Prisma with DB count and pagination. Derived
+    latest-application fields (`latestVacancyTitle`, `currentStage`,
+    `applicationStatus`, `source`, `appliedAt`, `applicationCount`) use a
+    scoped fallback buffer only when one of those columns is controlled.
+  - `performance.rating_distribution`: cycle name and org unit filters push into
+    the review query; rating/count filters and sort apply to aggregated groups.
+  - `performance.competency_gap`: employee, org unit, competency, level/gap
+    ranges, status and computed-at filters plus nested relation sorts map to
+    Prisma `where`/`orderBy` with DB count and pagination.
+  - `identity.access_review`: name, email, status, account type, expiring,
+    record-type and role-code filters push into the user query; direct sorts use
+    Prisma orderBy. Derived role/scope/expiresAt controls fall back to filtered
+    scoped rows only when used.
+  - `audit.events`: occurred-at range, action/entity-type contains and
+    sensitive filters map to audit `where`; occurred-at/action/entity-type/
+    sensitive sorts map to audit `orderBy` with DB count/offset pagination.
 - Report pagination links preserve canonical `f.*` and `sort` params alongside
   legacy filters, `view` and `page`. Changing table controls resets `page`.
 - Report enum filter specs cover employee status, attendance day/status, leave
@@ -171,15 +216,28 @@ Legacy mappings:
 - Opening the filter sheet on mobile (`/payroll/payslips`) rendered the status
   facet dialog without console errors.
 
+## 5.1 Layout and 1080p overflow QA
+
+- `DataTable` root and table wrapper use `min-w-0 w-full`; data cells and
+  headers wrap/break words instead of forcing a wider page. `ui/table` no
+  longer forces `whitespace-nowrap` on every cell/header.
+- `ReportTable` uses `table-fixed` and hides the inline filter row for reports
+  with more than eight columns while keeping the toolbar filter sheet button
+  available on desktop too.
+- Verified at 1920×1080 with the sidebar open (256 px sidebar): document
+  horizontal overflow is 0 and every measured table container plus table has
+  `scrollWidth === clientWidth` on the report, payroll, performance and
+  organization pages, including `employee.directory` with 19 visible columns.
+
 ## 6. Verification
 
 - `make lint` passes (ESLint, i18n parity, Prettier, TypeScript).
 - `npm run build` passes.
-- Targeted unit/UI suites (252 tests) passed across DataTable, reporting,
-  payroll, performance, people profile, organization, hiring/attendance
-  contracts and UI hardening; the new `tests/unit/reporting-table.test.ts`
-  covers masked/permission report contracts, enum labels and numeric in-memory
-  filtering.
+- Targeted unit/UI suites passed across DataTable, reporting, payroll,
+  performance, people profile, organization, hiring/attendance contracts and UI
+  hardening; `tests/unit/reporting-table.test.ts` covers masked/permission
+  report contracts, `queryPermission` controls, enum labels, aggregate row
+  helpers and numeric filtering.
 - Reporting and payroll DB suites passed (`reporting-db`, `payroll-db`,
   `payroll-integration`, `performance-db`, `people-org`).
 - Production build browser smoke (Indonesian locale, platform admin):
@@ -190,6 +248,9 @@ Legacy mappings:
   - report masked/permission checks verified directly against the database:
     a no-salary actor cannot see `baseSalary`, `f.baseSalary`/`sort=baseSalary`
     are ignored, and row-masked legal-name controls are dropped;
+  - typed filters/sorts exercised directly for all 13 reports against the local
+    database, including salary, date-range, enum, relation and aggregate
+    controls;
   - compensation salary sort is rejected without salary permission; masked
     compensation rows still render; `listExports` format/status filter works;
   - legacy `status=archived` on components and `status=DRAFT` on performance
@@ -204,9 +265,12 @@ Legacy mappings:
   still load their existing capped page into server memory before filtering;
   adding server-side paging to those queries would follow the compensation/export
   pattern later.
-- Report typed filtering/sorting is applied on the server over the report's
-  already scoped rows (after legacy domain filters) rather than a per-report
-  SQL allowlist; bounded reports keep their existing caps (for example audit
-  events limit).
+- Reports whose output is an aggregate or a union still need a scoped
+  server-side buffer for some controls: attendance recap custom sorting,
+  employee headcount/month grouping, payroll summary salary aggregates,
+  payroll variance rows, rating distribution groups, computed leave
+  `available`, and derived candidate/access fields. Their filters are pushed
+  into the source query where the column maps to a stored field.
+- Audit events keeps its existing 200-row default cap/limit behavior.
 - Run detail variance/monthly blocks operate on the full scoped run rows in
   server memory.

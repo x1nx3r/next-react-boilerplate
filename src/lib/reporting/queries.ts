@@ -21,8 +21,6 @@ import {
   type ReportResult,
 } from "@/lib/reporting/types";
 import {
-  applyReportTableQuery,
-  hasReportTableQuery,
   parseReportTableQuery,
   reportColumnContracts,
 } from "@/lib/reporting/table";
@@ -52,6 +50,27 @@ export function visibleReportColumns(
     else maskedFields.push(column.key);
   }
   return { columns, maskedFields };
+}
+
+/**
+ * Columns that stay visible but cannot be filtered/sorted for this actor
+ * because their values may be row-masked by scope (for example directory
+ * fields for a non-HR manager).
+ */
+export function reportQueryMaskedFields(
+  actor: ActorContext,
+  columns: readonly ReportColumn[],
+): string[] {
+  const masked: string[] = [];
+  for (const column of columns) {
+    if (
+      column.queryPermission &&
+      !can(actor, column.queryPermission, { tenantId: actor.tenantId })
+    ) {
+      masked.push(column.key);
+    }
+  }
+  return masked;
 }
 export function listReportCatalog(
   actor: ActorContext | null | undefined,
@@ -95,52 +114,28 @@ export async function runReport(
   const tableColumns = columns.filter(
     (column) => !isDatabaseIdColumnKey(column.key),
   );
-  let queryResult: Awaited<ReturnType<ReportDefinition["query"]>>;
-  if (options.tableQuery && hasReportTableQuery(options.tableQuery)) {
-    const initialContracts = reportColumnContracts(
-      definition.key,
-      tableColumns,
-    );
-    const initialQuery = parseReportTableQuery(
-      options.tableQuery,
-      initialContracts,
-    );
-    const hasTypedControl =
-      Object.keys(initialQuery.filters).length > 0 ||
-      initialQuery.sort !== null;
-    if (hasTypedControl) {
-      const allRows = await definition.query(actor, filters, options.tx);
-      const rowMasked = allRows.maskedFields ?? [];
-      const effectiveContracts = reportColumnContracts(
-        definition.key,
-        tableColumns,
-        rowMasked,
-      );
-      const effectiveQuery = parseReportTableQuery(
-        options.tableQuery,
-        effectiveContracts,
-      );
-      const hasEffectiveControl =
-        Object.keys(effectiveQuery.filters).length > 0 ||
-        effectiveQuery.sort !== null;
-      const rows = hasEffectiveControl
-        ? applyReportTableQuery(
-            allRows.rows ?? [],
-            effectiveQuery,
-            effectiveContracts,
-          )
-        : (allRows.rows ?? []);
-      queryResult = {
-        ...allRows,
-        rows: rows.slice(page.offset, page.offset + page.limit),
-        total: rows.length,
-      };
-    } else {
-      queryResult = await definition.query(actor, filters, options.tx, page);
-    }
-  } else {
-    queryResult = await definition.query(actor, filters, options.tx, page);
-  }
+  const queryMasked = reportQueryMaskedFields(actor, tableColumns);
+  const tableContracts = reportColumnContracts(
+    definition.key,
+    tableColumns,
+    queryMasked,
+  );
+  const parsedTableQuery = options.tableQuery
+    ? parseReportTableQuery(options.tableQuery, tableContracts)
+    : undefined;
+  const activeTableQuery =
+    parsedTableQuery &&
+    (Object.keys(parsedTableQuery.filters).length > 0 ||
+      parsedTableQuery.sort !== null)
+      ? parsedTableQuery
+      : undefined;
+  const queryResult = await definition.query(
+    actor,
+    filters,
+    options.tx,
+    page,
+    activeTableQuery,
+  );
   const rows = (queryResult.rows ?? []).map((row) => {
     const projected: Record<string, unknown> = {};
     for (const column of columns) {

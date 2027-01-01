@@ -86,6 +86,26 @@ type ListLeaveBalancesFilter = {
   employeeId?: string;
   leaveTypeId?: string;
   periodYear?: number;
+  leaveTypeCode?: string;
+  leaveTypeName?: string;
+  periodYearMin?: number;
+  periodYearMax?: number;
+  numericRanges?: Partial<Record<BalanceField, { min?: number; max?: number }>>;
+  availableRange?: { min?: number; max?: number };
+  sort?: {
+    key:
+      | "leaveTypeCode"
+      | "leaveTypeName"
+      | "periodYear"
+      | "opening"
+      | "granted"
+      | "carriedForward"
+      | "used"
+      | "pending"
+      | "expired"
+      | "available";
+    direction: "asc" | "desc";
+  };
   limit?: number;
   offset?: number;
 };
@@ -549,11 +569,68 @@ export async function listLeaveBalances(
     where.employee = await employeeScopeWhere(actor, scopeDb);
   }
   if (filter.leaveTypeId) where.leaveTypeId = filter.leaveTypeId;
+  const leaveTypeFilter: Prisma.LeaveTypeWhereInput = {};
+  if (filter.leaveTypeCode?.trim()) {
+    leaveTypeFilter.code = {
+      contains: filter.leaveTypeCode.trim(),
+      mode: "insensitive",
+    };
+  }
+  if (filter.leaveTypeName?.trim()) {
+    leaveTypeFilter.name = {
+      contains: filter.leaveTypeName.trim(),
+      mode: "insensitive",
+    };
+  }
+  if (Object.keys(leaveTypeFilter).length > 0) {
+    where.leaveType = { is: leaveTypeFilter };
+  }
+  const yearFilter: { equals?: number; gte?: number; lte?: number } = {};
   if (filter.periodYear !== undefined) {
     if (!Number.isInteger(filter.periodYear)) {
       throw domainError("VALIDATION_FAILED", { periodYear: "invalid" });
     }
-    where.periodYear = filter.periodYear;
+    yearFilter.equals = filter.periodYear;
+  }
+  if (filter.periodYearMin !== undefined) {
+    if (!Number.isInteger(filter.periodYearMin)) {
+      throw domainError("VALIDATION_FAILED", {
+        periodYearMin: "invalid",
+      });
+    }
+    yearFilter.gte = filter.periodYearMin;
+  }
+  if (filter.periodYearMax !== undefined) {
+    if (!Number.isInteger(filter.periodYearMax)) {
+      throw domainError("VALIDATION_FAILED", {
+        periodYearMax: "invalid",
+      });
+    }
+    yearFilter.lte = filter.periodYearMax;
+  }
+  if (Object.keys(yearFilter).length > 0) where.periodYear = yearFilter;
+  const storedFields = [
+    "opening",
+    "granted",
+    "carriedForward",
+    "used",
+    "pending",
+    "expired",
+  ] as const;
+  for (const field of storedFields) {
+    const range = filter.numericRanges?.[field];
+    if (!range) continue;
+    const bounds = {
+      ...(range.min !== undefined ? { gte: range.min } : {}),
+      ...(range.max !== undefined ? { lte: range.max } : {}),
+    };
+    if (Object.keys(bounds).length === 0) continue;
+    if (field === "opening") where.opening = bounds;
+    else if (field === "granted") where.granted = bounds;
+    else if (field === "carriedForward") where.carriedForward = bounds;
+    else if (field === "used") where.used = bounds;
+    else if (field === "pending") where.pending = bounds;
+    else if (field === "expired") where.expired = bounds;
   }
   const limit = filter.limit;
   const offset = filter.offset;
@@ -564,20 +641,115 @@ export async function listLeaveBalances(
     throw domainError("VALIDATION_FAILED", { offset: "invalid_offset" });
   }
   const paginated = limit !== undefined || offset !== undefined;
-  const [rows, total] = await Promise.all([
-    db.leaveBalance.findMany({
+  const direction = filter.sort?.direction === "asc" ? "asc" : "desc";
+  const defaultOrder: Prisma.LeaveBalanceOrderByWithRelationInput[] = [
+    { periodYear: "desc" },
+    { leaveType: { code: "asc" } },
+    { employeeId: "asc" },
+  ];
+  let orderBy = defaultOrder;
+  if (filter.sort) {
+    switch (filter.sort.key) {
+      case "leaveTypeCode":
+        orderBy = [{ leaveType: { code: direction } }, { id: direction }];
+        break;
+      case "leaveTypeName":
+        orderBy = [{ leaveType: { name: direction } }, { id: direction }];
+        break;
+      case "periodYear":
+        orderBy = [{ periodYear: direction }, { id: direction }];
+        break;
+      case "opening":
+        orderBy = [{ opening: direction }, { id: direction }];
+        break;
+      case "granted":
+        orderBy = [{ granted: direction }, { id: direction }];
+        break;
+      case "carriedForward":
+        orderBy = [{ carriedForward: direction }, { id: direction }];
+        break;
+      case "used":
+        orderBy = [{ used: direction }, { id: direction }];
+        break;
+      case "pending":
+        orderBy = [{ pending: direction }, { id: direction }];
+        break;
+      case "expired":
+        orderBy = [{ expired: direction }, { id: direction }];
+        break;
+      case "available":
+        orderBy = defaultOrder;
+        break;
+      default:
+        orderBy = defaultOrder;
+    }
+  }
+  const availableRange = filter.availableRange;
+  const hasAvailableFilter =
+    availableRange?.min !== undefined || availableRange?.max !== undefined;
+  const sortAvailable = filter.sort?.key === "available";
+  type BalanceWithType = Prisma.LeaveBalanceGetPayload<{
+    include: { leaveType: true };
+  }>;
+  let rows: BalanceWithType[];
+  let total = 0;
+  if (hasAvailableFilter || sortAvailable) {
+    const allRows = await db.leaveBalance.findMany({
       where,
       include: { leaveType: true },
-      orderBy: [
-        { periodYear: "desc" },
-        { leaveType: { code: "asc" } },
-        { employeeId: "asc" },
-      ],
-      ...(limit !== undefined ? { take: limit } : {}),
-      ...(offset !== undefined && offset > 0 ? { skip: offset } : {}),
-    }),
-    paginated ? db.leaveBalance.count({ where }) : Promise.resolve(0),
-  ]);
+      orderBy,
+    });
+    let matched = hasAvailableFilter
+      ? allRows.filter((row) => {
+          const available = computeAvailable(balanceAmounts(row));
+          if (
+            availableRange?.min !== undefined &&
+            available < availableRange.min
+          ) {
+            return false;
+          }
+          if (
+            availableRange?.max !== undefined &&
+            available > availableRange.max
+          ) {
+            return false;
+          }
+          return true;
+        })
+      : allRows;
+    if (sortAvailable && filter.sort) {
+      const order = new Map(allRows.map((row, index) => [row.id, index]));
+      const multiplier = filter.sort.direction === "asc" ? 1 : -1;
+      matched = [...matched].sort((left, right) => {
+        const delta =
+          computeAvailable(balanceAmounts(left)) -
+          computeAvailable(balanceAmounts(right));
+        if (delta !== 0) return delta * multiplier;
+        return (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0);
+      });
+    }
+    total = matched.length;
+    const start = offset ?? 0;
+    rows =
+      limit !== undefined
+        ? matched.slice(start, start + limit)
+        : start > 0
+          ? matched.slice(start)
+          : matched;
+  } else {
+    const [found, count] = await Promise.all([
+      db.leaveBalance.findMany({
+        where,
+        include: { leaveType: true },
+        orderBy,
+        ...(limit !== undefined ? { take: limit } : {}),
+        ...(offset !== undefined && offset > 0 ? { skip: offset } : {}),
+      }),
+      paginated ? db.leaveBalance.count({ where }) : Promise.resolve(0),
+    ]);
+    rows = found;
+    total = count;
+  }
   const asOf = new Date();
   const employeeIds = [...new Set(rows.map((row) => row.employeeId))];
   const leaveTypeIds = [...new Set(rows.map((row) => row.leaveTypeId))];

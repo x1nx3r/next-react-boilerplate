@@ -35,7 +35,11 @@ const CANDIDATE_READ = "hris.hiring.candidate.read";
 function column(
   key: string,
   label: string,
-  options: { sensitive?: boolean; permission?: string } = {},
+  options: {
+    sensitive?: boolean;
+    permission?: string;
+    queryPermission?: string;
+  } = {},
 ): ReportColumn {
   return {
     key,
@@ -43,8 +47,14 @@ function column(
     type: inferReportColumnType(key),
     ...(options.sensitive ? { sensitive: true } : {}),
     ...(options.permission ? { permission: options.permission } : {}),
+    ...(options.queryPermission
+      ? { queryPermission: options.queryPermission }
+      : {}),
     ...(key === "before" || key === "after" ? { filter: false } : {}),
   };
+}
+function directoryColumn(key: string, label: string): ReportColumn {
+  return column(key, label, { queryPermission: "hris.employee.update" });
 }
 export const REPORT_CATALOG: readonly ReportDefinition[] = [
   {
@@ -55,19 +65,22 @@ export const REPORT_CATALOG: readonly ReportDefinition[] = [
     filters: ["q", "orgUnitId", "status", "employmentTypeId"],
     columns: [
       column("employeeId", "reports.columns.employeeId"),
-      column("employeeCode", "reports.columns.employeeCode"),
-      column("legalName", "reports.columns.legalName"),
-      column("preferredName", "reports.columns.preferredName"),
-      column("personalEmail", "reports.columns.personalEmail"),
-      column("phone", "reports.columns.phone"),
-      column("status", "reports.columns.status"),
+      directoryColumn("employeeCode", "reports.columns.employeeCode"),
+      directoryColumn("legalName", "reports.columns.legalName"),
+      directoryColumn("preferredName", "reports.columns.preferredName"),
+      directoryColumn("personalEmail", "reports.columns.personalEmail"),
+      directoryColumn("phone", "reports.columns.phone"),
+      directoryColumn("status", "reports.columns.status"),
       column("orgUnitId", "reports.columns.orgUnitId"),
-      column("orgUnitCode", "reports.columns.orgUnitCode"),
-      column("orgUnitName", "reports.columns.orgUnitName"),
-      column("positionTitle", "reports.columns.positionTitle"),
+      directoryColumn("orgUnitCode", "reports.columns.orgUnitCode"),
+      directoryColumn("orgUnitName", "reports.columns.orgUnitName"),
+      directoryColumn("positionTitle", "reports.columns.positionTitle"),
       column("employmentTypeId", "reports.columns.employmentTypeId"),
-      column("employmentTypeCode", "reports.columns.employmentTypeCode"),
-      column("startDate", "reports.columns.startDate"),
+      directoryColumn(
+        "employmentTypeCode",
+        "reports.columns.employmentTypeCode",
+      ),
+      directoryColumn("startDate", "reports.columns.startDate"),
       column("nik", "reports.columns.nik", {
         sensitive: true,
         permission: STATUTORY_VIEW,

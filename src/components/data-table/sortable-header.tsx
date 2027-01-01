@@ -59,15 +59,19 @@ export function SortableHeader({
             ? "descending"
             : "none"
       }
-      className={cn("px-2", align === "right" && "text-right", className)}
+      className={cn(
+        "px-2 break-words whitespace-normal",
+        align === "right" && "text-right",
+        className,
+      )}
     >
       <button
         type="button"
         onClick={handleSort}
         aria-label={t("sortBy", { column: label })}
-        className="-mx-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 font-medium text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="-mx-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-left font-medium text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
-        <span>{label}</span>
+        <span className="break-words">{label}</span>
         <Icon
           aria-hidden="true"
           className={cn(

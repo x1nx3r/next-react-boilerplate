@@ -8,6 +8,13 @@ import {
   type ReportPageRequest,
 } from "@/lib/reporting/pagination";
 import {
+  applyReportRowQuery,
+  reportSort,
+  reportStringValues,
+  reportText,
+} from "@/lib/reporting/query";
+import type { TableQueryState } from "@/lib/table/query";
+import {
   assertVacancyInScope,
   loadVacancyForActor,
   requireActorIdentity,
@@ -105,6 +112,7 @@ export async function hiringPipelineReport(
   filters: FilterInput = {},
   tx?: DbClient,
   page?: ReportPageRequest,
+  tableQuery?: TableQueryState,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -126,14 +134,39 @@ export async function hiringPipelineReport(
     }>(db, actor, parsed.vacancyId);
     await assertVacancyInScope(actor, vacancy, tx);
   }
+  const vacancyScope = visibleVacancyWhere(scope);
+  const vacancyTitleFilter = reportText(tableQuery, "vacancyTitle");
   const where: Prisma.ApplicationWhereInput = {
     tenantId: actor.tenantId,
-    vacancy: visibleVacancyWhere(scope),
+    vacancy: vacancyTitleFilter
+      ? {
+          AND: [
+            vacancyScope,
+            {
+              title: {
+                contains: vacancyTitleFilter,
+                mode: "insensitive",
+              },
+            },
+          ],
+        }
+      : vacancyScope,
   };
   if (parsed.vacancyId) where.vacancyId = parsed.vacancyId;
   if (parsed.stage) where.currentStage = parsed.stage;
   if (parsed.source) where.source = parsed.source;
   if (parsed.status) where.status = parsed.status;
+  const typedStage = reportText(tableQuery, "stage");
+  if (typedStage) {
+    where.currentStage = {
+      contains: typedStage,
+      mode: "insensitive",
+    };
+  }
+  const typedSource = reportText(tableQuery, "source");
+  if (typedSource) {
+    where.source = { contains: typedSource, mode: "insensitive" };
+  }
   if (parsed.from || parsed.to) {
     where.appliedAt = {
       ...(parsed.from ? { gte: parsed.from } : {}),
@@ -156,24 +189,33 @@ export async function hiringPipelineReport(
         })
       : [];
   const vacancyMap = new Map(vacancies.map((vacancy) => [vacancy.id, vacancy]));
-  const rows = applicationGroups
-    .map((group) => {
-      const vacancy = vacancyMap.get(group.vacancyId);
-      return {
-        vacancyId: group.vacancyId,
-        vacancyTitle: vacancy?.title ?? null,
-        companyId: vacancy?.companyId ?? null,
-        stage: group.currentStage,
-        source: group.source,
-        count: group._count._all,
-      };
-    })
-    .sort(
-      (left, right) =>
-        left.vacancyId.localeCompare(right.vacancyId) ||
-        left.stage.localeCompare(right.stage) ||
-        String(left.source ?? "").localeCompare(String(right.source ?? "")),
-    );
+  const rows = applyReportRowQuery(
+    applicationGroups
+      .map((group) => {
+        const vacancy = vacancyMap.get(group.vacancyId);
+        return {
+          vacancyId: group.vacancyId,
+          vacancyTitle: vacancy?.title ?? null,
+          companyId: vacancy?.companyId ?? null,
+          stage: group.currentStage,
+          source: group.source,
+          count: group._count._all,
+        };
+      })
+      .sort(
+        (left, right) =>
+          left.vacancyId.localeCompare(right.vacancyId) ||
+          left.stage.localeCompare(right.stage) ||
+          String(left.source ?? "").localeCompare(String(right.source ?? "")),
+      ),
+    tableQuery,
+    [
+      { key: "vacancyTitle", type: "text" },
+      { key: "stage", type: "enum" },
+      { key: "source", type: "enum" },
+      { key: "count", type: "number" },
+    ],
+  );
   if (!page) {
     return { rows, total: rows.length, asOf: new Date().toISOString() };
   }
@@ -189,6 +231,7 @@ export async function hiringCandidatesReport(
   filters: FilterInput = {},
   tx?: DbClient,
   page?: ReportPageRequest,
+  tableQuery?: TableQueryState,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -235,6 +278,29 @@ export async function hiringCandidatesReport(
     };
   }
   const q = filterString(filters, "q");
+  const candidateAnd: Prisma.CandidateWhereInput[] = [];
+  for (const [key, field] of [
+    ["fullName", "fullName"],
+    ["email", "email"],
+    ["phone", "phone"],
+  ] as const) {
+    const value = reportText(tableQuery, key);
+    if (value) {
+      candidateAnd.push({
+        [field]: { contains: value, mode: "insensitive" },
+      } as Prisma.CandidateWhereInput);
+    }
+  }
+  const tableStatuses = reportStringValues(tableQuery, "status").filter(
+    (value) => (CANDIDATE_STATUSES as readonly string[]).includes(value),
+  );
+  if (tableStatuses.length > 0) {
+    candidateAnd.push({
+      status: {
+        in: tableStatuses as Array<(typeof CANDIDATE_STATUSES)[number]>,
+      },
+    });
+  }
   const candidateWhere: Prisma.CandidateWhereInput = {
     tenantId: actor.tenantId,
     ...(candidateStatus ? { status: candidateStatus } : {}),
@@ -248,22 +314,80 @@ export async function hiringCandidatesReport(
         }
       : {}),
     applications: { some: applicationWhere },
+    ...(candidateAnd.length > 0 ? { AND: candidateAnd } : {}),
   };
-  const [total, candidates] = await Promise.all([
-    db.candidate.count({ where: candidateWhere }),
-    db.candidate.findMany({
-      where: candidateWhere,
-      select: {
-        id: true,
-        fullName: true,
-        email: true,
-        phone: true,
-        status: true,
-      },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      ...(page ? { skip: page.offset, take: page.limit } : {}),
-    }),
+  const derivedFilterKeys = new Set([
+    "latestVacancyTitle",
+    "currentStage",
+    "applicationStatus",
+    "source",
+    "appliedAt",
+    "applicationCount",
   ]);
+  const sort = reportSort(tableQuery);
+  const usesDerivedControls = Boolean(
+    (sort && derivedFilterKeys.has(sort.key)) ||
+    Object.keys(tableQuery?.filters ?? {}).some((key) =>
+      derivedFilterKeys.has(key),
+    ),
+  );
+  const applicantSelect = {
+    id: true,
+    fullName: true,
+    email: true,
+    phone: true,
+    status: true,
+  } satisfies Prisma.CandidateSelect;
+  type CandidateRow = Prisma.CandidateGetPayload<{
+    select: typeof applicantSelect;
+  }>;
+  let candidates: CandidateRow[] = [];
+  let total = 0;
+  if (usesDerivedControls) {
+    candidates = await db.candidate.findMany({
+      where: candidateWhere,
+      select: applicantSelect,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    });
+    total = candidates.length;
+  } else {
+    const direction = sort?.direction === "asc" ? "asc" : "desc";
+    let orderBy: Prisma.CandidateOrderByWithRelationInput[] = [
+      { createdAt: "desc" },
+      { id: "desc" },
+    ];
+    if (sort) {
+      let primary: Prisma.CandidateOrderByWithRelationInput | null = null;
+      switch (sort.key) {
+        case "fullName":
+          primary = { fullName: direction };
+          break;
+        case "email":
+          primary = { email: direction };
+          break;
+        case "phone":
+          primary = { phone: direction };
+          break;
+        case "status":
+          primary = { status: direction };
+          break;
+        default:
+          primary = null;
+      }
+      if (primary) orderBy = [primary, { id: direction }];
+    }
+    const [count, found] = await Promise.all([
+      db.candidate.count({ where: candidateWhere }),
+      db.candidate.findMany({
+        where: candidateWhere,
+        select: applicantSelect,
+        orderBy,
+        ...(page ? { skip: page.offset, take: page.limit } : {}),
+      }),
+    ]);
+    total = count;
+    candidates = found;
+  }
   const candidateIds = candidates.map((candidate) => candidate.id);
   const [applicationCounts, latestApplications] =
     candidateIds.length > 0
@@ -301,7 +425,7 @@ export async function hiringCandidatesReport(
       latestApplicationMap.set(application.candidateId, application);
     }
   }
-  const rows = candidates.map((candidate) => {
+  let rows = candidates.map((candidate) => {
     const latest = latestApplicationMap.get(candidate.id);
     return {
       candidateId: candidate.id,
@@ -319,6 +443,24 @@ export async function hiringCandidatesReport(
       applicationCount: applicationCountMap.get(candidate.id) ?? 0,
     };
   });
+  if (usesDerivedControls) {
+    rows = applyReportRowQuery(rows, tableQuery, [
+      { key: "fullName", type: "text" },
+      { key: "email", type: "text" },
+      { key: "phone", type: "text" },
+      { key: "status", type: "enum" },
+      { key: "latestVacancyTitle", type: "text" },
+      { key: "currentStage", type: "enum" },
+      { key: "applicationStatus", type: "enum" },
+      { key: "source", type: "enum" },
+      { key: "appliedAt", type: "datetime" },
+      { key: "applicationCount", type: "number" },
+    ]);
+    total = rows.length;
+    if (page) {
+      rows = rows.slice(page.offset, page.offset + page.limit);
+    }
+  }
   return {
     rows,
     total: page ? total : rows.length,

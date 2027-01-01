@@ -2,6 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import type { ReportPageRequest } from "@/lib/reporting/pagination";
 import type { DataTableColumnType, DataTableFilter } from "@/lib/table/columns";
+import type { TableQueryState } from "@/lib/table/query";
 export type FilterInput = Record<string, unknown>;
 export function isDatabaseIdColumnKey(key: string): boolean {
   return (
@@ -19,6 +20,8 @@ export type ReportColumn = {
   label: string;
   sensitive?: boolean;
   permission?: string;
+  /** Extra permission required to filter/sort on a row-masked column. */
+  queryPermission?: string;
   type?: DataTableColumnType;
   sortKey?: string | null;
   filter?: DataTableFilter | false | null;
@@ -45,6 +48,7 @@ export type ReportDefinition = {
     filters: FilterInput,
     tx?: Prisma.TransactionClient,
     page?: ReportPageRequest,
+    tableQuery?: TableQueryState,
   ) => Promise<ReportQueryResult>;
 };
 export type ReportResult = {

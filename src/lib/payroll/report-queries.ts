@@ -14,6 +14,17 @@ import {
   sliceReportPage,
   type ReportPageRequest,
 } from "@/lib/reporting/pagination";
+import {
+  applyReportRowQuery,
+  hasReportRowQuery,
+  reportDateFilter,
+  reportDateTimeRange,
+  reportNumberRange,
+  reportRangeFilter,
+  reportStringValues,
+  reportText,
+} from "@/lib/reporting/query";
+import type { TableQueryState } from "@/lib/table/query";
 type DbClient = PrismaTypes.TransactionClient;
 type FilterInput = Record<string, unknown>;
 function filterString(
@@ -52,6 +63,7 @@ export async function payrollSummaryReport(
   filters: FilterInput = {},
   tx?: DbClient,
   page?: ReportPageRequest,
+  tableQuery?: TableQueryState,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -137,6 +149,78 @@ export async function payrollSummaryReport(
   if (year !== undefined) periodWhere.periodMonth = { startsWith: `${year}-` };
   if (periodMonth) periodWhere.periodMonth = periodMonth;
   if (Object.keys(periodWhere).length > 0) where.period = { is: periodWhere };
+  const runAnd: PrismaTypes.PayrollRunWhereInput[] = [];
+  const companyNameFilter = reportText(tableQuery, "companyName");
+  if (companyNameFilter) {
+    runAnd.push({
+      company: {
+        is: {
+          name: { contains: companyNameFilter, mode: "insensitive" },
+        },
+      },
+    });
+  }
+  const companyCodeFilter = reportText(tableQuery, "companyCode");
+  if (companyCodeFilter) {
+    runAnd.push({
+      company: {
+        is: {
+          code: { contains: companyCodeFilter, mode: "insensitive" },
+        },
+      },
+    });
+  }
+  const typedPeriodMonth = reportText(tableQuery, "periodMonth");
+  if (typedPeriodMonth) {
+    runAnd.push({
+      period: {
+        is: {
+          periodMonth: {
+            contains: typedPeriodMonth,
+            mode: "insensitive",
+          },
+        },
+      },
+    });
+  }
+  const typedStatuses = reportStringValues(tableQuery, "status").filter(
+    (value) =>
+      [
+        "DRAFT",
+        "CALCULATING",
+        "REVIEW",
+        "VERIFIED",
+        "APPROVED",
+        "FINALIZED",
+        "PAID",
+      ].includes(value),
+  );
+  if (typedStatuses.length > 0) {
+    runAnd.push({
+      status: {
+        in: typedStatuses as Array<
+          | "DRAFT"
+          | "CALCULATING"
+          | "REVIEW"
+          | "VERIFIED"
+          | "APPROVED"
+          | "FINALIZED"
+          | "PAID"
+        >,
+      },
+    });
+  }
+  const finalizedRange = reportDateFilter(
+    reportDateTimeRange(tableQuery, "finalizedAt"),
+  );
+  if (finalizedRange) runAnd.push({ finalizedAt: finalizedRange });
+  const employeeCountRange = reportRangeFilter(
+    reportNumberRange(tableQuery, "employeeCount"),
+  );
+  if (employeeCountRange) {
+    runAnd.push({ employeeCount: employeeCountRange });
+  }
+  if (runAnd.length > 0) where.AND = runAnd;
   const runs = await db.payrollRun.findMany({
     where,
     include: {
@@ -263,10 +347,25 @@ export async function payrollSummaryReport(
       net: salaryVisible && net ? net.toFixed(2) : null,
     };
   });
+  const filteredRows = applyReportRowQuery(rows, tableQuery, [
+    { key: "companyName", type: "text" },
+    { key: "companyCode", type: "code" },
+    { key: "periodMonth", type: "code" },
+    { key: "status", type: "enum" },
+    { key: "finalizedAt", type: "datetime" },
+    { key: "employeeCount", type: "number" },
+    { key: "gross", type: "currency" },
+    { key: "deductions", type: "currency" },
+    { key: "net", type: "currency" },
+  ]);
   if (!page) {
-    return { rows, total: rows.length, asOf: new Date().toISOString() };
+    return {
+      rows: filteredRows,
+      total: filteredRows.length,
+      asOf: new Date().toISOString(),
+    };
   }
-  const sliced = sliceReportPage(rows, page);
+  const sliced = sliceReportPage(filteredRows, page);
   return {
     rows: sliced.rows,
     total: sliced.total,
@@ -278,6 +377,7 @@ export async function payrollVarianceReport(
   filters: FilterInput = {},
   tx?: DbClient,
   page?: ReportPageRequest,
+  tableQuery?: TableQueryState,
 ): Promise<{
   rows: Array<Record<string, unknown>>;
   total: number;
@@ -314,11 +414,16 @@ export async function payrollVarianceReport(
   if (!runId) {
     return { rows: [], total: 0, asOf: new Date().toISOString() };
   }
+  const hasTypedQuery = hasReportRowQuery(tableQuery);
   const result = await getRunVariance(
     actor,
     runId,
     tx as PrismaTypes.TransactionClient,
-    page ? { limit: page.limit, offset: page.offset } : undefined,
+    hasTypedQuery
+      ? undefined
+      : page
+        ? { limit: page.limit, offset: page.offset }
+        : undefined,
   );
   const body = result.body as {
     currentRunId: string;
@@ -345,6 +450,25 @@ export async function payrollVarianceReport(
     deltaPct: row.deltaPct,
     flagged: row.flagged,
   }));
+  if (hasTypedQuery) {
+    const filteredRows = applyReportRowQuery(rows, tableQuery, [
+      { key: "componentCode", type: "code" },
+      { key: "current", type: "currency" },
+      { key: "previous", type: "currency" },
+      { key: "delta", type: "currency" },
+      { key: "deltaPct", type: "number" },
+      { key: "flagged", type: "boolean" },
+    ]);
+    const total = filteredRows.length;
+    const paged = page
+      ? filteredRows.slice(page.offset, page.offset + page.limit)
+      : filteredRows;
+    return {
+      rows: paged,
+      total,
+      asOf: new Date().toISOString(),
+    };
+  }
   return {
     rows,
     total: body.total ?? rows.length,

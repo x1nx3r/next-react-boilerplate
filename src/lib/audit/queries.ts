@@ -48,8 +48,10 @@ export type ListAuditEventsFilters = {
   action?: string;
   actionContains?: string;
   entityType?: string;
+  entityTypeContains?: string;
   entityId?: string;
   entityContains?: string;
+  sensitive?: boolean;
   from?: Date | string;
   to?: Date | string;
   sort?: string;
@@ -62,17 +64,29 @@ export type ListAuditEventsFilters = {
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
 
-function parseAuditSort(sort: string | undefined): "asc" | "desc" {
-  if (!sort) return "desc";
+export type AuditSortField =
+  "occurredAt" | "action" | "entityType" | "sensitive";
+function parseAuditSort(sort: string | undefined): {
+  field: AuditSortField;
+  direction: "asc" | "desc";
+} {
+  if (!sort || !sort.trim()) {
+    return { field: "occurredAt", direction: "desc" };
+  }
   const trimmed = sort.trim();
-  if (!trimmed) return "desc";
   const separator = trimmed.lastIndexOf(":");
   const field = separator > 0 ? trimmed.slice(0, separator).trim() : "";
   const direction = separator > 0 ? trimmed.slice(separator + 1).trim() : "";
-  if (field !== "occurredAt" || (direction !== "asc" && direction !== "desc")) {
+  if (
+    !["occurredAt", "action", "entityType", "sensitive"].includes(field) ||
+    (direction !== "asc" && direction !== "desc")
+  ) {
     throw domainError("VALIDATION_FAILED", { sort: "not_allowed" });
   }
-  return direction;
+  return {
+    field: field as AuditSortField,
+    direction: direction as "asc" | "desc",
+  };
 }
 
 function parseDateFilter(
@@ -128,7 +142,8 @@ export async function listAuditEvents(
       offset: "must_be_non_negative_integer",
     });
   }
-  const sortDirection = parseAuditSort(filters.sort);
+  const auditSort = parseAuditSort(filters.sort);
+  const sortDirection = auditSort.direction;
   const companyFilter = resolveAuditCompanyFilter(actor, new Date());
   const where: Prisma.AuditEventWhereInput = { tenantId: actor.tenantId };
   if (companyFilter !== null) where.companyId = { in: companyFilter };
@@ -138,16 +153,38 @@ export async function listAuditEvents(
   } else if (filters.actorUserId) {
     where.actorUserId = filters.actorUserId;
   }
+  if (filters.action) where.action = filters.action;
   if (filters.actionContains?.trim()) {
-    where.action = {
+    const actionContains = {
       contains: filters.actionContains.trim().slice(0, 120),
-      mode: "insensitive",
+      mode: "insensitive" as const,
     };
-  } else if (filters.action) {
-    where.action = filters.action;
+    if (filters.action) {
+      const existing = Array.isArray(where.AND)
+        ? where.AND
+        : where.AND
+          ? [where.AND]
+          : [];
+      where.AND = [...existing, { action: actionContains }];
+    } else {
+      where.action = actionContains;
+    }
   }
   if (filters.entityType) where.entityType = filters.entityType;
+  if (filters.entityTypeContains?.trim()) {
+    const needle = filters.entityTypeContains.trim().slice(0, 120);
+    const existing = Array.isArray(where.AND)
+      ? where.AND
+      : where.AND
+        ? [where.AND]
+        : [];
+    where.AND = [
+      ...existing,
+      { entityType: { contains: needle, mode: "insensitive" } },
+    ];
+  }
   if (filters.entityId) where.entityId = filters.entityId;
+  if (filters.sensitive !== undefined) where.sensitive = filters.sensitive;
   if (filters.entityContains?.trim()) {
     const needle = filters.entityContains.trim().slice(0, 120);
     const entityOr: Prisma.AuditEventWhereInput = {
@@ -170,6 +207,9 @@ export async function listAuditEvents(
 
   const countWhere: Prisma.AuditEventWhereInput = { ...where };
   if (filters.cursor) {
+    if (auditSort.field !== "occurredAt") {
+      throw domainError("VALIDATION_FAILED", { sort: "not_allowed" });
+    }
     const cursorRow = await prisma.auditEvent.findFirst({
       where: {
         id: filters.cursor,
@@ -199,7 +239,10 @@ export async function listAuditEvents(
   const [rows, total] = await Promise.all([
     prisma.auditEvent.findMany({
       where,
-      orderBy: [{ occurredAt: sortDirection }, { id: sortDirection }],
+      orderBy: [
+        { [auditSort.field]: sortDirection },
+        { id: sortDirection },
+      ] as Prisma.AuditEventOrderByWithRelationInput[],
       skip: offset,
       take: limit + 1,
     }),

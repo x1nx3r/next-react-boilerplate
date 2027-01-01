@@ -27,6 +27,7 @@ function alignClass(meta: DataTableColumnMeta): string | undefined {
 
 function cellClass(meta: DataTableColumnMeta): string | undefined {
   return cn(
+    "break-words whitespace-normal",
     alignClass(meta),
     meta.type === "number" || meta.type === "currency"
       ? "tabular-nums"
@@ -54,6 +55,8 @@ export function DataTable<T>({
   quickSearch,
   className,
   mobileList,
+  filterRow = true,
+  tableClassName,
 }: {
   columns: readonly DataTableColumn<T>[];
   rows: readonly T[];
@@ -69,28 +72,32 @@ export function DataTable<T>({
   className?: string;
   /** Mobile card/list presentation; the table remains on md+ screens. */
   mobileList?: (rows: readonly T[]) => ReactNode;
+  /** Render inline desktop filter controls; hide them for wide fixed tables. */
+  filterRow?: boolean;
+  tableClassName?: string;
 }) {
   const metas = resolveTableColumns(columns);
   const total = resultCount ?? rows.length;
 
   return (
-    <div className={cn("flex flex-col gap-3", className)}>
+    <div className={cn("flex w-full min-w-0 flex-col gap-3", className)}>
       <TableToolbar
         columns={metas}
         query={query}
         resultCount={total}
         quickSearch={quickSearch}
+        inlineFilterRow={filterRow}
       />
       {mobileList && rows.length > 0 ? (
         <div className="md:hidden">{mobileList(rows)}</div>
       ) : null}
       <div
         className={cn(
-          "overflow-x-auto rounded-lg border border-border",
+          "w-full min-w-0 overflow-x-auto rounded-lg border border-border",
           mobileList && rows.length > 0 ? "hidden md:block" : undefined,
         )}
       >
-        <Table aria-label={label}>
+        <Table aria-label={label} className={tableClassName}>
           <TableHeader>
             <TableRow>
               {metas.map((meta) =>
@@ -111,14 +118,20 @@ export function DataTable<T>({
                   <TableHead
                     key={meta.key}
                     scope="col"
-                    className={cn("px-2", alignClass(meta), meta.className)}
+                    className={cn(
+                      "px-2 break-words whitespace-normal",
+                      alignClass(meta),
+                      meta.className,
+                    )}
                   >
                     {meta.header}
                   </TableHead>
                 ),
               )}
             </TableRow>
-            <ColumnFilterRow columns={metas} query={query} />
+            {filterRow ? (
+              <ColumnFilterRow columns={metas} query={query} />
+            ) : null}
           </TableHeader>
           <TableBody>
             {rows.length === 0 ? (
