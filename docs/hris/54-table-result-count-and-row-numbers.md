@@ -1,7 +1,7 @@
 # 54 — Table result-count visibility and row numbering
 
 - Date: 2027-01-02
-- Status: implemented; trial deployment pending
+- Status: deployed to trial (`c416de2`); production not deployed yet
 - Builds on: [`53-table-page-size-selector.md`](53-table-page-size-selector.md)
 
 ## 1. Context-aware result count
