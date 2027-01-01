@@ -4,27 +4,34 @@ import { getTranslations } from "next-intl/server";
 import { CompanyFormDialog } from "@/components/admin/company-form-dialog";
 import { CompanyStatusButton } from "@/components/admin/company-status-button";
 import { PageHeader } from "@/components/common/page-header";
+import { DataTable } from "@/components/data-table/data-table";
 import { Badge } from "@/components/ui/badge";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import { listAdminCompanies } from "@/lib/platform/companies";
+import type { DataTableColumn } from "@/lib/table/columns";
+import { filterAndSortTableRows } from "@/lib/table/in-memory";
+import { parseTableQuery } from "@/lib/table/query";
 
-export default async function AdminCompaniesPage() {
-  const actor = await requireActor();
+type SearchParams = Record<string, string | string[] | undefined>;
+
+type CompanyRow = {
+  id: string;
+  code: string;
+  name: string;
+  timezone: string;
+  currency: string;
+  status: string;
+  employeeCount: number;
+  orgUnitCount: number;
+};
+
+export default async function AdminCompaniesPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const [actor, params] = await Promise.all([requireActor(), searchParams]);
   if (!can(actor, "hris.config.manage")) {
     redirect("/403");
   }
@@ -32,7 +39,7 @@ export default async function AdminCompaniesPage() {
     listAdminCompanies(actor),
     getTranslations("admin.companies"),
   ]);
-  const rows = companies.map((company) => ({
+  const rows: CompanyRow[] = companies.map((company) => ({
     id: company.id,
     code: company.code,
     name: company.name,
@@ -43,6 +50,118 @@ export default async function AdminCompaniesPage() {
     orgUnitCount: company._count.organizationUnits,
   }));
   const activeCount = rows.filter((row) => row.status === "ACTIVE").length;
+  const columns: DataTableColumn<CompanyRow>[] = [
+    {
+      key: "code",
+      header: t("columns.code"),
+      type: "code",
+      sortKey: "code",
+      render: (row) => (
+        <span className="font-mono text-xs font-medium">{row.code}</span>
+      ),
+    },
+    {
+      key: "name",
+      header: t("columns.name"),
+      type: "text",
+      sortKey: "name",
+      render: (row) => <span className="font-medium">{row.name}</span>,
+    },
+    {
+      key: "timezone",
+      header: t("columns.timezone"),
+      type: "text",
+      sortKey: "timezone",
+      render: (row) => (
+        <span className="text-sm text-muted-foreground">{row.timezone}</span>
+      ),
+    },
+    {
+      key: "currency",
+      header: t("columns.currency"),
+      type: "code",
+      sortKey: "currency",
+      render: (row) => (
+        <span className="font-mono text-xs">{row.currency}</span>
+      ),
+    },
+    {
+      key: "status",
+      header: t("columns.status"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: [
+          { value: "ACTIVE", label: t("statuses.ACTIVE") },
+          { value: "INACTIVE", label: t("statuses.INACTIVE") },
+        ],
+      },
+      render: (row) => (
+        <Badge variant={row.status === "ACTIVE" ? "default" : "outline"}>
+          {t(`statuses.${row.status === "ACTIVE" ? "ACTIVE" : "INACTIVE"}`)}
+        </Badge>
+      ),
+    },
+    {
+      key: "employees",
+      header: t("columns.employees"),
+      type: "number",
+      sortKey: "employees",
+      align: "right",
+      render: (row) => row.employeeCount,
+    },
+    {
+      key: "orgUnits",
+      header: t("columns.orgUnits"),
+      type: "number",
+      sortKey: "orgUnits",
+      align: "right",
+      render: (row) => row.orgUnitCount,
+    },
+    {
+      key: "actions",
+      header: t("columns.actions"),
+      type: "actions",
+      sortKey: null,
+      filter: false,
+      align: "right",
+      render: (row) => {
+        const isLastActive = row.status === "ACTIVE" && activeCount <= 1;
+        return (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <CompanyFormDialog mode="edit" company={row} />
+            <CompanyStatusButton company={row} disabled={isLastActive} />
+          </div>
+        );
+      },
+    },
+  ];
+  const tableQuery = parseTableQuery(params, columns);
+  const visibleRows = filterAndSortTableRows(rows, {
+    query: tableQuery,
+    columns,
+    getValue: (row, key) => {
+      switch (key) {
+        case "code":
+          return row.code;
+        case "name":
+          return row.name;
+        case "timezone":
+          return row.timezone;
+        case "currency":
+          return row.currency;
+        case "status":
+          return row.status;
+        case "employees":
+          return row.employeeCount;
+        case "orgUnits":
+          return row.orgUnitCount;
+        default:
+          return null;
+      }
+    },
+  });
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -50,83 +169,15 @@ export default async function AdminCompaniesPage() {
         description={t("description")}
         actions={<CompanyFormDialog mode="create" />}
       />
-      {rows.length === 0 ? (
-        <Empty className="border border-dashed">
-          <EmptyHeader>
-            <EmptyTitle>{t("empty")}</EmptyTitle>
-            <EmptyDescription>{t("emptyHelper")}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("columns.code")}</TableHead>
-                <TableHead>{t("columns.name")}</TableHead>
-                <TableHead>{t("columns.timezone")}</TableHead>
-                <TableHead>{t("columns.currency")}</TableHead>
-                <TableHead>{t("columns.status")}</TableHead>
-                <TableHead className="text-right">
-                  {t("columns.employees")}
-                </TableHead>
-                <TableHead className="text-right">
-                  {t("columns.orgUnits")}
-                </TableHead>
-                <TableHead className="text-right">
-                  {t("columns.actions")}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => {
-                const isLastActive =
-                  row.status === "ACTIVE" && activeCount <= 1;
-                return (
-                  <TableRow key={row.id}>
-                    <TableCell className="font-mono text-xs font-medium">
-                      {row.code}
-                    </TableCell>
-                    <TableCell className="font-medium">{row.name}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {row.timezone}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs">
-                      {row.currency}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          row.status === "ACTIVE" ? "default" : "outline"
-                        }
-                      >
-                        {t(
-                          `statuses.${row.status === "ACTIVE" ? "ACTIVE" : "INACTIVE"}`,
-                        )}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {row.employeeCount}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {row.orgUnitCount}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap items-center justify-end gap-2">
-                        <CompanyFormDialog mode="edit" company={row} />
-                        <CompanyStatusButton
-                          company={row}
-                          disabled={isLastActive}
-                        />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <DataTable
+        columns={columns}
+        rows={visibleRows}
+        rowKey={(row) => row.id}
+        query={tableQuery}
+        label={t("title")}
+        resultCount={visibleRows.length}
+        emptyState={t("empty")}
+      />
     </div>
   );
 }

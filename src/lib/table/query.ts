@@ -332,6 +332,20 @@ export function tableQueryParams(query: TableQueryState): URLSearchParams {
   return applyTableQuery(new URLSearchParams(), query);
 }
 
+/** Flattens record-style page search params for redirects and link building. */
+export function toSearchParams(input: TableQueryInput): URLSearchParams {
+  const params = new URLSearchParams();
+  const raw = normalizeRawParams(input);
+  for (const [key, value] of Object.entries(raw)) {
+    if (Array.isArray(value)) {
+      for (const item of value) params.append(key, item);
+    } else if (value !== undefined) {
+      params.set(key, value);
+    }
+  }
+  return params;
+}
+
 export function tableQueryString(query: TableQueryState): string {
   return tableQueryParams(query).toString();
 }

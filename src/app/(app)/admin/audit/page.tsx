@@ -1,14 +1,12 @@
+import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
+import { DataTable } from "@/components/data-table/data-table";
 import {
   AuditEventRow,
   type AuditEventView,
 } from "@/components/identity/audit-event-row";
-import {
-  AuditFilters,
-  type AuditFilterValues,
-} from "@/components/identity/audit-filters";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Pagination,
@@ -19,35 +17,72 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { listAuditEvents } from "@/lib/audit/queries";
+  listAuditEvents,
+  type ListAuditEventsFilters,
+} from "@/lib/audit/queries";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import { listIdentityUserOptions } from "@/lib/identity/queries";
-import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import {
   encodeCursorHistory,
   parseAuditSearchParams,
   popCursorHistory,
   pushCursorHistory,
 } from "@/lib/identity/schemas";
+import { APP_TIME_ZONE } from "@/lib/platform/datetime";
+import type { DataTableColumn } from "@/lib/table/columns";
+import {
+  getTableDateRangeFilter,
+  getTableListFilter,
+  getTableTextFilter,
+  parseTableQuery,
+  tableQueryParams,
+  toSearchParams,
+} from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
+
+const LEGACY_FILTER_KEYS = [
+  "actorUserId",
+  "action",
+  "entityType",
+  "entityId",
+  "from",
+  "to",
+] as const;
 
 function firstParam(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return (value[0] ?? "").trim();
   return (value ?? "").trim();
+}
+
+function legacyAuditRedirect(params: SearchParams): string | null {
+  const hasLegacy = LEGACY_FILTER_KEYS.some(
+    (key) => firstParam(params[key]).length > 0,
+  );
+  if (!hasLegacy) return null;
+  const search = toSearchParams(params);
+  const actor = firstParam(params.actorUserId);
+  const action = firstParam(params.action);
+  const entityType = firstParam(params.entityType);
+  const entityId = firstParam(params.entityId);
+  const from = firstParam(params.from);
+  const to = firstParam(params.to);
+  for (const key of LEGACY_FILTER_KEYS) search.delete(key);
+  if (actor && !search.has("f.actor")) search.set("f.actor", actor);
+  if (action && !search.has("f.action")) search.set("f.action", action);
+  const entity = entityId || entityType;
+  if (entity && !search.has("f.entity")) search.set("f.entity", entity);
+  const fromDate = /^\d{4}-\d{2}-\d{2}/.exec(from)?.[0];
+  if (fromDate && !search.has("f.occurredAt.from")) {
+    search.set("f.occurredAt.from", fromDate);
+  }
+  const toDate = /^\d{4}-\d{2}-\d{2}/.exec(to)?.[0];
+  if (toDate && !search.has("f.occurredAt.to")) {
+    search.set("f.occurredAt.to", toDate);
+  }
+  const query = search.toString();
+  return query ? `/admin/audit?${query}` : "/admin/audit";
 }
 
 export default async function AuditPage({
@@ -59,17 +94,10 @@ export default async function AuditPage({
   if (!can(actor, "hris.audit.read")) {
     redirect("/403");
   }
-  const query = parseAuditSearchParams(params);
-  const eventFilters = {
-    ...(query.actorUserId ? { actorUserId: query.actorUserId } : {}),
-    ...(query.action ? { action: query.action } : {}),
-    ...(query.entityType ? { entityType: query.entityType } : {}),
-    ...(query.entityId ? { entityId: query.entityId } : {}),
-    ...(query.from ? { from: query.from } : {}),
-    ...(query.to ? { to: query.to } : {}),
-    ...(query.cursor ? { cursor: query.cursor } : {}),
-    limit: 50,
-  };
+  const legacyRedirect = legacyAuditRedirect(params);
+  if (legacyRedirect) redirect(legacyRedirect as Route);
+
+  const auditParams = parseAuditSearchParams(params);
   const canReadUsers = can(actor, "hris.identity.user.read");
   const [users, t, tCommon, locale] = await Promise.all([
     canReadUsers ? listIdentityUserOptions(actor) : Promise.resolve([]),
@@ -77,12 +105,97 @@ export default async function AuditPage({
     getTranslations("common"),
     getLocale(),
   ]);
+  const actorOptions = users.map((user) => ({
+    value: user.id,
+    label: `${user.name} · ${user.email}`,
+  }));
+  const rawActorValues = (
+    Array.isArray(params["f.actor"])
+      ? params["f.actor"]
+      : params["f.actor"] === undefined
+        ? []
+        : [params["f.actor"]]
+  )
+    .map((value) => value.trim())
+    .filter((value) => /^[A-Za-z0-9_-]{1,64}$/.test(value));
+  const actorOptionValues = new Set(actorOptions.map((option) => option.value));
+  for (const value of rawActorValues) {
+    if (!actorOptionValues.has(value)) {
+      actorOptionValues.add(value);
+      actorOptions.push({ value, label: value });
+    }
+  }
+  const columns: DataTableColumn<AuditEventView>[] = [
+    {
+      key: "occurredAt",
+      header: t("columns.occurredAt"),
+      type: "datetime",
+      sortKey: "occurredAt",
+      filter: { kind: "date" },
+      render: () => null,
+    },
+    {
+      key: "actor",
+      header: t("columns.actor"),
+      type: "reference",
+      sortKey: null,
+      filter:
+        actorOptions.length > 0
+          ? { kind: "reference", options: actorOptions }
+          : false,
+      render: () => null,
+    },
+    {
+      key: "action",
+      header: t("columns.action"),
+      type: "text",
+      sortKey: null,
+      render: () => null,
+    },
+    {
+      key: "entity",
+      header: t("columns.entity"),
+      type: "text",
+      sortKey: null,
+      render: () => null,
+    },
+    {
+      key: "details",
+      header: t("columns.details"),
+      type: "actions",
+      sortKey: null,
+      filter: false,
+      align: "right",
+      render: () => null,
+    },
+  ];
+  const tableQuery = parseTableQuery(params, columns);
+  const occurredAt = getTableDateRangeFilter(tableQuery, "occurredAt");
+  const actorIds = getTableListFilter(tableQuery, "actor");
+  const actionSearch = getTableTextFilter(tableQuery, "action");
+  const entitySearch = getTableTextFilter(tableQuery, "entity");
+  const eventFilters: ListAuditEventsFilters = {
+    ...(actorIds.length > 0 ? { actorUserIds: actorIds } : {}),
+    ...(actionSearch ? { actionContains: actionSearch } : {}),
+    ...(entitySearch ? { entityContains: entitySearch } : {}),
+    ...(occurredAt?.from
+      ? { from: new Date(`${occurredAt.from}T00:00:00.000Z`) }
+      : {}),
+    ...(occurredAt?.to
+      ? { to: new Date(`${occurredAt.to}T23:59:59.999Z`) }
+      : {}),
+    ...(auditParams.cursor ? { cursor: auditParams.cursor } : {}),
+    ...(tableQuery.sort
+      ? { sort: `${tableQuery.sort.key}:${tableQuery.sort.direction}` }
+      : {}),
+    limit: 50,
+  };
   let result: Awaited<ReturnType<typeof listAuditEvents>>;
   let invalidCursor = false;
   try {
     result = await listAuditEvents(actor, eventFilters);
   } catch (error) {
-    if (!query.cursor) throw error;
+    if (!auditParams.cursor) throw error;
     invalidCursor = true;
     result = await listAuditEvents(actor, {
       ...eventFilters,
@@ -96,24 +209,17 @@ export default async function AuditPage({
     locale === "id" ? "id-ID" : "en-US",
     { dateStyle: "medium", timeStyle: "medium", timeZone: APP_TIME_ZONE },
   );
-  const rawFrom = firstParam(params.from);
-  const rawTo = firstParam(params.to);
+  const baseSearch = tableQueryParams(tableQuery);
   function hrefFor(cursor: string | null, history: string[]) {
-    const search = new URLSearchParams();
-    if (query.actorUserId) search.set("actorUserId", query.actorUserId);
-    if (query.action) search.set("action", query.action);
-    if (query.entityType) search.set("entityType", query.entityType);
-    if (query.entityId) search.set("entityId", query.entityId);
-    if (rawFrom) search.set("from", rawFrom);
-    if (rawTo) search.set("to", rawTo);
+    const search = new URLSearchParams(baseSearch);
     if (cursor) search.set("cursor", cursor);
     const encoded = encodeCursorHistory(history);
     if (encoded) search.set("history", encoded);
     const qs = search.toString();
     return qs ? `/admin/audit?${qs}` : "/admin/audit";
   }
-  const effectiveHistory = invalidCursor ? [] : query.history;
-  const effectiveCursor = invalidCursor ? null : query.cursor;
+  const effectiveHistory = invalidCursor ? [] : auditParams.history;
+  const effectiveCursor = invalidCursor ? null : auditParams.cursor;
   const nextHref = result.nextCursor
     ? hrefFor(
         result.nextCursor,
@@ -136,102 +242,65 @@ export default async function AuditPage({
       : "—",
     action: event.action,
     entityType: event.entityType,
+    entityId: event.entityId,
     reason: event.reason,
     ip: event.ip,
     sensitive: event.sensitive,
     before: event.before,
     after: event.after,
   }));
-  const initialFilters: AuditFilterValues = {
-    actorUserId: query.actorUserId,
-    action: query.action,
-    entityType: query.entityType,
-    entityId: query.entityId,
-    from: rawFrom,
-    to: rawTo,
-  };
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("title")} description={t("description")} />
       <p className="text-sm text-muted-foreground">{t("readOnly")}</p>
-      <AuditFilters
-        initial={initialFilters}
-        users={users.map((user) => ({
-          id: user.id,
-          name: user.name,
-          email: user.email,
-        }))}
-      />
       {invalidCursor ? (
         <Alert>
           <AlertDescription>{t("invalidCursor")}</AlertDescription>
         </Alert>
       ) : null}
-      {events.length === 0 ? (
-        <Empty className="border border-dashed">
-          <EmptyHeader>
-            <EmptyTitle>{t("empty")}</EmptyTitle>
-            <EmptyDescription>{t("emptyHelper")}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("columns.occurredAt")}</TableHead>
-                  <TableHead>{t("columns.actor")}</TableHead>
-                  <TableHead>{t("columns.action")}</TableHead>
-                  <TableHead>{t("columns.entity")}</TableHead>
-                  <TableHead className="text-right">
-                    {t("columns.details")}
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {events.map((event) => (
-                  <AuditEventRow key={event.id} event={event} />
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">
-              {t("showing", { count: events.length })}
-            </p>
-            <Pagination className="mx-0 w-auto justify-start sm:justify-end">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    href={previousHref ?? undefined}
-                    text={tCommon("previous")}
-                    variant="outline"
-                    size="sm"
-                  />
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationLink
-                    href={currentHref}
-                    isActive
-                    aria-label={tCommon("pageNumber", { page: currentPage })}
-                  >
-                    {currentPage}
-                  </PaginationLink>
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationNext
-                    href={nextHref ?? undefined}
-                    text={tCommon("next")}
-                    variant="outline"
-                    size="sm"
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          </div>
-        </>
-      )}
+      <DataTable
+        columns={columns}
+        rows={events}
+        rowKey={(event) => event.id}
+        query={tableQuery}
+        label={t("title")}
+        resultCount={events.length}
+        emptyState={t("empty")}
+        renderRow={(event) => <AuditEventRow event={event} />}
+      />
+      {events.length > 0 ? (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+          <Pagination className="mx-0 w-auto justify-start sm:justify-end">
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  href={previousHref ?? undefined}
+                  text={tCommon("previous")}
+                  variant="outline"
+                  size="sm"
+                />
+              </PaginationItem>
+              <PaginationItem>
+                <PaginationLink
+                  href={currentHref}
+                  isActive
+                  aria-label={tCommon("pageNumber", { page: currentPage })}
+                >
+                  {currentPage}
+                </PaginationLink>
+              </PaginationItem>
+              <PaginationItem>
+                <PaginationNext
+                  href={nextHref ?? undefined}
+                  text={tCommon("next")}
+                  variant="outline"
+                  size="sm"
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </div>
+      ) : null}
     </div>
   );
 }

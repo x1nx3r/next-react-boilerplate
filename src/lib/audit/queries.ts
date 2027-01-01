@@ -44,11 +44,15 @@ function resolveAuditCompanyFilter(
 
 export type ListAuditEventsFilters = {
   actorUserId?: string;
+  actorUserIds?: readonly string[];
   action?: string;
+  actionContains?: string;
   entityType?: string;
   entityId?: string;
+  entityContains?: string;
   from?: Date | string;
   to?: Date | string;
+  sort?: string;
   cursor?: string;
   limit?: number;
   offset?: number;
@@ -57,6 +61,19 @@ export type ListAuditEventsFilters = {
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
+
+function parseAuditSort(sort: string | undefined): "asc" | "desc" {
+  if (!sort) return "desc";
+  const trimmed = sort.trim();
+  if (!trimmed) return "desc";
+  const separator = trimmed.lastIndexOf(":");
+  const field = separator > 0 ? trimmed.slice(0, separator).trim() : "";
+  const direction = separator > 0 ? trimmed.slice(separator + 1).trim() : "";
+  if (field !== "occurredAt" || (direction !== "asc" && direction !== "desc")) {
+    throw domainError("VALIDATION_FAILED", { sort: "not_allowed" });
+  }
+  return direction;
+}
 
 function parseDateFilter(
   value: Date | string | undefined,
@@ -111,14 +128,36 @@ export async function listAuditEvents(
       offset: "must_be_non_negative_integer",
     });
   }
+  const sortDirection = parseAuditSort(filters.sort);
   const companyFilter = resolveAuditCompanyFilter(actor, new Date());
   const where: Prisma.AuditEventWhereInput = { tenantId: actor.tenantId };
   if (companyFilter !== null) where.companyId = { in: companyFilter };
 
-  if (filters.actorUserId) where.actorUserId = filters.actorUserId;
-  if (filters.action) where.action = filters.action;
+  if (filters.actorUserIds && filters.actorUserIds.length > 0) {
+    where.actorUserId = { in: [...filters.actorUserIds] };
+  } else if (filters.actorUserId) {
+    where.actorUserId = filters.actorUserId;
+  }
+  if (filters.actionContains?.trim()) {
+    where.action = {
+      contains: filters.actionContains.trim().slice(0, 120),
+      mode: "insensitive",
+    };
+  } else if (filters.action) {
+    where.action = filters.action;
+  }
   if (filters.entityType) where.entityType = filters.entityType;
   if (filters.entityId) where.entityId = filters.entityId;
+  if (filters.entityContains?.trim()) {
+    const needle = filters.entityContains.trim().slice(0, 120);
+    const entityOr: Prisma.AuditEventWhereInput = {
+      OR: [
+        { entityType: { contains: needle, mode: "insensitive" } },
+        { entityId: { contains: needle, mode: "insensitive" } },
+      ],
+    };
+    where.AND = [...(Array.isArray(where.AND) ? where.AND : []), entityOr];
+  }
 
   const from = parseDateFilter(filters.from, "from");
   const to = parseDateFilter(filters.to, "to");
@@ -142,16 +181,25 @@ export async function listAuditEvents(
     if (!cursorRow) {
       throw domainError("VALIDATION_FAILED", { cursor: "invalid_cursor" });
     }
-    where.OR = [
-      { occurredAt: { lt: cursorRow.occurredAt } },
-      { occurredAt: cursorRow.occurredAt, id: { lt: cursorRow.id } },
-    ];
+    const occurredAtCondition =
+      sortDirection === "asc"
+        ? { gt: cursorRow.occurredAt }
+        : { lt: cursorRow.occurredAt };
+    const idCondition =
+      sortDirection === "asc" ? { gt: cursorRow.id } : { lt: cursorRow.id };
+    const cursorOr: Prisma.AuditEventWhereInput = {
+      OR: [
+        { occurredAt: occurredAtCondition },
+        { occurredAt: cursorRow.occurredAt, id: idCondition },
+      ],
+    };
+    where.AND = [...(Array.isArray(where.AND) ? where.AND : []), cursorOr];
   }
 
   const [rows, total] = await Promise.all([
     prisma.auditEvent.findMany({
       where,
-      orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+      orderBy: [{ occurredAt: sortDirection }, { id: sortDirection }],
       skip: offset,
       take: limit + 1,
     }),

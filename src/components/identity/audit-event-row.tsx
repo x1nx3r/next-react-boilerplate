@@ -13,6 +13,7 @@ export type AuditEventView = {
   actorLabel: string;
   action: string;
   entityType: string;
+  entityId: string;
   reason: string | null;
   ip: string | null;
   sensitive: boolean;
@@ -42,7 +43,14 @@ export function AuditEventRow({ event }: { event: AuditEventView }) {
         </TableCell>
         <TableCell className="text-sm">{event.actorLabel}</TableCell>
         <TableCell className="font-mono text-xs">{event.action}</TableCell>
-        <TableCell className="text-sm">{event.entityType}</TableCell>
+        <TableCell className="text-sm">
+          <div className="flex flex-col gap-0.5">
+            <span>{event.entityType}</span>
+            <span className="font-mono text-xs text-muted-foreground">
+              {event.entityId}
+            </span>
+          </div>
+        </TableCell>
         <TableCell className="text-right">
           <Button
             type="button"

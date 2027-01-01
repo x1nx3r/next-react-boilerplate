@@ -14,6 +14,8 @@ vi.mock("next/navigation", () => ({
   redirect: () => {
     throw new Error("REDIRECT");
   },
+  useRouter: () => ({ replace: () => {}, push: () => {} }),
+  usePathname: () => "/admin/audit",
 }));
 vi.mock("next-intl/server", async () => {
   const fs = await import("node:fs");
@@ -71,9 +73,6 @@ vi.mock("next-intl", async () => {
 });
 vi.mock("@/components/identity/audit-event-row", () => ({
   AuditEventRow: () => null,
-}));
-vi.mock("@/components/identity/audit-filters", () => ({
-  AuditFilters: () => null,
 }));
 vi.mock("@/lib/audit/queries", () => ({
   listAuditEvents: (...args: unknown[]) => mocks.listAuditEvents(...args),

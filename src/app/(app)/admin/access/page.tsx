@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
+import { DataTable } from "@/components/data-table/data-table";
 import {
   AccessScopeFormDialog,
   type EditableAccessScope,
@@ -12,24 +13,17 @@ import type {
   OrgUnitOption,
 } from "@/components/identity/types";
 import { Badge } from "@/components/ui/badge";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import { listIdentityAccessScopes } from "@/lib/identity/queries";
+import { SCOPE_TYPES, type ScopeTypeValue } from "@/lib/identity/schemas";
 import { APP_TIME_ZONE } from "@/lib/platform/datetime";
+import type { DataTableColumn } from "@/lib/table/columns";
+import { filterAndSortTableRows } from "@/lib/table/in-memory";
+import { parseTableQuery } from "@/lib/table/query";
+
+type SearchParams = Record<string, string | string[] | undefined>;
+type AccessRow = { user: AccessUserView; scope: EditableAccessScope };
 
 function scopeStatus(
   effectiveFrom: string,
@@ -43,8 +37,12 @@ function scopeStatus(
   return "active";
 }
 
-export default async function AccessPage() {
-  const actor = await requireActor();
+export default async function AccessPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const [actor, params] = await Promise.all([requireActor(), searchParams]);
   if (!can(actor, "hris.identity.access.manage")) {
     redirect("/403");
   }
@@ -91,13 +89,12 @@ export default async function AccessPage() {
     companyId: unit.companyId,
     tenantId: unit.tenantId,
   }));
-  const rows: { user: AccessUserView; scope: EditableAccessScope }[] =
-    userViews.flatMap((user) =>
-      user.scopes.map((scope) => ({
-        user,
-        scope: { ...scope, userId: user.id, userName: user.name },
-      })),
-    );
+  const rows: AccessRow[] = userViews.flatMap((user) =>
+    user.scopes.map((scope) => ({
+      user,
+      scope: { ...scope, userId: user.id, userName: user.name },
+    })),
+  );
   const now = new Date();
   const dateFormatter = new Intl.DateTimeFormat(
     locale === "id" ? "id-ID" : "en-US",
@@ -112,6 +109,142 @@ export default async function AccessPage() {
     if (status === "expired") return "secondary" as const;
     return "outline" as const;
   }
+  const columns: DataTableColumn<AccessRow>[] = [
+    {
+      key: "user",
+      header: t("columns.user"),
+      type: "reference",
+      sortKey: "userName",
+      filter: {
+        kind: "reference",
+        options: userViews.map((user) => ({
+          value: user.id,
+          label: `${user.name} · ${user.email}`,
+        })),
+      },
+      render: ({ user }) => (
+        <div className="flex flex-col gap-0.5">
+          <span className="font-medium">{user.name}</span>
+          <span className="text-xs text-muted-foreground">{user.email}</span>
+        </div>
+      ),
+    },
+    {
+      key: "scopeType",
+      header: t("columns.scopeType"),
+      type: "enum",
+      sortKey: "scopeType",
+      filter: {
+        kind: "enum",
+        options: SCOPE_TYPES.map((value: ScopeTypeValue) => ({
+          value,
+          label: tScopeTypes(value),
+        })),
+      },
+      render: ({ scope }) => (
+        <Badge variant="outline">
+          {tScopeTypes(scope.scopeType as Parameters<typeof tScopeTypes>[0])}
+        </Badge>
+      ),
+    },
+    {
+      key: "target",
+      header: t("columns.target"),
+      type: "text",
+      sortKey: "target",
+      render: ({ scope }) => (
+        <span className="text-sm">{targetLabel(scope)}</span>
+      ),
+    },
+    {
+      key: "effectiveFrom",
+      header: t("columns.effectiveFrom"),
+      type: "date",
+      sortKey: "effectiveFrom",
+      render: ({ scope }) => (
+        <span className="text-sm whitespace-nowrap">
+          {dateFormatter.format(new Date(scope.effectiveFrom))}
+        </span>
+      ),
+    },
+    {
+      key: "effectiveTo",
+      header: t("columns.effectiveTo"),
+      type: "date",
+      sortKey: "effectiveTo",
+      render: ({ scope }) => (
+        <span className="text-sm whitespace-nowrap">
+          {scope.effectiveTo
+            ? dateFormatter.format(new Date(scope.effectiveTo))
+            : "—"}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      header: t("columns.status"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: (["active", "upcoming", "expired"] as const).map((value) => ({
+          value,
+          label: tStatus(value),
+        })),
+      },
+      render: ({ scope }) => {
+        const status = scopeStatus(scope.effectiveFrom, scope.effectiveTo, now);
+        return <Badge variant={statusBadge(status)}>{tStatus(status)}</Badge>;
+      },
+    },
+    {
+      key: "actions",
+      header: t("columns.actions"),
+      type: "actions",
+      sortKey: null,
+      filter: false,
+      align: "right",
+      render: ({ scope }) => (
+        <AccessScopeFormDialog
+          mode="edit"
+          scope={scope}
+          users={userViews}
+          companies={companyOptions}
+          orgUnits={orgUnitOptions}
+        />
+      ),
+    },
+  ];
+  const tableQuery = parseTableQuery(params, columns);
+  const visibleRows = filterAndSortTableRows(rows, {
+    query: tableQuery,
+    columns,
+    getValue: (row, key) => {
+      switch (key) {
+        case "user":
+          return row.user.id;
+        case "userName":
+          return row.user.name;
+        case "scopeType":
+          return row.scope.scopeType;
+        case "target":
+          return targetLabel(row.scope);
+        case "effectiveFrom":
+          return row.scope.effectiveFrom;
+        case "effectiveTo":
+          return row.scope.effectiveTo;
+        case "status":
+          return scopeStatus(
+            row.scope.effectiveFrom,
+            row.scope.effectiveTo,
+            now,
+          );
+        default:
+          return null;
+      }
+    },
+  });
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -126,85 +259,15 @@ export default async function AccessPage() {
           />
         }
       />
-      {rows.length === 0 ? (
-        <Empty className="border border-dashed">
-          <EmptyHeader>
-            <EmptyTitle>{t("empty")}</EmptyTitle>
-            <EmptyDescription>{t("emptyHelper")}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("columns.user")}</TableHead>
-                <TableHead>{t("columns.scopeType")}</TableHead>
-                <TableHead>{t("columns.target")}</TableHead>
-                <TableHead>{t("columns.effectiveFrom")}</TableHead>
-                <TableHead>{t("columns.effectiveTo")}</TableHead>
-                <TableHead>{t("columns.status")}</TableHead>
-                <TableHead className="text-right">
-                  {t("columns.actions")}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map(({ user, scope }) => {
-                const status = scopeStatus(
-                  scope.effectiveFrom,
-                  scope.effectiveTo,
-                  now,
-                );
-                return (
-                  <TableRow key={scope.id}>
-                    <TableCell>
-                      <div className="flex flex-col gap-0.5">
-                        <span className="font-medium">{user.name}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {user.email}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">
-                        {tScopeTypes(
-                          scope.scopeType as Parameters<typeof tScopeTypes>[0],
-                        )}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {targetLabel(scope)}
-                    </TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">
-                      {dateFormatter.format(new Date(scope.effectiveFrom))}
-                    </TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">
-                      {scope.effectiveTo
-                        ? dateFormatter.format(new Date(scope.effectiveTo))
-                        : "—"}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={statusBadge(status)}>
-                        {tStatus(status)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <AccessScopeFormDialog
-                        mode="edit"
-                        scope={scope}
-                        users={userViews}
-                        companies={companyOptions}
-                        orgUnits={orgUnitOptions}
-                      />
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <DataTable
+        columns={columns}
+        rows={visibleRows}
+        rowKey={({ scope }) => scope.id}
+        query={tableQuery}
+        label={t("title")}
+        resultCount={visibleRows.length}
+        emptyState={t("empty")}
+      />
     </div>
   );
 }

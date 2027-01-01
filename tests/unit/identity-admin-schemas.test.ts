@@ -122,6 +122,34 @@ describe("identity user schemas", () => {
       }),
     ).toEqual({ search: "" });
   });
+
+  it("normalises typed user column filters and the sort allowlist", () => {
+    expect(
+      normalizeUserListFilters({
+        search: " ayu ",
+        email: " a@example.com ",
+        name: " Ayu ",
+        statuses: ["ACTIVE", "BOGUS", "ACTIVE"],
+        accountTypes: ["HRD", "NOPE"],
+        roleIds: ["role-1", "bad id", "role-1"],
+        sort: "name:desc",
+      }),
+    ).toEqual({
+      search: "ayu",
+      email: "a@example.com",
+      name: "Ayu",
+      statuses: ["ACTIVE"],
+      accountTypes: ["HRD"],
+      roleIds: ["role-1"],
+      sort: { field: "name", direction: "desc" },
+    });
+    expect(normalizeUserListFilters({ sort: "password:asc" })).toEqual({
+      search: "",
+    });
+    expect(normalizeUserListFilters({ sort: "email:sideways" })).toEqual({
+      search: "",
+    });
+  });
 });
 
 describe("custom role schemas", () => {

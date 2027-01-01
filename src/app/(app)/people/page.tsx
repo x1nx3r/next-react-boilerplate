@@ -3,20 +3,11 @@ import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PlusIcon } from "@x1nx3r/altics-react-icons";
-import { ClickableTableRow } from "@/components/common/clickable-table-row";
 import { PageHeader } from "@/components/common/page-header";
-import { DirectoryFilters } from "@/components/people/directory-filters";
+import { DataTable } from "@/components/data-table/data-table";
 import { MaskedValue } from "@/components/people/masked-value";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import {
   Empty,
   EmptyContent,
@@ -25,28 +16,66 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
-import { popCursorHistory, pushCursorHistory } from "@/lib/identity/schemas";
+import {
+  encodeCursorHistory,
+  popCursorHistory,
+  pushCursorHistory,
+} from "@/lib/identity/schemas";
 import { EMPLOYMENT_STATUS_VALUES } from "@/lib/people/employee-schemas";
-import { listEmployees } from "@/lib/people/employee-queries";
+import {
+  listEmployees,
+  type ListEmployeesFilter,
+} from "@/lib/people/employee-queries";
 import { DomainError } from "@/lib/platform/errors";
 import {
-  buildPeopleHref,
   displayFieldValue,
   isMaskedField,
   parsePeopleSearchParams,
 } from "@/lib/people/ui-helpers";
 import { listDirectoryOrgUnits } from "@/lib/people/ui-queries";
+import type { DataTableColumn } from "@/lib/table/columns";
+import {
+  getTableListFilter,
+  getTableTextFilter,
+  hasActiveTableFilters,
+  parseTableQuery,
+  tableQueryParams,
+  toSearchParams,
+} from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
+type PeopleRow = Awaited<ReturnType<typeof listEmployees>>["data"][number];
+
+function firstParam(value: string | string[] | undefined): string {
+  if (Array.isArray(value)) return (value[0] ?? "").trim();
+  return (value ?? "").trim();
+}
+
+function legacyPeopleRedirect(params: SearchParams): string | null {
+  const orgUnitId = firstParam(params.orgUnitId);
+  const status = firstParam(params.status);
+  if (!orgUnitId && !status) return null;
+  const search = toSearchParams(params);
+  search.delete("orgUnitId");
+  search.delete("status");
+  if (orgUnitId && !search.has("f.orgUnit")) {
+    search.set("f.orgUnit", orgUnitId);
+  }
+  if (status && !search.has("f.status")) {
+    search.set("f.status", status);
+  }
+  const query = search.toString();
+  return query ? `/people?${query}` : "/people";
+}
 
 function MaskedAwareValue({
   value,
@@ -70,78 +99,202 @@ export default async function PeoplePage({
   if (!can(actor, "hris.employee.read")) {
     redirect("/403");
   }
-  const query = parsePeopleSearchParams(params);
+  const legacyRedirect = legacyPeopleRedirect(params);
+  if (legacyRedirect) redirect(legacyRedirect as Route);
+
   const canCreate = can(actor, "hris.employee.create");
-  const filters = {
-    ...(query.q ? { q: query.q } : {}),
-    ...(query.orgUnitId ? { orgUnitId: query.orgUnitId } : {}),
-    ...(query.status ? { status: query.status } : {}),
-    ...(query.cursor ? { cursor: query.cursor } : {}),
-    limit: 20,
-  };
+  const canViewAllColumns = can(actor, "hris.employee.update");
+  const canFilterMaskedColumns = !canViewAllColumns;
   const [orgUnits, t, tStatuses, tCommon] = await Promise.all([
     listDirectoryOrgUnits(actor),
     getTranslations("people.directory"),
     getTranslations("people.statuses"),
     getTranslations("common"),
   ]);
+  const orgUnitOptions = orgUnits.map((unit) => ({
+    value: unit.id,
+    label: `${unit.code} · ${unit.name}`,
+  }));
+  const statusOptions = EMPLOYMENT_STATUS_VALUES.map((value) => ({
+    value,
+    label: tStatuses(value),
+  }));
+  const orgUnitNames = new Map(orgUnits.map((unit) => [unit.id, unit.name]));
+  const statusText = tStatuses as unknown as (key: string) => string;
+  const columns: DataTableColumn<PeopleRow>[] = [
+    {
+      key: "employeeCode",
+      header: t("columns.code"),
+      type: "code",
+      sortKey: "employeeCode",
+      masked: canFilterMaskedColumns,
+      render: (row) => (
+        <MaskedAwareValue
+          value={row.employeeCode}
+          field="employeeCode"
+          maskedFields={row.maskedFields}
+        />
+      ),
+    },
+    {
+      key: "legalName",
+      header: t("columns.name"),
+      type: "text",
+      sortKey: "legalName",
+      masked: canFilterMaskedColumns,
+      render: (row) => (
+        <Link
+          href={`/people/${row.employeeId}` as Route}
+          className="font-medium underline-offset-4 hover:underline"
+        >
+          <MaskedAwareValue
+            value={row.legalName}
+            field="legalName"
+            maskedFields={row.maskedFields}
+          />
+        </Link>
+      ),
+    },
+    {
+      key: "orgUnit",
+      header: t("columns.orgUnit"),
+      type: "reference",
+      sortKey: "orgUnit",
+      masked: canFilterMaskedColumns,
+      filter:
+        canFilterMaskedColumns || orgUnitOptions.length === 0
+          ? false
+          : { kind: "reference", options: orgUnitOptions },
+      render: (row) =>
+        isMaskedField(row.maskedFields, "orgUnitId") ? (
+          <MaskedValue />
+        ) : row.orgUnitId ? (
+          (orgUnitNames.get(row.orgUnitId) ?? "—")
+        ) : (
+          "—"
+        ),
+    },
+    {
+      key: "position",
+      header: t("columns.position"),
+      type: "text",
+      sortKey: "position",
+      masked: canFilterMaskedColumns,
+      render: (row) =>
+        isMaskedField(row.maskedFields, "positionId") ||
+        isMaskedField(row.maskedFields, "positionTitle") ? (
+          <MaskedValue />
+        ) : (
+          displayFieldValue(
+            row.positionTitle,
+            row.maskedFields,
+            "positionTitle",
+          )
+        ),
+    },
+    {
+      key: "status",
+      header: t("columns.status"),
+      type: "enum",
+      sortKey: "status",
+      masked: canFilterMaskedColumns,
+      filter: { kind: "enum", options: statusOptions },
+      render: (row) =>
+        isMaskedField(row.maskedFields, "status") ? (
+          <MaskedValue />
+        ) : row.status &&
+          (EMPLOYMENT_STATUS_VALUES as readonly string[]).includes(
+            row.status,
+          ) ? (
+          statusText(row.status)
+        ) : (
+          displayFieldValue(row.status, row.maskedFields, "status")
+        ),
+    },
+  ];
+  const tableQuery = parseTableQuery(params, columns);
+  const legacyQuery = parsePeopleSearchParams(params);
+  const employeeCodeFilter = getTableTextFilter(tableQuery, "employeeCode");
+  const nameFilter = getTableTextFilter(tableQuery, "legalName");
+  const positionFilter = getTableTextFilter(tableQuery, "position");
+  const orgUnitFilters = getTableListFilter(tableQuery, "orgUnit");
+  const statusFilters = getTableListFilter(tableQuery, "status");
+  const baseFilters: ListEmployeesFilter = {
+    ...(legacyQuery.q ? { q: legacyQuery.q } : {}),
+    ...(employeeCodeFilter ? { employeeCode: employeeCodeFilter } : {}),
+    ...(nameFilter ? { name: nameFilter } : {}),
+    ...(positionFilter ? { positionTitle: positionFilter } : {}),
+    ...(orgUnitFilters.length > 0 ? { orgUnitIds: orgUnitFilters } : {}),
+    ...(statusFilters.length > 0 ? { statuses: statusFilters } : {}),
+    ...(tableQuery.sort
+      ? { sort: `${tableQuery.sort.key}:${tableQuery.sort.direction}` }
+      : {}),
+    ...(legacyQuery.cursor ? { cursor: legacyQuery.cursor } : {}),
+    limit: 20,
+  };
   let result: Awaited<ReturnType<typeof listEmployees>>;
-  let invalidCursor = query.invalidCursor;
+  let invalidCursor = legacyQuery.invalidCursor;
   try {
-    result = await listEmployees(actor, filters);
-    if (!invalidCursor && query.cursor && result.data.length === 0) {
+    result = await listEmployees(actor, baseFilters);
+    if (!invalidCursor && legacyQuery.cursor && result.data.length === 0) {
       invalidCursor = true;
-      result = await listEmployees(actor, { ...filters, cursor: undefined });
+      result = await listEmployees(actor, {
+        ...baseFilters,
+        cursor: undefined,
+      });
     }
   } catch (error) {
     if (
       error instanceof DomainError &&
       error.code === "VALIDATION_FAILED" &&
-      query.cursor &&
+      legacyQuery.cursor &&
       error.fields?.cursor === "invalid_cursor"
     ) {
       invalidCursor = true;
-      result = await listEmployees(actor, { ...filters, cursor: undefined });
+      result = await listEmployees(actor, {
+        ...baseFilters,
+        cursor: undefined,
+      });
     } else {
       throw error;
     }
   }
-  const orgUnitNames = new Map(orgUnits.map((unit) => [unit.id, unit.name]));
-  const effectiveCursor = invalidCursor ? null : query.cursor;
-  const effectiveHistory = invalidCursor ? [] : query.history;
+  const effectiveCursor = invalidCursor ? null : legacyQuery.cursor;
+  const effectiveHistory = invalidCursor ? [] : legacyQuery.history;
+  const searchBase = tableQueryParams(tableQuery);
+  if (legacyQuery.q) searchBase.set("q", legacyQuery.q);
+  function hrefFor(cursor: string | null, history: string[]) {
+    const search = new URLSearchParams(searchBase);
+    if (cursor) search.set("cursor", cursor);
+    const encoded = encodeCursorHistory(history);
+    if (encoded) search.set("history", encoded);
+    const query = search.toString();
+    return query ? `/people?${query}` : "/people";
+  }
   const nextHref = result.nextCursor
-    ? buildPeopleHref({
-        q: query.q,
-        orgUnitId: query.orgUnitId,
-        status: query.status,
-        cursor: result.nextCursor,
-        history: pushCursorHistory(effectiveHistory, effectiveCursor),
-      })
+    ? hrefFor(
+        result.nextCursor,
+        pushCursorHistory(effectiveHistory, effectiveCursor),
+      )
     : null;
   const previous = popCursorHistory(effectiveHistory);
   const previousHref =
     effectiveHistory.length > 0
-      ? buildPeopleHref({
-          q: query.q,
-          orgUnitId: query.orgUnitId,
-          status: query.status,
-          cursor: previous.cursor,
-          history: previous.history,
-        })
+      ? hrefFor(previous.cursor, previous.history)
       : null;
   const currentPage = effectiveHistory.length + 1;
-  const currentHref = buildPeopleHref({
-    q: query.q,
-    orgUnitId: query.orgUnitId,
-    status: query.status,
-    cursor: effectiveCursor,
-    history: effectiveHistory,
-  });
-  const statusText = tStatuses as unknown as (key: string) => string;
+  const currentHref = hrefFor(effectiveCursor, effectiveHistory);
   const rows = result.data;
   const hasMaskedFields = rows.some(
     (row) => (row.maskedFields?.length ?? 0) > 0,
   );
+  const hasQueryControl =
+    hasActiveTableFilters(tableQuery) || Boolean(legacyQuery.q);
+  const showSourceEmpty =
+    rows.length === 0 &&
+    !hasQueryControl &&
+    !legacyQuery.cursor &&
+    effectiveHistory.length === 0;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -158,14 +311,6 @@ export default async function PeoplePage({
           ) : null
         }
       />
-      <DirectoryFilters
-        initial={{
-          q: query.q,
-          orgUnitId: query.orgUnitId,
-          status: query.status,
-        }}
-        orgUnits={orgUnits}
-      />
       {hasMaskedFields ? (
         <p className="text-sm text-muted-foreground">{t("maskedHint")}</p>
       ) : null}
@@ -174,7 +319,7 @@ export default async function PeoplePage({
           <AlertDescription>{t("invalidCursor")}</AlertDescription>
         </Alert>
       ) : null}
-      {rows.length === 0 ? (
+      {showSourceEmpty ? (
         <Empty className="border border-dashed">
           <EmptyHeader>
             <EmptyTitle>{t("empty")}</EmptyTitle>
@@ -193,88 +338,23 @@ export default async function PeoplePage({
         </Empty>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("columns.code")}</TableHead>
-                  <TableHead>{t("columns.name")}</TableHead>
-                  <TableHead>{t("columns.orgUnit")}</TableHead>
-                  <TableHead>{t("columns.position")}</TableHead>
-                  <TableHead>{t("columns.status")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row) => (
-                  <ClickableTableRow
-                    key={row.employeeId}
-                    href={`/people/${row.employeeId}`}
-                  >
-                    <TableCell>
-                      <MaskedAwareValue
-                        value={row.employeeCode}
-                        field="employeeCode"
-                        maskedFields={row.maskedFields}
-                      />
-                    </TableCell>
-                    <TableCell className="font-medium">
-                      <Link
-                        href={`/people/${row.employeeId}` as Route}
-                        className="underline-offset-4 hover:underline"
-                      >
-                        <MaskedAwareValue
-                          value={row.legalName}
-                          field="legalName"
-                          maskedFields={row.maskedFields}
-                        />
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      {isMaskedField(row.maskedFields, "orgUnitId") ? (
-                        <MaskedValue />
-                      ) : row.orgUnitId ? (
-                        (orgUnitNames.get(row.orgUnitId) ?? "—")
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {isMaskedField(row.maskedFields, "positionId") ||
-                      isMaskedField(row.maskedFields, "positionTitle") ? (
-                        <MaskedValue />
-                      ) : (
-                        displayFieldValue(
-                          row.positionTitle,
-                          row.maskedFields,
-                          "positionTitle",
-                        )
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {isMaskedField(row.maskedFields, "status") ? (
-                        <MaskedValue />
-                      ) : row.status &&
-                        (
-                          EMPLOYMENT_STATUS_VALUES as readonly string[]
-                        ).includes(row.status) ? (
-                        statusText(row.status)
-                      ) : (
-                        displayFieldValue(
-                          row.status,
-                          row.maskedFields,
-                          "status",
-                        )
-                      )}
-                    </TableCell>
-                  </ClickableTableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">
-              {t("showingRows", { count: rows.length })}
-            </p>
+          <DataTable
+            columns={columns}
+            rows={rows}
+            rowKey={(row) => row.employeeId}
+            rowHref={(row) => `/people/${row.employeeId}`}
+            query={tableQuery}
+            label={t("title")}
+            resultCount={rows.length}
+            emptyState={t("empty")}
+            quickSearch={{
+              param: "q",
+              value: legacyQuery.q,
+              label: t("searchLabel"),
+              placeholder: t("searchPlaceholder"),
+            }}
+          />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
             <Pagination className="mx-0 w-auto justify-start sm:justify-end">
               <PaginationContent>
                 <PaginationItem>

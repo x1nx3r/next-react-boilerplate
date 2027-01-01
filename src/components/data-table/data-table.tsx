@@ -1,5 +1,4 @@
-import type { ReactNode } from "react";
-import { getTranslations } from "next-intl/server";
+import { Fragment, type ReactNode } from "react";
 import { cn } from "cn";
 import { ClickableTableRow } from "@/components/common/clickable-table-row";
 import {
@@ -18,7 +17,9 @@ import {
 import type { TableQueryState } from "@/lib/table/query";
 import { ColumnFilterRow } from "./column-filter-row";
 import { SortableHeader } from "./sortable-header";
+import { TableEmptyLabel } from "./table-empty-label";
 import { TableToolbar } from "./table-toolbar";
+import type { DataTableQuickSearch } from "./table-quick-search";
 
 function alignClass(meta: DataTableColumnMeta): string | undefined {
   return meta.align === "right" ? "text-right" : undefined;
@@ -40,15 +41,17 @@ function cellClass(meta: DataTableColumnMeta): string | undefined {
  * columns lose their filter and sort controls in `resolveTableColumns` and the
  * page's server query parser rejects them again from the URL.
  */
-export async function DataTable<T>({
+export function DataTable<T>({
   columns,
   rows,
   rowKey,
   query,
   label,
   rowHref,
+  renderRow,
   emptyState,
   resultCount,
+  quickSearch,
   className,
 }: {
   columns: readonly DataTableColumn<T>[];
@@ -57,17 +60,24 @@ export async function DataTable<T>({
   query: TableQueryState;
   label: string;
   rowHref?: (row: T) => string | null | undefined;
+  /** Custom body rows for tables that need expandable/full-width subrows. */
+  renderRow?: (row: T) => ReactNode;
   emptyState?: ReactNode;
   resultCount?: number;
+  quickSearch?: DataTableQuickSearch;
   className?: string;
 }) {
-  const t = await getTranslations("table");
   const metas = resolveTableColumns(columns);
   const total = resultCount ?? rows.length;
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
-      <TableToolbar columns={metas} query={query} resultCount={total} />
+      <TableToolbar
+        columns={metas}
+        query={query}
+        resultCount={total}
+        quickSearch={quickSearch}
+      />
       <div className="overflow-x-auto rounded-lg border border-border">
         <Table aria-label={label}>
           <TableHeader>
@@ -106,9 +116,13 @@ export async function DataTable<T>({
                   colSpan={Math.max(metas.length, 1)}
                   className="h-24 text-center text-sm text-muted-foreground"
                 >
-                  {emptyState ?? t("empty")}
+                  {emptyState ?? <TableEmptyLabel />}
                 </TableCell>
               </TableRow>
+            ) : renderRow ? (
+              rows.map((row) => (
+                <Fragment key={rowKey(row)}>{renderRow(row)}</Fragment>
+              ))
             ) : (
               rows.map((row) => (
                 <ClickableTableRow

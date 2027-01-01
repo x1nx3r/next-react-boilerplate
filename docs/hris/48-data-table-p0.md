@@ -2,6 +2,7 @@
 
 - Date: 2027-01-01
 - Status: implemented and locally verified (not yet deployed)
+- P1 page migration: [`49-data-table-p1-migration.md`](49-data-table-p1-migration.md)
 - Implements: [ADR 0026](../adr/0026-typed-column-filters-and-header-sorting.md)
 - Survey: [`47-table-redesign-survey.md`](47-table-redesign-survey.md)
 

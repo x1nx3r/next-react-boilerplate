@@ -376,32 +376,134 @@ export function computeImpersonationExpiry(
   return new Date(startedAt.getTime() + durationMinutes * 60_000);
 }
 
+export const USER_LIST_SORT_FIELDS = [
+  "email",
+  "name",
+  "accountType",
+  "status",
+  "createdAt",
+] as const;
+
+export type UserListSortField = (typeof USER_LIST_SORT_FIELDS)[number];
+
+export type UserListSort = {
+  field: UserListSortField;
+  direction: "asc" | "desc";
+};
+
 export type UserListFilters = {
   search: string;
   status?: UserStatusValue;
   accountType?: AccountTypeValue;
+  email?: string;
+  name?: string;
+  statuses?: UserStatusValue[];
+  accountTypes?: AccountTypeValue[];
+  roleIds?: string[];
+  sort?: UserListSort;
 };
 
 const USER_STATUS_SET = new Set<string>(USER_STATUSES);
 const ACCOUNT_TYPE_SET = new Set<string>(ACCOUNT_TYPES);
+const USER_LIST_SORT_SET = new Set<string>(USER_LIST_SORT_FIELDS);
+const ID_VALUE_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+const LIST_FILTER_CAP = 50;
+
+function normalizeEnumList<T extends string>(
+  values: readonly string[] | null | undefined,
+  allowed: ReadonlySet<string>,
+  cap = LIST_FILTER_CAP,
+): T[] {
+  if (!values) return [];
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const raw of values) {
+    const value = raw.trim();
+    if (!allowed.has(value) || seen.has(value)) continue;
+    seen.add(value);
+    out.push(value as T);
+    if (out.length >= cap) break;
+  }
+  return out;
+}
+
+function normalizeIdList(
+  values: readonly string[] | null | undefined,
+): string[] {
+  if (!values) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of values) {
+    const value = raw.trim();
+    if (!ID_VALUE_PATTERN.test(value) || seen.has(value)) continue;
+    seen.add(value);
+    out.push(value);
+    if (out.length >= LIST_FILTER_CAP) break;
+  }
+  return out;
+}
+
+export function parseUserListSort(
+  raw: string | null | undefined,
+): UserListSort | undefined {
+  const trimmed = raw?.trim();
+  if (!trimmed) return undefined;
+  const separator = trimmed.lastIndexOf(":");
+  if (separator <= 0) return undefined;
+  const field = trimmed.slice(0, separator).trim();
+  const direction = trimmed.slice(separator + 1).trim();
+  if (!USER_LIST_SORT_SET.has(field)) return undefined;
+  if (direction !== "asc" && direction !== "desc") return undefined;
+  return { field: field as UserListSortField, direction };
+}
 
 /** Normalises list filters, dropping unknown enum values instead of failing. */
 export function normalizeUserListFilters(input: {
   search?: string | null;
   status?: string | null;
   accountType?: string | null;
+  email?: string | null;
+  name?: string | null;
+  statuses?: readonly string[] | null;
+  accountTypes?: readonly string[] | null;
+  roleIds?: readonly string[] | null;
+  sort?: string | UserListSort | null;
 }): UserListFilters {
   const search = (input.search ?? "").trim().slice(0, 120);
+  const email = (input.email ?? "").trim().slice(0, 120);
+  const name = (input.name ?? "").trim().slice(0, 120);
   const status = input.status?.trim() ?? "";
   const accountType = input.accountType?.trim() ?? "";
+  const statuses = normalizeEnumList<UserStatusValue>(
+    input.statuses,
+    USER_STATUS_SET,
+  );
+  const accountTypes = normalizeEnumList<AccountTypeValue>(
+    input.accountTypes,
+    ACCOUNT_TYPE_SET,
+  );
+  const roleIds = normalizeIdList(input.roleIds);
+  const sort =
+    typeof input.sort === "object" && input.sort !== null
+      ? USER_LIST_SORT_SET.has(input.sort.field) &&
+        (input.sort.direction === "asc" || input.sort.direction === "desc")
+        ? { field: input.sort.field, direction: input.sort.direction }
+        : undefined
+      : parseUserListSort(input.sort);
   return {
     search,
+    ...(email ? { email } : {}),
+    ...(name ? { name } : {}),
     ...(USER_STATUS_SET.has(status)
       ? { status: status as UserStatusValue }
       : {}),
     ...(ACCOUNT_TYPE_SET.has(accountType)
       ? { accountType: accountType as AccountTypeValue }
       : {}),
+    ...(statuses.length > 0 ? { statuses } : {}),
+    ...(accountTypes.length > 0 ? { accountTypes } : {}),
+    ...(roleIds.length > 0 ? { roleIds } : {}),
+    ...(sort ? { sort } : {}),
   };
 }
 

@@ -232,7 +232,16 @@ function queryFrom(search: string): TableQueryState {
 
 async function renderTable(
   search = "",
-  options: { query?: TableQueryState; rows?: Row[] } = {},
+  options: {
+    query?: TableQueryState;
+    rows?: Row[];
+    quickSearch?: {
+      param: string;
+      value: string;
+      label: string;
+      placeholder?: string;
+    };
+  } = {},
 ) {
   setUrl(search);
   const query = options.query ?? queryFrom(search);
@@ -244,6 +253,7 @@ async function renderTable(
     label: "Users",
     rowHref: (row: Row) => `/admin/users/${row.id}`,
     resultCount: 3,
+    quickSearch: options.quickSearch,
   });
   return render(element);
 }
@@ -616,6 +626,68 @@ describe("column filter controls", () => {
       "/admin/users?tab=staff&f.amount.min=100&f.amount.max=500",
       { scroll: false },
     );
+  });
+});
+
+describe("quick search and custom row rendering", () => {
+  it("debounces quick search changes and clears the search param with filters", async () => {
+    vi.useFakeTimers();
+    await renderTable("tab=staff&page=2&f.name=al", {
+      quickSearch: {
+        param: "q",
+        value: "",
+        label: "Search people",
+        placeholder: "Code, name or email",
+      },
+    });
+    const input = screen.getByRole("textbox", { name: "Search people" });
+    fireEvent.change(input, { target: { value: "  alice  " } });
+    expect(navigation.replace).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(navigation.replace).toHaveBeenCalledWith(
+      "/admin/users?tab=staff&f.name=al&q=alice",
+      { scroll: false },
+    );
+
+    cleanup();
+    vi.useRealTimers();
+    await renderTable("tab=staff&page=2&f.name=al&q=alice", {
+      quickSearch: {
+        param: "q",
+        value: "alice",
+        label: "Search people",
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(navigation.replace).toHaveBeenLastCalledWith(
+      "/admin/users?tab=staff",
+      { scroll: false },
+    );
+  });
+
+  it("renders custom body rows when renderRow is provided", () => {
+    setUrl();
+    render(
+      DataTable({
+        columns: COLUMNS,
+        rows: ROWS.slice(0, 1),
+        rowKey: (row: Row) => row.id,
+        query: queryFrom(""),
+        label: "Users",
+        renderRow: (row: Row) =>
+          createElement(
+            "tr",
+            null,
+            createElement("td", { colSpan: 7 }, `Custom ${row.name}`),
+          ),
+      }),
+    );
+    expect(screen.getByText("Custom Alice")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Sort by Name" }),
+    ).toBeInTheDocument();
   });
 });
 

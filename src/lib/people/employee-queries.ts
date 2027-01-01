@@ -15,8 +15,13 @@ import { EMPLOYMENT_STATUS_VALUES } from "@/lib/people/employee-schemas";
 
 export type ListEmployeesFilter = {
   q?: string;
+  employeeCode?: string;
+  name?: string;
   orgUnitId?: string;
+  orgUnitIds?: readonly string[];
+  positionTitle?: string;
   status?: string;
+  statuses?: readonly string[];
   employmentTypeId?: string;
   contractExpiringBefore?: string | Date;
   cursor?: string;
@@ -32,6 +37,8 @@ const SORT_FIELDS = new Set([
   "legalName",
   "createdAt",
   "status",
+  "orgUnit",
+  "position",
 ]);
 
 const PERSON_FIELDS = [
@@ -124,6 +131,16 @@ function orderByFor(
       return [{ createdAt: direction }, { id: direction }];
     case "status":
       return [{ status: direction }, { id: direction }];
+    case "orgUnit":
+      return [
+        { employment: { orgUnit: { name: direction } } },
+        { id: direction },
+      ];
+    case "position":
+      return [
+        { employment: { position: { title: direction } } },
+        { id: direction },
+      ];
     case "employeeCode":
     default:
       return [{ employeeCode: direction }, { id: direction }];
@@ -231,10 +248,61 @@ export async function listEmployees(
     });
   }
   if (
+    typeof filters.employeeCode === "string" &&
+    filters.employeeCode.trim().length > 0
+  ) {
+    and.push({
+      employeeCode: {
+        contains: filters.employeeCode.trim().slice(0, 120),
+        mode: "insensitive",
+      },
+    });
+  }
+  if (typeof filters.name === "string" && filters.name.trim().length > 0) {
+    const needle = filters.name.trim().slice(0, 120);
+    and.push({
+      person: {
+        OR: [
+          { legalName: { contains: needle, mode: "insensitive" } },
+          { preferredName: { contains: needle, mode: "insensitive" } },
+        ],
+      },
+    });
+  }
+  if (
     typeof filters.orgUnitId === "string" &&
     filters.orgUnitId.trim().length > 0
   ) {
     and.push({ employment: { is: { orgUnitId: filters.orgUnitId.trim() } } });
+  }
+  if (Array.isArray(filters.orgUnitIds) && filters.orgUnitIds.length > 0) {
+    const orgUnitIds = [
+      ...new Set(
+        filters.orgUnitIds
+          .map((id) => id.trim())
+          .filter((id) => /^[A-Za-z0-9_-]{1,64}$/.test(id)),
+      ),
+    ].slice(0, 50);
+    if (orgUnitIds.length > 0) {
+      and.push({
+        employment: { is: { orgUnitId: { in: orgUnitIds } } },
+      });
+    }
+  }
+  if (
+    typeof filters.positionTitle === "string" &&
+    filters.positionTitle.trim().length > 0
+  ) {
+    const needle = filters.positionTitle.trim().slice(0, 120);
+    and.push({
+      employment: {
+        is: {
+          position: {
+            is: { title: { contains: needle, mode: "insensitive" } },
+          },
+        },
+      },
+    });
   }
   if (typeof filters.status === "string" && filters.status.trim().length > 0) {
     const status = filters.status.trim();
@@ -242,6 +310,21 @@ export async function listEmployees(
       throw domainError("VALIDATION_FAILED", { status: "invalid_status" });
     }
     and.push({ status: status as (typeof EMPLOYMENT_STATUS_VALUES)[number] });
+  }
+  if (Array.isArray(filters.statuses) && filters.statuses.length > 0) {
+    const statuses: Array<(typeof EMPLOYMENT_STATUS_VALUES)[number]> = [];
+    for (const raw of filters.statuses) {
+      const status = raw.trim();
+      if (!(EMPLOYMENT_STATUS_VALUES as readonly string[]).includes(status)) {
+        throw domainError("VALIDATION_FAILED", { status: "invalid_status" });
+      }
+      if (
+        !statuses.includes(status as (typeof EMPLOYMENT_STATUS_VALUES)[number])
+      ) {
+        statuses.push(status as (typeof EMPLOYMENT_STATUS_VALUES)[number]);
+      }
+    }
+    if (statuses.length > 0) and.push({ status: { in: statuses } });
   }
   if (
     typeof filters.employmentTypeId === "string" &&

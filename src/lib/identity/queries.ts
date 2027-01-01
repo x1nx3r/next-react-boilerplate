@@ -52,10 +52,40 @@ export async function listIdentityUsers(
       else throw error;
     }
   }
+  const now = new Date();
   const userWhere = {
     tenantId: { in: tenantIds },
-    ...(filters.status ? { status: filters.status } : {}),
-    ...(filters.accountType ? { accountType: filters.accountType } : {}),
+    ...(filters.statuses && filters.statuses.length > 0
+      ? { status: { in: filters.statuses } }
+      : filters.status
+        ? { status: filters.status }
+        : {}),
+    ...(filters.accountTypes && filters.accountTypes.length > 0
+      ? { accountType: { in: filters.accountTypes } }
+      : filters.accountType
+        ? { accountType: filters.accountType }
+        : {}),
+    ...(filters.email
+      ? {
+          email: { contains: filters.email, mode: "insensitive" as const },
+        }
+      : {}),
+    ...(filters.name
+      ? {
+          name: { contains: filters.name, mode: "insensitive" as const },
+        }
+      : {}),
+    ...(filters.roleIds && filters.roleIds.length > 0
+      ? {
+          userRoles: {
+            some: {
+              roleId: { in: filters.roleIds },
+              effectiveFrom: { lte: now },
+              OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }],
+            },
+          },
+        }
+      : {}),
     ...(filters.search
       ? {
           OR: [
@@ -69,7 +99,12 @@ export async function listIdentityUsers(
         }
       : {}),
   };
-  const now = new Date();
+  const orderBy = filters.sort
+    ? [
+        { [filters.sort.field]: filters.sort.direction },
+        { id: filters.sort.direction },
+      ]
+    : [{ createdAt: "desc" as const }, { id: "desc" as const }];
   const [users, employees] = await Promise.all([
     prisma.user.findMany({
       where: userWhere,
@@ -93,7 +128,7 @@ export async function listIdentityUsers(
           take: 1,
         },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy,
       take: 100,
     }),
     prisma.employee.findMany({

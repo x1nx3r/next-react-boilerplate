@@ -1266,6 +1266,47 @@ describe("listEmployees and getEmployee", () => {
           "Charlie",
         ]);
 
+        const byCode = await listEmployees(
+          actor,
+          { employeeCode: "PAG-00" },
+          tx,
+        );
+        expect(byCode.data).toHaveLength(3);
+        const byNameFilter = await listEmployees(actor, { name: "alice" }, tx);
+        expect(byNameFilter.data.map((row) => row.legalName)).toEqual([
+          "Alice",
+        ]);
+        const byStatuses = await listEmployees(
+          actor,
+          { statuses: ["ACTIVE"] },
+          tx,
+        );
+        expect(byStatuses.data).toHaveLength(3);
+        const byOrgIds = await listEmployees(
+          actor,
+          { orgUnitIds: [orgUnitAId] },
+          tx,
+        );
+        expect(byOrgIds.data).toHaveLength(3);
+        const byPosition = await listEmployees(
+          actor,
+          { positionTitle: "software" },
+          tx,
+        );
+        expect(byPosition.data).toHaveLength(3);
+        const byOrgSort = await listEmployees(
+          actor,
+          { sort: "orgUnit:asc" },
+          tx,
+        );
+        expect(byOrgSort.data).toHaveLength(3);
+        const byPositionSort = await listEmployees(
+          actor,
+          { sort: "position:desc" },
+          tx,
+        );
+        expect(byPositionSort.data).toHaveLength(3);
+
         const badSort = await captureDomainError(
           listEmployees(actor, { sort: "password" }, tx),
         );

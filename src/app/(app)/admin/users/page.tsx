@@ -1,9 +1,10 @@
+import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
+import { DataTable } from "@/components/data-table/data-table";
 import { CreateUserDialog } from "@/components/identity/create-user-dialog";
 import { StopImpersonationButton } from "@/components/identity/stop-impersonation-button";
-import { UserFilters } from "@/components/identity/user-filters";
 import { UserRowActions } from "@/components/identity/user-row-actions";
 import type {
   ActiveImpersonationView,
@@ -20,23 +21,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
-import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import {
   listActiveImpersonations,
   listIdentityCompanies,
@@ -45,8 +31,20 @@ import {
   listProvisionableEmployees,
   listRelinkableEmployees,
 } from "@/lib/identity/queries";
-import { normalizeUserListFilters } from "@/lib/identity/schemas";
+import {
+  ACCOUNT_TYPES,
+  USER_STATUSES,
+  normalizeUserListFilters,
+} from "@/lib/identity/schemas";
 import { requireSession } from "@/lib/identity/session";
+import { APP_TIME_ZONE } from "@/lib/platform/datetime";
+import type { DataTableColumn } from "@/lib/table/columns";
+import {
+  getTableListFilter,
+  getTableTextFilter,
+  parseTableQuery,
+  toSearchParams,
+} from "@/lib/table/query";
 import { RefreshUsersButton } from "./refresh-button";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -54,6 +52,21 @@ type SearchParams = Record<string, string | string[] | undefined>;
 function firstParam(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return (value[0] ?? "").trim();
   return (value ?? "").trim();
+}
+
+function legacyUsersRedirect(params: SearchParams): string | null {
+  const status = firstParam(params.status);
+  const accountType = firstParam(params.accountType);
+  if (!status && !accountType) return null;
+  const search = toSearchParams(params);
+  search.delete("status");
+  search.delete("accountType");
+  if (status && !search.has("f.status")) search.set("f.status", status);
+  if (accountType && !search.has("f.accountType")) {
+    search.set("f.accountType", accountType);
+  }
+  const query = search.toString();
+  return query ? `/admin/users?${query}` : "/admin/users";
 }
 
 export default async function UsersPage({
@@ -69,11 +82,9 @@ export default async function UsersPage({
   if (!can(actor, "hris.identity.user.read")) {
     redirect("/403");
   }
-  const filters = normalizeUserListFilters({
-    search: firstParam(params.search),
-    status: firstParam(params.status),
-    accountType: firstParam(params.accountType),
-  });
+  const legacyRedirect = legacyUsersRedirect(params);
+  if (legacyRedirect) redirect(legacyRedirect as Route);
+
   const canManageUser = can(actor, "hris.identity.user.manage");
   const canManageRole = can(actor, "hris.identity.role.manage");
   const actorIsAdminAccount =
@@ -86,38 +97,24 @@ export default async function UsersPage({
   const canManageLink = can(actor, "hris.identity.link.manage");
 
   const [
-    users,
     roles,
-    companies,
-    employees,
-    activeImpersonations,
     t,
-    tCommon,
     tStatuses,
     tAccountTypes,
     tImpersonation,
     tModes,
     tRoles,
+    tFilters,
     locale,
   ] = await Promise.all([
-    listIdentityUsers(actor, filters),
     canReadRoles ? listIdentityRoles(actor) : Promise.resolve([]),
-    canManageUser || canManageRole
-      ? listIdentityCompanies(actor)
-      : Promise.resolve([]),
-    canManageLink
-      ? listRelinkableEmployees(actor)
-      : canManageUser
-        ? listProvisionableEmployees(actor)
-        : Promise.resolve([]),
-    canImpersonate ? listActiveImpersonations(actor) : Promise.resolve([]),
     getTranslations("users"),
-    getTranslations("common"),
     getTranslations("enums.userStatuses"),
     getTranslations("enums.accountTypes"),
     getTranslations("users.impersonation"),
     getTranslations("enums.impersonationModes"),
     getTranslations("users.roles"),
+    getTranslations("users.filters"),
     getLocale(),
   ]);
 
@@ -130,13 +127,218 @@ export default async function UsersPage({
     isSystem: role.isSystem,
     tenantId: role.tenantId,
   }));
-  const companyOptions: CompanyOption[] = companies.map((company) => ({
+  const now = new Date();
+  const dateFormatter = new Intl.DateTimeFormat(
+    locale === "id" ? "id-ID" : "en-US",
+    { dateStyle: "medium", timeStyle: "short", timeZone: APP_TIME_ZONE },
+  );
+  function activeRoles(user: UserRowView) {
+    return user.roles.filter((role) => {
+      const from = new Date(role.effectiveFrom);
+      const to = role.effectiveTo ? new Date(role.effectiveTo) : null;
+      return (
+        from.getTime() <= now.getTime() && (!to || to.getTime() > now.getTime())
+      );
+    });
+  }
+  const statusVariant = (status: string) => {
+    if (status === "ACTIVE") return "default" as const;
+    if (status === "SUSPENDED" || status === "REVOKED") {
+      return "destructive" as const;
+    }
+    return "secondary" as const;
+  };
+  let companyOptions: CompanyOption[] = [];
+  let employeeOptions: EmployeeOption[] = [];
+  const columns: DataTableColumn<UserRowView>[] = [
+    {
+      key: "email",
+      header: t("columns.email"),
+      type: "text",
+      sortKey: "email",
+      render: (user) => <span className="font-medium">{user.email}</span>,
+    },
+    {
+      key: "name",
+      header: t("columns.name"),
+      type: "text",
+      sortKey: "name",
+      render: (user) => (
+        <div className="flex flex-col gap-0.5">
+          <span>{user.name}</span>
+          {user.jobTitle ? (
+            <span className="text-xs text-muted-foreground">
+              {user.jobTitle}
+            </span>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      key: "accountType",
+      header: t("columns.accountType"),
+      type: "enum",
+      sortKey: "accountType",
+      filter: {
+        kind: "enum",
+        options: ACCOUNT_TYPES.map((value) => ({
+          value,
+          label: tAccountTypes(value),
+        })),
+      },
+      render: (user) => (
+        <Badge variant="outline">
+          {tAccountTypes(
+            user.accountType as Parameters<typeof tAccountTypes>[0],
+          )}
+        </Badge>
+      ),
+    },
+    {
+      key: "status",
+      header: t("columns.status"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: USER_STATUSES.map((value) => ({
+          value,
+          label: tStatuses(value),
+        })),
+      },
+      render: (user) => (
+        <Badge variant={statusVariant(user.status)}>
+          {tStatuses(user.status as Parameters<typeof tStatuses>[0])}
+        </Badge>
+      ),
+    },
+    {
+      key: "roles",
+      header: t("columns.roles"),
+      type: "reference",
+      sortKey: null,
+      filter:
+        canReadRoles && roleOptions.length > 0
+          ? {
+              kind: "reference",
+              options: roleOptions.map((role) => ({
+                value: role.id,
+                label: `${role.code} · ${role.name}`,
+              })),
+            }
+          : false,
+      render: (user) => {
+        const userRoles = activeRoles(user);
+        return (
+          <div className="flex flex-wrap gap-1">
+            {userRoles.length === 0 ? (
+              <span className="text-sm text-muted-foreground">—</span>
+            ) : (
+              userRoles.map((role) => {
+                const startsOn = tRoles("startsOn", {
+                  date: dateFormatter.format(new Date(role.effectiveFrom)),
+                });
+                const endsOn = role.effectiveTo
+                  ? tRoles("endsOn", {
+                      date: dateFormatter.format(new Date(role.effectiveTo)),
+                    })
+                  : null;
+                return (
+                  <Badge
+                    key={role.id}
+                    variant="secondary"
+                    title={[role.roleName, startsOn, endsOn]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  >
+                    {role.roleCode}
+                  </Badge>
+                );
+              })
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: "employeeCode",
+      header: t("columns.employeeCode"),
+      type: "code",
+      sortKey: "employeeCode",
+      masked: true,
+      render: (user) =>
+        user.employeeMasked ? (
+          <span
+            className="cursor-help text-sm text-muted-foreground"
+            title={t("masked")}
+          >
+            ••••
+          </span>
+        ) : (
+          <span className="text-sm text-muted-foreground">
+            {user.employeeCode ?? "—"}
+          </span>
+        ),
+    },
+    {
+      key: "actions",
+      header: t("columns.actions"),
+      type: "actions",
+      sortKey: null,
+      filter: false,
+      align: "right",
+      render: (user) => (
+        <UserRowActions
+          user={user}
+          roles={roleOptions}
+          companies={companyOptions}
+          employees={employeeOptions}
+          canManageUser={canManageUser}
+          canManageRole={canManageRole}
+          canImpersonate={canImpersonate}
+          canManageMfa={canManageMfa}
+          canManageLink={canManageLink}
+          isSelf={user.id === actor.userId}
+        />
+      ),
+    },
+  ];
+  const tableQuery = parseTableQuery(params, columns);
+  const search = firstParam(params.search);
+  const filters = normalizeUserListFilters({
+    search,
+    email: getTableTextFilter(tableQuery, "email"),
+    name: getTableTextFilter(tableQuery, "name"),
+    statuses: getTableListFilter(tableQuery, "status"),
+    accountTypes: getTableListFilter(tableQuery, "accountType"),
+    roleIds: getTableListFilter(tableQuery, "roles"),
+    sort: tableQuery.sort
+      ? `${tableQuery.sort.key}:${tableQuery.sort.direction}`
+      : undefined,
+  });
+
+  const [users, companies, employees, activeImpersonations] = await Promise.all(
+    [
+      listIdentityUsers(actor, filters),
+      canManageUser || canManageRole
+        ? listIdentityCompanies(actor)
+        : Promise.resolve([]),
+      canManageLink
+        ? listRelinkableEmployees(actor)
+        : canManageUser
+          ? listProvisionableEmployees(actor)
+          : Promise.resolve([]),
+      canImpersonate ? listActiveImpersonations(actor) : Promise.resolve([]),
+    ],
+  );
+
+  companyOptions = companies.map((company) => ({
     id: company.id,
     code: company.code,
     name: company.name,
     tenantId: company.tenantId,
   }));
-  const employeeOptions: EmployeeOption[] = employees.map((employee) => ({
+  employeeOptions = employees.map((employee) => ({
     id: employee.id,
     name: employee.name,
     employeeCode: employee.employeeCode,
@@ -144,7 +346,6 @@ export default async function UsersPage({
     companyId: employee.companyId,
     tenantId: employee.tenantId,
   }));
-  const now = new Date();
   const userRows: UserRowView[] = users.map((user) => ({
     id: user.id,
     name: user.name,
@@ -180,26 +381,6 @@ export default async function UsersPage({
       expiresAt: row.expiresAt.toISOString(),
     }),
   );
-  const statusVariant = (status: string) => {
-    if (status === "ACTIVE") return "default" as const;
-    if (status === "SUSPENDED" || status === "REVOKED") {
-      return "destructive" as const;
-    }
-    return "secondary" as const;
-  };
-  const dateFormatter = new Intl.DateTimeFormat(
-    locale === "id" ? "id-ID" : "en-US",
-    { dateStyle: "medium", timeStyle: "short", timeZone: APP_TIME_ZONE },
-  );
-  function activeRoles(user: UserRowView) {
-    return user.roles.filter((role) => {
-      const from = new Date(role.effectiveFrom);
-      const to = role.effectiveTo ? new Date(role.effectiveTo) : null;
-      return (
-        from.getTime() <= now.getTime() && (!to || to.getTime() > now.getTime())
-      );
-    });
-  }
   const createDialog = canManageUser ? (
     <CreateUserDialog
       employees={employeeOptions}
@@ -222,13 +403,6 @@ export default async function UsersPage({
             <RefreshUsersButton />
           </>
         }
-      />
-      <UserFilters
-        initial={{
-          search: filters.search,
-          status: filters.status ?? "",
-          accountType: filters.accountType ?? "",
-        }}
       />
       {impersonationRows.length > 0 ? (
         <Card>
@@ -266,133 +440,21 @@ export default async function UsersPage({
           </CardContent>
         </Card>
       ) : null}
-      {userRows.length === 0 ? (
-        <Empty className="border border-dashed">
-          <EmptyHeader>
-            <EmptyTitle>{t("empty")}</EmptyTitle>
-            <EmptyDescription>
-              {canManageUser ? t("emptyHelper") : tCommon("noResults")}
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("columns.email")}</TableHead>
-                <TableHead>{t("columns.name")}</TableHead>
-                <TableHead>{t("columns.accountType")}</TableHead>
-                <TableHead>{t("columns.status")}</TableHead>
-                <TableHead>{t("columns.roles")}</TableHead>
-                <TableHead>{t("columns.employeeCode")}</TableHead>
-                <TableHead className="text-right">
-                  {t("columns.actions")}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {userRows.map((user) => {
-                const roles = activeRoles(user);
-                return (
-                  <TableRow key={user.id}>
-                    <TableCell className="font-medium">{user.email}</TableCell>
-                    <TableCell>
-                      <div className="flex flex-col gap-0.5">
-                        <span>{user.name}</span>
-                        {user.jobTitle ? (
-                          <span className="text-xs text-muted-foreground">
-                            {user.jobTitle}
-                          </span>
-                        ) : null}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">
-                        {tAccountTypes(
-                          user.accountType as Parameters<
-                            typeof tAccountTypes
-                          >[0],
-                        )}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={statusVariant(user.status)}>
-                        {tStatuses(
-                          user.status as Parameters<typeof tStatuses>[0],
-                        )}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {roles.length === 0 ? (
-                          <span className="text-sm text-muted-foreground">
-                            —
-                          </span>
-                        ) : (
-                          roles.map((role) => {
-                            const startsOn = tRoles("startsOn", {
-                              date: dateFormatter.format(
-                                new Date(role.effectiveFrom),
-                              ),
-                            });
-                            const endsOn = role.effectiveTo
-                              ? tRoles("endsOn", {
-                                  date: dateFormatter.format(
-                                    new Date(role.effectiveTo),
-                                  ),
-                                })
-                              : null;
-                            return (
-                              <Badge
-                                key={role.id}
-                                variant="secondary"
-                                title={[role.roleName, startsOn, endsOn]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                              >
-                                {role.roleCode}
-                              </Badge>
-                            );
-                          })
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {user.employeeMasked ? (
-                        <span
-                          className="cursor-help text-sm text-muted-foreground"
-                          title={t("masked")}
-                        >
-                          ••••
-                        </span>
-                      ) : (
-                        <span className="text-sm text-muted-foreground">
-                          {user.employeeCode ?? "—"}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <UserRowActions
-                        user={user}
-                        roles={roleOptions}
-                        companies={companyOptions}
-                        employees={employeeOptions}
-                        canManageUser={canManageUser}
-                        canManageRole={canManageRole}
-                        canImpersonate={canImpersonate}
-                        canManageMfa={canManageMfa}
-                        canManageLink={canManageLink}
-                        isSelf={user.id === actor.userId}
-                      />
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <DataTable
+        columns={columns}
+        rows={userRows}
+        rowKey={(user) => user.id}
+        query={tableQuery}
+        label={t("title")}
+        resultCount={userRows.length}
+        emptyState={t("empty")}
+        quickSearch={{
+          param: "search",
+          value: filters.search,
+          label: tFilters("searchLabel"),
+          placeholder: tFilters("search"),
+        }}
+      />
     </div>
   );
 }

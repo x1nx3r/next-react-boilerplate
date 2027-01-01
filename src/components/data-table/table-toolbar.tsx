@@ -21,16 +21,22 @@ import {
 } from "@/lib/table/query";
 import { getActiveTableFilters } from "@/lib/table/summary";
 import { ColumnFilterControl } from "./filter-controls";
+import {
+  TableQuickSearch,
+  type DataTableQuickSearch,
+} from "./table-quick-search";
 import { useTableUrlUpdater } from "./use-table-url";
 
 export function TableToolbar({
   columns,
   query,
   resultCount,
+  quickSearch,
 }: {
   columns: readonly DataTableColumnMeta[];
   query: TableQueryState;
   resultCount: number;
+  quickSearch?: DataTableQuickSearch;
 }) {
   const t = useTranslations("table");
   const update = useTableUrlUpdater();
@@ -40,10 +46,15 @@ export function TableToolbar({
     yes: t("yes"),
     no: t("no"),
   });
+  const hasQuickSearch = Boolean(quickSearch?.value.trim());
+  const hasActiveControls = activeFilters.length > 0 || hasQuickSearch;
 
   function clearAll() {
-    if (activeFilters.length === 0) return;
-    update((params) => clearAllTableFilterParams(params));
+    if (!hasActiveControls) return;
+    update((params) => {
+      clearAllTableFilterParams(params);
+      if (quickSearch) params.delete(quickSearch.param);
+    });
   }
 
   function removeFilter(columnKey: string) {
@@ -52,15 +63,18 @@ export function TableToolbar({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p
-          aria-live="polite"
-          className="text-sm text-muted-foreground tabular-nums"
-        >
-          {t("resultCount", { count: resultCount })}
-        </p>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+          {quickSearch ? <TableQuickSearch search={quickSearch} /> : null}
+          <p
+            aria-live="polite"
+            className="text-sm text-muted-foreground tabular-nums"
+          >
+            {t("resultCount", { count: resultCount })}
+          </p>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
-          {activeFilters.length > 0 ? (
+          {hasActiveControls ? (
             <Button type="button" variant="ghost" size="sm" onClick={clearAll}>
               {t("clearFilters")}
             </Button>
@@ -134,8 +148,8 @@ export function TableToolbar({
                   variant="ghost"
                   size="sm"
                   onClick={clearAll}
-                  disabled={activeFilters.length === 0}
-                  className={cn(activeFilters.length === 0 && "invisible")}
+                  disabled={!hasActiveControls}
+                  className={cn(!hasActiveControls && "invisible")}
                 >
                   {t("clearFilters")}
                 </Button>

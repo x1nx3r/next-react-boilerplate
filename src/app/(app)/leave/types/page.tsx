@@ -2,9 +2,10 @@ import type { Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { PageHeader } from "@/components/common/page-header";
 import { LeaveTypeStatusButton } from "@/components/attendance/leave-type-status-button";
 import type { LeaveTypeView } from "@/components/attendance/types";
+import { PageHeader } from "@/components/common/page-header";
+import { DataTable } from "@/components/data-table/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,33 +15,25 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { listLeaveTypes } from "@/lib/attendance/leave-types";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
-import { listLeaveTypes } from "@/lib/attendance/leave-types";
+import type { DataTableColumn } from "@/lib/table/columns";
+import {
+  filterAndSortTableRows,
+  type InMemoryCellValue,
+} from "@/lib/table/in-memory";
+import {
+  hasActiveTableFilters,
+  parseTableQuery,
+  toSearchParams,
+} from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
-type StatusFilter = "ACTIVE" | "ARCHIVED" | "ALL";
 
-function parseStatusFilter(value: string | string[] | undefined): StatusFilter {
-  const candidate = Array.isArray(value) ? value[0] : value;
-  const normalized = candidate?.trim().toUpperCase();
-  return normalized === "ARCHIVED" || normalized === "ALL"
-    ? normalized
-    : "ACTIVE";
-}
-
-function filterHref(status: StatusFilter): Route {
-  if (status === "ACTIVE") return "/leave/types" as Route;
-  if (status === "ARCHIVED") return "/leave/types?status=archived" as Route;
-  return "/leave/types?status=all" as Route;
+function firstParam(value: string | string[] | undefined): string {
+  if (Array.isArray(value)) return (value[0] ?? "").trim();
+  return (value ?? "").trim();
 }
 
 export default async function LeaveTypesPage({
@@ -48,22 +41,30 @@ export default async function LeaveTypesPage({
 }: {
   searchParams?: Promise<SearchParams>;
 } = {}) {
-  const [actor, query] = await Promise.all([
+  const [actor, params] = await Promise.all([
     requireActor(),
-    searchParams ?? Promise.resolve<SearchParams>({}),
+    (searchParams ?? Promise.resolve<SearchParams>({})).then((value) => value),
   ]);
   const canManage = can(actor, "hris.leave.policy.manage");
   if (!canManage && !can(actor, "hris.leave.read")) {
     redirect("/403");
   }
-  const statusFilter = parseStatusFilter(query.status);
+  const legacyStatus = firstParam(params.status);
+  if (legacyStatus) {
+    const canonical = toSearchParams(params);
+    canonical.delete("status");
+    if (!canonical.has("f.status")) {
+      const normalized = legacyStatus.toLowerCase();
+      if (normalized === "archived") canonical.set("f.status", "ARCHIVED");
+      else if (normalized === "active") canonical.set("f.status", "ACTIVE");
+    }
+    const search = canonical.toString();
+    redirect((search ? `/leave/types?${search}` : "/leave/types") as Route);
+  }
   const [t, tAll, list] = await Promise.all([
     getTranslations("attendance.leaveTypes"),
     getTranslations(),
-    listLeaveTypes(actor, {
-      active: statusFilter === "ALL" ? undefined : statusFilter === "ACTIVE",
-      limit: 200,
-    }),
+    listLeaveTypes(actor, { limit: 200 }),
   ]);
   const leaveTypes: LeaveTypeView[] = list.data.map((row) => {
     const policy =
@@ -97,6 +98,167 @@ export default async function LeaveTypesPage({
       active: row.active,
     };
   });
+  const columns: DataTableColumn<LeaveTypeView>[] = [
+    {
+      key: "code",
+      header: t("table.code"),
+      type: "code",
+      sortKey: "code",
+      render: (leaveType) => (
+        <span className="font-mono text-xs">{leaveType.code}</span>
+      ),
+    },
+    {
+      key: "name",
+      header: t("table.name"),
+      type: "text",
+      sortKey: "name",
+      render: (leaveType) => (
+        <span className="font-medium">{leaveType.name}</span>
+      ),
+    },
+    {
+      key: "unit",
+      header: t("table.unit"),
+      type: "enum",
+      sortKey: "unit",
+      filter: {
+        kind: "enum",
+        options: (["DAY", "HOUR"] as const).map((value) => ({
+          value,
+          label: t(`units.${value}`),
+        })),
+      },
+      render: (leaveType) => (
+        <span className="text-sm">{t(`units.${leaveType.unit}`)}</span>
+      ),
+    },
+    {
+      key: "accrualMethod",
+      header: t("table.accrualMethod"),
+      type: "enum",
+      sortKey: "accrualMethod",
+      filter: {
+        kind: "enum",
+        options: (["ANNUAL_GRANT", "MONTHLY", "NONE"] as const).map(
+          (value) => ({
+            value,
+            label: t(`accrualMethods.${value}`),
+          }),
+        ),
+      },
+      render: (leaveType) => (
+        <span className="text-sm">
+          {t(`accrualMethods.${leaveType.accrualMethod}`)}
+        </span>
+      ),
+    },
+    {
+      key: "annualQuota",
+      header: t("table.annualQuota"),
+      type: "number",
+      sortKey: "annualQuota",
+      align: "right",
+      render: (leaveType) => (
+        <span className="text-sm">{leaveType.annualQuota ?? "—"}</span>
+      ),
+    },
+    {
+      key: "carryForwardCap",
+      header: t("table.carryForwardCap"),
+      type: "number",
+      sortKey: "carryForwardCap",
+      align: "right",
+      render: (leaveType) => (
+        <span className="text-sm">{leaveType.carryForwardCap ?? "—"}</span>
+      ),
+    },
+    {
+      key: "requiresAttachment",
+      header: t("table.attachment"),
+      type: "boolean",
+      sortKey: "requiresAttachment",
+      render: (leaveType) => (
+        <span className="text-sm">
+          {leaveType.requiresAttachment ? t("yes") : t("no")}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      header: t("table.status"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: [
+          { value: "ACTIVE", label: t("statuses.ACTIVE") },
+          { value: "ARCHIVED", label: t("statuses.ARCHIVED") },
+        ],
+      },
+      render: (leaveType) => (
+        <Badge variant={leaveType.active ? "default" : "secondary"}>
+          {leaveType.active ? t("statuses.ACTIVE") : t("statuses.ARCHIVED")}
+        </Badge>
+      ),
+    },
+    ...(canManage
+      ? [
+          {
+            key: "actions",
+            header: tAll("common.actions"),
+            type: "actions" as const,
+            sortKey: null,
+            filter: false as const,
+            align: "right" as const,
+            render: (leaveType: LeaveTypeView) => (
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button asChild size="sm" variant="outline">
+                  <Link href={`/leave/types/${leaveType.id}/edit` as Route}>
+                    {tAll("common.edit")}
+                  </Link>
+                </Button>
+                <LeaveTypeStatusButton leaveType={leaveType} />
+              </div>
+            ),
+          },
+        ]
+      : []),
+  ];
+  const tableQuery = parseTableQuery(params, columns);
+  const numberOrNull = (value: string | null): number | null => {
+    if (value === null) return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  const visibleRows = filterAndSortTableRows(leaveTypes, {
+    query: tableQuery,
+    columns,
+    getValue: (leaveType, key): InMemoryCellValue => {
+      switch (key) {
+        case "code":
+          return leaveType.code;
+        case "name":
+          return leaveType.name;
+        case "unit":
+          return leaveType.unit;
+        case "accrualMethod":
+          return leaveType.accrualMethod;
+        case "annualQuota":
+          return numberOrNull(leaveType.annualQuota);
+        case "carryForwardCap":
+          return numberOrNull(leaveType.carryForwardCap);
+        case "requiresAttachment":
+          return leaveType.requiresAttachment;
+        case "status":
+          return leaveType.active ? "ACTIVE" : "ARCHIVED";
+        default:
+          return null;
+      }
+    },
+  });
+  const showEmptySource =
+    leaveTypes.length === 0 && !hasActiveTableFilters(tableQuery);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -117,34 +279,7 @@ export default async function LeaveTypesPage({
           ) : null
         }
       />
-      <div
-        role="group"
-        className="flex flex-wrap gap-2"
-        aria-label={t("filterStatus")}
-      >
-        {(
-          [
-            ["ACTIVE", t("statuses.ACTIVE")],
-            ["ARCHIVED", t("statuses.ARCHIVED")],
-            ["ALL", tAll("common.all")],
-          ] as Array<[StatusFilter, string]>
-        ).map(([status, label]) => (
-          <Button
-            key={status}
-            variant={statusFilter === status ? "outline" : "ghost"}
-            size="sm"
-            asChild
-          >
-            <Link
-              href={filterHref(status)}
-              aria-current={statusFilter === status ? "page" : undefined}
-            >
-              {label}
-            </Link>
-          </Button>
-        ))}
-      </div>
-      {leaveTypes.length === 0 ? (
+      {showEmptySource ? (
         <Empty className="border border-border">
           <EmptyHeader>
             <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
@@ -159,79 +294,15 @@ export default async function LeaveTypesPage({
           ) : null}
         </Empty>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("table.code")}</TableHead>
-                <TableHead>{t("table.name")}</TableHead>
-                <TableHead>{t("table.unit")}</TableHead>
-                <TableHead>{t("table.accrualMethod")}</TableHead>
-                <TableHead className="text-right">
-                  {t("table.annualQuota")}
-                </TableHead>
-                <TableHead className="text-right">
-                  {t("table.carryForwardCap")}
-                </TableHead>
-                <TableHead>{t("table.attachment")}</TableHead>
-                <TableHead>{t("table.status")}</TableHead>
-                {canManage ? (
-                  <TableHead className="text-right">
-                    {tAll("common.actions")}
-                  </TableHead>
-                ) : null}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {leaveTypes.map((leaveType) => (
-                <TableRow key={leaveType.id}>
-                  <TableCell className="font-mono text-xs">
-                    {leaveType.code}
-                  </TableCell>
-                  <TableCell className="font-medium">
-                    {leaveType.name}
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    {t(`units.${leaveType.unit}`)}
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    {t(`accrualMethods.${leaveType.accrualMethod}`)}
-                  </TableCell>
-                  <TableCell className="text-right text-sm tabular-nums">
-                    {leaveType.annualQuota ?? "—"}
-                  </TableCell>
-                  <TableCell className="text-right text-sm tabular-nums">
-                    {leaveType.carryForwardCap ?? "—"}
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    {leaveType.requiresAttachment ? t("yes") : t("no")}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={leaveType.active ? "default" : "secondary"}>
-                      {leaveType.active
-                        ? t("statuses.ACTIVE")
-                        : t("statuses.ARCHIVED")}
-                    </Badge>
-                  </TableCell>
-                  {canManage ? (
-                    <TableCell className="text-right">
-                      <div className="flex flex-wrap justify-end gap-2">
-                        <Button asChild size="sm" variant="outline">
-                          <Link
-                            href={`/leave/types/${leaveType.id}/edit` as Route}
-                          >
-                            {tAll("common.edit")}
-                          </Link>
-                        </Button>
-                        <LeaveTypeStatusButton leaveType={leaveType} />
-                      </div>
-                    </TableCell>
-                  ) : null}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          columns={columns}
+          rows={visibleRows}
+          rowKey={(leaveType) => leaveType.id}
+          query={tableQuery}
+          label={t("title")}
+          resultCount={visibleRows.length}
+          emptyState={t("emptyTitle")}
+        />
       )}
     </div>
   );
