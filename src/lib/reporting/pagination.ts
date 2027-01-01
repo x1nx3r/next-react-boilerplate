@@ -1,7 +1,11 @@
 import { domainError } from "@/lib/platform/errors";
+import {
+  TABLE_PAGE_SIZE_DEFAULT_WIDE,
+  TABLE_PAGE_SIZE_MAX,
+} from "@/lib/table/pagination";
 
-export const REPORT_DEFAULT_PAGE_SIZE = 50;
-export const REPORT_MAX_PAGE_SIZE = 200;
+export const REPORT_DEFAULT_PAGE_SIZE = TABLE_PAGE_SIZE_DEFAULT_WIDE;
+export const REPORT_MAX_PAGE_SIZE = TABLE_PAGE_SIZE_MAX;
 
 export type ReportPageRequest = {
   limit: number;

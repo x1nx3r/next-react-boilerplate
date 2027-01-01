@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
 import { DataTable } from "@/components/data-table/data-table";
-import { PageSizeSelector } from "@/components/data-table/page-size-selector";
+import { TablePagination } from "@/components/data-table/table-pagination";
 import { ExportDownloadButton } from "@/components/reporting/export-download-button";
 import {
   ExportRequestDialog,
@@ -23,14 +23,6 @@ import { getReportingTimezone } from "@/components/reporting/queries";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
-import {
   Empty,
   EmptyDescription,
   EmptyHeader,
@@ -38,11 +30,6 @@ import {
 } from "@/components/ui/empty";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
-import {
-  encodeCursorHistory,
-  parseCursorHistory,
-  pushCursorHistory,
-} from "@/lib/identity/schemas";
 import {
   getReportDefinition,
   listReportDefinitions,
@@ -56,7 +43,12 @@ import {
 import { listReportCatalog } from "@/lib/reporting/queries";
 import { redirectReportingPageError } from "@/lib/reporting/ui-page";
 import type { DataTableColumn } from "@/lib/table/columns";
-import { parseTablePageSize } from "@/lib/table/pagination";
+import {
+  TABLE_PAGE_SIZE_DEFAULT_WIDE,
+  buildCursorPagination,
+  parseCursorHistory,
+  parseTablePageSize,
+} from "@/lib/table/pagination";
 import {
   getTableDateRangeFilter,
   getTableListFilter,
@@ -66,7 +58,6 @@ import {
   toSearchParams,
 } from "@/lib/table/query";
 type SearchParams = Record<string, string | string[] | undefined>;
-const DEFAULT_PAGE_SIZE = 50;
 function firstSearchParam(
   value: string | string[] | undefined,
 ): string | undefined {
@@ -233,7 +224,10 @@ export default async function ExportsPage({
     },
   ];
   const tableQuery = parseTableQuery(params, columns);
-  const pageSize = parseTablePageSize(params.pageSize, DEFAULT_PAGE_SIZE);
+  const pageSize = parseTablePageSize(
+    params.pageSize,
+    TABLE_PAGE_SIZE_DEFAULT_WIDE,
+  );
   const reportKeys = [...getTableListFilter(tableQuery, "report")];
   const formats = [...getTableListFilter(tableQuery, "format")];
   const statuses = [...getTableListFilter(tableQuery, "status")];
@@ -271,35 +265,19 @@ export default async function ExportsPage({
   const filteredOrSorted =
     hasActiveTableFilters(tableQuery) || tableQuery.sort !== null;
   const baseQuery = toSearchParams(params);
-  baseQuery.delete("cursor");
-  baseQuery.delete("history");
-  function exportsHref(
-    targetCursor: string | null,
-    targetHistory: string[],
-  ): string {
-    const search = new URLSearchParams(baseQuery);
-    search.delete("cursor");
-    search.delete("history");
-    if (targetCursor) search.set("cursor", targetCursor);
-    const encoded = encodeCursorHistory(targetHistory);
-    if (encoded) search.set("history", encoded);
-    const query = search.toString();
-    return query ? `/exports?${query}` : "/exports";
-  }
-  const currentPage = effectiveCursor ? history.length + 2 : 1;
-  const currentHref = exportsHref(effectiveCursor, history);
-  const nextHistory = effectiveCursor
-    ? pushCursorHistory(history, effectiveCursor)
-    : history;
-  const nextHref = jobPage.nextCursor
-    ? exportsHref(jobPage.nextCursor, nextHistory)
-    : null;
-  const previousHref =
-    history.length > 0
-      ? exportsHref(history[history.length - 1] ?? null, history.slice(0, -1))
-      : cursor
-        ? "/exports"
-        : null;
+  const { nextHref, previousHref, currentPage, currentHref } =
+    buildCursorPagination({
+      basePath: "/exports",
+      baseSearch: baseQuery,
+      pageSize,
+      defaultPageSize: TABLE_PAGE_SIZE_DEFAULT_WIDE,
+      cursor: effectiveCursor,
+      history,
+      nextCursor: jobPage.nextCursor,
+      pageMode: "cursor",
+      includeRootInNextHistory: false,
+      rootPrevious: true,
+    });
   const canSensitiveExport = can(actor, "hris.export");
   const exportOptions: ExportReportOption[] = canExport
     ? listReportCatalog(actor)
@@ -366,52 +344,23 @@ export default async function ExportsPage({
             resultCount={jobs.length}
             emptyState={t("exports.emptyTitle")}
           />
-          <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-            <div className="flex flex-wrap items-center gap-3">
-              <span>{t("exports.showing", { count: jobs.length })}</span>
-              <PageSizeSelector
-                pageSize={pageSize}
-                defaultPageSize={DEFAULT_PAGE_SIZE}
-                basePath="/exports"
-                baseSearch={baseQuery.toString()}
-              />
-            </div>
-            <Pagination className="mx-0 w-auto justify-start sm:justify-end">
-              <PaginationContent>
-                {previousHref ? (
-                  <PaginationItem>
-                    <PaginationPrevious
-                      href={previousHref}
-                      text={t("exports.pagePrevious")}
-                      variant="ghost"
-                      size="sm"
-                    />
-                  </PaginationItem>
-                ) : null}
-                <PaginationItem>
-                  <PaginationLink
-                    href={currentHref}
-                    isActive
-                    aria-label={tAll("common.pageNumber", {
-                      page: currentPage,
-                    })}
-                  >
-                    {currentPage}
-                  </PaginationLink>
-                </PaginationItem>
-                {nextHref ? (
-                  <PaginationItem>
-                    <PaginationNext
-                      href={nextHref}
-                      text={t("exports.pageNext")}
-                      variant="ghost"
-                      size="sm"
-                    />
-                  </PaginationItem>
-                ) : null}
-              </PaginationContent>
-            </Pagination>
-          </div>
+          <TablePagination
+            pageSize={pageSize}
+            defaultPageSize={TABLE_PAGE_SIZE_DEFAULT_WIDE}
+            basePath="/exports"
+            baseSearch={baseQuery.toString()}
+            currentPage={currentPage}
+            currentHref={currentHref}
+            previousHref={previousHref}
+            nextHref={nextHref}
+            previousLabel={t("exports.pagePrevious")}
+            nextLabel={t("exports.pageNext")}
+            pageNumberLabel={tAll("common.pageNumber", {
+              page: currentPage,
+            })}
+            ariaLabel={tAll("common.pagination")}
+            summary={t("exports.showing", { count: jobs.length })}
+          />
         </>
       )}
     </div>

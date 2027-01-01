@@ -19,15 +19,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { PageHeader } from "@/components/common/page-header";
-import { PageSizeSelector } from "@/components/data-table/page-size-selector";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
+import { TablePagination } from "@/components/data-table/table-pagination";
 import { ExportRequestDialog } from "@/components/reporting/export-request-dialog";
 import {
   coerceFilterRecord,
@@ -454,54 +446,23 @@ export default async function ReportDetailPage({
             resultCount={result.total}
             translate={tAll}
           />
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <PageSizeSelector
-              pageSize={pageSize}
-              defaultPageSize={REPORT_DEFAULT_PAGE_SIZE}
-              basePath={reportHref(definition.key)}
-              baseSearch={pageSizeBaseSearch}
-            />
-            {currentPage > 1 || hasNextPage ? (
-              <Pagination
-                className="mx-0 w-auto justify-start sm:justify-end"
-                aria-label={tAll("common.pagination")}
-              >
-                <PaginationContent>
-                  {previousHref ? (
-                    <PaginationItem>
-                      <PaginationPrevious
-                        href={previousHref}
-                        text={tAll("common.previous")}
-                        variant="ghost"
-                        size="sm"
-                      />
-                    </PaginationItem>
-                  ) : null}
-                  <PaginationItem>
-                    <PaginationLink
-                      href={currentHref}
-                      isActive
-                      aria-label={tAll("common.pageNumber", {
-                        page: currentPage,
-                      })}
-                    >
-                      {currentPage}
-                    </PaginationLink>
-                  </PaginationItem>
-                  {nextHref ? (
-                    <PaginationItem>
-                      <PaginationNext
-                        href={nextHref}
-                        text={tAll("common.next")}
-                        variant="ghost"
-                        size="sm"
-                      />
-                    </PaginationItem>
-                  ) : null}
-                </PaginationContent>
-              </Pagination>
-            ) : null}
-          </div>
+          <TablePagination
+            pageSize={pageSize}
+            defaultPageSize={REPORT_DEFAULT_PAGE_SIZE}
+            basePath={reportHref(definition.key)}
+            baseSearch={pageSizeBaseSearch}
+            currentPage={currentPage}
+            currentHref={currentHref}
+            previousHref={previousHref}
+            nextHref={nextHref}
+            previousLabel={tAll("common.previous")}
+            nextLabel={tAll("common.next")}
+            pageNumberLabel={tAll("common.pageNumber", {
+              page: currentPage,
+            })}
+            ariaLabel={tAll("common.pagination")}
+            showNavigation={currentPage > 1 || hasNextPage}
+          />
         </>
       ) : null}
       {result && result.rows.length === 0 ? (

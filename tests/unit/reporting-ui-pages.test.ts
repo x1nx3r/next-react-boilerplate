@@ -372,6 +372,7 @@ describe("report detail page guards and error mapping", () => {
     const firstHtml = renderToStaticMarkup(firstElement as ReactElement);
     expect(firstHtml).toContain("Showing 1-1 of 120");
     expect(firstHtml).toContain("status=ACTIVE&amp;page=2");
+    expect(firstHtml).toContain('data-testid="table-pagination"');
     expect(firstHtml).toContain('aria-label="Page 1"');
     expect(firstHtml).toMatch(/aria-current="page"[^>]*>1</);
 
@@ -553,6 +554,7 @@ describe("exports page guard and error mapping", () => {
       searchParams: Promise.resolve({ cursor: "cursor-1" }),
     });
     const html = renderToStaticMarkup(element as ReactElement);
+    expect(html).toContain('data-testid="table-pagination"');
     expect(html).toContain('aria-label="Navigasi halaman"');
     expect(html).not.toContain('aria-label="pagination"');
     expect(html).not.toContain('aria-label="Pagination"');

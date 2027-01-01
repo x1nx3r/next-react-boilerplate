@@ -5,6 +5,7 @@ import {
   REPORT_MAX_PAGE_SIZE,
 } from "@/lib/reporting/pagination";
 import type { ReportCatalogEntry, ReportColumn } from "@/lib/reporting/types";
+import { buildTableHref } from "@/lib/table/pagination";
 export type TranslateFn = (
   key: string,
   values?: Record<string, string | number>,
@@ -233,17 +234,17 @@ export function reportPageHref(
       search.append(key, value);
     }
   }
-  if (
-    pageSize !== undefined &&
-    pageSize !== REPORT_DEFAULT_PAGE_SIZE &&
-    pageSize >= 1 &&
-    pageSize <= REPORT_MAX_PAGE_SIZE
-  ) {
-    search.set("pageSize", String(pageSize));
-  }
-  if (page > 1) search.set("page", String(page));
-  const query = search.toString();
-  return query ? `${reportHref(reportKey)}?${query}` : reportHref(reportKey);
+  const validPageSize =
+    pageSize !== undefined && pageSize >= 1 && pageSize <= REPORT_MAX_PAGE_SIZE
+      ? pageSize
+      : undefined;
+  return buildTableHref({
+    basePath: reportHref(reportKey),
+    baseSearch: search,
+    pageSize: validPageSize,
+    defaultPageSize: REPORT_DEFAULT_PAGE_SIZE,
+    page,
+  });
 }
 export function groupCatalogByModule(
   entries: readonly ReportCatalogEntry[],

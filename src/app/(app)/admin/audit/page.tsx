@@ -3,20 +3,12 @@ import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
 import { DataTable } from "@/components/data-table/data-table";
-import { PageSizeSelector } from "@/components/data-table/page-size-selector";
+import { TablePagination } from "@/components/data-table/table-pagination";
 import {
   AuditEventRow,
   type AuditEventView,
 } from "@/components/identity/audit-event-row";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import {
   listAuditEvents,
   type ListAuditEventsFilters,
@@ -24,15 +16,14 @@ import {
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import { listIdentityUserOptions } from "@/lib/identity/queries";
-import {
-  encodeCursorHistory,
-  parseAuditSearchParams,
-  popCursorHistory,
-  pushCursorHistory,
-} from "@/lib/identity/schemas";
+import { parseAuditSearchParams } from "@/lib/identity/schemas";
 import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import type { DataTableColumn } from "@/lib/table/columns";
-import { parseTablePageSize } from "@/lib/table/pagination";
+import {
+  TABLE_PAGE_SIZE_DEFAULT_WIDE,
+  buildCursorPagination,
+  parseTablePageSize,
+} from "@/lib/table/pagination";
 import {
   getTableDateRangeFilter,
   getTableListFilter,
@@ -44,7 +35,6 @@ import {
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-const DEFAULT_PAGE_SIZE = 50;
 const LEGACY_FILTER_KEYS = [
   "actorUserId",
   "action",
@@ -173,7 +163,10 @@ export default async function AuditPage({
     },
   ];
   const tableQuery = parseTableQuery(params, columns);
-  const pageSize = parseTablePageSize(params.pageSize, DEFAULT_PAGE_SIZE);
+  const pageSize = parseTablePageSize(
+    params.pageSize,
+    TABLE_PAGE_SIZE_DEFAULT_WIDE,
+  );
   const occurredAt = getTableDateRangeFilter(tableQuery, "occurredAt");
   const actorIds = getTableListFilter(tableQuery, "actor");
   const actionSearch = getTableTextFilter(tableQuery, "action");
@@ -213,33 +206,19 @@ export default async function AuditPage({
     locale === "id" ? "id-ID" : "en-US",
     { dateStyle: "medium", timeStyle: "medium", timeZone: APP_TIME_ZONE },
   );
-  const baseSearch = tableQueryParams(tableQuery);
-  if (pageSize !== DEFAULT_PAGE_SIZE) {
-    baseSearch.set("pageSize", String(pageSize));
-  }
-  function hrefFor(cursor: string | null, history: string[]) {
-    const search = new URLSearchParams(baseSearch);
-    if (cursor) search.set("cursor", cursor);
-    const encoded = encodeCursorHistory(history);
-    if (encoded) search.set("history", encoded);
-    const qs = search.toString();
-    return qs ? `/admin/audit?${qs}` : "/admin/audit";
-  }
   const effectiveHistory = invalidCursor ? [] : auditParams.history;
   const effectiveCursor = invalidCursor ? null : auditParams.cursor;
-  const nextHref = result.nextCursor
-    ? hrefFor(
-        result.nextCursor,
-        pushCursorHistory(effectiveHistory, effectiveCursor),
-      )
-    : null;
-  const previous = popCursorHistory(effectiveHistory);
-  const previousHref =
-    effectiveHistory.length > 0
-      ? hrefFor(previous.cursor, previous.history)
-      : null;
-  const currentPage = effectiveHistory.length + 1;
-  const currentHref = hrefFor(effectiveCursor, effectiveHistory);
+  const baseSearch = tableQueryParams(tableQuery);
+  const { nextHref, previousHref, currentPage, currentHref } =
+    buildCursorPagination({
+      basePath: "/admin/audit",
+      baseSearch,
+      pageSize,
+      defaultPageSize: TABLE_PAGE_SIZE_DEFAULT_WIDE,
+      cursor: effectiveCursor,
+      history: effectiveHistory,
+      nextCursor: result.nextCursor,
+    });
   const events: AuditEventView[] = result.data.map((event) => ({
     id: event.id,
     occurredAt: event.occurredAt.toISOString(),
@@ -276,43 +255,20 @@ export default async function AuditPage({
         renderRow={(event) => <AuditEventRow event={event} />}
       />
       {events.length > 0 ? (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <PageSizeSelector
-            pageSize={pageSize}
-            defaultPageSize={DEFAULT_PAGE_SIZE}
-            basePath="/admin/audit"
-            baseSearch={baseSearch.toString()}
-          />
-          <Pagination className="mx-0 w-auto justify-start sm:justify-end">
-            <PaginationContent>
-              <PaginationItem>
-                <PaginationPrevious
-                  href={previousHref ?? undefined}
-                  text={tCommon("previous")}
-                  variant="outline"
-                  size="sm"
-                />
-              </PaginationItem>
-              <PaginationItem>
-                <PaginationLink
-                  href={currentHref}
-                  isActive
-                  aria-label={tCommon("pageNumber", { page: currentPage })}
-                >
-                  {currentPage}
-                </PaginationLink>
-              </PaginationItem>
-              <PaginationItem>
-                <PaginationNext
-                  href={nextHref ?? undefined}
-                  text={tCommon("next")}
-                  variant="outline"
-                  size="sm"
-                />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
-        </div>
+        <TablePagination
+          pageSize={pageSize}
+          defaultPageSize={TABLE_PAGE_SIZE_DEFAULT_WIDE}
+          basePath="/admin/audit"
+          baseSearch={baseSearch.toString()}
+          currentPage={currentPage}
+          currentHref={currentHref}
+          previousHref={previousHref}
+          nextHref={nextHref}
+          previousLabel={tCommon("previous")}
+          nextLabel={tCommon("next")}
+          pageNumberLabel={tCommon("pageNumber", { page: currentPage })}
+          ariaLabel={tCommon("pagination")}
+        />
       ) : null}
     </div>
   );

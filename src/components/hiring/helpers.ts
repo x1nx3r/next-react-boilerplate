@@ -1,7 +1,7 @@
 import {
   encodeCursorHistory,
   parseCursorHistory,
-} from "@/lib/identity/schemas";
+} from "@/lib/table/pagination";
 import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import type { VacancyView } from "@/lib/hiring/vacancies";
 import type { InterviewView } from "@/lib/hiring/interviews";

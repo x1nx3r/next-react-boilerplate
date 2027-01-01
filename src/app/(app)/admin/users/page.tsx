@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
 import { DataTable } from "@/components/data-table/data-table";
-import { PageSizeSelector } from "@/components/data-table/page-size-selector";
+import { TablePagination } from "@/components/data-table/table-pagination";
 import { CreateUserDialog } from "@/components/identity/create-user-dialog";
 import { StopImpersonationButton } from "@/components/identity/stop-impersonation-button";
 import { UserRowActions } from "@/components/identity/user-row-actions";
@@ -22,14 +22,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import {
@@ -41,10 +33,6 @@ import {
   listRelinkableEmployees,
 } from "@/lib/identity/queries";
 import {
-  encodeCursorHistory,
-  parseCursorHistory,
-  popCursorHistory,
-  pushCursorHistory,
   ACCOUNT_TYPES,
   USER_STATUSES,
   normalizeUserListFilters,
@@ -53,7 +41,12 @@ import { requireSession } from "@/lib/identity/session";
 import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import { DomainError } from "@/lib/platform/errors";
 import type { DataTableColumn } from "@/lib/table/columns";
-import { parseTablePageSize } from "@/lib/table/pagination";
+import {
+  TABLE_PAGE_SIZE_DEFAULT,
+  buildCursorPagination,
+  parseCursorHistory,
+  parseTablePageSize,
+} from "@/lib/table/pagination";
 import {
   getTableListFilter,
   getTableTextFilter,
@@ -64,7 +57,6 @@ import {
 import { RefreshUsersButton } from "./refresh-button";
 
 type SearchParams = Record<string, string | string[] | undefined>;
-const DEFAULT_PAGE_SIZE = 20;
 
 function firstParam(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return (value[0] ?? "").trim();
@@ -324,7 +316,7 @@ export default async function UsersPage({
   ];
   const tableQuery = parseTableQuery(params, columns);
   const search = firstParam(params.search);
-  const pageSize = parseTablePageSize(params.pageSize, DEFAULT_PAGE_SIZE);
+  const pageSize = parseTablePageSize(params.pageSize, TABLE_PAGE_SIZE_DEFAULT);
   const rawCursor = firstParam(params.cursor).slice(0, 64) || null;
   const history = parseCursorHistory(firstParam(params.history));
   const filters = normalizeUserListFilters({
@@ -380,30 +372,16 @@ export default async function UsersPage({
   const effectiveCursor = invalidCursor ? null : rawCursor;
   const searchBase = tableQueryParams(tableQuery);
   if (filters.search) searchBase.set("search", filters.search);
-  if (pageSize !== DEFAULT_PAGE_SIZE) {
-    searchBase.set("pageSize", String(pageSize));
-  }
-  function hrefFor(cursor: string | null, cursorHistory: string[]) {
-    const searchParams = new URLSearchParams(searchBase);
-    if (cursor) searchParams.set("cursor", cursor);
-    const encoded = encodeCursorHistory(cursorHistory);
-    if (encoded) searchParams.set("history", encoded);
-    const query = searchParams.toString();
-    return query ? `/admin/users?${query}` : "/admin/users";
-  }
-  const nextHref = users.nextCursor
-    ? hrefFor(
-        users.nextCursor,
-        pushCursorHistory(effectiveHistory, effectiveCursor),
-      )
-    : null;
-  const previous = popCursorHistory(effectiveHistory);
-  const previousHref =
-    effectiveHistory.length > 0
-      ? hrefFor(previous.cursor, previous.history)
-      : null;
-  const currentPage = effectiveHistory.length + 1;
-  const currentHref = hrefFor(effectiveCursor, effectiveHistory);
+  const { nextHref, previousHref, currentPage, currentHref } =
+    buildCursorPagination({
+      basePath: "/admin/users",
+      baseSearch: searchBase,
+      pageSize,
+      defaultPageSize: TABLE_PAGE_SIZE_DEFAULT,
+      cursor: effectiveCursor,
+      history: effectiveHistory,
+      nextCursor: users.nextCursor,
+    });
 
   companyOptions = companies.map((company) => ({
     id: company.id,
@@ -532,49 +510,21 @@ export default async function UsersPage({
         }}
       />
       {userRows.length > 0 ? (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <PageSizeSelector
-            pageSize={pageSize}
-            defaultPageSize={DEFAULT_PAGE_SIZE}
-            basePath="/admin/users"
-            baseSearch={searchBase.toString()}
-          />
-          {nextHref || previousHref ? (
-            <Pagination className="mx-0 w-auto justify-start sm:justify-end">
-              <PaginationContent>
-                <PaginationItem>
-                  {previousHref ? (
-                    <PaginationPrevious
-                      href={previousHref}
-                      text={tCommon("previous")}
-                      variant="ghost"
-                      size="sm"
-                    />
-                  ) : null}
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationLink
-                    href={currentHref}
-                    isActive
-                    aria-label={tCommon("pageNumber", { page: currentPage })}
-                  >
-                    {currentPage}
-                  </PaginationLink>
-                </PaginationItem>
-                <PaginationItem>
-                  {nextHref ? (
-                    <PaginationNext
-                      href={nextHref}
-                      text={tCommon("next")}
-                      variant="ghost"
-                      size="sm"
-                    />
-                  ) : null}
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          ) : null}
-        </div>
+        <TablePagination
+          pageSize={pageSize}
+          defaultPageSize={TABLE_PAGE_SIZE_DEFAULT}
+          basePath="/admin/users"
+          baseSearch={searchBase.toString()}
+          currentPage={currentPage}
+          currentHref={currentHref}
+          previousHref={previousHref}
+          nextHref={nextHref}
+          previousLabel={tCommon("previous")}
+          nextLabel={tCommon("next")}
+          pageNumberLabel={tCommon("pageNumber", { page: currentPage })}
+          ariaLabel={tCommon("pagination")}
+          showNavigation={Boolean(nextHref || previousHref)}
+        />
       ) : null}
     </div>
   );

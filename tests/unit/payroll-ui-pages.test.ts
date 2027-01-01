@@ -1,3 +1,4 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 class RedirectSignal extends Error {
@@ -42,10 +43,15 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => mocks.redirect(url),
   notFound: () => mocks.notFound(),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/payroll/compensations",
 }));
 vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => key,
   getLocale: async () => "en",
+}));
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string) => key,
 }));
 vi.mock("@/lib/identity/actor", () => ({
   requireActor: () => mocks.requireActor(),
@@ -260,9 +266,21 @@ describe("payroll page guards", () => {
       actor(["hris.payroll.compensation.read"]),
     );
     mocks.getPayrollCompanyMap.mockResolvedValue(new Map());
-    mocks.listPayrollCompensationEmployees.mockResolvedValue([]);
+    mocks.listPayrollCompensationEmployees.mockResolvedValue([
+      { id: "emp-1", label: "Alice", companyId: "company-1" },
+    ]);
     mocks.listCompensations.mockResolvedValue({
-      data: [],
+      data: [
+        {
+          id: "comp-1",
+          employeeId: "emp-1",
+          effectiveDate: new Date("2026-01-01T00:00:00.000Z"),
+          baseSalary: { toFixed: () => "1000000.00" },
+          allowances: null,
+          createdAt: new Date("2026-01-01T00:00:00.000Z"),
+          maskedFields: [],
+        },
+      ],
       nextCursor: null,
     });
     const page = await capture(
@@ -274,6 +292,9 @@ describe("payroll page guards", () => {
     expect(mocks.listCompensations).toHaveBeenCalledWith(
       expect.any(Object),
       expect.objectContaining({ limit: 10 }),
+    );
+    expect(renderToStaticMarkup(page as never)).toContain(
+      'data-testid="table-pagination"',
     );
   });
 

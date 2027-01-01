@@ -3,7 +3,7 @@ import { z } from "zod";
 import {
   encodeCursorHistory,
   parseCursorHistory,
-} from "@/lib/identity/schemas";
+} from "@/lib/table/pagination";
 import {
   EMPLOYMENT_STATUS_VALUES,
   GENDER_OPTIONS,

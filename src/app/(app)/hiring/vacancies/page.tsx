@@ -5,28 +5,17 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { PlusIcon } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { DataTable } from "@/components/data-table/data-table";
-import { PageSizeSelector } from "@/components/data-table/page-size-selector";
+import { TablePagination } from "@/components/data-table/table-pagination";
 import {
   firstSearchParam,
   formatDateTime,
-  parseHistoryParam,
-  serializeHistoryParam,
   type TranslateFn,
 } from "@/components/hiring/helpers";
 import { listHiringCompanies } from "@/components/hiring/queries";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
-import { popCursorHistory, pushCursorHistory } from "@/lib/identity/schemas";
 import { redirectHiringPageError } from "@/lib/hiring/ui-page";
 import {
   listVacancies,
@@ -35,7 +24,12 @@ import {
 import type { VacancyView } from "@/lib/hiring/vacancies";
 import { DomainError } from "@/lib/platform/errors";
 import type { DataTableColumn } from "@/lib/table/columns";
-import { parseTablePageSize } from "@/lib/table/pagination";
+import {
+  TABLE_PAGE_SIZE_DEFAULT,
+  buildCursorPagination,
+  parseCursorHistory,
+  parseTablePageSize,
+} from "@/lib/table/pagination";
 import {
   getTableDateRangeFilter,
   getTableListFilter,
@@ -47,7 +41,6 @@ import {
 } from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
-const DEFAULT_PAGE_SIZE = 20;
 
 const STATUS_VALUES = [
   "DRAFT",
@@ -209,10 +202,10 @@ export default async function HiringVacanciesPage({
     },
   ];
   const tableQuery = parseTableQuery(params, columns);
-  const pageSize = parseTablePageSize(params.pageSize, DEFAULT_PAGE_SIZE);
+  const pageSize = parseTablePageSize(params.pageSize, TABLE_PAGE_SIZE_DEFAULT);
   const q = firstSearchParam(params.q)?.slice(0, 100);
   const cursor = firstSearchParam(params.cursor);
-  const history = parseHistoryParam(params.history);
+  const history = parseCursorHistory(firstSearchParam(params.history));
   const title = getTableTextFilter(tableQuery, "title");
   const companyIds = getTableListFilter(tableQuery, "company");
   const headcount = getTableNumberRangeFilter(tableQuery, "headcount");
@@ -263,30 +256,16 @@ export default async function HiringVacanciesPage({
   const effectiveCursor = invalidCursor ? null : (cursor ?? null);
   const searchBase = tableQueryParams(tableQuery);
   if (q) searchBase.set("q", q);
-  if (pageSize !== DEFAULT_PAGE_SIZE) {
-    searchBase.set("pageSize", String(pageSize));
-  }
-  function hrefFor(cursorValue: string | null, historyValue: string[]) {
-    const search = new URLSearchParams(searchBase);
-    if (cursorValue) search.set("cursor", cursorValue);
-    const encoded = serializeHistoryParam(historyValue);
-    if (encoded) search.set("history", encoded);
-    const query = search.toString();
-    return query ? `/hiring/vacancies?${query}` : "/hiring/vacancies";
-  }
-  const nextHref = result.nextCursor
-    ? hrefFor(
-        result.nextCursor,
-        pushCursorHistory(effectiveHistory, effectiveCursor),
-      )
-    : null;
-  const previous = popCursorHistory(effectiveHistory);
-  const previousHref =
-    effectiveHistory.length > 0
-      ? hrefFor(previous.cursor, previous.history)
-      : null;
-  const currentPage = effectiveHistory.length + 1;
-  const currentHref = hrefFor(effectiveCursor, effectiveHistory);
+  const { nextHref, previousHref, currentPage, currentHref } =
+    buildCursorPagination({
+      basePath: "/hiring/vacancies",
+      baseSearch: searchBase,
+      pageSize,
+      defaultPageSize: TABLE_PAGE_SIZE_DEFAULT,
+      cursor: effectiveCursor,
+      history: effectiveHistory,
+      nextCursor: result.nextCursor,
+    });
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -325,51 +304,23 @@ export default async function HiringVacanciesPage({
         }}
       />
       {result.data.length > 0 || nextHref || previousHref ? (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <PageSizeSelector
-            pageSize={pageSize}
-            defaultPageSize={DEFAULT_PAGE_SIZE}
-            basePath="/hiring/vacancies"
-            baseSearch={searchBase.toString()}
-          />
-          {nextHref || previousHref ? (
-            <Pagination className="mx-0 w-auto justify-start sm:justify-end">
-              <PaginationContent>
-                <PaginationItem>
-                  {previousHref ? (
-                    <PaginationPrevious
-                      href={previousHref}
-                      text={tAll("common.previous")}
-                      variant="ghost"
-                      size="sm"
-                    />
-                  ) : null}
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationLink
-                    href={currentHref}
-                    isActive
-                    aria-label={tAll("common.pageNumber", {
-                      page: currentPage,
-                    })}
-                  >
-                    {currentPage}
-                  </PaginationLink>
-                </PaginationItem>
-                <PaginationItem>
-                  {nextHref ? (
-                    <PaginationNext
-                      href={nextHref}
-                      text={tAll("common.next")}
-                      variant="ghost"
-                      size="sm"
-                    />
-                  ) : null}
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          ) : null}
-        </div>
+        <TablePagination
+          pageSize={pageSize}
+          defaultPageSize={TABLE_PAGE_SIZE_DEFAULT}
+          basePath="/hiring/vacancies"
+          baseSearch={searchBase.toString()}
+          currentPage={currentPage}
+          currentHref={currentHref}
+          previousHref={previousHref}
+          nextHref={nextHref}
+          previousLabel={tAll("common.previous")}
+          nextLabel={tAll("common.next")}
+          pageNumberLabel={tAll("common.pageNumber", {
+            page: currentPage,
+          })}
+          ariaLabel={tAll("common.pagination")}
+          showNavigation={Boolean(nextHref || previousHref)}
+        />
       ) : null}
     </div>
   );

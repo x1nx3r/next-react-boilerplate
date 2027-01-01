@@ -1,10 +1,9 @@
 import type { Route } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
 import { DataTable } from "@/components/data-table/data-table";
-import { PageSizeSelector } from "@/components/data-table/page-size-selector";
+import { TablePagination } from "@/components/data-table/table-pagination";
 import { CompensationDialog } from "@/components/payroll/compensation-dialog";
 import {
   MASKED_VALUE,
@@ -19,7 +18,6 @@ import {
   listPayrollCompensationEmployees,
 } from "@/components/payroll/queries";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -34,7 +32,11 @@ import {
   type CompensationSortKey,
 } from "@/lib/payroll/compensations";
 import type { DataTableColumn } from "@/lib/table/columns";
-import { parseTablePageSize } from "@/lib/table/pagination";
+import {
+  TABLE_PAGE_SIZE_DEFAULT_WIDE,
+  buildTableHref,
+  parseTablePageSize,
+} from "@/lib/table/pagination";
 import {
   getTableDateRangeFilter,
   getTableListFilter,
@@ -45,7 +47,6 @@ import {
 } from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
-const DEFAULT_PAGE_SIZE = 50;
 
 type CompensationRow = {
   id: string;
@@ -128,7 +129,10 @@ export default async function PayrollCompensationsPage({
     tenantId: actor.tenantId,
   });
   const cursor = firstParam(query.cursor);
-  const pageSize = parseTablePageSize(query.pageSize, DEFAULT_PAGE_SIZE);
+  const pageSize = parseTablePageSize(
+    query.pageSize,
+    TABLE_PAGE_SIZE_DEFAULT_WIDE,
+  );
   const [t, locale, companyMap, employeesResult] = await Promise.all([
     getTranslations("payroll.compensations"),
     getLocale(),
@@ -316,14 +320,23 @@ export default async function PayrollCompensationsPage({
   const baseQuery = toSearchParams(query);
   baseQuery.delete("cursor");
   baseQuery.delete("history");
-  function compensationHref(targetCursor: string | null): Route {
-    const search = new URLSearchParams(baseQuery);
-    if (targetCursor) search.set("cursor", targetCursor);
-    const params = search.toString();
-    return (
-      params ? `/payroll/compensations?${params}` : "/payroll/compensations"
-    ) as Route;
-  }
+  const previousHref = cursor
+    ? buildTableHref({
+        basePath: "/payroll/compensations",
+        baseSearch: baseQuery,
+        pageSize,
+        defaultPageSize: TABLE_PAGE_SIZE_DEFAULT_WIDE,
+      })
+    : null;
+  const nextHref = result.nextCursor
+    ? buildTableHref({
+        basePath: "/payroll/compensations",
+        baseSearch: baseQuery,
+        pageSize,
+        defaultPageSize: TABLE_PAGE_SIZE_DEFAULT_WIDE,
+        cursor: result.nextCursor,
+      })
+    : null;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -359,30 +372,18 @@ export default async function PayrollCompensationsPage({
         />
       )}
       {viewRows.length > 0 || cursor || result.nextCursor ? (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <PageSizeSelector
-            pageSize={pageSize}
-            defaultPageSize={DEFAULT_PAGE_SIZE}
-            basePath="/payroll/compensations"
-            baseSearch={baseQuery.toString()}
-          />
-          <div className="flex items-center gap-2">
-            {cursor ? (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={compensationHref(null)}>
-                  {t("pagination.first")}
-                </Link>
-              </Button>
-            ) : null}
-            {result.nextCursor ? (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={compensationHref(result.nextCursor)}>
-                  {t("pagination.next")}
-                </Link>
-              </Button>
-            ) : null}
-          </div>
-        </div>
+        <TablePagination
+          pageSize={pageSize}
+          defaultPageSize={TABLE_PAGE_SIZE_DEFAULT_WIDE}
+          basePath="/payroll/compensations"
+          baseSearch={baseQuery.toString()}
+          previousHref={previousHref}
+          nextHref={nextHref}
+          previousLabel={t("pagination.first")}
+          nextLabel={t("pagination.next")}
+          showPageNumber={false}
+          showNavigation={Boolean(cursor || result.nextCursor)}
+        />
       ) : null}
     </div>
   );

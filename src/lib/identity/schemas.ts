@@ -1,5 +1,16 @@
 import { z } from "zod";
-import { TABLE_PAGE_SIZE_MAX } from "@/lib/table/pagination";
+import {
+  TABLE_PAGE_SIZE_MAX,
+  parseCursorHistory,
+} from "@/lib/table/pagination";
+
+export {
+  CURSOR_HISTORY_ROOT,
+  encodeCursorHistory,
+  parseCursorHistory,
+  popCursorHistory,
+  pushCursorHistory,
+} from "@/lib/table/pagination";
 
 export const ACCOUNT_TYPES = [
   "PLATFORM_ADMIN",
@@ -557,44 +568,6 @@ export function parseAuditSearchParams(
     to,
     cursor: firstParam(input.cursor).slice(0, 64) || null,
     history: parseCursorHistory(firstParam(input.history)),
-  };
-}
-
-export const CURSOR_HISTORY_ROOT = "_";
-
-/** Cursor stack encoding; an empty string marks the first page (no cursor). */
-export function parseCursorHistory(value?: string | null): string[] {
-  if (!value) return [];
-  return value
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter((entry) => entry.length > 0)
-    .map((entry) => (entry === CURSOR_HISTORY_ROOT ? "" : entry))
-    .slice(-50);
-}
-
-export function encodeCursorHistory(history: readonly string[]): string {
-  return history
-    .map((entry) => (entry === "" ? CURSOR_HISTORY_ROOT : entry))
-    .join(",");
-}
-
-export function pushCursorHistory(
-  history: readonly string[],
-  currentCursor: string | null,
-): string[] {
-  return [...history, currentCursor ?? ""];
-}
-
-export function popCursorHistory(history: readonly string[]): {
-  history: string[];
-  cursor: string | null;
-} {
-  if (history.length === 0) return { history: [], cursor: null };
-  const last = history[history.length - 1];
-  return {
-    history: history.slice(0, -1),
-    cursor: last === "" ? null : last,
   };
 }
 

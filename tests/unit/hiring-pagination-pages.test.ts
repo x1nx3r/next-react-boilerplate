@@ -164,6 +164,7 @@ describe("hiring cursor pagination", () => {
       nextCursor: "cursor-1",
     });
     const page1 = await renderHtml(HiringCandidatesPage, {});
+    expect(page1).toContain('data-testid="table-pagination"');
     expect(page1).toMatch(/aria-label="Page 1"[^>]*>1</);
     const nextHref = /href="([^"]*cursor=cursor-1[^"]*)"/.exec(page1)?.[1];
     expect(nextHref).toBeDefined();
@@ -192,6 +193,7 @@ describe("hiring cursor pagination", () => {
       nextCursor: "cursor-1",
     });
     const page1 = await renderHtml(HiringVacanciesPage, {});
+    expect(page1).toContain('data-testid="table-pagination"');
     expect(page1).toMatch(/aria-label="Page 1"[^>]*>1</);
     const nextHref = /href="([^"]*cursor=cursor-1[^"]*)"/.exec(page1)?.[1];
     expect(nextHref).toBeDefined();

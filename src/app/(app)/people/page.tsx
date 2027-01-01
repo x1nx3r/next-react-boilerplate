@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { PlusIcon } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { DataTable } from "@/components/data-table/data-table";
-import { PageSizeSelector } from "@/components/data-table/page-size-selector";
+import { TablePagination } from "@/components/data-table/table-pagination";
 import { MaskedValue } from "@/components/people/masked-value";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -16,21 +16,8 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
-import {
-  encodeCursorHistory,
-  popCursorHistory,
-  pushCursorHistory,
-} from "@/lib/identity/schemas";
 import { EMPLOYMENT_STATUS_VALUES } from "@/lib/people/employee-schemas";
 import {
   listEmployees,
@@ -44,7 +31,11 @@ import {
 } from "@/lib/people/ui-helpers";
 import { listDirectoryOrgUnits } from "@/lib/people/ui-queries";
 import type { DataTableColumn } from "@/lib/table/columns";
-import { parseTablePageSize } from "@/lib/table/pagination";
+import {
+  TABLE_PAGE_SIZE_DEFAULT,
+  buildCursorPagination,
+  parseTablePageSize,
+} from "@/lib/table/pagination";
 import {
   getTableListFilter,
   getTableTextFilter,
@@ -55,7 +46,6 @@ import {
 } from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
-const DEFAULT_PAGE_SIZE = 20;
 type PeopleRow = Awaited<ReturnType<typeof listEmployees>>["data"][number];
 
 function firstParam(value: string | string[] | undefined): string {
@@ -217,7 +207,7 @@ export default async function PeoplePage({
   ];
   const tableQuery = parseTableQuery(params, columns);
   const legacyQuery = parsePeopleSearchParams(params);
-  const pageSize = parseTablePageSize(params.pageSize, DEFAULT_PAGE_SIZE);
+  const pageSize = parseTablePageSize(params.pageSize, TABLE_PAGE_SIZE_DEFAULT);
   const employeeCodeFilter = getTableTextFilter(tableQuery, "employeeCode");
   const nameFilter = getTableTextFilter(tableQuery, "legalName");
   const positionFilter = getTableTextFilter(tableQuery, "position");
@@ -267,30 +257,16 @@ export default async function PeoplePage({
   const effectiveHistory = invalidCursor ? [] : legacyQuery.history;
   const searchBase = tableQueryParams(tableQuery);
   if (legacyQuery.q) searchBase.set("q", legacyQuery.q);
-  if (pageSize !== DEFAULT_PAGE_SIZE) {
-    searchBase.set("pageSize", String(pageSize));
-  }
-  function hrefFor(cursor: string | null, history: string[]) {
-    const search = new URLSearchParams(searchBase);
-    if (cursor) search.set("cursor", cursor);
-    const encoded = encodeCursorHistory(history);
-    if (encoded) search.set("history", encoded);
-    const query = search.toString();
-    return query ? `/people?${query}` : "/people";
-  }
-  const nextHref = result.nextCursor
-    ? hrefFor(
-        result.nextCursor,
-        pushCursorHistory(effectiveHistory, effectiveCursor),
-      )
-    : null;
-  const previous = popCursorHistory(effectiveHistory);
-  const previousHref =
-    effectiveHistory.length > 0
-      ? hrefFor(previous.cursor, previous.history)
-      : null;
-  const currentPage = effectiveHistory.length + 1;
-  const currentHref = hrefFor(effectiveCursor, effectiveHistory);
+  const { nextHref, previousHref, currentPage, currentHref } =
+    buildCursorPagination({
+      basePath: "/people",
+      baseSearch: searchBase,
+      pageSize,
+      defaultPageSize: TABLE_PAGE_SIZE_DEFAULT,
+      cursor: effectiveCursor,
+      history: effectiveHistory,
+      nextCursor: result.nextCursor,
+    });
   const rows = result.data;
   const hasMaskedFields = rows.some(
     (row) => (row.maskedFields?.length ?? 0) > 0,
@@ -361,43 +337,20 @@ export default async function PeoplePage({
               placeholder: t("searchPlaceholder"),
             }}
           />
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <PageSizeSelector
-              pageSize={pageSize}
-              defaultPageSize={DEFAULT_PAGE_SIZE}
-              basePath="/people"
-              baseSearch={searchBase.toString()}
-            />
-            <Pagination className="mx-0 w-auto justify-start sm:justify-end">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    href={previousHref ?? undefined}
-                    text={tCommon("previous")}
-                    variant="outline"
-                    size="sm"
-                  />
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationLink
-                    href={currentHref}
-                    isActive
-                    aria-label={tCommon("pageNumber", { page: currentPage })}
-                  >
-                    {currentPage}
-                  </PaginationLink>
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationNext
-                    href={nextHref ?? undefined}
-                    text={tCommon("next")}
-                    variant="outline"
-                    size="sm"
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          </div>
+          <TablePagination
+            pageSize={pageSize}
+            defaultPageSize={TABLE_PAGE_SIZE_DEFAULT}
+            basePath="/people"
+            baseSearch={searchBase.toString()}
+            currentPage={currentPage}
+            currentHref={currentHref}
+            previousHref={previousHref}
+            nextHref={nextHref}
+            previousLabel={tCommon("previous")}
+            nextLabel={tCommon("next")}
+            pageNumberLabel={tCommon("pageNumber", { page: currentPage })}
+            ariaLabel={tCommon("pagination")}
+          />
         </>
       )}
     </div>

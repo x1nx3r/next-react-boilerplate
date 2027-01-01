@@ -1,7 +1,7 @@
 # 53 — Table page-size selector
 
 - Date: 2027-01-01
-- Status: deployed to trial (`bcf17f6`); production not deployed yet
+- Status: centralized pagination refactor ready for trial; prior release `bcf17f6` on trial, production not deployed yet
 - Builds on: [`50-data-table-p2-migration.md`](50-data-table-p2-migration.md),
   [`51-data-table-p3-p4-migration.md`](51-data-table-p3-p4-migration.md)
 
@@ -28,10 +28,20 @@
   - `50` for `/admin/audit`, `/exports`, `/notifications`,
     `/payroll/compensations` and `/reports/[key]`.
 
-## 2. Shared control
+## 2. Shared control and centralized pagination
 
-`src/components/data-table/page-size-selector.tsx` is used by every paginated
-table footer:
+`src/lib/table/pagination.ts` owns the shared pagination helpers:
+
+- page-size constants (defaults `20` / `50`, maximum `200`);
+- `parseTablePageSize` / `clampTablePageSize`;
+- cursor-history parsing, encoding, push and pop helpers;
+- `buildTableHref` for cursor/offset URLs without losing filters, sorts or
+  route-specific params;
+- `buildCursorPagination` for previous/current/next links, including the
+  exports direct-cursor mode and standard history stack mode.
+
+`src/components/data-table/page-size-selector.tsx` renders the page-size
+control used by the shared footer:
 
 - `10`, `50` and `100` preset links.
 - `−` / `+` steppers stepping by `10`, clamped to `1–200`.
@@ -39,6 +49,18 @@ table footer:
   Enter; invalid values mark the input `aria-invalid` and keep Apply disabled.
 - The active preset carries `aria-current="true"`. Controls use existing
   semantic tokens and Altics icons.
+
+`src/components/data-table/table-pagination.tsx` is the single footer used by
+all nine paginated pages. It combines the summary text, page-size selector and
+previous/page/next controls, exposes `data-testid="table-pagination"` as a
+stable integration hook, and preserves the existing localized labels and
+`aria-current` semantics.
+
+`src/components/reporting/helpers.ts` keeps `reportPageHref` for report filter
+URLs but delegates URL assembly to `buildTableHref`. Cursor-history helpers are
+owned by `src/lib/table/pagination.ts` and re-exported from
+`src/lib/identity/schemas.ts` and `src/components/notifications/helpers.ts` for
+existing callers.
 
 Five new i18n keys were added to both locales under `table.pageSize`
 (`label`, `presets`, `custom`, `decrease`, `increase`). The UI hardening ledger
@@ -64,7 +86,9 @@ accepting `page` + `pageSize` with the existing `200` maximum.
 ## 4. Verification
 
 - `make lint` passes (ESLint, i18n parity `4031`, Prettier, TypeScript).
-- Targeted Vitest suite: 124 tests across page-size helpers/component, report
-  page/helpers, hiring pagination pages, audit page state, payroll pages,
-  notifications helpers, identity schema normalization, data table UI and UI
-  hardening.
+- Targeted Vitest suite: 134 tests across pagination helpers, shared footer,
+  report pages/helpers, hiring pages, audit, payroll, notifications, people,
+  users, identity schemas, data-table UI and hardening.
+- Pagination coverage no longer scans page source for `Pagination*` component
+  names. `TablePagination` is tested through rendered roles/links, and all nine
+  paginated pages render `[data-testid="table-pagination"]` in page tests.

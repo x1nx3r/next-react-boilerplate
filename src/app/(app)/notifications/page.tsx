@@ -3,28 +3,17 @@ import type { Route } from "next";
 import { BellOff01Icon } from "@x1nx3r/altics-react-icons";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
-import { PageSizeSelector } from "@/components/data-table/page-size-selector";
+import { TablePagination } from "@/components/data-table/table-pagination";
 import { MarkAllReadButton } from "@/components/notifications/mark-all-read-button";
 import { NotificationFeed } from "@/components/notifications/notification-feed";
 import {
   NOTIFICATIONS_PAGE_SIZE,
   buildNotificationsHref,
   firstSearchParam,
-  parseCursorHistory,
   parseUnreadOnlyParam,
-  popCursorHistory,
-  pushCursorHistory,
 } from "@/components/notifications/helpers";
 import { getUnreadNotificationCount } from "@/components/notifications/queries";
 import { Button } from "@/components/ui/button";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import {
   Empty,
   EmptyContent,
@@ -35,7 +24,11 @@ import {
 } from "@/components/ui/empty";
 import { requireActor } from "@/lib/identity/actor";
 import { listNotifications } from "@/lib/notifications/queries";
-import { parseTablePageSize } from "@/lib/table/pagination";
+import {
+  buildCursorPagination,
+  parseCursorHistory,
+  parseTablePageSize,
+} from "@/lib/table/pagination";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -61,31 +54,17 @@ export default async function NotificationsPage({
     }),
   ]);
   const notifications = result.data;
-  const nextHref = result.nextCursor
-    ? buildNotificationsHref({
-        unreadOnly,
-        cursor: result.nextCursor,
-        history: pushCursorHistory(history, rawCursor),
-        pageSize,
-      })
-    : null;
-  const previous = popCursorHistory(history);
-  const previousHref =
-    history.length > 0
-      ? buildNotificationsHref({
-          unreadOnly,
-          cursor: previous.cursor,
-          history: previous.history,
-          pageSize,
-        })
-      : null;
-  const currentPage = history.length + 1;
-  const currentHref = buildNotificationsHref({
-    unreadOnly,
-    cursor: rawCursor,
-    history,
-    pageSize,
-  });
+  const pageSizeBaseSearch = unreadOnly ? "unreadOnly=1" : "";
+  const { nextHref, previousHref, currentPage, currentHref } =
+    buildCursorPagination({
+      basePath: "/notifications",
+      baseSearch: pageSizeBaseSearch,
+      pageSize,
+      defaultPageSize: NOTIFICATIONS_PAGE_SIZE,
+      cursor: rawCursor,
+      history,
+      nextCursor: result.nextCursor,
+    });
   const allHref = buildNotificationsHref({
     unreadOnly: false,
     cursor: null,
@@ -98,7 +77,6 @@ export default async function NotificationsPage({
     history: [],
     pageSize,
   });
-  const pageSizeBaseSearch = unreadOnly ? "unreadOnly=1" : "";
 
   return (
     <div className="flex flex-col gap-6">
@@ -183,51 +161,22 @@ export default async function NotificationsPage({
               noBody: t("noBody"),
             }}
           />
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="text-sm text-muted-foreground">
-                {t("showing", { count: notifications.length })}
-              </p>
-              <PageSizeSelector
-                pageSize={pageSize}
-                defaultPageSize={NOTIFICATIONS_PAGE_SIZE}
-                basePath="/notifications"
-                baseSearch={pageSizeBaseSearch}
-              />
-            </div>
-            <Pagination className="mx-0 w-auto justify-start sm:justify-end">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    href={previousHref ?? undefined}
-                    text={tCommon("previous")}
-                    variant="outline"
-                    size="sm"
-                    className="h-11 min-w-11 sm:h-8 sm:min-w-0"
-                  />
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationLink
-                    href={currentHref}
-                    isActive
-                    aria-label={tCommon("pageNumber", { page: currentPage })}
-                    className="size-11 sm:size-9"
-                  >
-                    {currentPage}
-                  </PaginationLink>
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationNext
-                    href={nextHref ?? undefined}
-                    text={tCommon("next")}
-                    variant="outline"
-                    size="sm"
-                    className="h-11 min-w-11 sm:h-8 sm:min-w-0"
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          </div>
+          <TablePagination
+            pageSize={pageSize}
+            defaultPageSize={NOTIFICATIONS_PAGE_SIZE}
+            basePath="/notifications"
+            baseSearch={pageSizeBaseSearch}
+            currentPage={currentPage}
+            currentHref={currentHref}
+            previousHref={previousHref}
+            nextHref={nextHref}
+            previousLabel={tCommon("previous")}
+            nextLabel={tCommon("next")}
+            pageNumberLabel={tCommon("pageNumber", { page: currentPage })}
+            ariaLabel={tCommon("pagination")}
+            summary={t("showing", { count: notifications.length })}
+            touchTarget
+          />
         </>
       )}
     </div>

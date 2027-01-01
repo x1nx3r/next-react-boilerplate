@@ -1536,30 +1536,6 @@ describe("W8.D heading, dialog, boundary and token hygiene", () => {
       't("breadcrumb")',
     );
     for (const file of [
-      "src/app/(app)/exports/page.tsx",
-      "src/app/(app)/admin/audit/page.tsx",
-      "src/app/(app)/notifications/page.tsx",
-      "src/app/(app)/people/page.tsx",
-      "src/app/(app)/hiring/candidates/page.tsx",
-      "src/app/(app)/hiring/vacancies/page.tsx",
-    ]) {
-      const source = read(file);
-      expect(source, file).toContain("PaginationPrevious");
-      expect(source, file).toContain("PaginationNext");
-      expect(source, file).toContain("PaginationLink");
-      expect(source, file).toContain("isActive");
-      expect(source, file).toContain("pageNumber");
-    }
-    for (const file of [
-      "src/app/(app)/hiring/candidates/page.tsx",
-      "src/app/(app)/hiring/vacancies/page.tsx",
-    ]) {
-      const source = read(file);
-      expect(source, file).toContain("<Pagination ");
-      expect(source, file).toContain("PaginationContent");
-      expect(source, file).toContain("PaginationItem");
-    }
-    for (const file of [
       "src/components/app-shell/theme-toggle.tsx",
       "src/components/app-shell/locale-switcher.tsx",
     ]) {
@@ -1572,7 +1548,7 @@ describe("W8.D heading, dialog, boundary and token hygiene", () => {
     expect(read("src/components/ui/table.tsx")).toContain("overflow-x-auto");
     for (const file of appFiles) {
       const source = read(file);
-      if (!source.includes("<Table")) continue;
+      if (!/<Table(?=[\s>])/.test(source)) continue;
       expect(source, file).toContain("overflow-x-auto rounded-lg border");
     }
     for (const file of productFiles) {
