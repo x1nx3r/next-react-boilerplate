@@ -148,8 +148,8 @@ describe("W6.A report artifact rendering", () => {
     filters: { orgUnitId: "org-1" },
   };
   const generatedAt = new Date("2026-06-01T10:00:00.000Z");
-  it("renders an XLSX workbook with data rows and metadata sheet", () => {
-    const bytes = renderReportXlsx({
+  it("renders an XLSX workbook with data rows and metadata sheet", async () => {
+    const bytes = await renderReportXlsx({
       result,
       jobId: "job-1",
       generatedAt,
@@ -207,8 +207,8 @@ describe("W6.A report artifact rendering", () => {
     });
     expect(nonSensitive).not.toContain("CONFIDENTIAL");
   });
-  it("renders both formats through the artifact helper", () => {
-    const xlsx = renderArtifactForFormat(
+  it("renders both formats through the artifact helper", async () => {
+    const xlsx = await renderArtifactForFormat(
       { result, jobId: "j", generatedAt, filters: {} },
       "XLSX",
     );
@@ -220,7 +220,7 @@ describe("W6.A report artifact rendering", () => {
       "employeeCode",
       "legalName",
     ]);
-    const html = renderArtifactForFormat(
+    const html = await renderArtifactForFormat(
       { result, jobId: "j", generatedAt, filters: {} },
       "HTML",
     );

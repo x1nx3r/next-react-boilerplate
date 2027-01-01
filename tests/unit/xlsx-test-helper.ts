@@ -152,11 +152,23 @@ function sheetPath(bytes: Uint8Array, sheetName: string): string {
   return target.startsWith("/") ? target.slice(1) : `xl/${target}`;
 }
 
+function readSharedStrings(entries: Map<string, Uint8Array>): string[] {
+  const raw = entries.get("xl/sharedStrings.xml");
+  if (!raw) return [];
+  const xml = Buffer.from(raw).toString("utf8");
+  return [...xml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map((match) =>
+    [...(match[1] ?? "").matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)]
+      .map((part) => decodeXml(part[1] ?? ""))
+      .join(""),
+  );
+}
+
 export function readXlsxSheetCells(
   bytes: Uint8Array,
   sheetName: string,
 ): ParsedXlsxRow[] {
   const entries = readZipEntries(bytes);
+  const sharedStrings = readSharedStrings(entries);
   const xml = Buffer.from(
     entries.get(sheetPath(bytes, sheetName)) ?? [],
   ).toString("utf8");
@@ -181,6 +193,20 @@ export function readXlsxSheetCells(
           row: rowNumber,
           type: "string",
           value: decodeXml(text),
+          ...(style ? { style } : {}),
+        });
+      } else if (typeAttribute === "s" || typeAttribute === "str") {
+        const indexText = /<v>([\s\S]*?)<\/v>/.exec(body)?.[1] ?? "";
+        const value =
+          typeAttribute === "s"
+            ? (sharedStrings[Number(indexText)] ?? "")
+            : decodeXml(indexText);
+        cells.push({
+          ref,
+          column: columnIndexFromReference(ref),
+          row: rowNumber,
+          type: "string",
+          value,
           ...(style ? { style } : {}),
         });
       } else if (typeAttribute === "b") {

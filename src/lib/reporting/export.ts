@@ -927,7 +927,7 @@ async function processExportJob(
         tx,
       );
       const format = job.format === "HTML" ? "HTML" : "XLSX";
-      const artifact = renderArtifactForFormat(
+      const artifact = await renderArtifactForFormat(
         {
           result,
           jobId: job.id,

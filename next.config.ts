@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
   typedRoutes: true,
   reactCompiler: true,
   devIndicators: false,
+  serverExternalPackages: ["exceljs"],
   experimental: {
     turbopackFileSystemCacheForBuild: false,
     // W2.6: leave attachment multipart uploads are capped at
