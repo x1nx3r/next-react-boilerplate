@@ -8,6 +8,7 @@ import {
   requirePermission,
 } from "@/lib/identity/authorize";
 import { maskPersonFields } from "@/lib/identity/mask";
+import { domainError } from "@/lib/platform/errors";
 import {
   assertEmployeeInScope,
   employeeScopeWhere,
@@ -36,7 +37,7 @@ export async function listIdentityUsers(
   requirePermission(actor, "hris.identity.user.read");
   const filters = normalizeUserListFilters(rawFilters);
   const tenantIds = await getAllowedTenantIds(actor);
-  if (tenantIds.length === 0) return [];
+  if (tenantIds.length === 0) return { data: [], nextCursor: null };
   const [scopeWhere, resolvedActorEmployeeId, directReportIds] =
     await Promise.all([
       employeeScopeWhere(actor),
@@ -53,6 +54,16 @@ export async function listIdentityUsers(
     }
   }
   const now = new Date();
+  const limit = Math.min(Math.max(filters.limit ?? 20, 1), 100);
+  if (filters.cursor) {
+    const cursorRow = await prisma.user.findFirst({
+      where: { id: filters.cursor, tenantId: { in: tenantIds } },
+      select: { id: true },
+    });
+    if (!cursorRow) {
+      throw domainError("VALIDATION_FAILED", { cursor: "invalid_cursor" });
+    }
+  }
   const userWhere = {
     tenantId: { in: tenantIds },
     ...(filters.statuses && filters.statuses.length > 0
@@ -105,7 +116,7 @@ export async function listIdentityUsers(
         { id: filters.sort.direction },
       ]
     : [{ createdAt: "desc" as const }, { id: "desc" as const }];
-  const [users, employees] = await Promise.all([
+  const [rawUsers, employees] = await Promise.all([
     prisma.user.findMany({
       where: userWhere,
       include: {
@@ -129,7 +140,8 @@ export async function listIdentityUsers(
         },
       },
       orderBy,
-      take: 100,
+      take: limit + 1,
+      ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
     }),
     prisma.employee.findMany({
       where: scopeWhere,
@@ -151,6 +163,10 @@ export async function listIdentityUsers(
       },
     }),
   ]);
+  const hasMore = rawUsers.length > limit;
+  const users = hasMore ? rawUsers.slice(0, limit) : rawUsers;
+  const nextCursor =
+    hasMore && users.length > 0 ? (users[users.length - 1]?.id ?? null) : null;
   const isHr = can(actor, "hris.employee.update");
   const employeesByEmail = new Map<string, (typeof employees)[number]>();
   for (const employee of employees) {
@@ -158,7 +174,7 @@ export async function listIdentityUsers(
     if (email) employeesByEmail.set(email, employee);
   }
   const scopeActor = { ...actor, allowedTenantIds: tenantIds };
-  return users
+  const data = users
     .filter(
       (user) =>
         user.tenantId != null &&
@@ -185,6 +201,7 @@ export async function listIdentityUsers(
         },
       };
     });
+  return { data, nextCursor };
 }
 
 export type EmployeeInvitationTarget = {

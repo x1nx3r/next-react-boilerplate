@@ -3,16 +3,14 @@ import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PlusIcon } from "@x1nx3r/altics-react-icons";
-import { ClickableTableRow } from "@/components/common/clickable-table-row";
 import { PageHeader } from "@/components/common/page-header";
-import type { TranslateFn } from "@/components/hiring/helpers";
+import { DataTable } from "@/components/data-table/data-table";
 import {
-  buildHiringHref,
   firstSearchParam,
   formatDateTime,
   parseHistoryParam,
-  parseVacancyStatusFilter,
   serializeHistoryParam,
+  type TranslateFn,
 } from "@/components/hiring/helpers";
 import { listHiringCompanies } from "@/components/hiring/queries";
 import { Badge } from "@/components/ui/badge";
@@ -25,27 +23,26 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import { popCursorHistory, pushCursorHistory } from "@/lib/identity/schemas";
 import { redirectHiringPageError } from "@/lib/hiring/ui-page";
-import { listVacancies } from "@/lib/hiring/vacancy-queries";
+import {
+  listVacancies,
+  type ListVacanciesFilter,
+} from "@/lib/hiring/vacancy-queries";
+import type { VacancyView } from "@/lib/hiring/vacancies";
 import { DomainError } from "@/lib/platform/errors";
+import type { DataTableColumn } from "@/lib/table/columns";
+import {
+  getTableDateRangeFilter,
+  getTableListFilter,
+  getTableNumberRangeFilter,
+  getTableTextFilter,
+  parseTableQuery,
+  tableQueryParams,
+  toSearchParams,
+} from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -63,6 +60,16 @@ function statusVariant(status: string) {
   return "secondary" as const;
 }
 
+function legacyVacanciesRedirect(params: SearchParams): string | null {
+  const status = firstSearchParam(params.status);
+  if (!status) return null;
+  const search = toSearchParams(params);
+  search.delete("status");
+  if (!search.has("f.status")) search.set("f.status", status);
+  const query = search.toString();
+  return query ? `/hiring/vacancies?${query}` : "/hiring/vacancies";
+}
+
 export default async function HiringVacanciesPage({
   searchParams,
 }: {
@@ -72,16 +79,159 @@ export default async function HiringVacanciesPage({
   if (!can(actor, "hris.hiring.vacancy.read")) {
     redirect("/403");
   }
+  const legacyRedirect = legacyVacanciesRedirect(params);
+  if (legacyRedirect) redirect(legacyRedirect as Route);
+
   const canEdit = can(actor, "hris.hiring.vacancy.edit");
-  const statusFilter = parseVacancyStatusFilter(
-    firstSearchParam(params.status),
+  const [tRaw, tAllRaw, locale, companies] = await Promise.all([
+    getTranslations("hiring"),
+    getTranslations(),
+    getLocale(),
+    listHiringCompanies(actor),
+  ]);
+  const t = tRaw as unknown as TranslateFn;
+  const tAll = tAllRaw as unknown as TranslateFn;
+  const companyLabels = new Map(
+    companies.map((company) => [
+      company.id,
+      `${company.code} — ${company.name}`,
+    ]),
   );
-  const q = firstSearchParam(params.q);
+  const companyTimezones = new Map(
+    companies.map((company) => [company.id, company.timezone]),
+  );
+  const companyOptions = companies.map((company) => ({
+    value: company.id,
+    label: `${company.code} — ${company.name}`,
+  }));
+  const columns: DataTableColumn<VacancyView>[] = [
+    {
+      key: "title",
+      header: t("vacancies.columns.title"),
+      type: "text",
+      sortKey: "title",
+      render: (vacancy) => (
+        <Link
+          href={`/hiring/vacancies/${vacancy.vacancyId}` as Route}
+          className="font-medium underline-offset-4 hover:underline"
+        >
+          {vacancy.title}
+        </Link>
+      ),
+    },
+    {
+      key: "company",
+      header: t("vacancies.columns.company"),
+      type: "reference",
+      sortKey: "company",
+      filter:
+        companyOptions.length > 0
+          ? { kind: "reference", options: companyOptions }
+          : false,
+      render: (vacancy) => (
+        <span className="text-sm">
+          {companyLabels.get(vacancy.companyId) ?? "—"}
+        </span>
+      ),
+    },
+    {
+      key: "headcount",
+      header: t("vacancies.columns.headcount"),
+      type: "number",
+      sortKey: "headcount",
+      align: "right",
+      render: (vacancy) => vacancy.headcount,
+    },
+    {
+      key: "status",
+      header: t("vacancies.columns.status"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: STATUS_VALUES.map((status) => ({
+          value: status,
+          label: t(`enums.vacancyStatus.${status}`),
+        })),
+      },
+      render: (vacancy) => (
+        <Badge variant={statusVariant(vacancy.status)}>
+          {t(`enums.vacancyStatus.${vacancy.status}`)}
+        </Badge>
+      ),
+    },
+    {
+      key: "publishedAt",
+      header: t("vacancies.columns.publishedAt"),
+      type: "datetime",
+      sortKey: "publishedAt",
+      filter: { kind: "date" },
+      render: (vacancy) => (
+        <span className="text-sm whitespace-nowrap">
+          {formatDateTime(
+            vacancy.publishedAt,
+            locale,
+            companyTimezones.get(vacancy.companyId),
+          )}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      header: tAll("common.actions"),
+      type: "actions",
+      sortKey: null,
+      filter: false,
+      align: "right",
+      render: (vacancy) => (
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="ghost" size="sm" asChild>
+            <Link href={`/hiring/vacancies/${vacancy.vacancyId}` as Route}>
+              {t("vacancies.viewDetail")}
+            </Link>
+          </Button>
+          {canEdit &&
+          vacancy.status !== "CLOSED" &&
+          vacancy.status !== "ARCHIVED" ? (
+            <Button variant="outline" size="sm" asChild>
+              <Link
+                href={`/hiring/vacancies/${vacancy.vacancyId}/edit` as Route}
+              >
+                {tAll("common.edit")}
+              </Link>
+            </Button>
+          ) : null}
+        </div>
+      ),
+    },
+  ];
+  const tableQuery = parseTableQuery(params, columns);
+  const q = firstSearchParam(params.q)?.slice(0, 100);
   const cursor = firstSearchParam(params.cursor);
   const history = parseHistoryParam(params.history);
-  const filters = {
-    ...(statusFilter ? { status: statusFilter } : {}),
+  const title = getTableTextFilter(tableQuery, "title");
+  const companyIds = getTableListFilter(tableQuery, "company");
+  const headcount = getTableNumberRangeFilter(tableQuery, "headcount");
+  const statuses = getTableListFilter(tableQuery, "status");
+  const publishedAt = getTableDateRangeFilter(tableQuery, "publishedAt");
+  const filters: ListVacanciesFilter = {
+    ...(companyIds.length > 0 ? { companyIds } : {}),
+    ...(statuses.length > 0
+      ? { statuses: statuses as ListVacanciesFilter["statuses"] }
+      : {}),
+    ...(title ? { title } : {}),
+    ...(headcount?.min !== undefined ? { headcountMin: headcount.min } : {}),
+    ...(headcount?.max !== undefined ? { headcountMax: headcount.max } : {}),
+    ...(publishedAt?.from
+      ? { publishedFrom: new Date(`${publishedAt.from}T00:00:00.000Z`) }
+      : {}),
+    ...(publishedAt?.to
+      ? { publishedTo: new Date(`${publishedAt.to}T23:59:59.999Z`) }
+      : {}),
     ...(q ? { q } : {}),
+    ...(tableQuery.sort
+      ? { sort: `${tableQuery.sort.key}:${tableQuery.sort.direction}` }
+      : {}),
     ...(cursor ? { cursor } : {}),
     limit: 20,
   };
@@ -105,53 +255,31 @@ export default async function HiringVacanciesPage({
       redirectHiringPageError(error);
     }
   }
-  const [tRaw, tAllRaw, locale, companies] = await Promise.all([
-    getTranslations("hiring"),
-    getTranslations(),
-    getLocale(),
-    listHiringCompanies(actor),
-  ]);
-  const t = tRaw as unknown as TranslateFn;
-  const tAll = tAllRaw as unknown as TranslateFn;
-  const companyLabels = new Map(
-    companies.map((company) => [
-      company.id,
-      `${company.code} — ${company.name}`,
-    ]),
-  );
-  const companyTimezones = new Map(
-    companies.map((company) => [company.id, company.timezone]),
-  );
   const effectiveHistory = invalidCursor ? [] : history;
   const effectiveCursor = invalidCursor ? null : (cursor ?? null);
-  const extraParams = {
-    status: statusFilter,
-    q,
-  };
+  const searchBase = tableQueryParams(tableQuery);
+  if (q) searchBase.set("q", q);
+  function hrefFor(cursorValue: string | null, historyValue: string[]) {
+    const search = new URLSearchParams(searchBase);
+    if (cursorValue) search.set("cursor", cursorValue);
+    const encoded = serializeHistoryParam(historyValue);
+    if (encoded) search.set("history", encoded);
+    const query = search.toString();
+    return query ? `/hiring/vacancies?${query}` : "/hiring/vacancies";
+  }
   const nextHref = result.nextCursor
-    ? buildHiringHref("/hiring/vacancies", {
-        ...extraParams,
-        cursor: result.nextCursor,
-        history: serializeHistoryParam(
-          pushCursorHistory(effectiveHistory, effectiveCursor),
-        ),
-      })
+    ? hrefFor(
+        result.nextCursor,
+        pushCursorHistory(effectiveHistory, effectiveCursor),
+      )
     : null;
   const previous = popCursorHistory(effectiveHistory);
   const previousHref =
     effectiveHistory.length > 0
-      ? buildHiringHref("/hiring/vacancies", {
-          ...extraParams,
-          cursor: previous.cursor ?? undefined,
-          history: serializeHistoryParam(previous.history),
-        })
+      ? hrefFor(previous.cursor, previous.history)
       : null;
   const currentPage = effectiveHistory.length + 1;
-  const currentHref = buildHiringHref("/hiring/vacancies", {
-    ...extraParams,
-    cursor: effectiveCursor ?? undefined,
-    history: serializeHistoryParam(effectiveHistory),
-  });
+  const currentHref = hrefFor(effectiveCursor, effectiveHistory);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -168,167 +296,27 @@ export default async function HiringVacanciesPage({
           ) : null
         }
       />
-      <div className="flex flex-col gap-3">
-        <div
-          role="group"
-          className="flex flex-wrap gap-2"
-          aria-label={t("vacancies.statusFilter")}
-        >
-          <Button
-            variant={statusFilter ? "ghost" : "outline"}
-            size="sm"
-            asChild
-          >
-            <Link
-              href={"/hiring/vacancies" as Route}
-              aria-current={!statusFilter ? "page" : undefined}
-            >
-              {t("vacancies.allStatuses")}
-            </Link>
-          </Button>
-          {STATUS_VALUES.map((status) => (
-            <Button
-              key={status}
-              variant={statusFilter === status ? "outline" : "ghost"}
-              size="sm"
-              asChild
-            >
-              <Link
-                href={
-                  buildHiringHref("/hiring/vacancies", {
-                    status,
-                    q,
-                  }) as Route
-                }
-                aria-current={statusFilter === status ? "page" : undefined}
-              >
-                {t(`enums.vacancyStatus.${status}`)}
-              </Link>
-            </Button>
-          ))}
-        </div>
-        <form
-          action="/hiring/vacancies"
-          method="get"
-          className="flex flex-wrap items-end gap-2"
-        >
-          <label htmlFor="vacancy-search" className="sr-only">
-            {t("vacancies.searchLabel")}
-          </label>
-          <input
-            id="vacancy-search"
-            name="q"
-            defaultValue={q ?? ""}
-            placeholder={t("vacancies.searchPlaceholder")}
-            className="h-9 w-full max-w-sm rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          />
-          {statusFilter ? (
-            <input type="hidden" name="status" value={statusFilter} />
-          ) : null}
-          <Button type="submit" variant="outline" size="sm">
-            {tAll("common.search")}
-          </Button>
-        </form>
-      </div>
       {invalidCursor ? (
         <p className="text-sm text-muted-foreground">
           {t("vacancies.invalidCursor")}
         </p>
       ) : null}
-      {result.data.length === 0 ? (
-        <Empty className="border border-border">
-          <EmptyHeader>
-            <EmptyTitle>{t("vacancies.empty")}</EmptyTitle>
-            <EmptyDescription>{t("vacancies.emptyHelper")}</EmptyDescription>
-          </EmptyHeader>
-          {canEdit ? (
-            <EmptyContent>
-              <Button asChild size="sm">
-                <Link href={"/hiring/vacancies/new" as Route}>
-                  <PlusIcon />
-                  {t("vacancies.create")}
-                </Link>
-              </Button>
-            </EmptyContent>
-          ) : null}
-        </Empty>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("vacancies.columns.title")}</TableHead>
-                <TableHead>{t("vacancies.columns.company")}</TableHead>
-                <TableHead>{t("vacancies.columns.headcount")}</TableHead>
-                <TableHead>{t("vacancies.columns.status")}</TableHead>
-                <TableHead>{t("vacancies.columns.publishedAt")}</TableHead>
-                <TableHead className="text-right">
-                  {tAll("common.actions")}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {result.data.map((vacancy) => (
-                <ClickableTableRow
-                  key={vacancy.vacancyId}
-                  href={`/hiring/vacancies/${vacancy.vacancyId}`}
-                >
-                  <TableCell className="font-medium">
-                    <Link
-                      href={`/hiring/vacancies/${vacancy.vacancyId}` as Route}
-                      className="underline-offset-4 hover:underline"
-                    >
-                      {vacancy.title}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    {companyLabels.get(vacancy.companyId) ?? "—"}
-                  </TableCell>
-                  <TableCell className="text-sm">{vacancy.headcount}</TableCell>
-                  <TableCell>
-                    <Badge variant={statusVariant(vacancy.status)}>
-                      {t(`enums.vacancyStatus.${vacancy.status}`)}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-sm whitespace-nowrap">
-                    {formatDateTime(
-                      vacancy.publishedAt,
-                      locale,
-                      companyTimezones.get(vacancy.companyId),
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex flex-wrap justify-end gap-2">
-                      <Button variant="ghost" size="sm" asChild>
-                        <Link
-                          href={
-                            `/hiring/vacancies/${vacancy.vacancyId}` as Route
-                          }
-                        >
-                          {t("vacancies.viewDetail")}
-                        </Link>
-                      </Button>
-                      {canEdit &&
-                      vacancy.status !== "CLOSED" &&
-                      vacancy.status !== "ARCHIVED" ? (
-                        <Button variant="outline" size="sm" asChild>
-                          <Link
-                            href={
-                              `/hiring/vacancies/${vacancy.vacancyId}/edit` as Route
-                            }
-                          >
-                            {tAll("common.edit")}
-                          </Link>
-                        </Button>
-                      ) : null}
-                    </div>
-                  </TableCell>
-                </ClickableTableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <DataTable
+        columns={columns}
+        rows={result.data}
+        rowKey={(vacancy) => vacancy.vacancyId}
+        rowHref={(vacancy) => `/hiring/vacancies/${vacancy.vacancyId}`}
+        query={tableQuery}
+        label={t("vacancies.title")}
+        resultCount={result.data.length}
+        emptyState={t("vacancies.empty")}
+        quickSearch={{
+          param: "q",
+          value: q ?? "",
+          label: t("vacancies.searchLabel"),
+          placeholder: t("vacancies.searchPlaceholder"),
+        }}
+      />
       {nextHref || previousHref ? (
         <Pagination className="mx-0 w-full justify-between">
           <PaginationContent className="w-full justify-between">

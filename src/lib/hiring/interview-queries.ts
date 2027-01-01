@@ -27,16 +27,41 @@ const INTERVIEW_STATUSES = [
   "CANCELLED",
 ] as const;
 
+const INTERVIEW_MODES = ["ONLINE", "OFFLINE"] as const;
+
 export type ListInterviewsFilter = {
   applicationId?: string;
   vacancyId?: string;
   status?: string;
+  statuses?: readonly string[];
+  modes?: readonly string[];
+  interviewerEmployeeIds?: readonly string[];
+  candidateName?: string;
+  vacancyTitle?: string;
+  durationMin?: number;
+  durationMax?: number;
   from?: string | Date;
   to?: string | Date;
   upcoming?: boolean | string;
+  sort?: string;
   cursor?: string;
   limit?: number | string;
 };
+
+function parseInterviewSort(
+  raw: string | undefined,
+): { key: string; direction: "asc" | "desc" } | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  const separator = trimmed.lastIndexOf(":");
+  const key = separator > 0 ? trimmed.slice(0, separator).trim() : "";
+  const direction = separator > 0 ? trimmed.slice(separator + 1).trim() : "";
+  const allowed = ["scheduledAt", "duration", "mode", "status"];
+  if (!allowed.includes(key) || (direction !== "asc" && direction !== "desc")) {
+    throw domainError("VALIDATION_FAILED", { sort: "not_allowed" });
+  }
+  return { key, direction };
+}
 
 function parseDateFilter(
   value: string | Date | undefined,
@@ -88,15 +113,36 @@ export async function listInterviews(
   assertReadPermission(actor);
   const db = (tx ?? getPlatformPrisma()) as Prisma.TransactionClient;
   const scope = await resolveHiringScope(actor, tx);
+  const vacancyScopeWhere = visibleVacancyWhere(scope);
   const applicationFilter: Prisma.ApplicationWhereInput = {
     tenantId: actor.tenantId,
-    vacancy: visibleVacancyWhere(scope),
+    vacancy: filters.vacancyTitle?.trim()
+      ? {
+          AND: [
+            vacancyScopeWhere,
+            {
+              title: {
+                contains: filters.vacancyTitle.trim().slice(0, 120),
+                mode: "insensitive",
+              },
+            },
+          ],
+        }
+      : vacancyScopeWhere,
   };
   if (filters.applicationId && filters.applicationId.trim().length > 0) {
     applicationFilter.id = filters.applicationId.trim();
   }
   if (filters.vacancyId && filters.vacancyId.trim().length > 0) {
     applicationFilter.vacancyId = filters.vacancyId.trim();
+  }
+  if (filters.candidateName?.trim()) {
+    applicationFilter.candidate = {
+      fullName: {
+        contains: filters.candidateName.trim().slice(0, 120),
+        mode: "insensitive",
+      },
+    };
   }
   const where: Prisma.InterviewWhereInput = {
     tenantId: actor.tenantId,
@@ -108,6 +154,69 @@ export async function listInterviews(
       throw domainError("VALIDATION_FAILED", { status: "invalid_status" });
     }
     where.status = status as (typeof INTERVIEW_STATUSES)[number];
+  }
+  if (Array.isArray(filters.statuses) && filters.statuses.length > 0) {
+    const statuses: Array<(typeof INTERVIEW_STATUSES)[number]> = [];
+    for (const raw of filters.statuses) {
+      const status = raw.trim().toUpperCase();
+      if (!(INTERVIEW_STATUSES as readonly string[]).includes(status)) {
+        throw domainError("VALIDATION_FAILED", { status: "invalid_status" });
+      }
+      if (!statuses.includes(status as (typeof INTERVIEW_STATUSES)[number])) {
+        statuses.push(status as (typeof INTERVIEW_STATUSES)[number]);
+      }
+    }
+    if (statuses.length > 0) where.status = { in: statuses };
+  }
+  if (Array.isArray(filters.modes) && filters.modes.length > 0) {
+    const modes: Array<(typeof INTERVIEW_MODES)[number]> = [];
+    for (const raw of filters.modes) {
+      const mode = raw.trim().toUpperCase();
+      if (!(INTERVIEW_MODES as readonly string[]).includes(mode)) {
+        throw domainError("VALIDATION_FAILED", { mode: "invalid_mode" });
+      }
+      if (!modes.includes(mode as (typeof INTERVIEW_MODES)[number])) {
+        modes.push(mode as (typeof INTERVIEW_MODES)[number]);
+      }
+    }
+    if (modes.length > 0) where.mode = { in: modes };
+  }
+  if (
+    Array.isArray(filters.interviewerEmployeeIds) &&
+    filters.interviewerEmployeeIds.length > 0
+  ) {
+    const interviewerIds = [
+      ...new Set(
+        filters.interviewerEmployeeIds
+          .map((id) => id.trim())
+          .filter((id) => /^[A-Za-z0-9_-]{1,64}$/.test(id)),
+      ),
+    ].slice(0, 50);
+    if (interviewerIds.length > 0) {
+      where.interviewers = {
+        some: { employeeId: { in: interviewerIds } },
+      };
+    }
+  }
+  if (filters.durationMin !== undefined || filters.durationMax !== undefined) {
+    const duration: Prisma.IntFilter = {};
+    if (filters.durationMin !== undefined) {
+      if (!Number.isFinite(filters.durationMin)) {
+        throw domainError("VALIDATION_FAILED", {
+          durationMin: "invalid_number",
+        });
+      }
+      duration.gte = Math.trunc(filters.durationMin);
+    }
+    if (filters.durationMax !== undefined) {
+      if (!Number.isFinite(filters.durationMax)) {
+        throw domainError("VALIDATION_FAILED", {
+          durationMax: "invalid_number",
+        });
+      }
+      duration.lte = Math.trunc(filters.durationMax);
+    }
+    where.durationMinutes = duration;
   }
   const from = parseDateFilter(filters.from, "from");
   const to = parseDateFilter(filters.to, "to");
@@ -128,6 +237,16 @@ export async function listInterviews(
       ...(to ? { lte: to } : {}),
     };
   }
+  const sort = parseInterviewSort(filters.sort);
+  const direction = sort?.direction ?? "asc";
+  const orderBy: Prisma.InterviewOrderByWithRelationInput[] =
+    sort?.key === "duration"
+      ? [{ durationMinutes: direction }, { id: direction }]
+      : sort?.key === "mode"
+        ? [{ mode: direction }, { id: direction }]
+        : sort?.key === "status"
+          ? [{ status: direction }, { id: direction }]
+          : [{ scheduledAt: direction }, { id: direction }];
   const limit = resolveLimit(filters.limit);
   const cursorId = parseCursorParam(filters.cursor);
   if (cursorId) {
@@ -150,7 +269,7 @@ export async function listInterviews(
         },
       },
     },
-    orderBy: [{ scheduledAt: "asc" }, { id: "asc" }],
+    orderBy,
     take: limit + 1,
     ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
   });

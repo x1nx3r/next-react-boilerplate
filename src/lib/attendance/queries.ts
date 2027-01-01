@@ -1,8 +1,10 @@
 import type {
   AttendanceDayStatus,
   AttendanceExceptionStatus,
+  AttendanceExceptionType,
   AttendanceEventType,
   CorrectionStatus,
+  CorrectionType,
   Prisma,
 } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
@@ -52,6 +54,125 @@ import {
 
 function readDb(tx?: Prisma.TransactionClient): Prisma.TransactionClient {
   return tx ?? (getPlatformPrisma() as unknown as Prisma.TransactionClient);
+}
+
+const ATTENDANCE_DAY_STATUSES = [
+  "PRESENT",
+  "LATE",
+  "ABSENT",
+  "LEAVE",
+  "HOLIDAY",
+  "EXCEPTION",
+  "PENDING",
+] as const;
+const CORRECTION_STATUSES = [
+  "PENDING",
+  "APPROVED",
+  "REJECTED",
+  "RETURNED",
+  "CANCELLED",
+] as const;
+const CORRECTION_TYPES = ["MISSING_IN", "MISSING_OUT", "WRONG_TIME"] as const;
+const EXCEPTION_STATUSES = [
+  "OPEN",
+  "PENDING",
+  "APPROVED",
+  "REJECTED",
+  "CANCELLED",
+] as const;
+const EXCEPTION_TYPES = ["MISSING_IN", "MISSING_OUT"] as const;
+
+type TableSortDirection = "asc" | "desc";
+
+function parseAttendanceSort(
+  raw: string | undefined,
+  allowed: readonly string[],
+  field = "sort",
+): { key: string; direction: TableSortDirection } | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  const separator = trimmed.lastIndexOf(":");
+  const key = separator > 0 ? trimmed.slice(0, separator).trim() : "";
+  const direction = separator > 0 ? trimmed.slice(separator + 1).trim() : "";
+  if (
+    !key ||
+    !allowed.includes(key) ||
+    (direction !== "asc" && direction !== "desc")
+  ) {
+    throw domainError("VALIDATION_FAILED", { [field]: "not_allowed" });
+  }
+  return { key, direction };
+}
+
+function normalizeEnumFilter<T extends string>(
+  values: readonly string[] | undefined,
+  allowed: readonly T[],
+  field: string,
+): T[] {
+  if (!values || values.length === 0) return [];
+  const allowedSet = new Set<string>(allowed);
+  const out: T[] = [];
+  const seen = new Set<string>();
+  for (const raw of values) {
+    const value = raw.trim();
+    if (!value) continue;
+    if (!allowedSet.has(value)) {
+      throw domainError("VALIDATION_FAILED", { [field]: "invalid_status" });
+    }
+    if (!seen.has(value)) {
+      seen.add(value);
+      out.push(value as T);
+    }
+    if (out.length >= 50) break;
+  }
+  return out;
+}
+
+function parseDateRangeBound(
+  value: string | undefined,
+  field: string,
+  endOfDay: boolean,
+): Date | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+  const date = parseDateOnly(trimmed, field);
+  if (endOfDay) date.setUTCHours(23, 59, 59, 999);
+  return date;
+}
+
+function parseFiniteMinMax(
+  min: number | undefined,
+  max: number | undefined,
+  field: string,
+): { gte?: number; lte?: number } | undefined {
+  const range: { gte?: number; lte?: number } = {};
+  if (min !== undefined) {
+    if (!Number.isFinite(min)) {
+      throw domainError("VALIDATION_FAILED", { [field]: "invalid_number" });
+    }
+    range.gte = Math.trunc(min);
+  }
+  if (max !== undefined) {
+    if (!Number.isFinite(max)) {
+      throw domainError("VALIDATION_FAILED", { [field]: "invalid_number" });
+    }
+    range.lte = Math.trunc(max);
+  }
+  return range.gte !== undefined || range.lte !== undefined ? range : undefined;
+}
+
+function uniqueEmployeeIds(filters: {
+  employeeId?: string;
+  employeeIds?: readonly string[];
+}): string[] {
+  const ids = new Set<string>();
+  if (filters.employeeId?.trim()) ids.add(filters.employeeId.trim());
+  for (const raw of filters.employeeIds ?? []) {
+    const id = raw.trim();
+    if (id) ids.add(id);
+    if (ids.size >= 50) break;
+  }
+  return [...ids];
 }
 
 type SiteFilter = {
@@ -357,9 +478,20 @@ async function defaultToForActor(
 
 export type AttendanceDayFilter = {
   employeeId?: string;
+  employeeIds?: readonly string[];
   from?: string;
   to?: string;
   status?: AttendanceDayStatus;
+  statuses?: readonly AttendanceDayStatus[];
+  workedMinutesMin?: number;
+  workedMinutesMax?: number;
+  lateMinutesMin?: number;
+  lateMinutesMax?: number;
+  clockInFrom?: string;
+  clockInTo?: string;
+  clockOutFrom?: string;
+  clockOutTo?: string;
+  sort?: string;
   limit?: number;
   cursor?: string;
   now?: Date;
@@ -376,9 +508,19 @@ export async function listAttendanceDays(
   });
   const db = readDb(tx);
   const now = filters.now ?? new Date();
-  const employee = filters.employeeId
-    ? await assertEmployeeAccessible(db, actor, filters.employeeId)
-    : null;
+  const requestedEmployeeIds = uniqueEmployeeIds(filters);
+  let employee: AttendanceEmployee | null = null;
+  if (requestedEmployeeIds.length === 1) {
+    employee = await assertEmployeeAccessible(
+      db,
+      actor,
+      requestedEmployeeIds[0],
+    );
+  } else if (requestedEmployeeIds.length > 1) {
+    for (const employeeId of requestedEmployeeIds) {
+      await assertEmployeeAccessible(db, actor, employeeId);
+    }
+  }
   const defaultTo = employee
     ? await defaultToForEmployee(db, actor, employee, now)
     : await defaultToForActor(db, actor, now);
@@ -389,17 +531,72 @@ export async function listAttendanceDays(
   ];
   if (employee) {
     and.push({ employeeId: employee.id });
+  } else if (requestedEmployeeIds.length > 1) {
+    and.push({ employeeId: { in: requestedEmployeeIds } });
   } else {
     const scopeWhere = await employeeScopeWhere(actor, db);
     and.push({ employee: scopeWhere });
   }
-  if (filters.status) {
-    and.push({ dayStatus: filters.status });
+  const statuses = normalizeEnumFilter(
+    [...(filters.statuses ?? []), ...(filters.status ? [filters.status] : [])],
+    ATTENDANCE_DAY_STATUSES,
+    "status",
+  );
+  if (statuses.length > 0) {
+    and.push({ dayStatus: { in: statuses as AttendanceDayStatus[] } });
   }
+  const workedRange = parseFiniteMinMax(
+    filters.workedMinutesMin,
+    filters.workedMinutesMax,
+    "workedMinutes",
+  );
+  if (workedRange) and.push({ workedMinutes: workedRange });
+  const lateRange = parseFiniteMinMax(
+    filters.lateMinutesMin,
+    filters.lateMinutesMax,
+    "lateMinutes",
+  );
+  if (lateRange) and.push({ lateMinutes: lateRange });
+  for (const [column, fromValue, toValue] of [
+    ["clockIn", filters.clockInFrom, filters.clockInTo],
+    ["clockOut", filters.clockOutFrom, filters.clockOutTo],
+  ] as const) {
+    const gte = parseDateRangeBound(fromValue, `${column}From`, false);
+    const lte = parseDateRangeBound(toValue, `${column}To`, true);
+    if (gte || lte) {
+      and.push({
+        [column === "clockIn" ? "clockInAt" : "clockOutAt"]: {
+          ...(gte ? { gte } : {}),
+          ...(lte ? { lte } : {}),
+        },
+      });
+    }
+  }
+  const sort = parseAttendanceSort(filters.sort, [
+    "workDate",
+    "clockIn",
+    "clockOut",
+    "worked",
+    "late",
+    "status",
+  ]);
+  const direction = sort?.direction ?? "desc";
+  const orderBy: Prisma.AttendanceDayOrderByWithRelationInput[] =
+    sort?.key === "clockIn"
+      ? [{ clockInAt: direction }, { id: direction }]
+      : sort?.key === "clockOut"
+        ? [{ clockOutAt: direction }, { id: direction }]
+        : sort?.key === "worked"
+          ? [{ workedMinutes: direction }, { id: direction }]
+          : sort?.key === "late"
+            ? [{ lateMinutes: direction }, { id: direction }]
+            : sort?.key === "status"
+              ? [{ dayStatus: direction }, { id: direction }]
+              : [{ workDate: direction }, { id: direction }];
   const limit = Math.min(Math.max(filters.limit ?? 100, 1), 200);
   const rows = await db.attendanceDay.findMany({
     where: { AND: and },
-    orderBy: [{ workDate: "desc" }, { id: "desc" }],
+    orderBy,
     take: limit + 1,
     ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
   });
@@ -520,9 +717,14 @@ export async function listAttendanceEvents(
 
 export type AttendanceCorrectionFilter = {
   employeeId?: string;
+  employeeIds?: readonly string[];
   from?: string;
   to?: string;
   status?: CorrectionStatus;
+  statuses?: readonly CorrectionStatus[];
+  correctionTypes?: readonly CorrectionType[];
+  reason?: string;
+  sort?: string;
   limit?: number;
   cursor?: string;
   now?: Date;
@@ -539,9 +741,19 @@ export async function listAttendanceCorrections(
   });
   const db = readDb(tx);
   const now = filters.now ?? new Date();
-  const employee = filters.employeeId
-    ? await assertEmployeeAccessible(db, actor, filters.employeeId)
-    : null;
+  const requestedEmployeeIds = uniqueEmployeeIds(filters);
+  let employee: AttendanceEmployee | null = null;
+  if (requestedEmployeeIds.length === 1) {
+    employee = await assertEmployeeAccessible(
+      db,
+      actor,
+      requestedEmployeeIds[0],
+    );
+  } else if (requestedEmployeeIds.length > 1) {
+    for (const employeeId of requestedEmployeeIds) {
+      await assertEmployeeAccessible(db, actor, employeeId);
+    }
+  }
   const defaultTo = employee
     ? await defaultToForEmployee(db, actor, employee, now)
     : await defaultToForActor(db, actor, now);
@@ -552,17 +764,60 @@ export async function listAttendanceCorrections(
   ];
   if (employee) {
     and.push({ employeeId: employee.id });
+  } else if (requestedEmployeeIds.length > 1) {
+    and.push({ employeeId: { in: requestedEmployeeIds } });
   } else {
     const scopeWhere = await employeeScopeWhere(actor, db);
     and.push({ employee: scopeWhere });
   }
-  if (filters.status) {
-    and.push({ status: filters.status });
+  const statuses = normalizeEnumFilter(
+    [...(filters.statuses ?? []), ...(filters.status ? [filters.status] : [])],
+    CORRECTION_STATUSES,
+    "status",
+  );
+  if (statuses.length > 0) {
+    and.push({ status: { in: statuses as CorrectionStatus[] } });
   }
+  const correctionTypes = normalizeEnumFilter(
+    filters.correctionTypes,
+    CORRECTION_TYPES,
+    "correctionType",
+  );
+  if (correctionTypes.length > 0) {
+    and.push({ correctionType: { in: correctionTypes as CorrectionType[] } });
+  }
+  if (filters.reason?.trim()) {
+    and.push({
+      reason: {
+        contains: filters.reason.trim().slice(0, 120),
+        mode: "insensitive",
+      },
+    });
+  }
+  const sort = parseAttendanceSort(filters.sort, [
+    "employee",
+    "workDate",
+    "type",
+    "status",
+    "createdAt",
+  ]);
+  const direction = sort?.direction ?? "desc";
+  const orderBy: Prisma.AttendanceCorrectionOrderByWithRelationInput[] =
+    sort?.key === "employee"
+      ? [{ employee: { person: { legalName: direction } } }, { id: direction }]
+      : sort?.key === "workDate"
+        ? [{ workDate: direction }, { id: direction }]
+        : sort?.key === "type"
+          ? [{ correctionType: direction }, { id: direction }]
+          : sort?.key === "status"
+            ? [{ status: direction }, { id: direction }]
+            : sort?.key === "createdAt"
+              ? [{ createdAt: direction }, { id: direction }]
+              : [{ createdAt: "desc" }, { id: "desc" }];
   const limit = Math.min(Math.max(filters.limit ?? 100, 1), 200);
   const rows = await db.attendanceCorrection.findMany({
     where: { AND: and },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    orderBy,
     take: limit + 1,
     ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
   });
@@ -602,8 +857,16 @@ export async function getAttendanceCorrection(
 
 export type AttendanceExceptionFilter = {
   employeeId?: string;
+  employeeIds?: readonly string[];
   workDate?: string;
+  from?: string;
+  to?: string;
   status?: AttendanceExceptionStatus;
+  statuses?: readonly AttendanceExceptionStatus[];
+  types?: readonly AttendanceExceptionType[];
+  detectedFrom?: string;
+  detectedTo?: string;
+  sort?: string;
   limit?: number;
 };
 
@@ -620,9 +883,12 @@ export async function listAttendanceExceptions(
   const and: Prisma.AttendanceExceptionWhereInput[] = [
     { tenantId: actor.tenantId },
   ];
-  if (filters.employeeId) {
-    await assertEmployeeAccessible(db, actor, filters.employeeId);
-    and.push({ employeeId: filters.employeeId });
+  const requestedEmployeeIds = uniqueEmployeeIds(filters);
+  if (requestedEmployeeIds.length > 0) {
+    for (const employeeId of requestedEmployeeIds) {
+      await assertEmployeeAccessible(db, actor, employeeId);
+    }
+    and.push({ employeeId: { in: requestedEmployeeIds } });
   } else {
     const scopeWhere = await employeeScopeWhere(actor, db);
     and.push({ employee: scopeWhere });
@@ -630,13 +896,67 @@ export async function listAttendanceExceptions(
   if (filters.workDate) {
     and.push({ workDate: parseDateOnly(filters.workDate, "workDate") });
   }
-  if (filters.status) {
-    and.push({ status: filters.status });
+  const workDateGte = parseDateRangeBound(filters.from, "from", false);
+  const workDateLte = parseDateRangeBound(filters.to, "to", true);
+  if (workDateGte || workDateLte) {
+    and.push({
+      workDate: {
+        ...(workDateGte ? { gte: workDateGte } : {}),
+        ...(workDateLte ? { lte: workDateLte } : {}),
+      },
+    });
   }
+  const statuses = normalizeEnumFilter(
+    [...(filters.statuses ?? []), ...(filters.status ? [filters.status] : [])],
+    EXCEPTION_STATUSES,
+    "status",
+  );
+  if (statuses.length > 0) {
+    and.push({ status: { in: statuses as AttendanceExceptionStatus[] } });
+  }
+  const types = normalizeEnumFilter(filters.types, EXCEPTION_TYPES, "type");
+  if (types.length > 0) {
+    and.push({ type: { in: types as AttendanceExceptionType[] } });
+  }
+  const detectedGte = parseDateRangeBound(
+    filters.detectedFrom,
+    "detectedFrom",
+    false,
+  );
+  const detectedLte = parseDateRangeBound(
+    filters.detectedTo,
+    "detectedTo",
+    true,
+  );
+  if (detectedGte || detectedLte) {
+    and.push({
+      detectedAt: {
+        ...(detectedGte ? { gte: detectedGte } : {}),
+        ...(detectedLte ? { lte: detectedLte } : {}),
+      },
+    });
+  }
+  const sort = parseAttendanceSort(filters.sort, [
+    "workDate",
+    "type",
+    "status",
+    "detectedAt",
+  ]);
+  const direction = sort?.direction ?? "desc";
+  const orderBy: Prisma.AttendanceExceptionOrderByWithRelationInput[] =
+    sort?.key === "type"
+      ? [{ type: direction }, { id: direction }]
+      : sort?.key === "status"
+        ? [{ status: direction }, { id: direction }]
+        : sort?.key === "detectedAt"
+          ? [{ detectedAt: direction }, { id: direction }]
+          : sort?.key === "workDate"
+            ? [{ workDate: direction }, { id: direction }]
+            : [{ workDate: "desc" }, { detectedAt: "desc" }, { id: "desc" }];
   const limit = Math.min(Math.max(filters.limit ?? 100, 1), 200);
   const rows = await db.attendanceException.findMany({
     where: { AND: and },
-    orderBy: [{ workDate: "desc" }, { detectedAt: "desc" }, { id: "desc" }],
+    orderBy,
     take: limit,
   });
   return rows.map(serializeAttendanceException);

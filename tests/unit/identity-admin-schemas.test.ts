@@ -149,6 +149,18 @@ describe("identity user schemas", () => {
     expect(normalizeUserListFilters({ sort: "email:sideways" })).toEqual({
       search: "",
     });
+    expect(normalizeUserListFilters({ cursor: " abc ", limit: "20" })).toEqual({
+      search: "",
+      cursor: "abc",
+      limit: 20,
+    });
+    expect(normalizeUserListFilters({ limit: "500" })).toEqual({
+      search: "",
+      limit: 100,
+    });
+    expect(normalizeUserListFilters({ cursor: "", limit: "bad" })).toEqual({
+      search: "",
+    });
   });
 });
 

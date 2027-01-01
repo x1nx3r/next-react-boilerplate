@@ -99,14 +99,13 @@ Behaviour notes:
 - Trial release `f5e9992` verified with `/api/health`, `/login` and a static
   chunk returning HTTP 200.
 
-## 5. Deferred
+## 5. Deferred (resolved in P2 where noted)
 
-- Users pagination (currently 100-row cap) — add cursor/offset handling when
-  user counts justify it.
-- Access page renders one client form dialog per scope row; with large tenants
-  this is heavy to hydrate. Consider a single shared edit dialog triggered with
-  the selected scope when the page is next revisited.
+- ~~Users pagination~~ — completed in P2 (`50-data-table-p2-migration.md`).
+- ~~Access page per-row form dialogs~~ — completed in P2 with a shared dialog
+  provider (large-tenant row volume remains a future pagination/virtualization
+  item).
 - Dynamic report catalog metadata and report-specific sort/filter mappings
   (P3).
-- Attendance, hiring, payroll, performance, detail tables (P2–P4).
+- Payroll, performance and detail tables (P3–P4; attendance + hiring were P2).
 - Saved views persisting typed filter/sort URL state.

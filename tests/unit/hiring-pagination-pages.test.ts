@@ -20,6 +20,8 @@ vi.mock("next/navigation", () => ({
   redirect: () => {
     throw new Error("REDIRECT");
   },
+  useRouter: () => ({ replace: () => {}, push: () => {} }),
+  usePathname: () => "/hiring",
 }));
 vi.mock("next-intl/server", async () => {
   const fs = await import("node:fs");
@@ -75,9 +77,6 @@ vi.mock("next-intl", async () => {
       resolve(namespace ? `${namespace}.${key}` : key) ?? key,
   };
 });
-vi.mock("@/components/hiring/candidate-filters", () => ({
-  CandidateFilters: () => null,
-}));
 vi.mock("@/components/hiring/vacancy-dialog", () => ({
   VacancyDialog: () => null,
 }));

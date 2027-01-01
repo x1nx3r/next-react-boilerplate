@@ -82,7 +82,7 @@ const HIRING_PAGES: Array<{
   {
     path: "src/app/(app)/hiring/candidates/page.tsx",
     tokens: ["hris.hiring.candidate.read"],
-    contents: ["CandidateFilters"],
+    contents: ["DataTable"],
   },
   {
     path: "src/app/(app)/hiring/candidates/[id]/page.tsx",

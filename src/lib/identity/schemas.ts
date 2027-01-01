@@ -401,6 +401,8 @@ export type UserListFilters = {
   accountTypes?: AccountTypeValue[];
   roleIds?: string[];
   sort?: UserListSort;
+  cursor?: string;
+  limit?: number;
 };
 
 const USER_STATUS_SET = new Set<string>(USER_STATUSES);
@@ -468,12 +470,25 @@ export function normalizeUserListFilters(input: {
   accountTypes?: readonly string[] | null;
   roleIds?: readonly string[] | null;
   sort?: string | UserListSort | null;
+  cursor?: string | null;
+  limit?: number | string | null;
 }): UserListFilters {
   const search = (input.search ?? "").trim().slice(0, 120);
   const email = (input.email ?? "").trim().slice(0, 120);
   const name = (input.name ?? "").trim().slice(0, 120);
   const status = input.status?.trim() ?? "";
   const accountType = input.accountType?.trim() ?? "";
+  const cursorRaw = (input.cursor ?? "").trim().slice(0, 64);
+  const cursor = cursorRaw.length > 0 ? cursorRaw : undefined;
+  const rawLimit =
+    typeof input.limit === "number" ? input.limit : Number(input.limit);
+  const limit =
+    input.limit !== undefined &&
+    input.limit !== null &&
+    Number.isFinite(rawLimit) &&
+    Math.trunc(rawLimit) >= 1
+      ? Math.min(Math.trunc(rawLimit), 100)
+      : undefined;
   const statuses = normalizeEnumList<UserStatusValue>(
     input.statuses,
     USER_STATUS_SET,
@@ -504,6 +519,8 @@ export function normalizeUserListFilters(input: {
     ...(accountTypes.length > 0 ? { accountTypes } : {}),
     ...(roleIds.length > 0 ? { roleIds } : {}),
     ...(sort ? { sort } : {}),
+    ...(cursor ? { cursor } : {}),
+    ...(limit ? { limit } : {}),
   };
 }
 

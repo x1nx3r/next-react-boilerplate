@@ -73,19 +73,27 @@ export function AccessScopeFormDialog({
   users,
   companies,
   orgUnits,
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
 }: {
   mode: "create" | "edit";
   scope?: EditableAccessScope;
   users: AccessUserView[];
   companies: CompanyOption[];
   orgUnits: OrgUnitOption[];
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 }) {
   const t = useTranslations("access");
   const tAll = useTranslations();
   const tValidation = useTranslations("validation");
   const tScopeTypes = useTranslations("enums.scopeTypes");
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
   const [formError, setFormError] = useState<string | null>(null);
   const [userId, setUserId] = useState(users[0]?.id ?? "");
   const form = useForm<AccessScopeFieldsInput>({
@@ -208,19 +216,21 @@ export function AccessScopeFormDialog({
         if (!next) setFormError(null);
       }}
     >
-      <DialogTrigger asChild>
-        {mode === "create" ? (
-          <Button size="sm">
-            <PlusIcon />
-            {t("create")}
-          </Button>
-        ) : (
-          <Button type="button" size="sm" variant="ghost">
-            <Edit01Icon />
-            {t("edit")}
-          </Button>
-        )}
-      </DialogTrigger>
+      {hideTrigger ? null : (
+        <DialogTrigger asChild>
+          {mode === "create" ? (
+            <Button size="sm">
+              <PlusIcon />
+              {t("create")}
+            </Button>
+          ) : (
+            <Button type="button" size="sm" variant="ghost">
+              <Edit01Icon />
+              {t("edit")}
+            </Button>
+          )}
+        </DialogTrigger>
+      )}
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>

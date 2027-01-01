@@ -19,28 +19,32 @@ import { ShiftDialog } from "@/components/attendance/shift-dialog";
 import { SiteDialog } from "@/components/attendance/site-dialog";
 import type { AttendanceTab } from "@/components/attendance/types";
 import { PageHeader } from "@/components/common/page-header";
-import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/data-table/data-table";
 import { Badge } from "@/components/ui/badge";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
 import { listSchedules, listShifts, listSites } from "@/lib/attendance/queries";
+import type {
+  ScheduleView,
+  ShiftView,
+  SiteView,
+} from "@/lib/attendance/serialize";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
+import type { DataTableColumn } from "@/lib/table/columns";
+import {
+  filterAndSortTableRows,
+  type InMemoryCellValue,
+} from "@/lib/table/in-memory";
+import { parseTableQuery } from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
+
+const ACTIVE_FILTER_OPTIONS = (
+  t: (key: "statuses.active" | "statuses.archived") => string,
+) => [
+  { value: "ACTIVE", label: t("statuses.active") },
+  { value: "ARCHIVED", label: t("statuses.archived") },
+];
 
 export default async function AttendancePage({
   searchParams,
@@ -86,18 +90,26 @@ export default async function AttendancePage({
         }
       />
       <AttendanceTabs tab={tab} tabs={tabs} />
-      {tab === "sites" ? <SitesTab canManageSites={canManageSites} /> : null}
+      {tab === "sites" ? (
+        <SitesTab canManageSites={canManageSites} params={params} />
+      ) : null}
       {tab === "shifts" ? (
-        <ShiftsTab canManageSchedules={canManageSchedules} />
+        <ShiftsTab canManageSchedules={canManageSchedules} params={params} />
       ) : null}
       {tab === "schedules" ? (
-        <SchedulesTab canManageSchedules={canManageSchedules} />
+        <SchedulesTab canManageSchedules={canManageSchedules} params={params} />
       ) : null}
     </div>
   );
 }
 
-async function SitesTab({ canManageSites }: { canManageSites: boolean }) {
+async function SitesTab({
+  canManageSites,
+  params,
+}: {
+  canManageSites: boolean;
+  params: SearchParams;
+}) {
   const actor = await requireActor();
   const [t, tAll, companies, sites] = await Promise.all([
     getTranslations("attendance"),
@@ -108,103 +120,157 @@ async function SitesTab({ canManageSites }: { canManageSites: boolean }) {
   const companyLabelById = new Map(
     companies.map((company) => [company.id, company.name]),
   );
+  const companyOptions = companies.map((company) => ({
+    value: company.id,
+    label: `${company.code} · ${company.name}`,
+  }));
+  const columns: DataTableColumn<SiteView>[] = [
+    {
+      key: "name",
+      header: t("sites.columns.name"),
+      type: "text",
+      sortKey: "name",
+      render: (site) => <span className="font-medium">{site.name}</span>,
+    },
+    {
+      key: "company",
+      header: t("sites.columns.company"),
+      type: "reference",
+      sortKey: "companyName",
+      filter:
+        companyOptions.length > 0
+          ? { kind: "reference", options: companyOptions }
+          : false,
+      render: (site) => (
+        <span className="text-sm">
+          {companyLabelById.get(site.companyId) ?? "—"}
+        </span>
+      ),
+    },
+    {
+      key: "address",
+      header: t("sites.columns.address"),
+      type: "longText",
+      sortKey: null,
+      className: "max-w-xs",
+      render: (site) => (
+        <span className="truncate text-sm">{site.address ?? "—"}</span>
+      ),
+    },
+    {
+      key: "timezone",
+      header: t("sites.columns.timezone"),
+      type: "text",
+      sortKey: "timezone",
+      render: (site) => <span className="text-sm">{site.timezone}</span>,
+    },
+    {
+      key: "geofence",
+      header: t("sites.columns.geofence"),
+      type: "boolean",
+      sortKey: "geofence",
+      render: (site) => (
+        <span className="text-sm whitespace-nowrap">
+          {site.latitude !== null && site.longitude !== null
+            ? `${site.latitude.toFixed(5)}, ${site.longitude.toFixed(5)} · ${site.radiusM} m`
+            : t("sites.noGeofence")}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      header: t("sites.columns.status"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: ACTIVE_FILTER_OPTIONS(t),
+      },
+      render: (site) => (
+        <Badge variant={site.active ? "default" : "secondary"}>
+          {site.active ? t("statuses.active") : t("statuses.archived")}
+        </Badge>
+      ),
+    },
+    ...(canManageSites
+      ? [
+          {
+            key: "actions",
+            header: tAll("common.actions"),
+            type: "actions" as const,
+            sortKey: null,
+            filter: false as const,
+            align: "right" as const,
+            render: (site: SiteView) => (
+              <div className="flex justify-end gap-2">
+                <SiteDialog
+                  key={site.id}
+                  mode="edit"
+                  site={site}
+                  companies={companies}
+                />
+                {site.active ? (
+                  <AttendanceArchiveButton
+                    target={{ kind: "site", id: site.id, name: site.name }}
+                  />
+                ) : null}
+              </div>
+            ),
+          },
+        ]
+      : []),
+  ];
+  const tableQuery = parseTableQuery(params, columns);
+  const rows = filterAndSortTableRows(sites, {
+    query: tableQuery,
+    columns,
+    getValue: (site, key): InMemoryCellValue => {
+      switch (key) {
+        case "name":
+          return site.name;
+        case "company":
+          return site.companyId;
+        case "companyName":
+          return companyLabelById.get(site.companyId) ?? null;
+        case "address":
+          return site.address ?? "";
+        case "timezone":
+          return site.timezone;
+        case "geofence":
+          return site.latitude !== null && site.longitude !== null;
+        case "status":
+          return site.active ? "ACTIVE" : "ARCHIVED";
+        default:
+          return null;
+      }
+    },
+  });
   return (
     <div className="flex flex-col gap-4">
-      {sites.length === 0 ? (
-        <Empty className="border border-dashed">
-          <EmptyHeader>
-            <EmptyTitle>{t("sites.empty")}</EmptyTitle>
-            <EmptyDescription>{t("sites.emptyHelper")}</EmptyDescription>
-          </EmptyHeader>
-          {canManageSites ? (
-            <EmptyContent>
-              <SiteDialog mode="create" companies={companies} />
-            </EmptyContent>
-          ) : null}
-        </Empty>
-      ) : (
-        <>
-          {canManageSites ? (
-            <div className="flex justify-end">
-              <SiteDialog mode="create" companies={companies} />
-            </div>
-          ) : null}
-          <div className="overflow-x-auto rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("sites.columns.name")}</TableHead>
-                  <TableHead>{t("sites.columns.company")}</TableHead>
-                  <TableHead>{t("sites.columns.address")}</TableHead>
-                  <TableHead>{t("sites.columns.timezone")}</TableHead>
-                  <TableHead>{t("sites.columns.geofence")}</TableHead>
-                  <TableHead>{t("sites.columns.status")}</TableHead>
-                  {canManageSites ? (
-                    <TableHead className="text-right">
-                      {tAll("common.actions")}
-                    </TableHead>
-                  ) : null}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sites.map((site) => (
-                  <TableRow key={site.id}>
-                    <TableCell className="font-medium">{site.name}</TableCell>
-                    <TableCell className="text-sm">
-                      {companyLabelById.get(site.companyId) ?? "—"}
-                    </TableCell>
-                    <TableCell className="max-w-xs truncate text-sm">
-                      {site.address ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-sm">{site.timezone}</TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">
-                      {site.latitude !== null && site.longitude !== null
-                        ? `${site.latitude.toFixed(5)}, ${site.longitude.toFixed(5)} · ${site.radiusM} m`
-                        : t("sites.noGeofence")}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={site.active ? "default" : "secondary"}>
-                        {site.active
-                          ? t("statuses.active")
-                          : t("statuses.archived")}
-                      </Badge>
-                    </TableCell>
-                    {canManageSites ? (
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <SiteDialog
-                            key={site.id}
-                            mode="edit"
-                            site={site}
-                            companies={companies}
-                          />
-                          {site.active ? (
-                            <AttendanceArchiveButton
-                              target={{
-                                kind: "site",
-                                id: site.id,
-                                name: site.name,
-                              }}
-                            />
-                          ) : null}
-                        </div>
-                      </TableCell>
-                    ) : null}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </>
-      )}
+      {canManageSites ? (
+        <div className="flex justify-end">
+          <SiteDialog mode="create" companies={companies} />
+        </div>
+      ) : null}
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(site) => site.id}
+        query={tableQuery}
+        label={t("tabs.sites")}
+        resultCount={rows.length}
+        emptyState={t("sites.empty")}
+      />
     </div>
   );
 }
 
 async function ShiftsTab({
   canManageSchedules,
+  params,
 }: {
   canManageSchedules: boolean;
+  params: SearchParams;
 }) {
   const actor = await requireActor();
   const [t, tAll, companies, shifts] = await Promise.all([
@@ -216,114 +282,188 @@ async function ShiftsTab({
   const companyLabelById = new Map(
     companies.map((company) => [company.id, company.name]),
   );
+  const companyOptions = companies.map((company) => ({
+    value: company.id,
+    label: `${company.code} · ${company.name}`,
+  }));
+  const columns: DataTableColumn<ShiftView>[] = [
+    {
+      key: "code",
+      header: t("shifts.columns.code"),
+      type: "code",
+      sortKey: "code",
+      render: (shift) => (
+        <span className="font-mono text-xs">{shift.code}</span>
+      ),
+    },
+    {
+      key: "name",
+      header: t("shifts.columns.name"),
+      type: "text",
+      sortKey: "name",
+      render: (shift) => <span className="font-medium">{shift.name}</span>,
+    },
+    {
+      key: "company",
+      header: t("shifts.columns.company"),
+      type: "reference",
+      sortKey: "companyName",
+      filter:
+        companyOptions.length > 0
+          ? { kind: "reference", options: companyOptions }
+          : false,
+      render: (shift) => (
+        <span className="text-sm">
+          {shift.companyId
+            ? (companyLabelById.get(shift.companyId) ?? "—")
+            : "—"}
+        </span>
+      ),
+    },
+    {
+      key: "time",
+      header: t("shifts.columns.time"),
+      type: "text",
+      sortKey: "startMinute",
+      render: (shift) => (
+        <span className="text-sm whitespace-nowrap">
+          {formatShiftRange(shift)}
+          {shift.crossesMidnight ? ` (${t("shifts.crossesMidnight")})` : ""}
+        </span>
+      ),
+    },
+    {
+      key: "break",
+      header: t("shifts.columns.break"),
+      type: "number",
+      sortKey: "breakMinutes",
+      align: "right",
+      render: (shift) => (
+        <span className="text-sm whitespace-nowrap">
+          {t("shifts.minutesValue", { count: shift.breakMinutes })}
+        </span>
+      ),
+    },
+    {
+      key: "lateTolerance",
+      header: t("shifts.columns.lateTolerance"),
+      type: "number",
+      sortKey: "lateToleranceMinutes",
+      align: "right",
+      render: (shift) => (
+        <span className="text-sm whitespace-nowrap">
+          {t("shifts.minutesValue", {
+            count: shift.lateToleranceMinutes,
+          })}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      header: t("shifts.columns.status"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: ACTIVE_FILTER_OPTIONS(t),
+      },
+      render: (shift) => (
+        <Badge variant={shift.active ? "default" : "secondary"}>
+          {shift.active ? t("statuses.active") : t("statuses.archived")}
+        </Badge>
+      ),
+    },
+    ...(canManageSchedules
+      ? [
+          {
+            key: "actions",
+            header: tAll("common.actions"),
+            type: "actions" as const,
+            sortKey: null,
+            filter: false as const,
+            align: "right" as const,
+            render: (shift: ShiftView) => (
+              <div className="flex justify-end gap-2">
+                <ShiftDialog
+                  key={shift.id}
+                  mode="edit"
+                  shift={shift}
+                  companies={companies}
+                />
+                {shift.active ? (
+                  <AttendanceArchiveButton
+                    target={{
+                      kind: "shift",
+                      id: shift.id,
+                      name: shift.name,
+                    }}
+                  />
+                ) : null}
+              </div>
+            ),
+          },
+        ]
+      : []),
+  ];
+  const tableQuery = parseTableQuery(params, columns);
+  const rows = filterAndSortTableRows(shifts, {
+    query: tableQuery,
+    columns,
+    getValue: (shift, key): InMemoryCellValue => {
+      switch (key) {
+        case "code":
+          return shift.code;
+        case "name":
+          return shift.name;
+        case "company":
+          return shift.companyId ?? null;
+        case "companyName":
+          return shift.companyId
+            ? (companyLabelById.get(shift.companyId) ?? null)
+            : null;
+        case "time":
+          return formatShiftRange(shift);
+        case "startMinute":
+          return shift.startMinute;
+        case "break":
+        case "breakMinutes":
+          return shift.breakMinutes;
+        case "lateTolerance":
+        case "lateToleranceMinutes":
+          return shift.lateToleranceMinutes;
+        case "status":
+          return shift.active ? "ACTIVE" : "ARCHIVED";
+        default:
+          return null;
+      }
+    },
+  });
   return (
     <div className="flex flex-col gap-4">
-      {shifts.length === 0 ? (
-        <Empty className="border border-dashed">
-          <EmptyHeader>
-            <EmptyTitle>{t("shifts.empty")}</EmptyTitle>
-            <EmptyDescription>{t("shifts.emptyHelper")}</EmptyDescription>
-          </EmptyHeader>
-          {canManageSchedules ? (
-            <EmptyContent>
-              <ShiftDialog mode="create" companies={companies} />
-            </EmptyContent>
-          ) : null}
-        </Empty>
-      ) : (
-        <>
-          {canManageSchedules ? (
-            <div className="flex justify-end">
-              <ShiftDialog mode="create" companies={companies} />
-            </div>
-          ) : null}
-          <div className="overflow-x-auto rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("shifts.columns.code")}</TableHead>
-                  <TableHead>{t("shifts.columns.name")}</TableHead>
-                  <TableHead>{t("shifts.columns.company")}</TableHead>
-                  <TableHead>{t("shifts.columns.time")}</TableHead>
-                  <TableHead>{t("shifts.columns.break")}</TableHead>
-                  <TableHead>{t("shifts.columns.lateTolerance")}</TableHead>
-                  <TableHead>{t("shifts.columns.status")}</TableHead>
-                  {canManageSchedules ? (
-                    <TableHead className="text-right">
-                      {tAll("common.actions")}
-                    </TableHead>
-                  ) : null}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {shifts.map((shift) => (
-                  <TableRow key={shift.id}>
-                    <TableCell className="font-mono text-xs">
-                      {shift.code}
-                    </TableCell>
-                    <TableCell className="font-medium">{shift.name}</TableCell>
-                    <TableCell className="text-sm">
-                      {shift.companyId
-                        ? (companyLabelById.get(shift.companyId) ?? "—")
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">
-                      {formatShiftRange(shift)}
-                      {shift.crossesMidnight
-                        ? ` (${t("shifts.crossesMidnight")})`
-                        : ""}
-                    </TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">
-                      {t("shifts.minutesValue", { count: shift.breakMinutes })}
-                    </TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">
-                      {t("shifts.minutesValue", {
-                        count: shift.lateToleranceMinutes,
-                      })}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={shift.active ? "default" : "secondary"}>
-                        {shift.active
-                          ? t("statuses.active")
-                          : t("statuses.archived")}
-                      </Badge>
-                    </TableCell>
-                    {canManageSchedules ? (
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <ShiftDialog
-                            key={shift.id}
-                            mode="edit"
-                            shift={shift}
-                            companies={companies}
-                          />
-                          {shift.active ? (
-                            <AttendanceArchiveButton
-                              target={{
-                                kind: "shift",
-                                id: shift.id,
-                                name: shift.name,
-                              }}
-                            />
-                          ) : null}
-                        </div>
-                      </TableCell>
-                    ) : null}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </>
-      )}
+      {canManageSchedules ? (
+        <div className="flex justify-end">
+          <ShiftDialog mode="create" companies={companies} />
+        </div>
+      ) : null}
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(shift) => shift.id}
+        query={tableQuery}
+        label={t("tabs.shifts")}
+        resultCount={rows.length}
+        emptyState={t("shifts.empty")}
+      />
     </div>
   );
 }
 
 async function SchedulesTab({
   canManageSchedules,
+  params,
 }: {
   canManageSchedules: boolean;
+  params: SearchParams;
 }) {
   const actor = await requireActor();
   const [t, tAll, tDays, schedules, companies, employees, orgUnits, shifts] =
@@ -349,7 +489,15 @@ async function SchedulesTab({
   const shiftLabelById = new Map(
     shifts.map((shift) => [shift.id, `${shift.code} — ${shift.name}`]),
   );
-  function scheduleScopeLabel(schedule: (typeof schedules)[number]) {
+  const companyOptions = companies.map((company) => ({
+    value: company.id,
+    label: `${company.code} — ${company.name}`,
+  }));
+  const shiftOptions = shifts.map((shift) => ({
+    value: shift.id,
+    label: `${shift.code} — ${shift.name}`,
+  }));
+  function scheduleScopeLabel(schedule: ScheduleView) {
     if (schedule.scopeType === "EMPLOYEE" && schedule.employeeId) {
       return employeeLabelById.get(schedule.employeeId) ?? "—";
     }
@@ -360,117 +508,200 @@ async function SchedulesTab({
     }
     return t("schedules.companyWide");
   }
+  const columns: DataTableColumn<ScheduleView>[] = [
+    {
+      key: "company",
+      header: t("schedules.columns.company"),
+      type: "reference",
+      sortKey: "companyLabel",
+      filter:
+        companyOptions.length > 0
+          ? { kind: "reference", options: companyOptions }
+          : false,
+      render: (schedule) => (
+        <span className="text-sm">
+          {companyLabelById.get(schedule.companyId) ?? "—"}
+        </span>
+      ),
+    },
+    {
+      key: "appliesTo",
+      header: t("schedules.columns.appliesTo"),
+      type: "text",
+      sortKey: "appliesTo",
+      className: "max-w-xs",
+      render: (schedule) => (
+        <span className="text-sm font-medium">
+          {scheduleScopeLabel(schedule)}
+        </span>
+      ),
+    },
+    {
+      key: "scope",
+      header: t("schedules.columns.scope"),
+      type: "enum",
+      sortKey: "scopeType",
+      filter: {
+        kind: "enum",
+        options: (["COMPANY", "ORG_UNIT", "EMPLOYEE"] as const).map(
+          (value) => ({
+            value,
+            label: t(`schedules.scopes.${value}`),
+          }),
+        ),
+      },
+      render: (schedule) => (
+        <Badge variant="secondary">
+          {t(`schedules.scopes.${schedule.scopeType}`)}
+        </Badge>
+      ),
+    },
+    {
+      key: "shift",
+      header: t("schedules.columns.shift"),
+      type: "reference",
+      sortKey: "shiftLabel",
+      filter:
+        shiftOptions.length > 0
+          ? { kind: "reference", options: shiftOptions }
+          : false,
+      render: (schedule) => (
+        <span className="text-sm">
+          {schedule.shiftId
+            ? (shiftLabelById.get(schedule.shiftId) ?? "—")
+            : "—"}
+        </span>
+      ),
+    },
+    {
+      key: "effectiveFrom",
+      header: t("schedules.columns.effectiveFrom"),
+      type: "date",
+      sortKey: "effectiveFrom",
+      render: (schedule) => (
+        <span className="text-sm whitespace-nowrap">
+          {schedule.effectiveFrom}
+        </span>
+      ),
+    },
+    {
+      key: "effectiveTo",
+      header: t("schedules.columns.effectiveTo"),
+      type: "date",
+      sortKey: "effectiveTo",
+      render: (schedule) => (
+        <span className="text-sm whitespace-nowrap">
+          {schedule.effectiveTo ?? "—"}
+        </span>
+      ),
+    },
+    {
+      key: "workDays",
+      header: t("schedules.columns.workDays"),
+      type: "computed",
+      sortKey: null,
+      filter: false,
+      render: (schedule) => (
+        <span className="text-sm">
+          {schedule.workDays
+            .map((day) => tDays(attendanceDayKey(day)))
+            .join(", ")}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      header: t("schedules.columns.status"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: ACTIVE_FILTER_OPTIONS(t),
+      },
+      render: (schedule) => (
+        <Badge variant={schedule.active ? "default" : "secondary"}>
+          {schedule.active ? t("statuses.active") : t("statuses.archived")}
+        </Badge>
+      ),
+    },
+    ...(canManageSchedules
+      ? [
+          {
+            key: "actions",
+            header: tAll("common.actions"),
+            type: "actions" as const,
+            sortKey: null,
+            filter: false as const,
+            align: "right" as const,
+            render: (schedule: ScheduleView) => (
+              <ScheduleDialog
+                key={schedule.id}
+                mode="change"
+                schedule={schedule}
+                companies={companies}
+                employees={employees}
+                orgUnits={orgUnits}
+                shifts={shifts}
+              />
+            ),
+          },
+        ]
+      : []),
+  ];
+  const tableQuery = parseTableQuery(params, columns);
+  const rows = filterAndSortTableRows(schedules, {
+    query: tableQuery,
+    columns,
+    getValue: (schedule, key): InMemoryCellValue => {
+      switch (key) {
+        case "company":
+          return schedule.companyId;
+        case "companyLabel":
+          return companyLabelById.get(schedule.companyId) ?? null;
+        case "appliesTo":
+          return scheduleScopeLabel(schedule);
+        case "scope":
+        case "scopeType":
+          return schedule.scopeType;
+        case "shift":
+          return schedule.shiftId ?? null;
+        case "shiftLabel":
+          return schedule.shiftId
+            ? (shiftLabelById.get(schedule.shiftId) ?? null)
+            : null;
+        case "effectiveFrom":
+          return schedule.effectiveFrom;
+        case "effectiveTo":
+          return schedule.effectiveTo;
+        case "status":
+          return schedule.active ? "ACTIVE" : "ARCHIVED";
+        default:
+          return null;
+      }
+    },
+  });
   return (
     <div className="flex flex-col gap-4">
-      {schedules.length === 0 ? (
-        <Empty className="border border-dashed">
-          <EmptyHeader>
-            <EmptyTitle>{t("schedules.empty")}</EmptyTitle>
-            <EmptyDescription>{t("schedules.emptyHelper")}</EmptyDescription>
-          </EmptyHeader>
-          {canManageSchedules ? (
-            <EmptyContent>
-              <ScheduleDialog
-                mode="create"
-                companies={companies}
-                employees={employees}
-                orgUnits={orgUnits}
-                shifts={shifts}
-              />
-            </EmptyContent>
-          ) : null}
-        </Empty>
-      ) : (
-        <>
-          {canManageSchedules ? (
-            <div className="flex justify-end">
-              <ScheduleDialog
-                mode="create"
-                companies={companies}
-                employees={employees}
-                orgUnits={orgUnits}
-                shifts={shifts}
-              />
-            </div>
-          ) : null}
-          <div className="overflow-x-auto rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("schedules.columns.company")}</TableHead>
-                  <TableHead>{t("schedules.columns.appliesTo")}</TableHead>
-                  <TableHead>{t("schedules.columns.scope")}</TableHead>
-                  <TableHead>{t("schedules.columns.shift")}</TableHead>
-                  <TableHead>{t("schedules.columns.effectiveFrom")}</TableHead>
-                  <TableHead>{t("schedules.columns.effectiveTo")}</TableHead>
-                  <TableHead>{t("schedules.columns.workDays")}</TableHead>
-                  <TableHead>{t("schedules.columns.status")}</TableHead>
-                  {canManageSchedules ? (
-                    <TableHead className="text-right">
-                      {tAll("common.actions")}
-                    </TableHead>
-                  ) : null}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {schedules.map((schedule) => (
-                  <TableRow key={schedule.id}>
-                    <TableCell className="text-sm">
-                      {companyLabelById.get(schedule.companyId) ?? "—"}
-                    </TableCell>
-                    <TableCell className="max-w-xs text-sm font-medium">
-                      {scheduleScopeLabel(schedule)}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">
-                        {t(`schedules.scopes.${schedule.scopeType}`)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {schedule.shiftId
-                        ? (shiftLabelById.get(schedule.shiftId) ?? "—")
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">
-                      {schedule.effectiveFrom}
-                    </TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">
-                      {schedule.effectiveTo ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {schedule.workDays
-                        .map((day) => tDays(attendanceDayKey(day)))
-                        .join(", ")}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={schedule.active ? "default" : "secondary"}
-                      >
-                        {schedule.active
-                          ? t("statuses.active")
-                          : t("statuses.archived")}
-                      </Badge>
-                    </TableCell>
-                    {canManageSchedules ? (
-                      <TableCell className="text-right">
-                        <ScheduleDialog
-                          key={schedule.id}
-                          mode="change"
-                          schedule={schedule}
-                          companies={companies}
-                          employees={employees}
-                          orgUnits={orgUnits}
-                          shifts={shifts}
-                        />
-                      </TableCell>
-                    ) : null}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </>
-      )}
+      {canManageSchedules ? (
+        <div className="flex justify-end">
+          <ScheduleDialog
+            mode="create"
+            companies={companies}
+            employees={employees}
+            orgUnits={orgUnits}
+            shifts={shifts}
+          />
+        </div>
+      ) : null}
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(schedule) => schedule.id}
+        query={tableQuery}
+        label={t("tabs.schedules")}
+        resultCount={rows.length}
+        emptyState={t("schedules.empty")}
+      />
     </div>
   );
 }

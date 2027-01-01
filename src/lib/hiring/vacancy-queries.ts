@@ -10,7 +10,11 @@ import {
   resolveHiringScope,
   visibleVacancyWhere,
 } from "@/lib/hiring/access";
-import { parseCursorParam, parseLimitParam } from "@/lib/hiring/schemas";
+import {
+  parseCursorParam,
+  parseDateParam,
+  parseLimitParam,
+} from "@/lib/hiring/schemas";
 import { normalizePipelineConfig } from "@/lib/hiring/state";
 import { serializeVacancy, type VacancyView } from "@/lib/hiring/vacancies";
 const VACANCY_STATUSES = [
@@ -30,11 +34,33 @@ function resolveLimit(value: number | undefined): number {
   }
   return Math.min(Math.trunc(value), 100);
 }
+function parseVacancySort(
+  raw: string | undefined,
+): { key: string; direction: "asc" | "desc" } | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  const separator = trimmed.lastIndexOf(":");
+  const key = separator > 0 ? trimmed.slice(0, separator).trim() : "";
+  const direction = separator > 0 ? trimmed.slice(separator + 1).trim() : "";
+  const allowed = ["title", "company", "headcount", "status", "publishedAt"];
+  if (!allowed.includes(key) || (direction !== "asc" && direction !== "desc")) {
+    throw domainError("VALIDATION_FAILED", { sort: "not_allowed" });
+  }
+  return { key, direction };
+}
 export type ListVacanciesFilter = {
   companyId?: string;
+  companyIds?: readonly string[];
   status?: string;
+  statuses?: readonly string[];
   hiringManagerEmployeeId?: string;
+  title?: string;
+  headcountMin?: number;
+  headcountMax?: number;
+  publishedFrom?: string | Date;
+  publishedTo?: string | Date;
   q?: string;
+  sort?: string;
   cursor?: string;
   limit?: number;
 };
@@ -53,6 +79,18 @@ export async function listVacancies(
   if (filters.companyId && filters.companyId.trim().length > 0) {
     and.push({ companyId: filters.companyId.trim() });
   }
+  if (Array.isArray(filters.companyIds) && filters.companyIds.length > 0) {
+    const companyIds = [
+      ...new Set(
+        filters.companyIds
+          .map((id) => id.trim())
+          .filter((id) => /^[A-Za-z0-9_-]{1,64}$/.test(id)),
+      ),
+    ].slice(0, 50);
+    if (companyIds.length > 0) {
+      and.push({ companyId: { in: companyIds } });
+    }
+  }
   if (filters.status && filters.status.trim().length > 0) {
     const status = filters.status.trim();
     if (!(VACANCY_STATUSES as readonly string[]).includes(status)) {
@@ -60,12 +98,76 @@ export async function listVacancies(
     }
     and.push({ status: status as VacancyStatus });
   }
+  if (Array.isArray(filters.statuses) && filters.statuses.length > 0) {
+    const statuses: VacancyStatus[] = [];
+    for (const raw of filters.statuses) {
+      const status = raw.trim();
+      if (!(VACANCY_STATUSES as readonly string[]).includes(status)) {
+        throw domainError("VALIDATION_FAILED", { status: "invalid_status" });
+      }
+      if (!statuses.includes(status as VacancyStatus)) {
+        statuses.push(status as VacancyStatus);
+      }
+    }
+    if (statuses.length > 0) and.push({ status: { in: statuses } });
+  }
   if (
     filters.hiringManagerEmployeeId &&
     filters.hiringManagerEmployeeId.trim().length > 0
   ) {
     and.push({
       hiringManagerEmployeeId: filters.hiringManagerEmployeeId.trim(),
+    });
+  }
+  if (typeof filters.title === "string" && filters.title.trim().length > 0) {
+    and.push({
+      title: {
+        contains: filters.title.trim().slice(0, 120),
+        mode: "insensitive",
+      },
+    });
+  }
+  if (
+    filters.headcountMin !== undefined ||
+    filters.headcountMax !== undefined
+  ) {
+    const range: Prisma.IntFilter = {};
+    if (filters.headcountMin !== undefined) {
+      if (!Number.isFinite(filters.headcountMin)) {
+        throw domainError("VALIDATION_FAILED", {
+          headcountMin: "invalid_number",
+        });
+      }
+      range.gte = Math.trunc(filters.headcountMin);
+    }
+    if (filters.headcountMax !== undefined) {
+      if (!Number.isFinite(filters.headcountMax)) {
+        throw domainError("VALIDATION_FAILED", {
+          headcountMax: "invalid_number",
+        });
+      }
+      range.lte = Math.trunc(filters.headcountMax);
+    }
+    and.push({ headcount: range });
+  }
+  const publishedFrom =
+    filters.publishedFrom instanceof Date
+      ? filters.publishedFrom
+      : filters.publishedFrom
+        ? parseDateParam(filters.publishedFrom, "publishedFrom")
+        : undefined;
+  const publishedTo =
+    filters.publishedTo instanceof Date
+      ? filters.publishedTo
+      : filters.publishedTo
+        ? parseDateParam(filters.publishedTo, "publishedTo")
+        : undefined;
+  if (publishedFrom || publishedTo) {
+    and.push({
+      publishedAt: {
+        ...(publishedFrom ? { gte: publishedFrom } : {}),
+        ...(publishedTo ? { lte: publishedTo } : {}),
+      },
     });
   }
   if (filters.q && filters.q.trim().length > 0) {
@@ -80,6 +182,20 @@ export async function listVacancies(
       ],
     });
   }
+  const sort = parseVacancySort(filters.sort);
+  const direction = sort?.direction ?? "desc";
+  const orderBy: Prisma.VacancyOrderByWithRelationInput[] =
+    sort?.key === "title"
+      ? [{ title: direction }, { id: direction }]
+      : sort?.key === "company"
+        ? [{ company: { name: direction } }, { id: direction }]
+        : sort?.key === "headcount"
+          ? [{ headcount: direction }, { id: direction }]
+          : sort?.key === "status"
+            ? [{ status: direction }, { id: direction }]
+            : sort?.key === "publishedAt"
+              ? [{ publishedAt: direction }, { id: direction }]
+              : [{ createdAt: "desc" }, { id: "desc" }];
   const limit = resolveLimit(filters.limit);
   const cursorId = parseCursorParam(filters.cursor);
   if (cursorId) {
@@ -93,7 +209,7 @@ export async function listVacancies(
   }
   const rows = await db.vacancy.findMany({
     where: { AND: and },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    orderBy,
     take: limit + 1,
     ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
   });

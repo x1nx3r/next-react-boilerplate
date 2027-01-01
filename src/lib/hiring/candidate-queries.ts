@@ -38,12 +38,41 @@ function parseDateFilter(
 export type ListCandidatesFilter = {
   vacancyId?: string;
   stage?: string;
+  stages?: readonly string[];
   source?: string;
+  sources?: readonly string[];
   from?: string | Date;
   to?: string | Date;
+  name?: string;
+  email?: string;
+  phone?: string;
+  applicationQuery?: string;
+  sort?: string;
   cursor?: string;
   limit?: number;
 };
+
+function parseCandidateSort(
+  raw: string | undefined,
+): { key: string; direction: "asc" | "desc" } | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  const separator = trimmed.lastIndexOf(":");
+  const key = separator > 0 ? trimmed.slice(0, separator).trim() : "";
+  const direction = separator > 0 ? trimmed.slice(separator + 1).trim() : "";
+  const allowed = [
+    "name",
+    "email",
+    "phone",
+    "applications",
+    "appliedAt",
+    "createdAt",
+  ];
+  if (!allowed.includes(key) || (direction !== "asc" && direction !== "desc")) {
+    throw domainError("VALIDATION_FAILED", { sort: "not_allowed" });
+  }
+  return { key, direction };
+}
 export type CandidateListRow = CandidateView & {
   applications: Array<{
     applicationId: string;
@@ -74,11 +103,40 @@ export async function listCandidates(
   if (filters.vacancyId && filters.vacancyId.trim().length > 0) {
     matchWhere.vacancyId = filters.vacancyId.trim();
   }
-  if (filters.stage && filters.stage.trim().length > 0) {
+  if (Array.isArray(filters.stages) && filters.stages.length > 0) {
+    const stages = [
+      ...new Set(
+        filters.stages
+          .map((value) => value.trim().toUpperCase())
+          .filter((value) => value.length > 0),
+      ),
+    ].slice(0, 50);
+    if (stages.length > 0) matchWhere.currentStage = { in: stages };
+  } else if (filters.stage && filters.stage.trim().length > 0) {
     matchWhere.currentStage = filters.stage.trim().toUpperCase();
   }
-  if (filters.source && filters.source.trim().length > 0) {
+  if (Array.isArray(filters.sources) && filters.sources.length > 0) {
+    const sources = [
+      ...new Set(
+        filters.sources
+          .map((value) => value.trim().toUpperCase())
+          .filter((value) => value.length > 0),
+      ),
+    ].slice(0, 50);
+    if (sources.length > 0) matchWhere.source = { in: sources };
+  } else if (filters.source && filters.source.trim().length > 0) {
     matchWhere.source = filters.source.trim().toUpperCase();
+  }
+  if (
+    typeof filters.applicationQuery === "string" &&
+    filters.applicationQuery.trim().length > 0
+  ) {
+    const needle = filters.applicationQuery.trim().slice(0, 120);
+    matchWhere.OR = [
+      { vacancyId: { contains: needle, mode: "insensitive" } },
+      { currentStage: { contains: needle, mode: "insensitive" } },
+      { vacancy: { title: { contains: needle, mode: "insensitive" } } },
+    ];
   }
   const from = parseDateFilter(filters.from, "from");
   const to = parseDateFilter(filters.to, "to");
@@ -88,6 +146,20 @@ export async function listCandidates(
       ...(to ? { lte: to } : {}),
     };
   }
+  const sort = parseCandidateSort(filters.sort);
+  const direction = sort?.direction ?? "desc";
+  const orderBy: Prisma.CandidateOrderByWithRelationInput[] =
+    sort?.key === "name"
+      ? [{ fullName: direction }, { id: direction }]
+      : sort?.key === "email"
+        ? [{ email: direction }, { id: direction }]
+        : sort?.key === "phone"
+          ? [{ phone: direction }, { id: direction }]
+          : sort?.key === "applications"
+            ? [{ applications: { _count: direction } }, { id: direction }]
+            : sort?.key === "appliedAt" || sort?.key === "createdAt"
+              ? [{ createdAt: direction }, { id: direction }]
+              : [{ createdAt: "desc" }, { id: "desc" }];
   const limit = resolveLimit(filters.limit);
   const cursorId = parseCursorParam(filters.cursor);
   if (cursorId) {
@@ -99,11 +171,36 @@ export async function listCandidates(
       throw domainError("VALIDATION_FAILED", { cursor: "invalid_cursor" });
     }
   }
+  const candidateWhere: Prisma.CandidateWhereInput = {
+    tenantId: actor.tenantId,
+    applications: { some: matchWhere },
+    ...(filters.name?.trim()
+      ? {
+          fullName: {
+            contains: filters.name.trim().slice(0, 120),
+            mode: "insensitive",
+          },
+        }
+      : {}),
+    ...(filters.email?.trim()
+      ? {
+          email: {
+            contains: filters.email.trim().slice(0, 120),
+            mode: "insensitive",
+          },
+        }
+      : {}),
+    ...(filters.phone?.trim()
+      ? {
+          phone: {
+            contains: filters.phone.trim().slice(0, 120),
+            mode: "insensitive",
+          },
+        }
+      : {}),
+  };
   const rows = await db.candidate.findMany({
-    where: {
-      tenantId: actor.tenantId,
-      applications: { some: matchWhere },
-    },
+    where: candidateWhere,
     include: {
       applications: {
         where: matchWhere,
@@ -111,7 +208,7 @@ export async function listCandidates(
         orderBy: [{ appliedAt: "desc" }, { id: "desc" }],
       },
     },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    orderBy,
     take: limit + 1,
     ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
   });

@@ -35,10 +35,11 @@ describe("employee attendance calendar", () => {
     expect(profilePage).toContain("rawDate={rawDate}");
   });
 
-  it("links the HR attendance table to the profile calendar and uses employee select", () => {
+  it("links the HR attendance table to the profile calendar and keeps the employee reference filter", () => {
     const daysPage = read("src/app/(app)/attendance/days/page.tsx");
     expect(daysPage).toContain("?tab=attendance");
-    expect(daysPage).toContain('id="employeeId"');
-    expect(daysPage).toContain("filters.allEmployees");
+    expect(daysPage).toContain("DataTable");
+    expect(daysPage).toContain("listAttendanceEmployees(actor)");
+    expect(daysPage).toContain('getTableListFilter(tableQuery, "employee")');
   });
 });

@@ -638,7 +638,8 @@
       "copyFailed": "Could not copy the link. Select and copy it manually.",
       "createdTitle": "User created",
       "createdDescription": "The account was created without a password. Share this invitation link with the user."
-    }
+    },
+    "invalidCursor": "The page cursor was invalid. Showing the first page instead."
   },
   "roles": {
     "title": "Roles",
@@ -3995,7 +3996,8 @@
         "phone": "Phone",
         "applications": "Applications",
         "source": "Source",
-        "appliedAt": "Applied"
+        "appliedAt": "Applied",
+        "stage": "Stage"
       },
       "filters": {
         "vacancy": "Vacancy",

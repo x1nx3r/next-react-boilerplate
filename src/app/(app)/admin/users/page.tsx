@@ -21,6 +21,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import {
@@ -32,17 +40,23 @@ import {
   listRelinkableEmployees,
 } from "@/lib/identity/queries";
 import {
+  encodeCursorHistory,
+  parseCursorHistory,
+  popCursorHistory,
+  pushCursorHistory,
   ACCOUNT_TYPES,
   USER_STATUSES,
   normalizeUserListFilters,
 } from "@/lib/identity/schemas";
 import { requireSession } from "@/lib/identity/session";
 import { APP_TIME_ZONE } from "@/lib/platform/datetime";
+import { DomainError } from "@/lib/platform/errors";
 import type { DataTableColumn } from "@/lib/table/columns";
 import {
   getTableListFilter,
   getTableTextFilter,
   parseTableQuery,
+  tableQueryParams,
   toSearchParams,
 } from "@/lib/table/query";
 import { RefreshUsersButton } from "./refresh-button";
@@ -105,6 +119,7 @@ export default async function UsersPage({
     tModes,
     tRoles,
     tFilters,
+    tCommon,
     locale,
   ] = await Promise.all([
     canReadRoles ? listIdentityRoles(actor) : Promise.resolve([]),
@@ -115,6 +130,7 @@ export default async function UsersPage({
     getTranslations("enums.impersonationModes"),
     getTranslations("users.roles"),
     getTranslations("users.filters"),
+    getTranslations("common"),
     getLocale(),
   ]);
 
@@ -305,6 +321,8 @@ export default async function UsersPage({
   ];
   const tableQuery = parseTableQuery(params, columns);
   const search = firstParam(params.search);
+  const rawCursor = firstParam(params.cursor).slice(0, 64) || null;
+  const history = parseCursorHistory(firstParam(params.history));
   const filters = normalizeUserListFilters({
     search,
     email: getTableTextFilter(tableQuery, "email"),
@@ -315,11 +333,19 @@ export default async function UsersPage({
     sort: tableQuery.sort
       ? `${tableQuery.sort.key}:${tableQuery.sort.direction}`
       : undefined,
+    cursor: rawCursor ?? undefined,
   });
+  const fetchUsers = (cursor?: string) =>
+    listIdentityUsers(actor, {
+      ...filters,
+      ...(cursor ? { cursor } : { cursor: undefined }),
+    });
 
-  const [users, companies, employees, activeImpersonations] = await Promise.all(
-    [
-      listIdentityUsers(actor, filters),
+  const [usersOutcome, companies, employees, activeImpersonations] =
+    await Promise.all([
+      fetchUsers(rawCursor ?? undefined)
+        .then((value) => ({ ok: true as const, value }))
+        .catch((error: unknown) => ({ ok: false as const, error })),
       canManageUser || canManageRole
         ? listIdentityCompanies(actor)
         : Promise.resolve([]),
@@ -329,8 +355,47 @@ export default async function UsersPage({
           ? listProvisionableEmployees(actor)
           : Promise.resolve([]),
       canImpersonate ? listActiveImpersonations(actor) : Promise.resolve([]),
-    ],
-  );
+    ]);
+  let users: Awaited<ReturnType<typeof listIdentityUsers>>;
+  let invalidCursor = false;
+  if (usersOutcome.ok) {
+    users = usersOutcome.value;
+  } else if (
+    rawCursor &&
+    usersOutcome.error instanceof DomainError &&
+    usersOutcome.error.code === "VALIDATION_FAILED" &&
+    usersOutcome.error.fields?.cursor === "invalid_cursor"
+  ) {
+    invalidCursor = true;
+    users = await fetchUsers();
+  } else {
+    throw usersOutcome.error;
+  }
+  const effectiveHistory = invalidCursor ? [] : history;
+  const effectiveCursor = invalidCursor ? null : rawCursor;
+  const searchBase = tableQueryParams(tableQuery);
+  if (filters.search) searchBase.set("search", filters.search);
+  function hrefFor(cursor: string | null, cursorHistory: string[]) {
+    const searchParams = new URLSearchParams(searchBase);
+    if (cursor) searchParams.set("cursor", cursor);
+    const encoded = encodeCursorHistory(cursorHistory);
+    if (encoded) searchParams.set("history", encoded);
+    const query = searchParams.toString();
+    return query ? `/admin/users?${query}` : "/admin/users";
+  }
+  const nextHref = users.nextCursor
+    ? hrefFor(
+        users.nextCursor,
+        pushCursorHistory(effectiveHistory, effectiveCursor),
+      )
+    : null;
+  const previous = popCursorHistory(effectiveHistory);
+  const previousHref =
+    effectiveHistory.length > 0
+      ? hrefFor(previous.cursor, previous.history)
+      : null;
+  const currentPage = effectiveHistory.length + 1;
+  const currentHref = hrefFor(effectiveCursor, effectiveHistory);
 
   companyOptions = companies.map((company) => ({
     id: company.id,
@@ -346,7 +411,7 @@ export default async function UsersPage({
     companyId: employee.companyId,
     tenantId: employee.tenantId,
   }));
-  const userRows: UserRowView[] = users.map((user) => ({
+  const userRows: UserRowView[] = users.data.map((user) => ({
     id: user.id,
     name: user.name,
     email: user.email,
@@ -404,6 +469,9 @@ export default async function UsersPage({
           </>
         }
       />
+      {invalidCursor ? (
+        <p className="text-sm text-muted-foreground">{t("invalidCursor")}</p>
+      ) : null}
       {impersonationRows.length > 0 ? (
         <Card>
           <CardHeader>
@@ -455,6 +523,41 @@ export default async function UsersPage({
           placeholder: tFilters("search"),
         }}
       />
+      {nextHref || previousHref ? (
+        <Pagination className="mx-0 w-full justify-between">
+          <PaginationContent className="w-full justify-between">
+            <PaginationItem>
+              {previousHref ? (
+                <PaginationPrevious
+                  href={previousHref}
+                  text={tCommon("previous")}
+                  variant="ghost"
+                  size="sm"
+                />
+              ) : null}
+            </PaginationItem>
+            <PaginationItem>
+              <PaginationLink
+                href={currentHref}
+                isActive
+                aria-label={tCommon("pageNumber", { page: currentPage })}
+              >
+                {currentPage}
+              </PaginationLink>
+            </PaginationItem>
+            <PaginationItem>
+              {nextHref ? (
+                <PaginationNext
+                  href={nextHref}
+                  text={tCommon("next")}
+                  variant="ghost"
+                  size="sm"
+                />
+              ) : null}
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
+      ) : null}
     </div>
   );
 }

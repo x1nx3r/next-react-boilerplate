@@ -3,28 +3,9 @@ import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { FormAlert } from "@/components/auth/form-alert";
-import { PageHeader } from "@/components/common/page-header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   ATTENDANCE_EXCEPTION_STATUS_VALUES,
+  ATTENDANCE_EXCEPTION_TYPE_VALUES,
   isAttendanceExceptionStatus,
   isAttendanceExceptionType,
 } from "@/components/attendance/helpers";
@@ -35,17 +16,64 @@ import {
   mapEmployeeLabels,
 } from "@/components/attendance/queries";
 import { resolveAttendanceActionError } from "@/components/attendance/schemas";
-import { listAttendanceExceptions } from "@/lib/attendance/queries";
-import { parseDateOnlyString } from "@/lib/attendance/time";
+import { PageHeader } from "@/components/common/page-header";
+import { DataTable } from "@/components/data-table/data-table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  listAttendanceExceptions,
+  type AttendanceExceptionFilter,
+} from "@/lib/attendance/queries";
+import type { AttendanceExceptionView } from "@/lib/attendance/serialize";
 import { requireActor } from "@/lib/identity/actor";
 import { can, PermissionError } from "@/lib/identity/authorize";
 import { DomainError } from "@/lib/platform/errors";
+import type { DataTableColumn } from "@/lib/table/columns";
+import {
+  getTableDateRangeFilter,
+  getTableListFilter,
+  parseTableQuery,
+  toSearchParams,
+} from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
 function param(params: SearchParams, key: string): string {
   const value = params[key];
   return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
+}
+
+function rawList(value: string | string[] | undefined): string[] {
+  const values = Array.isArray(value) ? value : value ? [value] : [];
+  return [...new Set(values.map((item) => item.trim()).filter(Boolean))].slice(
+    0,
+    50,
+  );
+}
+
+function legacyExceptionsRedirect(params: SearchParams): string | null {
+  const employeeId = param(params, "employeeId");
+  const workDate = param(params, "workDate");
+  const status = param(params, "status");
+  if (!employeeId && !workDate && !status) return null;
+  const search = toSearchParams(params);
+  search.delete("employeeId");
+  search.delete("workDate");
+  search.delete("status");
+  if (employeeId && !search.has("f.employee")) {
+    search.set("f.employee", employeeId);
+  }
+  if (workDate && !search.has("f.workDate.from")) {
+    search.set("f.workDate.from", workDate);
+  }
+  if (workDate && !search.has("f.workDate.to")) {
+    search.set("f.workDate.to", workDate);
+  }
+  if (status && !search.has("f.status")) {
+    search.set("f.status", status);
+  }
+  const query = search.toString();
+  return query ? `/attendance/exceptions?${query}` : "/attendance/exceptions";
 }
 
 function formatInstant(
@@ -71,61 +99,150 @@ export default async function AttendanceExceptionsPage({
   if (!can(actor, "hris.attendance.read")) {
     redirect("/403");
   }
-  const [t, tAll, locale] = await Promise.all([
+  const legacyRedirect = legacyExceptionsRedirect(params);
+  if (legacyRedirect) redirect(legacyRedirect as Route);
+
+  const [t, tAll, locale, employees, timezoneContext] = await Promise.all([
     getTranslations("attendance.exceptionsPage"),
     getTranslations(),
     getLocale(),
+    listAttendanceEmployees(actor),
+    getTenantTimezoneContext(actor),
   ]);
   const localeId = locale === "id" ? "id-ID" : "en-US";
-  const employeeId = param(params, "employeeId") || undefined;
-  const workDateRaw = param(params, "workDate");
-  const statusRaw = param(params, "status");
-  let errorCode: string | null = null;
-  let workDate: string | undefined;
-  if (workDateRaw.length > 0) {
-    if (parseDateOnlyString(workDateRaw)) {
-      workDate = workDateRaw;
-    } else {
-      errorCode = "VALIDATION_FAILED";
+  const employeeLabels = mapEmployeeLabels(employees);
+  const employeeOptions = employees.map((employee) => ({
+    value: employee.id,
+    label: employee.label,
+  }));
+  const knownEmployeeIds = new Set(
+    employeeOptions.map((option) => option.value),
+  );
+  for (const value of rawList(params["f.employee"])) {
+    if (!knownEmployeeIds.has(value)) {
+      knownEmployeeIds.add(value);
+      employeeOptions.push({ value, label: value });
     }
   }
-  if (statusRaw.length > 0 && !isAttendanceExceptionStatus(statusRaw)) {
-    errorCode = errorCode ?? "VALIDATION_FAILED";
-  }
+  let employeeTimezones = new Map<string, string>();
+  const columns: DataTableColumn<AttendanceExceptionView>[] = [
+    {
+      key: "employee",
+      header: t("columns.employee"),
+      type: "reference",
+      sortKey: null,
+      filter:
+        employeeOptions.length > 0
+          ? { kind: "reference", options: employeeOptions }
+          : false,
+      render: (row) => employeeLabels.get(row.employeeId) ?? "—",
+    },
+    {
+      key: "workDate",
+      header: t("columns.workDate"),
+      type: "date",
+      sortKey: "workDate",
+      render: (row) => row.workDate,
+    },
+    {
+      key: "type",
+      header: t("columns.type"),
+      type: "enum",
+      sortKey: "type",
+      filter: {
+        kind: "enum",
+        options: ATTENDANCE_EXCEPTION_TYPE_VALUES.map((value) => ({
+          value,
+          label: t(`types.${value}`),
+        })),
+      },
+      render: (row) => (
+        <span className="text-sm">
+          {isAttendanceExceptionType(row.type)
+            ? t(`types.${row.type}`)
+            : row.type}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      header: t("columns.status"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: ATTENDANCE_EXCEPTION_STATUS_VALUES.map((value) => ({
+          value,
+          label: t(`statuses.${value}`),
+        })),
+      },
+      render: (row) => (
+        <Badge variant="secondary">
+          {isAttendanceExceptionStatus(row.status)
+            ? t(`statuses.${row.status}`)
+            : row.status}
+        </Badge>
+      ),
+    },
+    {
+      key: "detectedAt",
+      header: t("columns.detectedAt"),
+      type: "datetime",
+      sortKey: "detectedAt",
+      filter: { kind: "date" },
+      render: (row) =>
+        formatInstant(
+          row.detectedAt,
+          localeId,
+          employeeTimezones.get(row.employeeId) ??
+            timezoneContext.tenantDefault,
+        ),
+    },
+  ];
+  const tableQuery = parseTableQuery(params, columns);
+  const employeeIds = getTableListFilter(tableQuery, "employee");
+  const workDate = getTableDateRangeFilter(tableQuery, "workDate");
+  const types = getTableListFilter(tableQuery, "type");
+  const statuses = getTableListFilter(tableQuery, "status");
+  const detectedAt = getTableDateRangeFilter(tableQuery, "detectedAt");
+  const filters: AttendanceExceptionFilter = {
+    ...(employeeIds.length > 0 ? { employeeIds } : {}),
+    ...(workDate?.from ? { from: workDate.from } : {}),
+    ...(workDate?.to ? { to: workDate.to } : {}),
+    ...(types.length > 0
+      ? { types: types as AttendanceExceptionFilter["types"] }
+      : {}),
+    ...(statuses.length > 0
+      ? { statuses: statuses as AttendanceExceptionFilter["statuses"] }
+      : {}),
+    ...(detectedAt?.from ? { detectedFrom: detectedAt.from } : {}),
+    ...(detectedAt?.to ? { detectedTo: detectedAt.to } : {}),
+    ...(tableQuery.sort
+      ? { sort: `${tableQuery.sort.key}:${tableQuery.sort.direction}` }
+      : {}),
+    limit: 200,
+  };
   let rows: Awaited<ReturnType<typeof listAttendanceExceptions>> = [];
-  let employees: Awaited<ReturnType<typeof listAttendanceEmployees>> = [];
-  if (!errorCode) {
-    try {
-      [rows, employees] = await Promise.all([
-        listAttendanceExceptions(actor, {
-          employeeId,
-          workDate,
-          status: isAttendanceExceptionStatus(statusRaw)
-            ? statusRaw
-            : undefined,
-        }),
-        listAttendanceEmployees(actor),
-      ]);
-    } catch (error) {
-      if (
-        error instanceof PermissionError ||
-        (error instanceof DomainError &&
-          (error.code === "FORBIDDEN_SCOPE" ||
-            error.code === "TENANT_SCOPE_VIOLATION"))
-      ) {
-        redirect("/403");
-      }
-      errorCode = error instanceof DomainError ? error.code : "INTERNAL_ERROR";
+  let errorCode: string | null = null;
+  try {
+    rows = await listAttendanceExceptions(actor, filters);
+  } catch (error) {
+    if (
+      error instanceof PermissionError ||
+      (error instanceof DomainError &&
+        (error.code === "FORBIDDEN_SCOPE" ||
+          error.code === "TENANT_SCOPE_VIOLATION"))
+    ) {
+      redirect("/403");
     }
+    errorCode = error instanceof DomainError ? error.code : "INTERNAL_ERROR";
   }
-  const [timezoneContext, employeeTimezones] = await Promise.all([
-    getTenantTimezoneContext(actor),
-    getEmployeeTimezones(
+  if (rows.length > 0) {
+    employeeTimezones = await getEmployeeTimezones(
       actor,
       rows.map((row) => row.employeeId),
-    ),
-  ]);
-  const employeeLabels = mapEmployeeLabels(employees);
+    );
+  }
   const errorMessage = errorCode
     ? (tAll as unknown as (key: string) => string)(
         resolveAttendanceActionError(
@@ -152,109 +269,15 @@ export default async function AttendanceExceptionsPage({
         }
       />
       {errorMessage ? <FormAlert message={errorMessage} /> : null}
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("filters.apply")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form method="get" className="flex flex-col gap-4">
-            <FieldGroup className="grid gap-4 md:grid-cols-3">
-              <Field>
-                <FieldLabel htmlFor="employeeId">
-                  {t("filters.employeeId")}
-                </FieldLabel>
-                <Input
-                  id="employeeId"
-                  name="employeeId"
-                  defaultValue={employeeId ?? ""}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="workDate">
-                  {t("filters.workDate")}
-                </FieldLabel>
-                <Input
-                  id="workDate"
-                  name="workDate"
-                  type="date"
-                  defaultValue={workDateRaw}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="status">{t("filters.status")}</FieldLabel>
-                <select
-                  id="status"
-                  name="status"
-                  defaultValue={statusRaw}
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                >
-                  <option value="">{t("filters.allStatuses")}</option>
-                  {ATTENDANCE_EXCEPTION_STATUS_VALUES.map((value) => (
-                    <option key={value} value={value}>
-                      {t(`statuses.${value}`)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            </FieldGroup>
-            <div>
-              <Button type="submit">{t("filters.apply")}</Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-      {rows.length === 0 ? (
-        <Empty className="border border-dashed">
-          <EmptyHeader>
-            <EmptyTitle>{t("empty")}</EmptyTitle>
-            <EmptyDescription>{t("emptyHelper")}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("columns.employee")}</TableHead>
-                <TableHead>{t("columns.workDate")}</TableHead>
-                <TableHead>{t("columns.type")}</TableHead>
-                <TableHead>{t("columns.status")}</TableHead>
-                <TableHead>{t("columns.detectedAt")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell>
-                    {employeeLabels.get(row.employeeId) ?? "—"}
-                  </TableCell>
-                  <TableCell>{row.workDate}</TableCell>
-                  <TableCell>
-                    {isAttendanceExceptionType(row.type)
-                      ? t(`types.${row.type}`)
-                      : row.type}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">
-                      {isAttendanceExceptionStatus(row.status)
-                        ? t(`statuses.${row.status}`)
-                        : row.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    {formatInstant(
-                      row.detectedAt,
-                      localeId,
-                      employeeTimezones.get(row.employeeId) ??
-                        timezoneContext.tenantDefault,
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        query={tableQuery}
+        label={t("title")}
+        resultCount={rows.length}
+        emptyState={t("empty")}
+      />
     </div>
   );
 }

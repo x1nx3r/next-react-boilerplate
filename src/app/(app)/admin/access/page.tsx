@@ -3,6 +3,10 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
 import { DataTable } from "@/components/data-table/data-table";
 import {
+  AccessScopeDialogProvider,
+  AccessScopeEditButton,
+} from "@/components/identity/access-scope-dialog-provider";
+import {
   AccessScopeFormDialog,
   type EditableAccessScope,
 } from "@/components/identity/access-scope-form-dialog";
@@ -204,15 +208,7 @@ export default async function AccessPage({
       sortKey: null,
       filter: false,
       align: "right",
-      render: ({ scope }) => (
-        <AccessScopeFormDialog
-          mode="edit"
-          scope={scope}
-          users={userViews}
-          companies={companyOptions}
-          orgUnits={orgUnitOptions}
-        />
-      ),
+      render: ({ scope }) => <AccessScopeEditButton scope={scope} />,
     },
   ];
   const tableQuery = parseTableQuery(params, columns);
@@ -259,15 +255,21 @@ export default async function AccessPage({
           />
         }
       />
-      <DataTable
-        columns={columns}
-        rows={visibleRows}
-        rowKey={({ scope }) => scope.id}
-        query={tableQuery}
-        label={t("title")}
-        resultCount={visibleRows.length}
-        emptyState={t("empty")}
-      />
+      <AccessScopeDialogProvider
+        users={userViews}
+        companies={companyOptions}
+        orgUnits={orgUnitOptions}
+      >
+        <DataTable
+          columns={columns}
+          rows={visibleRows}
+          rowKey={({ scope }) => scope.id}
+          query={tableQuery}
+          label={t("title")}
+          resultCount={visibleRows.length}
+          emptyState={t("empty")}
+        />
+      </AccessScopeDialogProvider>
     </div>
   );
 }

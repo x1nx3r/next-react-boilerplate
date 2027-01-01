@@ -1234,6 +1234,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "table.invalidNumber",
       "table.sortBy",
       "table.selectedCount",
+      "users.invalidCursor",
+      "hiring.candidates.columns.stage",
     ];
     for (const key of added) {
       expect(enKeys, key).toContain(key);
@@ -1247,8 +1249,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "491a1c5cc94b5210b26aa7cd5270827a336ac83e309033db5290aeb5d7afc1e7",
     );
-    expect(enKeys).toHaveLength(4024);
-    expect(idKeys).toHaveLength(4024);
+    expect(enKeys).toHaveLength(4026);
+    expect(idKeys).toHaveLength(4026);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 
@@ -1495,12 +1497,21 @@ describe("W8.D heading, dialog, boundary and token hygiene", () => {
     for (const file of [
       "src/app/(app)/approvals/page.tsx",
       "src/app/(app)/hiring/interviews/page.tsx",
-      "src/app/(app)/hiring/offers/page.tsx",
-      "src/app/(app)/hiring/vacancies/page.tsx",
       "src/app/(app)/performance/page.tsx",
     ]) {
       expect(read(file), file).toContain('role="group"');
       expect(read(file), file).toContain("aria-current=");
+    }
+    for (const file of [
+      "src/app/(app)/attendance/page.tsx",
+      "src/app/(app)/attendance/days/page.tsx",
+      "src/app/(app)/attendance/corrections/page.tsx",
+      "src/app/(app)/attendance/exceptions/page.tsx",
+      "src/app/(app)/hiring/offers/page.tsx",
+      "src/app/(app)/hiring/vacancies/page.tsx",
+      "src/app/(app)/hiring/candidates/page.tsx",
+    ]) {
+      expect(read(file), `${file} DataTable`).toContain("DataTable");
     }
     for (const file of [
       "src/app/(app)/hiring/pipeline/page.tsx",
@@ -1706,8 +1717,8 @@ describe("W8.D permission-aligned navigation and page guards", () => {
     expect(corrections).toContain("correctionStatuses.");
     expect(corrections).not.toContain(">{correction.status}<");
     expect(corrections).not.toContain(">{correction.correctionType}<");
-    expect(corrections).toMatch(/canDecide \?[\s\S]*columns\.actions/);
-    expect(corrections).toMatch(/canDecide \?[\s\S]*corrections\//);
+    expect(corrections).toMatch(/canDecide\s*\?[\s\S]*columns\.actions/);
+    expect(corrections).toMatch(/canDecide\s*\?[\s\S]*corrections\//);
 
     const decision = read(
       "src/app/(app)/corrections/[correctionId]/decision/page.tsx",

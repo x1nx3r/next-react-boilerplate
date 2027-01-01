@@ -638,7 +638,8 @@
       "copyFailed": "Tidak dapat menyalin tautan. Pilih dan salin secara manual.",
       "createdTitle": "Pengguna dibuat",
       "createdDescription": "Akun dibuat tanpa kata sandi. Bagikan tautan undangan ini kepada pengguna."
-    }
+    },
+    "invalidCursor": "Kursor halaman tidak valid. Menampilkan halaman pertama."
   },
   "roles": {
     "title": "Peran",
@@ -3995,7 +3996,8 @@
         "phone": "Telepon",
         "applications": "Lamaran",
         "source": "Sumber",
-        "appliedAt": "Melamar"
+        "appliedAt": "Melamar",
+        "stage": "Tahap"
       },
       "filters": {
         "vacancy": "Lowongan",
