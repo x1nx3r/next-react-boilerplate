@@ -1,7 +1,7 @@
 # 49 — Data table P1: Admin, People and leave-type migration
 
 - Date: 2027-01-01
-- Status: implemented on `main`; trial/production deployment pending
+- Status: deployed to trial (`f5e9992`); production not deployed yet
 - Builds on: [`48-data-table-p0.md`](48-data-table-p0.md), ADR 0026
 - Survey: [`47-table-redesign-survey.md`](47-table-redesign-survey.md)
 
@@ -96,6 +96,8 @@ Behaviour notes:
   - Leave types: status facet and legacy `status=archived` redirect;
   - Access: filtered/sorted URL rendered 652 matching rows, active chip shown;
   - legacy Users/People/Audit URLs canonicalized as documented.
+- Trial release `f5e9992` verified with `/api/health`, `/login` and a static
+  chunk returning HTTP 200.
 
 ## 5. Deferred
 
