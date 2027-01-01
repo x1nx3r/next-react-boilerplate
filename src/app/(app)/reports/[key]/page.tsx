@@ -56,6 +56,12 @@ import { DomainError } from "@/lib/platform/errors";
 import { getReportDefinition } from "@/lib/reporting/catalog";
 import { REPORT_DEFAULT_PAGE_SIZE } from "@/lib/reporting/pagination";
 import { canViewReport, runReport } from "@/lib/reporting/queries";
+import {
+  hasReportTableQuery,
+  parseReportTableQuery,
+  reportColumnContracts,
+} from "@/lib/reporting/table";
+import { hasActiveTableFilters, tableQueryParams } from "@/lib/table/query";
 import { listSavedViews } from "@/lib/reporting/saved-views";
 import type { ReportResult } from "@/lib/reporting/types";
 import { redirectReportingPageError } from "@/lib/reporting/ui-page";
@@ -102,16 +108,25 @@ export default async function ReportDetailPage({
     : parsed.filters;
   let result: ReportResult | null = null;
   let errorCode: string | null = parsed.error ?? pageParsed.error;
+  const hasTableQuery = hasReportTableQuery(rawSearch);
   if (!errorCode) {
     try {
+      const runOptions: {
+        pagination?: { limit: number; offset: number };
+        tableQuery?: typeof rawSearch;
+      } = {};
+      if (requestedOffset > 0) {
+        runOptions.pagination = {
+          limit: REPORT_DEFAULT_PAGE_SIZE,
+          offset: requestedOffset,
+        };
+      }
+      if (hasTableQuery) {
+        runOptions.tableQuery = rawSearch;
+      }
       result =
-        requestedOffset > 0
-          ? await runReport(actor, definition.key, mergedFilters, {
-              pagination: {
-                limit: REPORT_DEFAULT_PAGE_SIZE,
-                offset: requestedOffset,
-              },
-            })
+        Object.keys(runOptions).length > 0
+          ? await runReport(actor, definition.key, mergedFilters, runOptions)
           : await runReport(actor, definition.key, mergedFilters);
     } catch (error) {
       const code =
@@ -144,6 +159,13 @@ export default async function ReportDetailPage({
   const maskedFieldLabels = result
     ? collectMaskedFieldLabels(result.columns, displayMaskedFields, t)
     : [];
+  const tableContracts = result
+    ? reportColumnContracts(definition.key, result.columns, displayMaskedFields)
+    : [];
+  const tableQueryState = hasTableQuery
+    ? parseReportTableQuery(rawSearch, tableContracts)
+    : { filters: {}, sort: null };
+  const tableParams = tableQueryParams(tableQueryState);
   const canShare = can(actor, "hris.report.catalog.manage");
   const hasExport = can(actor, "hris.report.export");
   const needsSensitiveExport =
@@ -163,7 +185,9 @@ export default async function ReportDetailPage({
   const clientFilters = sanitizeFiltersForClient(
     result ? result.filters : mergedFilters,
   );
-  const hasActiveFilters = Object.keys(mergedFilters).length > 0;
+  const hasActiveFilters =
+    Object.keys(mergedFilters).length > 0 ||
+    hasActiveTableFilters(tableQueryState);
   const pageSize = result?.limit ?? REPORT_DEFAULT_PAGE_SIZE;
   const pageOffset = result?.offset ?? requestedOffset;
   const currentPage = Math.floor(pageOffset / pageSize) + 1;
@@ -183,6 +207,7 @@ export default async function ReportDetailPage({
           mergedFilters,
           parsed.viewId,
           currentPage - 1,
+          tableParams,
         ) as Route)
       : null;
   const nextHref = hasNextPage
@@ -191,6 +216,7 @@ export default async function ReportDetailPage({
         mergedFilters,
         parsed.viewId,
         currentPage + 1,
+        tableParams,
       ) as Route)
     : null;
   const currentHref = reportPageHref(
@@ -198,6 +224,7 @@ export default async function ReportDetailPage({
     mergedFilters,
     parsed.viewId,
     currentPage,
+    tableParams,
   ) as Route;
   return (
     <div className="flex flex-col gap-6">
@@ -391,12 +418,16 @@ export default async function ReportDetailPage({
       {result && result.rows.length > 0 ? (
         <>
           <ReportTable
+            reportKey={definition.key}
             columns={result.columns}
             rows={result.rows}
             maskedFields={displayMaskedFields}
             columnLabels={columnLabels}
             caption={t("detail.tableCaption", { report: reportTitle })}
             emptyValue={t("common.dash")}
+            query={tableQueryState}
+            resultCount={result.total}
+            translate={tAll}
           />
           {currentPage > 1 || hasNextPage ? (
             <Pagination

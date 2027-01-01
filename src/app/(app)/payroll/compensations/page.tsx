@@ -3,8 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
+import { DataTable } from "@/components/data-table/data-table";
 import { CompensationDialog } from "@/components/payroll/compensation-dialog";
-import { CompensationFilters } from "@/components/payroll/compensation-filters";
 import {
   MASKED_VALUE,
   formatDateOnly,
@@ -26,24 +26,50 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
-import { listCompensations } from "@/lib/payroll/compensations";
+import {
+  listCompensations,
+  type CompensationSortKey,
+} from "@/lib/payroll/compensations";
+import type { DataTableColumn } from "@/lib/table/columns";
+import {
+  getTableDateRangeFilter,
+  getTableListFilter,
+  getTableNumberRangeFilter,
+  hasActiveTableFilters,
+  parseTableQuery,
+  toSearchParams,
+} from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
+
+type CompensationRow = {
+  id: string;
+  employeeId: string;
+  employeeLabel: string;
+  companyName: string;
+  currency: string;
+  timezone?: string;
+  effectiveDate: string;
+  baseSalary: string | null;
+  allowances: Array<{ code: string; amount: string }> | null;
+  createdAt: string;
+  masked: boolean;
+};
 
 function firstParam(value: string | string[] | undefined): string | null {
   const candidate = Array.isArray(value) ? value[0] : value;
   const trimmed = candidate?.trim();
   return trimmed ? trimmed : null;
+}
+
+function rawList(value: string | string[] | undefined): string[] {
+  const items = Array.isArray(value) ? value : value ? [value] : [];
+  return [...new Set(items.map((item) => item.trim()).filter(Boolean))].slice(
+    0,
+    50,
+  );
 }
 
 function parseAllowances(
@@ -62,19 +88,22 @@ function parseAllowances(
     .sort((left, right) => left.code.localeCompare(right.code));
 }
 
-function compensationHref(params: {
-  employeeId: string | null;
-  companyId: string | null;
-  cursor: string | null;
-}): Route {
-  const search = new URLSearchParams();
-  if (params.employeeId) search.set("employeeId", params.employeeId);
-  if (params.companyId) search.set("companyId", params.companyId);
-  if (params.cursor) search.set("cursor", params.cursor);
+function legacyCompensationsRedirect(params: SearchParams): string | null {
+  const employeeId = firstParam(params.employeeId);
+  const companyId = firstParam(params.companyId);
+  if (!employeeId && !companyId) return null;
+  const search = toSearchParams(params);
+  search.delete("employeeId");
+  search.delete("companyId");
+  search.delete("cursor");
+  if (employeeId && !search.has("f.employee")) {
+    search.set("f.employee", employeeId);
+  }
+  if (companyId && !search.has("f.company")) {
+    search.set("f.company", companyId);
+  }
   const query = search.toString();
-  return (
-    query ? `/payroll/compensations?${query}` : "/payroll/compensations"
-  ) as Route;
+  return query ? `/payroll/compensations?${query}` : "/payroll/compensations";
 }
 
 export default async function PayrollCompensationsPage({
@@ -89,21 +118,140 @@ export default async function PayrollCompensationsPage({
   if (!can(actor, "hris.payroll.compensation.read")) {
     redirect("/403");
   }
+  const legacyRedirect = legacyCompensationsRedirect(query);
+  if (legacyRedirect) redirect(legacyRedirect as Route);
   const canManage = can(actor, "hris.payroll.compensation.manage");
-  const employeeId = firstParam(query.employeeId);
-  const companyId = firstParam(query.companyId);
+  const canViewSalary = can(actor, "hris.salary.view", {
+    tenantId: actor.tenantId,
+  });
   const cursor = firstParam(query.cursor);
-  const [t, locale, companyMap, employeeOptions] = await Promise.all([
+  const [t, locale, companyMap, employeesResult] = await Promise.all([
     getTranslations("payroll.compensations"),
     getLocale(),
     getPayrollCompanyMap(actor),
     listPayrollCompensationEmployees(actor),
   ]);
+  const employeeOptions = employeesResult.map((employee) => ({
+    value: employee.id,
+    label: employee.label,
+  }));
+  const knownEmployeeIds = new Set(
+    employeeOptions.map((option) => option.value),
+  );
+  for (const value of rawList(query["f.employee"])) {
+    if (!knownEmployeeIds.has(value)) {
+      knownEmployeeIds.add(value);
+      employeeOptions.push({ value, label: value });
+    }
+  }
+  const companies = [...companyMap.values()].sort((left, right) =>
+    left.code.localeCompare(right.code),
+  );
+  const columnBase: DataTableColumn<CompensationRow>[] = [
+    {
+      key: "employee",
+      header: t("table.employee"),
+      type: "reference",
+      sortKey: "employee",
+      filter: {
+        kind: "reference",
+        options: employeeOptions,
+        searchable: true,
+      },
+      className: "font-medium",
+      render: (row) => row.employeeLabel,
+    },
+    {
+      key: "company",
+      header: t("table.company"),
+      type: "reference",
+      sortKey: "company",
+      filter: {
+        kind: "reference",
+        options: companies.map((company) => ({
+          value: company.id,
+          label: `${company.code} — ${company.name}`,
+        })),
+        searchable: true,
+      },
+      render: (row) => row.companyName,
+    },
+    {
+      key: "effectiveDate",
+      header: t("table.effectiveDate"),
+      type: "date",
+      sortKey: "effectiveDate",
+      render: (row) => formatDateOnly(row.effectiveDate, locale),
+    },
+    {
+      key: "baseSalary",
+      header: t("table.baseSalary"),
+      type: "currency",
+      sortKey: "baseSalary",
+      align: "right",
+      masked: !canViewSalary,
+      render: (row) =>
+        row.masked || row.baseSalary === null
+          ? MASKED_VALUE
+          : formatMoney(row.baseSalary, row.currency, locale),
+    },
+    {
+      key: "allowances",
+      header: t("table.allowances"),
+      type: "longText",
+      sortKey: null,
+      filter: false,
+      masked: !canViewSalary,
+      render: (row) =>
+        row.masked ? (
+          <Badge variant="secondary">{MASKED_VALUE}</Badge>
+        ) : row.allowances && row.allowances.length > 0 ? (
+          <div className="flex flex-col gap-1 text-xs">
+            {row.allowances.map((allowance) => (
+              <span key={allowance.code}>
+                <span className="font-mono text-muted-foreground">
+                  {allowance.code}
+                </span>
+                : {formatMoney(allowance.amount, row.currency, locale)}
+              </span>
+            ))}
+          </div>
+        ) : (
+          "—"
+        ),
+    },
+    {
+      key: "createdAt",
+      header: t("table.createdAt"),
+      type: "datetime",
+      sortKey: "createdAt",
+      render: (row) => formatDateTime(row.createdAt, locale, row.timezone),
+    },
+  ];
+  const tableQuery = parseTableQuery(query, columnBase);
+  const employeeIds = [...getTableListFilter(tableQuery, "employee")];
+  const companyIds = [...getTableListFilter(tableQuery, "company")];
+  const effectiveDate = getTableDateRangeFilter(tableQuery, "effectiveDate");
+  const createdAt = getTableDateRangeFilter(tableQuery, "createdAt");
+  const baseSalary = getTableNumberRangeFilter(tableQuery, "baseSalary");
+  const sort = tableQuery.sort
+    ? {
+        key: tableQuery.sort.key as CompensationSortKey,
+        direction: tableQuery.sort.direction,
+      }
+    : undefined;
   let result: Awaited<ReturnType<typeof listCompensations>>;
   try {
     result = await listCompensations(actor, {
-      employeeId: employeeId ?? undefined,
-      companyId: companyId ?? undefined,
+      employeeIds: employeeIds.length > 0 ? employeeIds : undefined,
+      companyIds: companyIds.length > 0 ? companyIds : undefined,
+      effectiveDateFrom: effectiveDate?.from,
+      effectiveDateTo: effectiveDate?.to,
+      createdAtFrom: createdAt?.from,
+      createdAtTo: createdAt?.to,
+      baseSalaryMin: baseSalary?.min,
+      baseSalaryMax: baseSalary?.max,
+      sort,
       limit: 50,
       cursor: cursor ?? undefined,
     });
@@ -112,10 +260,10 @@ export default async function PayrollCompensationsPage({
   }
   const rows = result.data;
   const employeeLabelMap = new Map(
-    employeeOptions.map((employee) => [employee.id, employee.label]),
+    employeesResult.map((employee) => [employee.id, employee.label]),
   );
   const employeeCompanyMap = new Map(
-    employeeOptions.map((employee) => [employee.id, employee.companyId]),
+    employeesResult.map((employee) => [employee.id, employee.companyId]),
   );
   const missingEmployeeIds = [
     ...new Set(
@@ -134,14 +282,11 @@ export default async function PayrollCompensationsPage({
       handlePayrollPageError(error);
     }
   }
-  const companies = [...companyMap.values()].sort((left, right) =>
-    left.code.localeCompare(right.code),
-  );
   const anyMasked = rows.some((row) => {
     const maskedFields = (row as { maskedFields?: string[] }).maskedFields;
     return Boolean(maskedFields && maskedFields.length > 0);
   });
-  const viewRows = rows.map((row) => {
+  const viewRows: CompensationRow[] = rows.map((row) => {
     const companyIdForRow = employeeCompanyMap.get(row.employeeId) ?? null;
     const company = companyIdForRow
       ? companyMap.get(companyIdForRow)
@@ -162,117 +307,59 @@ export default async function PayrollCompensationsPage({
       masked,
     };
   });
+  const hasTableControl =
+    hasActiveTableFilters(tableQuery) || tableQuery.sort !== null;
+  const baseQuery = toSearchParams(query);
+  baseQuery.delete("cursor");
+  baseQuery.delete("history");
+  function compensationHref(targetCursor: string | null): Route {
+    const search = new URLSearchParams(baseQuery);
+    if (targetCursor) search.set("cursor", targetCursor);
+    const params = search.toString();
+    return (
+      params ? `/payroll/compensations?${params}` : "/payroll/compensations"
+    ) as Route;
+  }
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title={t("title")}
         description={t("description")}
         actions={
-          canManage ? <CompensationDialog employees={employeeOptions} /> : null
+          canManage ? <CompensationDialog employees={employeesResult} /> : null
         }
-      />
-      <CompensationFilters
-        employees={employeeOptions.map((employee) => ({
-          id: employee.id,
-          label: employee.label,
-        }))}
-        companies={companies.map((company) => ({
-          id: company.id,
-          code: company.code,
-          name: company.name,
-        }))}
-        employeeId={employeeId}
-        companyId={companyId}
       />
       {anyMasked ? (
         <p className="text-sm text-muted-foreground">{t("maskedHint")}</p>
       ) : null}
-      {viewRows.length === 0 ? (
+      {viewRows.length === 0 && !hasTableControl ? (
         <Empty className="border border-border">
           <EmptyHeader>
             <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
             <EmptyDescription>{t("emptyHelper")}</EmptyDescription>
           </EmptyHeader>
-          {canManage && employeeOptions.length > 0 ? (
+          {canManage && employeesResult.length > 0 ? (
             <EmptyContent>
-              <CompensationDialog employees={employeeOptions} />
+              <CompensationDialog employees={employeesResult} />
             </EmptyContent>
           ) : null}
         </Empty>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("table.employee")}</TableHead>
-                <TableHead>{t("table.company")}</TableHead>
-                <TableHead>{t("table.effectiveDate")}</TableHead>
-                <TableHead className="text-right">
-                  {t("table.baseSalary")}
-                </TableHead>
-                <TableHead>{t("table.allowances")}</TableHead>
-                <TableHead>{t("table.createdAt")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {viewRows.map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell className="font-medium">
-                    {row.employeeLabel}
-                  </TableCell>
-                  <TableCell className="text-sm">{row.companyName}</TableCell>
-                  <TableCell className="text-sm whitespace-nowrap">
-                    {formatDateOnly(row.effectiveDate, locale)}
-                  </TableCell>
-                  <TableCell className="text-right text-sm whitespace-nowrap tabular-nums">
-                    {row.masked || row.baseSalary === null
-                      ? MASKED_VALUE
-                      : formatMoney(row.baseSalary, row.currency, locale)}
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    {row.masked ? (
-                      <Badge variant="secondary">{MASKED_VALUE}</Badge>
-                    ) : row.allowances && row.allowances.length > 0 ? (
-                      <div className="flex flex-col gap-1 text-xs">
-                        {row.allowances.map((allowance) => (
-                          <span key={allowance.code}>
-                            <span className="font-mono text-muted-foreground">
-                              {allowance.code}
-                            </span>
-                            :{" "}
-                            {formatMoney(
-                              allowance.amount,
-                              row.currency,
-                              locale,
-                            )}
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
-                  <TableCell className="text-sm whitespace-nowrap">
-                    {formatDateTime(row.createdAt, locale, row.timezone)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          columns={columnBase}
+          rows={viewRows}
+          rowKey={(row) => row.id}
+          query={tableQuery}
+          label={t("title")}
+          resultCount={viewRows.length}
+        />
       )}
       {cursor || result.nextCursor ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             {cursor ? (
               <Button variant="outline" size="sm" asChild>
-                <Link
-                  href={compensationHref({
-                    employeeId,
-                    companyId,
-                    cursor: null,
-                  })}
-                >
+                <Link href={compensationHref(null)}>
                   {t("pagination.first")}
                 </Link>
               </Button>
@@ -280,13 +367,7 @@ export default async function PayrollCompensationsPage({
           </div>
           {result.nextCursor ? (
             <Button variant="outline" size="sm" asChild>
-              <Link
-                href={compensationHref({
-                  employeeId,
-                  companyId,
-                  cursor: result.nextCursor,
-                })}
-              >
+              <Link href={compensationHref(result.nextCursor)}>
                 {t("pagination.next")}
               </Link>
             </Button>

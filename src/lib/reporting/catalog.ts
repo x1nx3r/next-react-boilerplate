@@ -26,6 +26,7 @@ import type {
   ReportDefinition,
   ReportFormat,
 } from "@/lib/reporting/types";
+import { inferReportColumnType } from "@/lib/reporting/table";
 const FORMATS: ReportFormat[] = ["XLSX", "HTML"];
 const STATUTORY_VIEW = "hris.statutory.view";
 const SALARY_VIEW = "hris.salary.view";
@@ -39,8 +40,10 @@ function column(
   return {
     key,
     label,
+    type: inferReportColumnType(key),
     ...(options.sensitive ? { sensitive: true } : {}),
     ...(options.permission ? { permission: options.permission } : {}),
+    ...(key === "before" || key === "after" ? { filter: false } : {}),
   };
 }
 export const REPORT_CATALOG: readonly ReportDefinition[] = [

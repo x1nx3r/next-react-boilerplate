@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
+import { DataTable } from "@/components/data-table/data-table";
 import { ExportDownloadButton } from "@/components/reporting/export-download-button";
 import {
   ExportRequestDialog,
@@ -34,14 +35,6 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import {
@@ -53,9 +46,23 @@ import {
   getReportDefinition,
   listReportDefinitions,
 } from "@/lib/reporting/catalog";
-import { listExports } from "@/lib/reporting/export";
+import {
+  listExports,
+  type ExportJobSummary,
+  type ExportListFilters,
+  type ExportListSort,
+} from "@/lib/reporting/export";
 import { listReportCatalog } from "@/lib/reporting/queries";
 import { redirectReportingPageError } from "@/lib/reporting/ui-page";
+import type { DataTableColumn } from "@/lib/table/columns";
+import {
+  getTableDateRangeFilter,
+  getTableListFilter,
+  getTableNumberRangeFilter,
+  hasActiveTableFilters,
+  parseTableQuery,
+  toSearchParams,
+} from "@/lib/table/query";
 type SearchParams = Record<string, string | string[] | undefined>;
 function firstSearchParam(
   value: string | string[] | undefined,
@@ -81,20 +88,194 @@ export default async function ExportsPage({
     Boolean,
   );
   const effectiveCursor = cursor ?? null;
-  const [tRaw, tAllRaw, locale, timezone, jobPage] = await Promise.all([
+  const [tRaw, tAllRaw, locale, timezone] = await Promise.all([
     getTranslations("reports"),
     getTranslations(),
     getLocale(),
     getReportingTimezone(actor),
-    listExports(actor, { limit: 50, cursor }).catch(redirectReportingPageError),
   ]);
   const t = tRaw as unknown as TranslateFn;
   const tAll = tAllRaw as unknown as TranslateFn;
+  const reportDefinitions = listReportDefinitions();
+  const reportTitleByKey = new Map(
+    reportDefinitions.map((entry) => [
+      entry.key,
+      t(stripReportsPrefix(entry.title)),
+    ]),
+  );
+  const reportFilterOptions = reportDefinitions.map((entry) => ({
+    value: entry.key,
+    label: t(stripReportsPrefix(entry.title)),
+  }));
+  const columns: DataTableColumn<ExportJobSummary>[] = [
+    {
+      key: "report",
+      header: t("exports.columns.report"),
+      type: "reference",
+      sortKey: "reportKey",
+      filter: {
+        kind: "reference",
+        options: reportFilterOptions,
+        searchable: true,
+      },
+      render: (job) => {
+        const definition = getReportDefinition(job.reportKey);
+        const reportLabel =
+          reportTitleByKey.get(job.reportKey) ??
+          definition?.key ??
+          job.reportKey;
+        return (
+          <div className="flex flex-col gap-0.5">
+            <span className="font-medium">{reportLabel}</span>
+            <span className="font-mono text-xs text-muted-foreground">
+              {job.reportKey}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      key: "format",
+      header: t("exports.columns.format"),
+      type: "enum",
+      sortKey: "format",
+      filter: {
+        kind: "enum",
+        options: [
+          { value: "XLSX", label: t("export.formatXlsx") },
+          { value: "HTML", label: t("export.formatHtml") },
+        ],
+      },
+      render: (job) => job.format,
+    },
+    {
+      key: "status",
+      header: t("exports.columns.status"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: (
+          ["QUEUED", "RUNNING", "DONE", "FAILED", "EXPIRED"] as const
+        ).map((status) => ({
+          value: status,
+          label: t(`exports.statuses.${status}`),
+        })),
+      },
+      render: (job) => {
+        const statusKey = exportStatusKey(job.status, job.artifactExpiresAt);
+        return (
+          <div className="flex flex-col gap-1">
+            <div>
+              <Badge variant={exportStatusBadgeVariant(statusKey)}>
+                {t(`exports.statuses.${statusKey}`)}
+              </Badge>
+            </div>
+            {job.error ? (
+              <p className="text-xs text-destructive">
+                {tAll(resolveReportingActionError(job.error))}
+              </p>
+            ) : null}
+          </div>
+        );
+      },
+    },
+    {
+      key: "rows",
+      header: t("exports.columns.rows"),
+      type: "number",
+      sortKey: "rowCount",
+      align: "right",
+      render: (job) =>
+        job.rowCount === null ? t("common.dash") : String(job.rowCount),
+    },
+    {
+      key: "createdAt",
+      header: t("exports.columns.createdAt"),
+      type: "datetime",
+      sortKey: "createdAt",
+      render: (job) => formatDateTime(job.createdAt, locale, timezone),
+    },
+    {
+      key: "expiresAt",
+      header: t("exports.columns.expiresAt"),
+      type: "datetime",
+      sortKey: "expiresAt",
+      render: (job) =>
+        job.artifactExpiresAt
+          ? formatDateTime(job.artifactExpiresAt, locale, timezone)
+          : t("common.dash"),
+    },
+    {
+      key: "actions",
+      header: t("exports.columns.actions"),
+      type: "actions",
+      sortKey: null,
+      align: "right",
+      render: (job) => {
+        const expired = isExportExpired(job.artifactExpiresAt);
+        const disabledReason = !job.artifactReady
+          ? expired
+            ? t("exports.expiredTitle")
+            : t("exports.notReadyTitle")
+          : null;
+        return (
+          <ExportDownloadButton
+            exportJobId={job.id}
+            ready={job.artifactReady}
+            disabledReason={disabledReason}
+          />
+        );
+      },
+    },
+  ];
+  const tableQuery = parseTableQuery(params, columns);
+  const reportKeys = [...getTableListFilter(tableQuery, "report")];
+  const formats = [...getTableListFilter(tableQuery, "format")];
+  const statuses = [...getTableListFilter(tableQuery, "status")];
+  const rowRange = getTableNumberRangeFilter(tableQuery, "rows");
+  const createdRange = getTableDateRangeFilter(tableQuery, "createdAt");
+  const expiresRange = getTableDateRangeFilter(tableQuery, "expiresAt");
+  const exportFilters: ExportListFilters = {};
+  if (reportKeys.length > 0) exportFilters.reportKeys = reportKeys;
+  if (formats.length > 0) exportFilters.formats = formats;
+  if (statuses.length > 0) exportFilters.statuses = statuses;
+  if (rowRange?.min !== undefined) exportFilters.rowCountMin = rowRange.min;
+  if (rowRange?.max !== undefined) exportFilters.rowCountMax = rowRange.max;
+  if (createdRange?.from) exportFilters.createdAtFrom = createdRange.from;
+  if (createdRange?.to) exportFilters.createdAtTo = createdRange.to;
+  if (expiresRange?.from) exportFilters.expiresAtFrom = expiresRange.from;
+  if (expiresRange?.to) exportFilters.expiresAtTo = expiresRange.to;
+  const listOptions: {
+    limit: number;
+    cursor: string | undefined;
+    filters?: ExportListFilters;
+    sort?: ExportListSort;
+  } = { limit: 50, cursor };
+  if (Object.keys(exportFilters).length > 0) {
+    listOptions.filters = exportFilters;
+  }
+  if (tableQuery.sort) {
+    listOptions.sort = {
+      key: tableQuery.sort.key as ExportListSort["key"],
+      direction: tableQuery.sort.direction,
+    };
+  }
+  const jobPage = await listExports(actor, listOptions).catch(
+    redirectReportingPageError,
+  );
+  const filteredOrSorted =
+    hasActiveTableFilters(tableQuery) || tableQuery.sort !== null;
+  const baseQuery = toSearchParams(params);
+  baseQuery.delete("cursor");
+  baseQuery.delete("history");
   function exportsHref(
     targetCursor: string | null,
     targetHistory: string[],
   ): string {
-    const search = new URLSearchParams();
+    const search = new URLSearchParams(baseQuery);
+    search.delete("cursor");
+    search.delete("history");
     if (targetCursor) search.set("cursor", targetCursor);
     const encoded = encodeCursorHistory(targetHistory);
     if (encoded) search.set("history", encoded);
@@ -115,12 +296,6 @@ export default async function ExportsPage({
       : cursor
         ? "/exports"
         : null;
-  const titleByKey = new Map(
-    listReportDefinitions().map((definition) => [
-      definition.key,
-      t(stripReportsPrefix(definition.title)),
-    ]),
-  );
   const canSensitiveExport = can(actor, "hris.export");
   const exportOptions: ExportReportOption[] = canExport
     ? listReportCatalog(actor)
@@ -166,7 +341,7 @@ export default async function ExportsPage({
       {!requestDisabled ? null : requestDisabledReason ? (
         <p className="text-xs text-muted-foreground">{requestDisabledReason}</p>
       ) : null}
-      {jobs.length === 0 ? (
+      {jobs.length === 0 && !filteredOrSorted ? (
         <Empty className="border border-dashed">
           <EmptyHeader>
             <EmptyTitle>{t("exports.emptyTitle")}</EmptyTitle>
@@ -178,90 +353,15 @@ export default async function ExportsPage({
         </Empty>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border">
-            <Table>
-              <caption className="sr-only">{t("exports.tableCaption")}</caption>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("exports.columns.report")}</TableHead>
-                  <TableHead>{t("exports.columns.format")}</TableHead>
-                  <TableHead>{t("exports.columns.status")}</TableHead>
-                  <TableHead className="text-right">
-                    {t("exports.columns.rows")}
-                  </TableHead>
-                  <TableHead>{t("exports.columns.createdAt")}</TableHead>
-                  <TableHead>{t("exports.columns.expiresAt")}</TableHead>
-                  <TableHead className="text-right">
-                    {t("exports.columns.actions")}
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {jobs.map((job) => {
-                  const statusKey = exportStatusKey(
-                    job.status,
-                    job.artifactExpiresAt,
-                  );
-                  const expired = isExportExpired(job.artifactExpiresAt);
-                  const definition = getReportDefinition(job.reportKey);
-                  const reportLabel =
-                    titleByKey.get(job.reportKey) ??
-                    definition?.key ??
-                    job.reportKey;
-                  const disabledReason = !job.artifactReady
-                    ? expired
-                      ? t("exports.expiredTitle")
-                      : t("exports.notReadyTitle")
-                    : null;
-                  return (
-                    <TableRow key={job.id}>
-                      <TableCell>
-                        <span className="font-medium">{reportLabel}</span>
-                        <span className="block font-mono text-xs text-muted-foreground">
-                          {job.reportKey}
-                        </span>
-                      </TableCell>
-                      <TableCell>{job.format}</TableCell>
-                      <TableCell>
-                        <Badge variant={exportStatusBadgeVariant(statusKey)}>
-                          {t(`exports.statuses.${statusKey}`)}
-                        </Badge>
-                        {job.error ? (
-                          <p className="mt-1 text-xs text-destructive">
-                            {tAll(resolveReportingActionError(job.error))}
-                          </p>
-                        ) : null}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {job.rowCount === null
-                          ? t("common.dash")
-                          : String(job.rowCount)}
-                      </TableCell>
-                      <TableCell>
-                        {formatDateTime(job.createdAt, locale, timezone)}
-                      </TableCell>
-                      <TableCell>
-                        {job.artifactExpiresAt
-                          ? formatDateTime(
-                              job.artifactExpiresAt,
-                              locale,
-                              timezone,
-                            )
-                          : t("common.dash")}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <ExportDownloadButton
-                          exportJobId={job.id}
-                          ready={job.artifactReady}
-                          disabledReason={disabledReason}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+          <DataTable
+            columns={columns}
+            rows={jobs}
+            rowKey={(job) => job.id}
+            query={tableQuery}
+            label={t("exports.tableCaption")}
+            resultCount={jobs.length}
+            emptyState={t("exports.emptyTitle")}
+          />
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
             <span>{t("exports.showing", { count: jobs.length })}</span>
             <Pagination className="mx-0 w-auto justify-start sm:justify-end">

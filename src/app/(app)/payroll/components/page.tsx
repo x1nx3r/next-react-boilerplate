@@ -1,19 +1,14 @@
 import type { Route } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
-import {
-  formatMoney,
-  parseSalaryComponentStatusFilter,
-  type SalaryComponentStatusFilter,
-} from "@/components/payroll/helpers";
+import { DataTable } from "@/components/data-table/data-table";
+import { formatMoney } from "@/components/payroll/helpers";
 import { handlePayrollPageError } from "@/components/payroll/page-errors";
 import { SalaryComponentDialog } from "@/components/payroll/salary-component-dialog";
 import { SalaryComponentStatusButton } from "@/components/payroll/salary-component-status-button";
 import type { SalaryComponentView } from "@/components/payroll/types";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -21,31 +16,29 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import { listSalaryComponents } from "@/lib/payroll/salary-components";
+import type { DataTableColumn } from "@/lib/table/columns";
+import { filterAndSortTableRows } from "@/lib/table/in-memory";
+import { parseTableQuery, toSearchParams } from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-const STATUS_FILTERS: SalaryComponentStatusFilter[] = [
-  "ACTIVE",
-  "ARCHIVED",
-  "ALL",
-];
-
-function filterHref(status: SalaryComponentStatusFilter): Route {
-  if (status === "ACTIVE") return "/payroll/components" as Route;
-  if (status === "ARCHIVED")
-    return "/payroll/components?status=archived" as Route;
-  return "/payroll/components?status=all" as Route;
+function legacyComponentsRedirect(params: SearchParams): string | null {
+  if (params.status === undefined) return null;
+  const raw = params.status;
+  const candidate = (Array.isArray(raw) ? raw[0] : raw)?.trim().toLowerCase();
+  const search = toSearchParams(params);
+  search.delete("status");
+  if (!search.has("f.status")) {
+    if (candidate === "active") search.set("f.status", "ACTIVE");
+    else if (candidate === "archived") search.set("f.status", "ARCHIVED");
+  }
+  search.delete("cursor");
+  search.delete("history");
+  const query = search.toString();
+  return query ? `/payroll/components?${query}` : "/payroll/components";
 }
 
 export default async function PayrollComponentsPage({
@@ -60,8 +53,9 @@ export default async function PayrollComponentsPage({
   if (!can(actor, "hris.payroll.component.read")) {
     redirect("/403");
   }
+  const legacyRedirect = legacyComponentsRedirect(query);
+  if (legacyRedirect) redirect(legacyRedirect as Route);
   const canManage = can(actor, "hris.payroll.component.manage");
-  const statusFilter = parseSalaryComponentStatusFilter(query.status);
   const [t, tAll, locale] = await Promise.all([
     getTranslations("payroll.components"),
     getTranslations(),
@@ -70,7 +64,6 @@ export default async function PayrollComponentsPage({
   let components: SalaryComponentView[] = [];
   try {
     const result = await listSalaryComponents(actor, {
-      status: statusFilter === "ALL" ? undefined : statusFilter,
       limit: 200,
     });
     components = result.data.map((component) => ({
@@ -90,6 +83,164 @@ export default async function PayrollComponentsPage({
   } catch (error) {
     handlePayrollPageError(error);
   }
+  const mappingText = (component: SalaryComponentView): string => {
+    const parts: string[] = [];
+    if (component.pph21Flag) parts.push("PPh 21");
+    if (
+      component.bpjsCategory === "KESEHATAN" ||
+      component.bpjsCategory === "JHT" ||
+      component.bpjsCategory === "JP"
+    ) {
+      parts.push(t(`bpjsCategories.${component.bpjsCategory}`));
+    }
+    return parts.join(" ");
+  };
+  const columns: DataTableColumn<SalaryComponentView>[] = [
+    {
+      key: "code",
+      header: t("table.code"),
+      type: "code",
+      sortKey: "code",
+      className: "font-mono text-xs",
+      render: (component) => component.code,
+    },
+    {
+      key: "name",
+      header: t("table.name"),
+      type: "text",
+      sortKey: "name",
+      className: "font-medium",
+      render: (component) => component.name,
+    },
+    {
+      key: "type",
+      header: t("table.type"),
+      type: "enum",
+      sortKey: "type",
+      filter: {
+        kind: "enum",
+        options: (["EARNING", "DEDUCTION", "EMPLOYER_COST"] as const).map(
+          (value) => ({
+            value,
+            label: t(`types.${value}`),
+          }),
+        ),
+      },
+      render: (component) => (
+        <Badge variant="outline">{t(`types.${component.type}`)}</Badge>
+      ),
+    },
+    {
+      key: "taxable",
+      header: t("table.taxable"),
+      type: "boolean",
+      sortKey: "taxable",
+      render: (component) => (
+        <span className="text-sm">
+          {component.taxable ? t("yes") : t("no")}
+        </span>
+      ),
+    },
+    {
+      key: "defaultAmount",
+      header: t("table.defaultAmount"),
+      type: "currency",
+      sortKey: "defaultAmount",
+      align: "right",
+      render: (component) =>
+        component.defaultAmount === null
+          ? "—"
+          : formatMoney(component.defaultAmount, "IDR", locale),
+    },
+    {
+      key: "mapping",
+      header: t("table.mapping"),
+      type: "text",
+      sortKey: null,
+      render: (component) => {
+        const mapping = mappingText(component);
+        if (mapping) {
+          return (
+            <div className="flex flex-wrap gap-1">
+              {component.pph21Flag ? (
+                <Badge variant="secondary">PPh 21</Badge>
+              ) : null}
+              {component.bpjsCategory === "KESEHATAN" ||
+              component.bpjsCategory === "JHT" ||
+              component.bpjsCategory === "JP" ? (
+                <Badge variant="secondary">
+                  {t(`bpjsCategories.${component.bpjsCategory}`)}
+                </Badge>
+              ) : null}
+            </div>
+          );
+        }
+        return "—";
+      },
+    },
+    {
+      key: "status",
+      header: t("table.status"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: (["ACTIVE", "ARCHIVED"] as const).map((value) => ({
+          value,
+          label: t(`statuses.${value}`),
+        })),
+      },
+      render: (component) => (
+        <Badge
+          variant={component.status === "ACTIVE" ? "default" : "secondary"}
+        >
+          {t(`statuses.${component.status}`)}
+        </Badge>
+      ),
+    },
+  ];
+  if (canManage) {
+    columns.push({
+      key: "actions",
+      header: tAll("common.actions"),
+      type: "actions",
+      sortKey: null,
+      align: "right",
+      render: (component) => (
+        <div className="flex flex-wrap justify-end gap-2">
+          <SalaryComponentDialog mode="edit" component={component} />
+          <SalaryComponentStatusButton component={component} />
+        </div>
+      ),
+    });
+  }
+  const tableQuery = parseTableQuery(query, columns);
+  const filteredComponents = filterAndSortTableRows(components, {
+    query: tableQuery,
+    columns,
+    getValue: (component, key) => {
+      switch (key) {
+        case "code":
+          return component.code;
+        case "name":
+          return component.name;
+        case "type":
+          return component.type;
+        case "taxable":
+          return component.taxable;
+        case "defaultAmount":
+          return component.defaultAmount === null
+            ? null
+            : Number(component.defaultAmount);
+        case "mapping":
+          return mappingText(component);
+        case "status":
+          return component.status;
+        default:
+          return null;
+      }
+    },
+  });
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -97,27 +248,6 @@ export default async function PayrollComponentsPage({
         description={t("description")}
         actions={canManage ? <SalaryComponentDialog mode="create" /> : null}
       />
-      <div
-        role="group"
-        className="flex flex-wrap gap-2"
-        aria-label={t("filterStatus")}
-      >
-        {STATUS_FILTERS.map((status) => (
-          <Button
-            key={status}
-            variant={statusFilter === status ? "outline" : "ghost"}
-            size="sm"
-            asChild
-          >
-            <Link
-              href={filterHref(status)}
-              aria-current={statusFilter === status ? "page" : undefined}
-            >
-              {status === "ALL" ? tAll("common.all") : t(`statuses.${status}`)}
-            </Link>
-          </Button>
-        ))}
-      </div>
       {components.length === 0 ? (
         <Empty className="border border-border">
           <EmptyHeader>
@@ -131,93 +261,14 @@ export default async function PayrollComponentsPage({
           ) : null}
         </Empty>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("table.code")}</TableHead>
-                <TableHead>{t("table.name")}</TableHead>
-                <TableHead>{t("table.type")}</TableHead>
-                <TableHead>{t("table.taxable")}</TableHead>
-                <TableHead className="text-right">
-                  {t("table.defaultAmount")}
-                </TableHead>
-                <TableHead>{t("table.mapping")}</TableHead>
-                <TableHead>{t("table.status")}</TableHead>
-                {canManage ? (
-                  <TableHead className="text-right">
-                    {tAll("common.actions")}
-                  </TableHead>
-                ) : null}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {components.map((component) => (
-                <TableRow key={component.id}>
-                  <TableCell className="font-mono text-xs">
-                    {component.code}
-                  </TableCell>
-                  <TableCell className="font-medium">
-                    {component.name}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline">
-                      {t(`types.${component.type}`)}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    {component.taxable ? t("yes") : t("no")}
-                  </TableCell>
-                  <TableCell className="text-right text-sm whitespace-nowrap tabular-nums">
-                    {component.defaultAmount === null
-                      ? "—"
-                      : formatMoney(component.defaultAmount, "IDR", locale)}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {component.pph21Flag ? (
-                        <Badge variant="secondary">PPh 21</Badge>
-                      ) : null}
-                      {component.bpjsCategory === "KESEHATAN" ||
-                      component.bpjsCategory === "JHT" ||
-                      component.bpjsCategory === "JP" ? (
-                        <Badge variant="secondary">
-                          {t(`bpjsCategories.${component.bpjsCategory}`)}
-                        </Badge>
-                      ) : null}
-                      {!component.pph21Flag &&
-                      component.bpjsCategory !== "KESEHATAN" &&
-                      component.bpjsCategory !== "JHT" &&
-                      component.bpjsCategory !== "JP"
-                        ? "—"
-                        : null}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={
-                        component.status === "ACTIVE" ? "default" : "secondary"
-                      }
-                    >
-                      {t(`statuses.${component.status}`)}
-                    </Badge>
-                  </TableCell>
-                  {canManage ? (
-                    <TableCell className="text-right">
-                      <div className="flex flex-wrap justify-end gap-2">
-                        <SalaryComponentDialog
-                          mode="edit"
-                          component={component}
-                        />
-                        <SalaryComponentStatusButton component={component} />
-                      </div>
-                    </TableCell>
-                  ) : null}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          columns={columns}
+          rows={filteredComponents}
+          rowKey={(component) => component.id}
+          query={tableQuery}
+          label={t("title")}
+          resultCount={filteredComponents.length}
+        />
       )}
     </div>
   );

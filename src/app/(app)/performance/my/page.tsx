@@ -3,6 +3,7 @@ import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
+import { DataTable } from "@/components/data-table/data-table";
 import { AssessmentDialog } from "@/components/performance/assessment-dialog";
 import type { TranslateFn } from "@/components/performance/helpers";
 import {
@@ -42,14 +43,6 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import { ratingBand, resolveFinalRating } from "@/lib/performance/calc";
@@ -59,6 +52,9 @@ import {
   type CycleState,
 } from "@/lib/performance/state";
 import { redirectPerformancePageError } from "@/lib/performance/ui-page";
+import type { DataTableColumn } from "@/lib/table/columns";
+import { filterAndSortTableRows } from "@/lib/table/in-memory";
+import { parseTableQuery } from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -163,6 +159,86 @@ export default async function PerformanceMyPage({
     weight: goal.weight,
     unit: goal.unit,
   }));
+  const goalColumns: DataTableColumn<(typeof goals)[number]>[] = [
+    {
+      key: "title",
+      header: t("goals.title"),
+      type: "text",
+      sortKey: "title",
+      className: "font-medium",
+      render: (goal) => goal.title,
+    },
+    {
+      key: "weight",
+      header: t("goals.weight"),
+      type: "number",
+      sortKey: "weight",
+      render: (goal) => goal.weight ?? "—",
+    },
+    {
+      key: "targetValue",
+      header: t("goals.targetValue"),
+      type: "number",
+      sortKey: "targetValue",
+      render: (goal) => {
+        const latest = latestGoalVersion(goal);
+        return `${latest?.targetValue ?? "—"}${goal.unit ? ` ${goal.unit}` : ""}`;
+      },
+    },
+    {
+      key: "status",
+      header: t("cycleDetail.goalStatus"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: (["DRAFT", "ACTIVE", "CHANGED", "CLOSED"] as const).map(
+          (value) => ({
+            value,
+            label: t(`enums.goalStatus.${value}`),
+          }),
+        ),
+      },
+      render: (goal) => t(`enums.goalStatus.${goal.status}`),
+    },
+    {
+      key: "goalVersions",
+      header: t("cycleDetail.goalVersions"),
+      type: "number",
+      sortKey: "versionCount",
+      render: (goal) => (
+        <ul className="flex flex-col gap-1">
+          {goal.versions.map((version) => (
+            <li key={version.id}>
+              {version.effectiveFrom}: {version.targetValue} ({version.reason})
+            </li>
+          ))}
+        </ul>
+      ),
+    },
+  ];
+  const goalQuery = parseTableQuery(params, goalColumns);
+  const filteredGoals = filterAndSortTableRows(goals, {
+    query: goalQuery,
+    columns: goalColumns,
+    getValue: (goal, key) => {
+      switch (key) {
+        case "title":
+          return goal.title;
+        case "weight":
+          return goal.weight;
+        case "targetValue":
+          return latestGoalVersion(goal)?.targetValue ?? null;
+        case "status":
+          return goal.status;
+        case "goalVersions":
+        case "versionCount":
+          return goal.versions.length;
+        default:
+          return null;
+      }
+    },
+  });
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -261,51 +337,14 @@ export default async function PerformanceMyPage({
                     </EmptyHeader>
                   </Empty>
                 ) : (
-                  <div className="overflow-x-auto rounded-lg border">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>{t("goals.title")}</TableHead>
-                          <TableHead>{t("goals.weight")}</TableHead>
-                          <TableHead>{t("goals.targetValue")}</TableHead>
-                          <TableHead>{t("cycleDetail.goalStatus")}</TableHead>
-                          <TableHead>{t("cycleDetail.goalVersions")}</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {goals.map((goal) => {
-                          const latest = latestGoalVersion(goal);
-                          return (
-                            <TableRow key={goal.id}>
-                              <TableCell className="font-medium">
-                                {goal.title}
-                              </TableCell>
-                              <TableCell className="text-sm">
-                                {goal.weight ?? "—"}
-                              </TableCell>
-                              <TableCell className="text-sm">
-                                {latest?.targetValue ?? "—"}
-                                {goal.unit ? ` ${goal.unit}` : ""}
-                              </TableCell>
-                              <TableCell className="text-sm">
-                                {t(`enums.goalStatus.${goal.status}`)}
-                              </TableCell>
-                              <TableCell className="text-sm">
-                                <ul className="flex flex-col gap-1">
-                                  {goal.versions.map((version) => (
-                                    <li key={version.id}>
-                                      {version.effectiveFrom}:{" "}
-                                      {version.targetValue} ({version.reason})
-                                    </li>
-                                  ))}
-                                </ul>
-                              </TableCell>
-                            </TableRow>
-                          );
-                        })}
-                      </TableBody>
-                    </Table>
-                  </div>
+                  <DataTable
+                    columns={goalColumns}
+                    rows={filteredGoals}
+                    rowKey={(goal) => goal.id}
+                    query={goalQuery}
+                    label={t("my.goalsTitle")}
+                    resultCount={filteredGoals.length}
+                  />
                 )}
               </CardContent>
             </Card>

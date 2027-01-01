@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import type { Route } from "next";
 import Link from "next/link";
+import { DataTable } from "@/components/data-table/data-table";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -15,14 +16,9 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import type { DataTableColumn } from "@/lib/table/columns";
+import { filterAndSortTableRows } from "@/lib/table/in-memory";
+import { parseTableQuery, type TableRawSearchParams } from "@/lib/table/query";
 import {
   MASKED_VALUE,
   formatMoney,
@@ -45,19 +41,158 @@ function rowIsMasked(row: VarianceRowView): boolean {
   );
 }
 
+type VarianceTableRow = VarianceRowView & {
+  rowKey: string;
+  employeeLabel: string;
+};
+
+function numericOrNull(value: string | null): number | null {
+  if (value === null || value.trim() === "") return null;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric : null;
+}
+
 export async function VarianceBlock({
   variance,
   employeeLabels,
   currency,
   locale,
+  tableParams = {},
 }: {
   variance: VarianceView;
   employeeLabels: Map<string, PayrollEmployeeLabel>;
   currency: string;
   locale: string;
+  tableParams?: TableRawSearchParams;
 }) {
   const t = await getTranslations("payroll.runs.variance");
   const maskedCount = variance.rows.filter(rowIsMasked).length;
+  const maskedAny = maskedCount > 0;
+  const rows: VarianceTableRow[] = variance.rows.map((row) => {
+    const employee = employeeLabels.get(row.employeeId);
+    return {
+      ...row,
+      rowKey: `${row.employeeId}-${row.componentCode}`,
+      employeeLabel: employee
+        ? `${employee.employeeCode} — ${employee.name}`
+        : "—",
+    };
+  });
+  const columns: DataTableColumn<VarianceTableRow>[] = [
+    {
+      key: "employee",
+      header: t("columns.employee"),
+      type: "text",
+      sortKey: "employee",
+      render: (row) => row.employeeLabel,
+    },
+    {
+      key: "component",
+      header: t("columns.component"),
+      type: "code",
+      sortKey: "componentCode",
+      render: (row) => row.componentCode,
+    },
+    {
+      key: "current",
+      header: t("columns.current"),
+      type: "currency",
+      sortKey: "current",
+      align: "right",
+      masked: maskedAny,
+      render: (row) =>
+        rowIsMasked(row)
+          ? MASKED_VALUE
+          : formatMoney(row.current, currency, locale),
+    },
+    {
+      key: "previous",
+      header: t("columns.previous"),
+      type: "currency",
+      sortKey: "previous",
+      align: "right",
+      masked: maskedAny,
+      render: (row) =>
+        rowIsMasked(row)
+          ? MASKED_VALUE
+          : formatMoney(row.previous, currency, locale),
+    },
+    {
+      key: "delta",
+      header: t("columns.delta"),
+      type: "currency",
+      sortKey: "delta",
+      align: "right",
+      masked: maskedAny,
+      render: (row) =>
+        rowIsMasked(row)
+          ? MASKED_VALUE
+          : formatMoney(row.delta, currency, locale),
+    },
+    {
+      key: "deltaPct",
+      header: t("columns.deltaPct"),
+      type: "number",
+      sortKey: "deltaPct",
+      align: "right",
+      masked: maskedAny,
+      render: (row) =>
+        rowIsMasked(row)
+          ? MASKED_VALUE
+          : row.deltaPct === null
+            ? "—"
+            : formatPercentPoints(row.deltaPct, locale),
+    },
+    {
+      key: "flag",
+      header: t("columns.flag"),
+      type: "enum",
+      sortKey: "flagged",
+      masked: maskedAny,
+      filter: {
+        kind: "enum",
+        options: [
+          { value: "flagged", label: t("flagged") },
+          { value: "clear", label: t("clear") },
+        ],
+      },
+      render: (row) =>
+        rowIsMasked(row) ? (
+          MASKED_VALUE
+        ) : row.flagged ? (
+          <Badge variant="destructive">{t("flagged")}</Badge>
+        ) : (
+          <Badge variant="secondary">{t("clear")}</Badge>
+        ),
+    },
+  ];
+  const tableQuery = parseTableQuery(tableParams, columns);
+  const filteredRows = filterAndSortTableRows(rows, {
+    query: tableQuery,
+    columns,
+    getValue: (row, key) => {
+      switch (key) {
+        case "employee":
+          return row.employeeLabel;
+        case "component":
+        case "componentCode":
+          return row.componentCode;
+        case "current":
+          return numericOrNull(row.current);
+        case "previous":
+          return numericOrNull(row.previous);
+        case "delta":
+          return numericOrNull(row.delta);
+        case "deltaPct":
+          return row.deltaPct;
+        case "flag":
+        case "flagged":
+          return rowIsMasked(row) ? null : row.flagged ? "flagged" : "clear";
+        default:
+          return null;
+      }
+    },
+  });
   return (
     <Card>
       <CardHeader>
@@ -89,76 +224,14 @@ export async function VarianceBlock({
             </EmptyHeader>
           </Empty>
         ) : (
-          <div className="overflow-x-auto rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("columns.employee")}</TableHead>
-                  <TableHead>{t("columns.component")}</TableHead>
-                  <TableHead className="text-right">
-                    {t("columns.current")}
-                  </TableHead>
-                  <TableHead className="text-right">
-                    {t("columns.previous")}
-                  </TableHead>
-                  <TableHead className="text-right">
-                    {t("columns.delta")}
-                  </TableHead>
-                  <TableHead className="text-right">
-                    {t("columns.deltaPct")}
-                  </TableHead>
-                  <TableHead>{t("columns.flag")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {variance.rows.map((row) => {
-                  const masked = rowIsMasked(row);
-                  const employee = employeeLabels.get(row.employeeId);
-                  return (
-                    <TableRow key={`${row.employeeId}-${row.componentCode}`}>
-                      <TableCell>
-                        {employee
-                          ? `${employee.employeeCode} — ${employee.name}`
-                          : "—"}
-                      </TableCell>
-                      <TableCell>{row.componentCode}</TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {masked
-                          ? MASKED_VALUE
-                          : formatMoney(row.current, currency, locale)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {masked
-                          ? MASKED_VALUE
-                          : formatMoney(row.previous, currency, locale)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {masked
-                          ? MASKED_VALUE
-                          : formatMoney(row.delta, currency, locale)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {masked
-                          ? MASKED_VALUE
-                          : row.deltaPct === null
-                            ? "—"
-                            : formatPercentPoints(row.deltaPct, locale)}
-                      </TableCell>
-                      <TableCell>
-                        {masked ? (
-                          MASKED_VALUE
-                        ) : row.flagged ? (
-                          <Badge variant="destructive">{t("flagged")}</Badge>
-                        ) : (
-                          <Badge variant="secondary">{t("clear")}</Badge>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+          <DataTable
+            columns={columns}
+            rows={filteredRows}
+            rowKey={(row) => row.rowKey}
+            query={tableQuery}
+            label={t("title")}
+            resultCount={filteredRows.length}
+          />
         )}
       </CardContent>
     </Card>

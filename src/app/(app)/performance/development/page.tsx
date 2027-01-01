@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PlusIcon } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
+import { DataTable } from "@/components/data-table/data-table";
 import {
   CloseDevelopmentPlanDialog,
   SubmitPlanDialog,
@@ -25,21 +26,25 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import { listDevelopmentPlans } from "@/lib/performance/queries";
 import { redirectPerformancePageError } from "@/lib/performance/ui-page";
+import type { DataTableColumn } from "@/lib/table/columns";
+import { filterAndSortTableRows } from "@/lib/table/in-memory";
+import { parseTableQuery } from "@/lib/table/query";
 
-export default async function PerformanceDevelopmentPage() {
-  const actor = await requireActor();
+type SearchParams = Record<string, string | string[] | undefined>;
+
+export default async function PerformanceDevelopmentPage({
+  searchParams,
+}: {
+  searchParams?: Promise<SearchParams>;
+} = {}) {
+  const [actor, params] = await Promise.all([
+    requireActor(),
+    searchParams ?? Promise.resolve<SearchParams>({}),
+  ]);
   if (!can(actor, "hris.developmentplan.manage")) {
     redirect("/403");
   }
@@ -72,6 +77,129 @@ export default async function PerformanceDevelopmentPage() {
   const cycleName = new Map(cycles.map((cycle) => [cycle.id, cycle.name]));
   const labelFor = (employeeId: string) =>
     employeeLabels.get(employeeId) ?? "—";
+  const columns: DataTableColumn<(typeof plans)[number]>[] = [
+    {
+      key: "employee",
+      header: t("cycles.employee"),
+      type: "text",
+      sortKey: "employee",
+      className: "font-medium",
+      render: (plan) => labelFor(plan.employeeId),
+    },
+    {
+      key: "status",
+      header: t("development.status"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: (["DRAFT", "ACTIVE", "COMPLETED", "CLOSED"] as const).map(
+          (value) => ({
+            value,
+            label: t(`enums.planStatus.${value}`),
+          }),
+        ),
+      },
+      render: (plan) => {
+        const pendingApproval =
+          plan.status === "DRAFT" && Boolean(plan.workflowInstanceId);
+        return (
+          <div className="flex flex-wrap items-center gap-1">
+            <Badge variant="secondary">
+              {t(`enums.planStatus.${plan.status}`)}
+            </Badge>
+            {pendingApproval ? (
+              <Badge variant="outline">
+                {t("development.pendingApproval")}
+              </Badge>
+            ) : null}
+          </div>
+        );
+      },
+    },
+    {
+      key: "items",
+      header: t("development.items"),
+      type: "longText",
+      sortKey: null,
+      className: "max-w-md",
+      render: (plan) => {
+        const items = parseDevelopmentPlanItems(plan.items);
+        return (
+          <ul className="flex flex-col gap-1">
+            {items.map((item, index) => (
+              <li key={`${plan.id}-item-${index}`}>
+                <span className="font-medium">{item.action}</span>
+                {" · "}
+                {item.type}
+                {item.targetDate ? ` · ${item.targetDate}` : ""}
+              </li>
+            ))}
+          </ul>
+        );
+      },
+    },
+    {
+      key: "cycle",
+      header: t("development.cycle"),
+      type: "text",
+      sortKey: "cycle",
+      render: (plan) =>
+        plan.cycleId ? (cycleName.get(plan.cycleId) ?? "—") : "—",
+    },
+    {
+      key: "actions",
+      header: tAll("common.actions"),
+      type: "actions",
+      sortKey: null,
+      align: "right",
+      render: (plan) => {
+        const canEdit = plan.status === "DRAFT";
+        const canSubmit = plan.status === "DRAFT";
+        const canClose =
+          plan.status === "ACTIVE" || plan.status === "COMPLETED";
+        return (
+          <div className="flex flex-wrap justify-end gap-2">
+            {canEdit ? (
+              <Button asChild size="sm" variant="outline">
+                <Link
+                  href={`/performance/development/${plan.id}/edit` as Route}
+                >
+                  {tAll("common.edit")}
+                </Link>
+              </Button>
+            ) : null}
+            {canSubmit ? <SubmitPlanDialog plan={plan} /> : null}
+            {canClose ? <CloseDevelopmentPlanDialog plan={plan} /> : null}
+          </div>
+        );
+      },
+    },
+  ];
+  const tableQuery = parseTableQuery(params, columns);
+  const filteredPlans = filterAndSortTableRows(plans, {
+    query: tableQuery,
+    columns,
+    getValue: (plan, key) => {
+      switch (key) {
+        case "employee":
+          return labelFor(plan.employeeId);
+        case "status":
+          return plan.status;
+        case "items":
+          return parseDevelopmentPlanItems(plan.items)
+            .map(
+              (item) =>
+                `${item.action} ${item.type} ${item.targetDate ?? ""} ${item.successMeasure}`,
+            )
+            .join(" ");
+        case "cycle":
+          return plan.cycleId ? (cycleName.get(plan.cycleId) ?? "—") : "—";
+        default:
+          return null;
+      }
+    },
+  });
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -106,87 +234,14 @@ export default async function PerformanceDevelopmentPage() {
           ) : null}
         </Empty>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("cycles.employee")}</TableHead>
-                <TableHead>{t("development.status")}</TableHead>
-                <TableHead>{t("development.items")}</TableHead>
-                <TableHead>{t("development.cycle")}</TableHead>
-                <TableHead className="text-right">
-                  {tAll("common.actions")}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {plans.map((plan) => {
-                const items = parseDevelopmentPlanItems(plan.items);
-                const pendingApproval =
-                  plan.status === "DRAFT" && Boolean(plan.workflowInstanceId);
-                const canEdit = plan.status === "DRAFT";
-                const canSubmit = plan.status === "DRAFT";
-                const canClose =
-                  plan.status === "ACTIVE" || plan.status === "COMPLETED";
-                return (
-                  <TableRow key={plan.id}>
-                    <TableCell className="font-medium">
-                      {labelFor(plan.employeeId)}
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      <div className="flex flex-wrap items-center gap-1">
-                        <Badge variant="secondary">
-                          {t(`enums.planStatus.${plan.status}`)}
-                        </Badge>
-                        {pendingApproval ? (
-                          <Badge variant="outline">
-                            {t("development.pendingApproval")}
-                          </Badge>
-                        ) : null}
-                      </div>
-                    </TableCell>
-                    <TableCell className="max-w-md text-sm">
-                      <ul className="flex flex-col gap-1">
-                        {items.map((item, index) => (
-                          <li key={`${plan.id}-item-${index}`}>
-                            <span className="font-medium">{item.action}</span>
-                            {" · "}
-                            {item.type}
-                            {item.targetDate ? ` · ${item.targetDate}` : ""}
-                          </li>
-                        ))}
-                      </ul>
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {plan.cycleId
-                        ? (cycleName.get(plan.cycleId) ?? "—")
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex flex-wrap justify-end gap-2">
-                        {canEdit ? (
-                          <Button asChild size="sm" variant="outline">
-                            <Link
-                              href={
-                                `/performance/development/${plan.id}/edit` as Route
-                              }
-                            >
-                              {tAll("common.edit")}
-                            </Link>
-                          </Button>
-                        ) : null}
-                        {canSubmit ? <SubmitPlanDialog plan={plan} /> : null}
-                        {canClose ? (
-                          <CloseDevelopmentPlanDialog plan={plan} />
-                        ) : null}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          columns={columns}
+          rows={filteredPlans}
+          rowKey={(plan) => plan.id}
+          query={tableQuery}
+          label={t("development.title")}
+          resultCount={filteredPlans.length}
+        />
       )}
     </div>
   );

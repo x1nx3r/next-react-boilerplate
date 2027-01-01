@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { cn } from "cn";
 import { PageHeader } from "@/components/common/page-header";
 import { RouteTabs } from "@/components/common/route-tabs";
+import { DataTable } from "@/components/data-table/data-table";
 import {
   CompetencyDialog,
   ComputeGapsDialog,
@@ -41,14 +42,6 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import {
@@ -57,15 +50,23 @@ import {
   listCompetencyMappings,
 } from "@/lib/performance/queries";
 import { redirectPerformancePageError } from "@/lib/performance/ui-page";
+import type { DataTableColumn } from "@/lib/table/columns";
+import { filterAndSortTableRows } from "@/lib/table/in-memory";
+import { parseTableQuery } from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-function levelsLabel(levels: unknown): string {
-  if (Array.isArray(levels)) return String(levels.length);
+function levelsCount(levels: unknown): number | null {
+  if (Array.isArray(levels)) return levels.length;
   if (levels && typeof levels === "object") {
-    return String(Object.keys(levels as Record<string, unknown>).length);
+    return Object.keys(levels as Record<string, unknown>).length;
   }
-  return "—";
+  return null;
+}
+
+function levelsLabel(levels: unknown): string {
+  const count = levelsCount(levels);
+  return count === null ? "—" : String(count);
 }
 
 export default async function PerformanceCompetencyPage({
@@ -180,6 +181,243 @@ export default async function PerformanceCompetencyPage({
           ).catch((): Record<string, string> => ({}))),
         }
       : {};
+
+  const gapCompetencyLabel = (competencyId: string): string => {
+    const competency = competencyById.get(competencyId);
+    return competency ? `${competency.code} — ${competency.name}` : "—";
+  };
+  const gapColumns: DataTableColumn<(typeof gaps)[number]>[] = [
+    {
+      key: "employee",
+      header: t("cycles.employee"),
+      type: "text",
+      sortKey: "employee",
+      className: "font-medium",
+      render: (row) => gapLabels[row.employeeId] ?? "—",
+    },
+    {
+      key: "competency",
+      header: t("competency.competency"),
+      type: "text",
+      sortKey: "competency",
+      render: (row) => gapCompetencyLabel(row.competencyId),
+    },
+    {
+      key: "expectedLevel",
+      header: t("gaps.expectedLevel"),
+      type: "number",
+      sortKey: "expectedLevel",
+      render: (row) => row.expectedLevel ?? "—",
+    },
+    {
+      key: "currentLevel",
+      header: t("gaps.currentLevel"),
+      type: "number",
+      sortKey: "currentLevel",
+      render: (row) => row.currentLevel ?? "—",
+    },
+    {
+      key: "gap",
+      header: t("gaps.gap"),
+      type: "number",
+      sortKey: "gap",
+      render: (row) =>
+        row.gap === null ? (
+          <Badge variant="outline">{t("gaps.incomplete")}</Badge>
+        ) : (
+          row.gap
+        ),
+    },
+    {
+      key: "status",
+      header: t("gaps.status"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: (["OPEN", "ACKNOWLEDGED", "RESOLVED"] as const).map(
+          (value) => ({
+            value,
+            label: t(`enums.gapStatus.${value}`),
+          }),
+        ),
+      },
+      render: (row) => t(`enums.gapStatus.${row.status}`),
+    },
+    {
+      key: "computedAt",
+      header: t("gaps.computedAt"),
+      type: "date",
+      sortKey: "computedAt",
+      render: (row) => (row.computedAt ? row.computedAt.slice(0, 10) : "—"),
+    },
+  ];
+  const gapQuery = parseTableQuery(params, gapColumns);
+  const filteredGaps = filterAndSortTableRows(gaps, {
+    query: gapQuery,
+    columns: gapColumns,
+    getValue: (row, key) => {
+      switch (key) {
+        case "employee":
+          return gapLabels[row.employeeId] ?? "—";
+        case "competency":
+          return gapCompetencyLabel(row.competencyId);
+        case "expectedLevel":
+          return row.expectedLevel;
+        case "currentLevel":
+          return row.currentLevel;
+        case "gap":
+          return row.gap;
+        case "status":
+          return row.status;
+        case "computedAt":
+          return row.computedAt;
+        default:
+          return null;
+      }
+    },
+  });
+
+  const competencyRows = selectedFramework?.competencies ?? [];
+  const competencyColumns: DataTableColumn<(typeof competencyRows)[number]>[] =
+    [
+      {
+        key: "code",
+        header: t("competencies.code"),
+        type: "code",
+        sortKey: "code",
+        className: "font-medium",
+        render: (competency) => competency.code,
+      },
+      {
+        key: "name",
+        header: t("competencies.name"),
+        type: "text",
+        sortKey: "name",
+        render: (competency) => competency.name,
+      },
+      {
+        key: "category",
+        header: t("competencies.category"),
+        type: "text",
+        sortKey: "category",
+        render: (competency) => competency.category ?? "—",
+      },
+      {
+        key: "levels",
+        header: t("competencies.levels"),
+        type: "number",
+        sortKey: "levelsCount",
+        render: (competency) => levelsLabel(competency.levels),
+      },
+      {
+        key: "description",
+        header: t("competencies.description"),
+        type: "longText",
+        sortKey: null,
+        className: "max-w-xs",
+        render: (competency) => competency.description ?? "—",
+      },
+    ];
+  if (canFrameworks) {
+    competencyColumns.push({
+      key: "actions",
+      header: tAll("common.actions"),
+      type: "actions",
+      sortKey: null,
+      align: "right",
+      render: (competency) => (
+        <CompetencyDialog
+          mode="edit"
+          competency={competency}
+          frameworks={selectedFramework ? [selectedFramework] : []}
+        />
+      ),
+    });
+  }
+  const competencyQuery = parseTableQuery(params, competencyColumns);
+  const filteredCompetencies = filterAndSortTableRows(competencyRows, {
+    query: competencyQuery,
+    columns: competencyColumns,
+    getValue: (row, key) => {
+      switch (key) {
+        case "code":
+          return row.code;
+        case "name":
+          return row.name;
+        case "category":
+          return row.category;
+        case "levels":
+        case "levelsCount":
+          return levelsCount(row.levels);
+        case "description":
+          return row.description ?? "";
+        default:
+          return null;
+      }
+    },
+  });
+
+  const mappingColumns: DataTableColumn<(typeof mappings)[number]>[] = [
+    {
+      key: "position",
+      header: t("mappings.position"),
+      type: "text",
+      sortKey: "position",
+      className: "font-medium",
+      render: (row) => positionLabels[row.positionId] ?? "—",
+    },
+    {
+      key: "framework",
+      header: t("mappings.framework"),
+      type: "text",
+      sortKey: "framework",
+      render: (row) => frameworkById.get(row.frameworkId)?.name ?? "—",
+    },
+    {
+      key: "competency",
+      header: t("mappings.competency"),
+      type: "text",
+      sortKey: "competency",
+      render: (row) => gapCompetencyLabel(row.competencyId),
+    },
+    {
+      key: "expectedLevel",
+      header: t("mappings.expectedLevel"),
+      type: "number",
+      sortKey: "expectedLevel",
+      render: (row) => row.expectedLevel ?? "—",
+    },
+    {
+      key: "required",
+      header: t("mappings.required"),
+      type: "boolean",
+      sortKey: "required",
+      render: (row) =>
+        row.required ? t("mappings.requiredYes") : t("mappings.requiredNo"),
+    },
+  ];
+  const mappingQuery = parseTableQuery(params, mappingColumns);
+  const filteredMappings = filterAndSortTableRows(mappings, {
+    query: mappingQuery,
+    columns: mappingColumns,
+    getValue: (row, key) => {
+      switch (key) {
+        case "position":
+          return positionLabels[row.positionId] ?? "—";
+        case "framework":
+          return frameworkById.get(row.frameworkId)?.name ?? "—";
+        case "competency":
+          return gapCompetencyLabel(row.competencyId);
+        case "expectedLevel":
+          return row.expectedLevel;
+        case "required":
+          return row.required;
+        default:
+          return null;
+      }
+    },
+  });
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -231,59 +469,14 @@ export default async function PerformanceCompetencyPage({
                 ) : null}
               </Empty>
             ) : (
-              <div className="overflow-x-auto rounded-lg border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("cycles.employee")}</TableHead>
-                      <TableHead>{t("competency.competency")}</TableHead>
-                      <TableHead>{t("gaps.expectedLevel")}</TableHead>
-                      <TableHead>{t("gaps.currentLevel")}</TableHead>
-                      <TableHead>{t("gaps.gap")}</TableHead>
-                      <TableHead>{t("gaps.status")}</TableHead>
-                      <TableHead>{t("gaps.computedAt")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {gaps.map((gap) => {
-                      const competency = competencyById.get(gap.competencyId);
-                      return (
-                        <TableRow key={gap.id}>
-                          <TableCell className="font-medium">
-                            {gapLabels[gap.employeeId] ?? "—"}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {competency
-                              ? `${competency.code} — ${competency.name}`
-                              : "—"}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {gap.expectedLevel ?? "—"}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {gap.currentLevel ?? "—"}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {gap.gap === null ? (
-                              <Badge variant="outline">
-                                {t("gaps.incomplete")}
-                              </Badge>
-                            ) : (
-                              gap.gap
-                            )}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {t(`enums.gapStatus.${gap.status}`)}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {gap.computedAt ? gap.computedAt.slice(0, 10) : "—"}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable
+                columns={gapColumns}
+                rows={filteredGaps}
+                rowKey={(row) => row.id}
+                query={gapQuery}
+                label={t("competency.gapsTitle")}
+                resultCount={filteredGaps.length}
+              />
             )}
           </CardContent>
         </Card>
@@ -369,60 +562,14 @@ export default async function PerformanceCompetencyPage({
                         {t("competencies.empty")}
                       </p>
                     ) : (
-                      <div className="overflow-x-auto rounded-lg border">
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead>{t("competencies.code")}</TableHead>
-                              <TableHead>{t("competencies.name")}</TableHead>
-                              <TableHead>
-                                {t("competencies.category")}
-                              </TableHead>
-                              <TableHead>{t("competencies.levels")}</TableHead>
-                              <TableHead>
-                                {t("competencies.description")}
-                              </TableHead>
-                              {canFrameworks ? (
-                                <TableHead className="text-right">
-                                  {tAll("common.actions")}
-                                </TableHead>
-                              ) : null}
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {selectedFramework.competencies.map(
-                              (competency) => (
-                                <TableRow key={competency.id}>
-                                  <TableCell className="font-medium">
-                                    {competency.code}
-                                  </TableCell>
-                                  <TableCell className="text-sm">
-                                    {competency.name}
-                                  </TableCell>
-                                  <TableCell className="text-sm">
-                                    {competency.category ?? "—"}
-                                  </TableCell>
-                                  <TableCell className="text-sm">
-                                    {levelsLabel(competency.levels)}
-                                  </TableCell>
-                                  <TableCell className="max-w-xs text-sm">
-                                    {competency.description ?? "—"}
-                                  </TableCell>
-                                  {canFrameworks ? (
-                                    <TableCell className="text-right">
-                                      <CompetencyDialog
-                                        mode="edit"
-                                        competency={competency}
-                                        frameworks={[selectedFramework]}
-                                      />
-                                    </TableCell>
-                                  ) : null}
-                                </TableRow>
-                              ),
-                            )}
-                          </TableBody>
-                        </Table>
-                      </div>
+                      <DataTable
+                        columns={competencyColumns}
+                        rows={filteredCompetencies}
+                        rowKey={(competency) => competency.id}
+                        query={competencyQuery}
+                        label={selectedFramework.name}
+                        resultCount={filteredCompetencies.length}
+                      />
                     )}
                   </CardContent>
                 </Card>
@@ -450,50 +597,14 @@ export default async function PerformanceCompetencyPage({
                 </EmptyHeader>
               </Empty>
             ) : (
-              <div className="overflow-x-auto rounded-lg border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("mappings.position")}</TableHead>
-                      <TableHead>{t("mappings.framework")}</TableHead>
-                      <TableHead>{t("mappings.competency")}</TableHead>
-                      <TableHead>{t("mappings.expectedLevel")}</TableHead>
-                      <TableHead>{t("mappings.required")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {mappings.map((mapping) => {
-                      const framework = frameworkById.get(mapping.frameworkId);
-                      const competency = competencyById.get(
-                        mapping.competencyId,
-                      );
-                      return (
-                        <TableRow key={mapping.id}>
-                          <TableCell className="font-medium">
-                            {positionLabels[mapping.positionId] ?? "—"}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {framework?.name ?? "—"}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {competency
-                              ? `${competency.code} — ${competency.name}`
-                              : "—"}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {mapping.expectedLevel ?? "—"}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {mapping.required
-                              ? t("mappings.requiredYes")
-                              : t("mappings.requiredNo")}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable
+                columns={mappingColumns}
+                rows={filteredMappings}
+                rowKey={(row) => row.id}
+                query={mappingQuery}
+                label={t("competency.mappingsTitle")}
+                resultCount={filteredMappings.length}
+              />
             )}
           </CardContent>
         </Card>

@@ -25,6 +25,7 @@ import type {
   PositionStatusValue,
 } from "@/components/organization/types";
 import { PageHeader } from "@/components/common/page-header";
+import { DataTable } from "@/components/data-table/data-table";
 import { Badge } from "@/components/ui/badge";
 import {
   Empty,
@@ -33,14 +34,6 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import {
@@ -51,6 +44,9 @@ import {
   type PositionSummary,
 } from "@/lib/people/org-queries";
 import type { MasterValue } from "@/generated/prisma/client";
+import type { DataTableColumn } from "@/lib/table/columns";
+import { filterAndSortTableRows } from "@/lib/table/in-memory";
+import { parseTableQuery } from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -160,6 +156,258 @@ export default async function OrganizationPage({
   const masterNameById = new Map(
     masterRows.map((value) => [value.id, `${value.name} (${value.code})`]),
   );
+  const positionColumns: DataTableColumn<PositionRowView>[] = [
+    {
+      key: "title",
+      header: t("positions.columns.title"),
+      type: "text",
+      sortKey: "title",
+      className: "font-medium",
+      render: (position) => position.title,
+    },
+    {
+      key: "orgUnit",
+      header: t("positions.columns.orgUnit"),
+      type: "text",
+      sortKey: "orgUnit",
+      render: (position) =>
+        position.orgUnitId
+          ? (orgUnitLabelById.get(position.orgUnitId) ?? "—")
+          : "—",
+    },
+    {
+      key: "jobFamily",
+      header: t("positions.columns.jobFamily"),
+      type: "text",
+      sortKey: "jobFamily",
+      render: (position) =>
+        position.jobFamilyId
+          ? (masterLabelById.get(position.jobFamilyId) ?? "—")
+          : "—",
+    },
+    {
+      key: "level",
+      header: t("positions.columns.level"),
+      type: "text",
+      sortKey: "level",
+      render: (position) =>
+        position.levelId ? (masterLabelById.get(position.levelId) ?? "—") : "—",
+    },
+    {
+      key: "grade",
+      header: t("positions.columns.grade"),
+      type: "text",
+      sortKey: "grade",
+      render: (position) =>
+        position.gradeId ? (masterLabelById.get(position.gradeId) ?? "—") : "—",
+    },
+    {
+      key: "status",
+      header: t("positions.columns.status"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: (["ACTIVE", "INACTIVE", "ARCHIVED"] as const).map((value) => ({
+          value,
+          label: tEnums(`statuses.${value}`),
+        })),
+      },
+      render: (position) => (
+        <Badge variant={statusVariant(position.status)}>
+          {tEnums(`statuses.${position.status}`)}
+        </Badge>
+      ),
+    },
+    {
+      key: "occupancy",
+      header: t("positions.columns.occupancy"),
+      type: "number",
+      sortKey: "occupancyCount",
+      align: "right",
+      render: (position) =>
+        t("positions.occupancyValue", { count: position.occupancyCount }),
+    },
+  ];
+  if (canManagePositions) {
+    positionColumns.push({
+      key: "actions",
+      header: tAll("common.actions"),
+      type: "actions",
+      sortKey: null,
+      align: "right",
+      render: (position) => (
+        <div className="flex justify-end gap-2">
+          <PositionDialog
+            mode="edit"
+            position={position}
+            orgUnits={orgUnitOptions}
+            jobFamilies={activeMasterOptions(jobFamilies)}
+            levels={activeMasterOptions(levels)}
+            grades={activeMasterOptions(grades)}
+          />
+          {position.status !== "ARCHIVED" ? (
+            <ArchiveButton
+              target={{
+                kind: "position",
+                id: position.positionId,
+                name: position.title,
+              }}
+            />
+          ) : null}
+        </div>
+      ),
+    });
+  }
+  const positionQuery = parseTableQuery(params, positionColumns);
+  const filteredPositions = filterAndSortTableRows(positionRows, {
+    query: positionQuery,
+    columns: positionColumns,
+    getValue: (position, key) => {
+      switch (key) {
+        case "title":
+          return position.title;
+        case "orgUnit":
+          return position.orgUnitId
+            ? (orgUnitLabelById.get(position.orgUnitId) ?? "—")
+            : "—";
+        case "jobFamily":
+          return position.jobFamilyId
+            ? (masterLabelById.get(position.jobFamilyId) ?? "—")
+            : "—";
+        case "level":
+          return position.levelId
+            ? (masterLabelById.get(position.levelId) ?? "—")
+            : "—";
+        case "grade":
+          return position.gradeId
+            ? (masterLabelById.get(position.gradeId) ?? "—")
+            : "—";
+        case "status":
+          return position.status;
+        case "occupancy":
+        case "occupancyCount":
+          return position.occupancyCount;
+        default:
+          return null;
+      }
+    },
+  });
+  const masterColumns: DataTableColumn<MasterValueOption>[] = [
+    {
+      key: "code",
+      header: t("masters.columns.code"),
+      type: "code",
+      sortKey: "code",
+      className: "font-mono text-xs",
+      render: (master) => master.code,
+    },
+    {
+      key: "name",
+      header: t("masters.columns.name"),
+      type: "text",
+      sortKey: "name",
+      className: "font-medium",
+      render: (master) => master.name,
+    },
+    {
+      key: "rank",
+      header: t("masters.columns.rank"),
+      type: "number",
+      sortKey: "rank",
+      render: (master) => master.rank ?? "—",
+    },
+    {
+      key: "parent",
+      header: t("masters.columns.parent"),
+      type: "text",
+      sortKey: "parent",
+      render: (master) =>
+        master.parentId ? (masterNameById.get(master.parentId) ?? "—") : "—",
+    },
+    {
+      key: "description",
+      header: t("masters.columns.description"),
+      type: "longText",
+      sortKey: null,
+      className: "max-w-xs truncate",
+      render: (master) => master.description ?? "—",
+    },
+    {
+      key: "status",
+      header: t("masters.columns.status"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: (["ACTIVE", "ARCHIVED"] as const).map((value) => ({
+          value,
+          label: tEnums(`statuses.${value}`),
+        })),
+      },
+      render: (master) => (
+        <Badge variant={master.active ? "default" : "secondary"}>
+          {master.active
+            ? tEnums(`statuses.ACTIVE`)
+            : tEnums(`statuses.ARCHIVED`)}
+        </Badge>
+      ),
+    },
+  ];
+  if (canManageMasters) {
+    masterColumns.push({
+      key: "actions",
+      header: tAll("common.actions"),
+      type: "actions",
+      sortKey: null,
+      align: "right",
+      render: (master) => (
+        <div className="flex justify-end gap-2">
+          <MasterDialog
+            key={`${masterType}-${master.id}`}
+            mode="edit"
+            type={masterType}
+            master={master}
+            values={masterRows}
+          />
+          {master.active ? (
+            <ArchiveButton
+              target={{
+                kind: "master",
+                id: master.id,
+                name: master.name,
+              }}
+            />
+          ) : null}
+        </div>
+      ),
+    });
+  }
+  const masterQuery = parseTableQuery(params, masterColumns);
+  const filteredMasters = filterAndSortTableRows(masterRows, {
+    query: masterQuery,
+    columns: masterColumns,
+    getValue: (master, key) => {
+      switch (key) {
+        case "code":
+          return master.code;
+        case "name":
+          return master.name;
+        case "rank":
+          return master.rank;
+        case "parent":
+          return master.parentId
+            ? (masterNameById.get(master.parentId) ?? "—")
+            : "—";
+        case "description":
+          return master.description ?? "";
+        case "status":
+          return master.active ? "ACTIVE" : "ARCHIVED";
+        default:
+          return null;
+      }
+    },
+  });
   const tabs = [
     { value: "tree" as const, label: t("tabs.tree") },
     ...(canReadPositions
@@ -219,88 +467,14 @@ export default async function OrganizationPage({
                   />
                 </div>
               ) : null}
-              <div className="overflow-x-auto rounded-lg border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("positions.columns.title")}</TableHead>
-                      <TableHead>{t("positions.columns.orgUnit")}</TableHead>
-                      <TableHead>{t("positions.columns.jobFamily")}</TableHead>
-                      <TableHead>{t("positions.columns.level")}</TableHead>
-                      <TableHead>{t("positions.columns.grade")}</TableHead>
-                      <TableHead>{t("positions.columns.status")}</TableHead>
-                      <TableHead>{t("positions.columns.occupancy")}</TableHead>
-                      {canManagePositions ? (
-                        <TableHead className="text-right">
-                          {tAll("common.actions")}
-                        </TableHead>
-                      ) : null}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {positionRows.map((position) => (
-                      <TableRow key={position.positionId}>
-                        <TableCell className="font-medium">
-                          {position.title}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {position.orgUnitId
-                            ? (orgUnitLabelById.get(position.orgUnitId) ?? "—")
-                            : "—"}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {position.jobFamilyId
-                            ? (masterLabelById.get(position.jobFamilyId) ?? "—")
-                            : "—"}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {position.levelId
-                            ? (masterLabelById.get(position.levelId) ?? "—")
-                            : "—"}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {position.gradeId
-                            ? (masterLabelById.get(position.gradeId) ?? "—")
-                            : "—"}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={statusVariant(position.status)}>
-                            {tEnums(`statuses.${position.status}`)}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-sm whitespace-nowrap">
-                          {t("positions.occupancyValue", {
-                            count: position.occupancyCount,
-                          })}
-                        </TableCell>
-                        {canManagePositions ? (
-                          <TableCell className="text-right">
-                            <div className="flex justify-end gap-2">
-                              <PositionDialog
-                                mode="edit"
-                                position={position}
-                                orgUnits={orgUnitOptions}
-                                jobFamilies={activeMasterOptions(jobFamilies)}
-                                levels={activeMasterOptions(levels)}
-                                grades={activeMasterOptions(grades)}
-                              />
-                              {position.status !== "ARCHIVED" ? (
-                                <ArchiveButton
-                                  target={{
-                                    kind: "position",
-                                    id: position.positionId,
-                                    name: position.title,
-                                  }}
-                                />
-                              ) : null}
-                            </div>
-                          </TableCell>
-                        ) : null}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable
+                columns={positionColumns}
+                rows={filteredPositions}
+                rowKey={(position) => position.positionId}
+                query={positionQuery}
+                label={t("positions.columns.title")}
+                resultCount={filteredPositions.length}
+              />
             </>
           )}
         </div>
@@ -327,79 +501,14 @@ export default async function OrganizationPage({
               </EmptyHeader>
             </Empty>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("masters.columns.code")}</TableHead>
-                    <TableHead>{t("masters.columns.name")}</TableHead>
-                    <TableHead>{t("masters.columns.rank")}</TableHead>
-                    <TableHead>{t("masters.columns.parent")}</TableHead>
-                    <TableHead>{t("masters.columns.description")}</TableHead>
-                    <TableHead>{t("masters.columns.status")}</TableHead>
-                    {canManageMasters ? (
-                      <TableHead className="text-right">
-                        {tAll("common.actions")}
-                      </TableHead>
-                    ) : null}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {masterRows.map((master) => (
-                    <TableRow key={master.id}>
-                      <TableCell className="font-mono text-xs">
-                        {master.code}
-                      </TableCell>
-                      <TableCell className="font-medium">
-                        {master.name}
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {master.rank ?? "—"}
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {master.parentId
-                          ? (masterNameById.get(master.parentId) ?? "—")
-                          : "—"}
-                      </TableCell>
-                      <TableCell className="max-w-xs truncate text-sm">
-                        {master.description ?? "—"}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={master.active ? "default" : "secondary"}
-                        >
-                          {master.active
-                            ? tEnums(`statuses.ACTIVE`)
-                            : tEnums(`statuses.ARCHIVED`)}
-                        </Badge>
-                      </TableCell>
-                      {canManageMasters ? (
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            <MasterDialog
-                              key={`${masterType}-${master.id}`}
-                              mode="edit"
-                              type={masterType}
-                              master={master}
-                              values={masterRows}
-                            />
-                            {master.active ? (
-                              <ArchiveButton
-                                target={{
-                                  kind: "master",
-                                  id: master.id,
-                                  name: master.name,
-                                }}
-                              />
-                            ) : null}
-                          </div>
-                        </TableCell>
-                      ) : null}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <DataTable
+              columns={masterColumns}
+              rows={filteredMasters}
+              rowKey={(master) => master.id}
+              query={masterQuery}
+              label={t("masters.columns.name")}
+              resultCount={filteredMasters.length}
+            />
           )}
         </div>
       ) : null}

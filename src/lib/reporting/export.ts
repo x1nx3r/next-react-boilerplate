@@ -71,6 +71,36 @@ export type RequestExportInput = {
   clientRequestId?: string;
   idempotencyKey?: string;
 };
+export type ExportListFilters = {
+  reportKeys?: string[];
+  formats?: string[];
+  statuses?: string[];
+  rowCountMin?: number;
+  rowCountMax?: number;
+  createdAtFrom?: string;
+  createdAtTo?: string;
+  expiresAtFrom?: string;
+  expiresAtTo?: string;
+};
+export type ExportListSort = {
+  key:
+    "reportKey" | "format" | "status" | "rowCount" | "createdAt" | "expiresAt";
+  direction: "asc" | "desc";
+};
+function parseExportDateBound(value: string, endOfDay: boolean): Date {
+  const trimmed = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const parsed = new Date(
+      `${trimmed}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}Z`,
+    );
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) {
+    throw domainError("VALIDATION_FAILED", { date: "invalid_date" });
+  }
+  return parsed;
+}
 export type RequestExportOptions = ReportingMutationOptions & {
   now?: Date;
 };
@@ -326,6 +356,8 @@ export async function listExports(
     limit?: number;
     cursor?: string;
     tx?: Prisma.TransactionClient;
+    filters?: ExportListFilters;
+    sort?: ExportListSort;
   } = {},
 ): Promise<{ data: ExportJobSummary[]; nextCursor: string | null }> {
   if (!actor?.tenantId) throw domainError("UNAUTHORIZED");
@@ -357,18 +389,99 @@ export async function listExports(
       requestedByFilter = [...ids];
     }
   }
+  const now = new Date();
+  const filters = options.filters ?? {};
+  const where: Prisma.ReportExportJobWhereInput = {
+    tenantId: actor.tenantId,
+    ...(requestedByFilter ? { requestedBy: { in: requestedByFilter } } : {}),
+  };
+  const reportKeys = (filters.reportKeys ?? []).filter((key) => key.trim());
+  if (reportKeys.length > 0) where.reportKey = { in: reportKeys };
+  const formats = (filters.formats ?? []).filter(
+    (format) => format === "XLSX" || format === "HTML",
+  );
+  if (formats.length > 0) {
+    where.format = { in: formats as Array<"XLSX" | "HTML"> };
+  }
+  const statuses = (filters.statuses ?? []).filter((status) =>
+    ["QUEUED", "RUNNING", "DONE", "FAILED", "EXPIRED"].includes(status),
+  );
+  if (statuses.length > 0) {
+    where.OR = statuses.map((status) => {
+      if (status === "EXPIRED") {
+        return { status: "DONE" as const, artifactExpiresAt: { lte: now } };
+      }
+      if (status === "DONE") {
+        return {
+          status: "DONE" as const,
+          OR: [{ artifactExpiresAt: null }, { artifactExpiresAt: { gt: now } }],
+        };
+      }
+      return { status: status as "QUEUED" | "RUNNING" | "FAILED" };
+    });
+  }
+  if (filters.rowCountMin !== undefined || filters.rowCountMax !== undefined) {
+    where.rowCount = {
+      ...(filters.rowCountMin !== undefined
+        ? { gte: filters.rowCountMin }
+        : {}),
+      ...(filters.rowCountMax !== undefined
+        ? { lte: filters.rowCountMax }
+        : {}),
+    };
+  }
+  if (filters.createdAtFrom || filters.createdAtTo) {
+    where.createdAt = {
+      ...(filters.createdAtFrom
+        ? { gte: parseExportDateBound(filters.createdAtFrom, false) }
+        : {}),
+      ...(filters.createdAtTo
+        ? { lte: parseExportDateBound(filters.createdAtTo, true) }
+        : {}),
+    };
+  }
+  if (filters.expiresAtFrom || filters.expiresAtTo) {
+    where.artifactExpiresAt = {
+      ...(filters.expiresAtFrom
+        ? { gte: parseExportDateBound(filters.expiresAtFrom, false) }
+        : {}),
+      ...(filters.expiresAtTo
+        ? { lte: parseExportDateBound(filters.expiresAtTo, true) }
+        : {}),
+    };
+  }
+  const direction = options.sort?.direction === "asc" ? "asc" : "desc";
+  let orderBy: Prisma.ReportExportJobOrderByWithRelationInput[];
+  switch (options.sort?.key) {
+    case "reportKey":
+      orderBy = [{ reportKey: direction }, { id: direction }];
+      break;
+    case "format":
+      orderBy = [{ format: direction }, { id: direction }];
+      break;
+    case "status":
+      orderBy = [{ status: direction }, { id: direction }];
+      break;
+    case "rowCount":
+      orderBy = [{ rowCount: direction }, { id: direction }];
+      break;
+    case "createdAt":
+      orderBy = [{ createdAt: direction }, { id: direction }];
+      break;
+    case "expiresAt":
+      orderBy = [{ artifactExpiresAt: direction }, { id: direction }];
+      break;
+    default:
+      orderBy = [{ createdAt: "desc" }, { id: "desc" }];
+  }
   const jobs = await db.reportExportJob.findMany({
-    where: {
-      tenantId: actor.tenantId,
-      ...(requestedByFilter ? { requestedBy: { in: requestedByFilter } } : {}),
-    },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    where,
+    orderBy,
     take: limit + 1,
     ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
   });
   const hasNext = jobs.length > limit;
   const page = hasNext ? jobs.slice(0, limit) : jobs;
-  const now = new Date();
   return {
     data: page.map((job) => summarizeJob(job, now)),
     nextCursor:

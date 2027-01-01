@@ -1,6 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import type { ReportPageRequest } from "@/lib/reporting/pagination";
+import type { DataTableColumnType, DataTableFilter } from "@/lib/table/columns";
 export type FilterInput = Record<string, unknown>;
 export function isDatabaseIdColumnKey(key: string): boolean {
   return (
@@ -18,6 +19,9 @@ export type ReportColumn = {
   label: string;
   sensitive?: boolean;
   permission?: string;
+  type?: DataTableColumnType;
+  sortKey?: string | null;
+  filter?: DataTableFilter | false | null;
 };
 export type ReportQueryResult = {
   rows: Array<Record<string, unknown>>;

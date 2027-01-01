@@ -5,6 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
 import { RouteTabs } from "@/components/common/route-tabs";
 import { StatCard } from "@/components/common/stat-card";
+import { DataTable } from "@/components/data-table/data-table";
 import { AdjustmentDialog } from "@/components/payroll/adjustment-dialog";
 import {
   MASKED_VALUE,
@@ -49,20 +50,15 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import { listAdjustments } from "@/lib/payroll/adjustments";
 import { getRunVariance } from "@/lib/payroll/variance";
 import { getMonthlyValue } from "@/lib/payroll/monthly-values";
 import { getRun } from "@/lib/payroll/runs";
+import type { DataTableColumn } from "@/lib/table/columns";
+import { filterAndSortTableRows } from "@/lib/table/in-memory";
+import { parseTableQuery } from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -252,6 +248,319 @@ export default async function PayrollRunPage({
     monthly: t("runs.monthly.title"),
     adjustments: t("runs.adjustments.title"),
   };
+  const employeeLabelFor = (employeeId: string): string => {
+    const label = employeeLabels.get(employeeId);
+    return label ? `${label.employeeCode} — ${label.name}` : "—";
+  };
+  type PopulationTableRow = {
+    employeeId: string;
+    employeeLabel: string;
+    eligibility: string;
+    snapshotAt: string;
+  };
+  const populationRows: PopulationTableRow[] = snapshots.map((snapshot) => ({
+    employeeId: snapshot.employeeId,
+    employeeLabel: employeeLabelFor(snapshot.employeeId),
+    eligibility: snapshot.eligibility,
+    snapshotAt: snapshot.snapshotAt,
+  }));
+  const populationColumns: DataTableColumn<PopulationTableRow>[] = [
+    {
+      key: "employee",
+      header: t("runs.population.columns.employee"),
+      type: "text",
+      sortKey: "employee",
+      render: (row) => row.employeeLabel,
+    },
+    {
+      key: "eligibility",
+      header: t("runs.population.columns.eligibility"),
+      type: "enum",
+      sortKey: "eligibility",
+      filter: {
+        kind: "enum",
+        options: (["ELIGIBLE", "EXCLUDED", "JOINER", "RESIGNER"] as const).map(
+          (value) => ({
+            value,
+            label: tp(`eligibility.${value}`),
+          }),
+        ),
+      },
+      render: (row) => (
+        <Badge variant="outline">{tp(`eligibility.${row.eligibility}`)}</Badge>
+      ),
+    },
+    {
+      key: "snapshotAt",
+      header: t("runs.population.columns.snapshotAt"),
+      type: "datetime",
+      sortKey: "snapshotAt",
+      render: (row) => formatDateTime(row.snapshotAt, locale, timezone),
+    },
+  ];
+  const populationQuery = parseTableQuery(query, populationColumns);
+  const filteredPopulation = filterAndSortTableRows(populationRows, {
+    query: populationQuery,
+    columns: populationColumns,
+    getValue: (row, key) =>
+      key === "employee"
+        ? row.employeeLabel
+        : key === "eligibility"
+          ? row.eligibility
+          : key === "snapshotAt"
+            ? row.snapshotAt
+            : null,
+  });
+
+  type ReviewTableRow = {
+    employeeId: string;
+    employeeLabel: string;
+    eligibility: string | null;
+    items: RunReviewItem[];
+    hasSummary: boolean;
+    masked: boolean;
+    earnings: number | null;
+    deductions: number | null;
+    employerCost: number | null;
+    net: number | null;
+  };
+  const reviewRows: ReviewTableRow[] = employeeIds.map((employeeId) => {
+    const summary = summaryByEmployee.get(employeeId);
+    const snapshot = snapshotByEmployee.get(employeeId);
+    return {
+      employeeId,
+      employeeLabel: employeeLabelFor(employeeId),
+      eligibility: snapshot?.eligibility ?? null,
+      items: itemsByEmployee.get(employeeId) ?? [],
+      hasSummary: Boolean(summary),
+      masked: Boolean(summary?.masked),
+      earnings: summary && !summary.masked ? summary.earnings : null,
+      deductions: summary && !summary.masked ? summary.deductions : null,
+      employerCost: summary && !summary.masked ? summary.employerCost : null,
+      net: summary && !summary.masked ? summary.net : null,
+    };
+  });
+  const reviewAmountsMasked =
+    !canViewSalary || reviewRows.some((row) => row.masked);
+  const reviewAmount = (row: ReviewTableRow, value: number | null) => {
+    if (!row.hasSummary) return "—";
+    if (row.masked) return MASKED_VALUE;
+    return formatMoney(value, currency, locale);
+  };
+  const reviewColumns: DataTableColumn<ReviewTableRow>[] = [
+    {
+      key: "employee",
+      header: t("runs.review.columns.employee"),
+      type: "text",
+      sortKey: "employee",
+      render: (row) => row.employeeLabel,
+    },
+    {
+      key: "eligibility",
+      header: t("runs.review.columns.eligibility"),
+      type: "enum",
+      sortKey: "eligibility",
+      filter: {
+        kind: "enum",
+        options: (["ELIGIBLE", "EXCLUDED", "JOINER", "RESIGNER"] as const).map(
+          (value) => ({
+            value,
+            label: tp(`eligibility.${value}`),
+          }),
+        ),
+      },
+      render: (row) =>
+        row.eligibility ? tp(`eligibility.${row.eligibility}`) : "—",
+    },
+    {
+      key: "components",
+      header: t("runs.review.columns.components"),
+      type: "longText",
+      sortKey: null,
+      filter: false,
+      render: (row) =>
+        row.items.length === 0 ? (
+          "—"
+        ) : (
+          <div className="flex flex-col gap-1 text-xs">
+            {row.items.map((item) => (
+              <span key={item.id}>
+                {item.componentCode}:{" "}
+                {item.amount === null
+                  ? MASKED_VALUE
+                  : formatMoney(item.amount, currency, locale)}
+                {item.prorationFlag ? ` (${t("runs.review.prorated")})` : ""}
+              </span>
+            ))}
+          </div>
+        ),
+    },
+    {
+      key: "gross",
+      header: t("runs.review.columns.gross"),
+      type: "currency",
+      sortKey: "earnings",
+      align: "right",
+      masked: reviewAmountsMasked,
+      render: (row) => reviewAmount(row, row.earnings),
+    },
+    {
+      key: "deductions",
+      header: t("runs.review.columns.deductions"),
+      type: "currency",
+      sortKey: "deductions",
+      align: "right",
+      masked: reviewAmountsMasked,
+      render: (row) => reviewAmount(row, row.deductions),
+    },
+    {
+      key: "employerCost",
+      header: t("runs.review.columns.employerCost"),
+      type: "currency",
+      sortKey: "employerCost",
+      align: "right",
+      masked: reviewAmountsMasked,
+      render: (row) => reviewAmount(row, row.employerCost),
+    },
+    {
+      key: "net",
+      header: t("runs.review.columns.net"),
+      type: "currency",
+      sortKey: "net",
+      align: "right",
+      masked: reviewAmountsMasked,
+      render: (row) => reviewAmount(row, row.net),
+    },
+  ];
+  const reviewQuery = parseTableQuery(query, reviewColumns);
+  const filteredReviewRows = filterAndSortTableRows(reviewRows, {
+    query: reviewQuery,
+    columns: reviewColumns,
+    getValue: (row, key) => {
+      switch (key) {
+        case "employee":
+          return row.employeeLabel;
+        case "eligibility":
+          return row.eligibility;
+        case "gross":
+        case "earnings":
+          return row.earnings;
+        case "deductions":
+          return row.deductions;
+        case "employerCost":
+          return row.employerCost;
+        case "net":
+          return row.net;
+        default:
+          return null;
+      }
+    },
+  });
+
+  type RunAdjustmentRow = PayrollAdjustmentView & {
+    employeeLabel: string;
+  };
+  const runAdjustmentRows: RunAdjustmentRow[] = adjustmentRows.map((row) => ({
+    ...row,
+    employeeLabel: employeeLabelFor(row.employeeId),
+  }));
+  const runAdjustmentMasked = runAdjustmentRows.some(
+    (row) => row.amount === null,
+  );
+  const runAdjustmentColumns: DataTableColumn<RunAdjustmentRow>[] = [
+    {
+      key: "employee",
+      header: t("adjustments.columns.employee"),
+      type: "text",
+      sortKey: "employee",
+      render: (row) => row.employeeLabel,
+    },
+    {
+      key: "type",
+      header: t("adjustments.columns.type"),
+      type: "enum",
+      sortKey: "adjustmentType",
+      filter: {
+        kind: "enum",
+        options: (["EARNING", "DEDUCTION"] as const).map((value) => ({
+          value,
+          label: tp(`adjustmentTypes.${value}`),
+        })),
+      },
+      render: (row) => tp(`adjustmentTypes.${row.adjustmentType}`),
+    },
+    {
+      key: "amount",
+      header: t("adjustments.columns.amount"),
+      type: "currency",
+      sortKey: "amount",
+      align: "right",
+      masked: runAdjustmentMasked,
+      render: (row) =>
+        row.amount === null
+          ? MASKED_VALUE
+          : formatMoney(row.amount, currency, locale),
+    },
+    {
+      key: "reason",
+      header: t("adjustments.columns.reason"),
+      type: "longText",
+      sortKey: null,
+      className: "max-w-xs truncate",
+      render: (row) => row.reason,
+    },
+    {
+      key: "status",
+      header: t("adjustments.columns.status"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: (
+          ["PENDING_APPROVAL", "APPROVED", "REJECTED", "APPLIED"] as const
+        ).map((value) => ({
+          value,
+          label: tp(`statuses.${value}`),
+        })),
+      },
+      render: (row) => (
+        <Badge variant={statusBadgeVariant(row.status)}>
+          {tp(`statuses.${row.status}`)}
+        </Badge>
+      ),
+    },
+    {
+      key: "createdAt",
+      header: t("adjustments.columns.createdAt"),
+      type: "datetime",
+      sortKey: "createdAt",
+      render: (row) => formatDateTime(row.createdAt, locale, timezone),
+    },
+  ];
+  const runAdjustmentQuery = parseTableQuery(query, runAdjustmentColumns);
+  const filteredRunAdjustments = filterAndSortTableRows(runAdjustmentRows, {
+    query: runAdjustmentQuery,
+    columns: runAdjustmentColumns,
+    getValue: (row, key) => {
+      switch (key) {
+        case "employee":
+          return row.employeeLabel;
+        case "type":
+        case "adjustmentType":
+          return row.adjustmentType;
+        case "amount":
+          return row.amount === null ? null : Number(row.amount);
+        case "reason":
+          return row.reason;
+        case "status":
+          return row.status;
+        case "createdAt":
+          return row.createdAt;
+        default:
+          return null;
+      }
+    },
+  });
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -354,49 +663,14 @@ export default async function PayrollRunPage({
                 </EmptyHeader>
               </Empty>
             ) : (
-              <div className="overflow-x-auto rounded-lg border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>
-                        {t("runs.population.columns.employee")}
-                      </TableHead>
-                      <TableHead>
-                        {t("runs.population.columns.eligibility")}
-                      </TableHead>
-                      <TableHead>
-                        {t("runs.population.columns.snapshotAt")}
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {snapshots.map((snapshot) => {
-                      const label = employeeLabels.get(snapshot.employeeId);
-                      return (
-                        <TableRow key={snapshot.employeeId}>
-                          <TableCell>
-                            {label
-                              ? `${label.employeeCode} — ${label.name}`
-                              : "—"}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline">
-                              {tp(`eligibility.${snapshot.eligibility}`)}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            {formatDateTime(
-                              snapshot.snapshotAt,
-                              locale,
-                              timezone,
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable
+                columns={populationColumns}
+                rows={filteredPopulation}
+                rowKey={(row) => row.employeeId}
+                query={populationQuery}
+                label={t("runs.population.title")}
+                resultCount={filteredPopulation.length}
+              />
             )}
           </CardContent>
         </Card>
@@ -425,120 +699,14 @@ export default async function PayrollRunPage({
                 </EmptyHeader>
               </Empty>
             ) : (
-              <div className="overflow-x-auto rounded-lg border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("runs.review.columns.employee")}</TableHead>
-                      <TableHead>
-                        {t("runs.review.columns.eligibility")}
-                      </TableHead>
-                      <TableHead>
-                        {t("runs.review.columns.components")}
-                      </TableHead>
-                      <TableHead className="text-right">
-                        {t("runs.review.columns.gross")}
-                      </TableHead>
-                      <TableHead className="text-right">
-                        {t("runs.review.columns.deductions")}
-                      </TableHead>
-                      <TableHead className="text-right">
-                        {t("runs.review.columns.employerCost")}
-                      </TableHead>
-                      <TableHead className="text-right">
-                        {t("runs.review.columns.net")}
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {employeeIds.map((employeeId) => {
-                      const label = employeeLabels.get(employeeId);
-                      const summary = summaryByEmployee.get(employeeId);
-                      const snapshot = snapshotByEmployee.get(employeeId);
-                      const employeeItems =
-                        itemsByEmployee.get(employeeId) ?? [];
-                      const masked = !summary || summary.masked;
-                      return (
-                        <TableRow key={employeeId}>
-                          <TableCell>
-                            {label
-                              ? `${label.employeeCode} — ${label.name}`
-                              : "—"}
-                          </TableCell>
-                          <TableCell>
-                            {snapshot
-                              ? tp(`eligibility.${snapshot.eligibility}`)
-                              : "—"}
-                          </TableCell>
-                          <TableCell>
-                            {employeeItems.length === 0 ? (
-                              "—"
-                            ) : (
-                              <div className="flex flex-col gap-1 text-xs">
-                                {employeeItems.map((item) => (
-                                  <span key={item.id}>
-                                    {item.componentCode}:{" "}
-                                    {item.amount === null
-                                      ? MASKED_VALUE
-                                      : formatMoney(
-                                          item.amount,
-                                          currency,
-                                          locale,
-                                        )}
-                                    {item.prorationFlag
-                                      ? ` (${t("runs.review.prorated")})`
-                                      : ""}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {summary
-                              ? masked
-                                ? MASKED_VALUE
-                                : formatMoney(
-                                    summary.earnings,
-                                    currency,
-                                    locale,
-                                  )
-                              : "—"}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {summary
-                              ? masked
-                                ? MASKED_VALUE
-                                : formatMoney(
-                                    summary.deductions,
-                                    currency,
-                                    locale,
-                                  )
-                              : "—"}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {summary
-                              ? masked
-                                ? MASKED_VALUE
-                                : formatMoney(
-                                    summary.employerCost,
-                                    currency,
-                                    locale,
-                                  )
-                              : "—"}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {summary
-                              ? masked
-                                ? MASKED_VALUE
-                                : formatMoney(summary.net, currency, locale)
-                              : "—"}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable
+                columns={reviewColumns}
+                rows={filteredReviewRows}
+                rowKey={(row) => row.employeeId}
+                query={reviewQuery}
+                label={t("runs.review.title")}
+                resultCount={filteredReviewRows.length}
+              />
             )}
           </CardContent>
         </Card>
@@ -549,6 +717,7 @@ export default async function PayrollRunPage({
           employeeLabels={employeeLabels}
           currency={currency}
           locale={locale}
+          tableParams={query}
         />
       ) : null}
       {tab === "monthly" && monthlyValue ? (
@@ -557,6 +726,7 @@ export default async function PayrollRunPage({
           employeeLabels={employeeLabels}
           currency={currency}
           locale={locale}
+          tableParams={query}
         />
       ) : null}
       {tab === "adjustments" &&
@@ -592,57 +762,14 @@ export default async function PayrollRunPage({
                 </EmptyHeader>
               </Empty>
             ) : canReadAdjustments ? (
-              <div className="overflow-x-auto rounded-lg border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("adjustments.columns.employee")}</TableHead>
-                      <TableHead>{t("adjustments.columns.type")}</TableHead>
-                      <TableHead className="text-right">
-                        {t("adjustments.columns.amount")}
-                      </TableHead>
-                      <TableHead>{t("adjustments.columns.reason")}</TableHead>
-                      <TableHead>{t("adjustments.columns.status")}</TableHead>
-                      <TableHead>
-                        {t("adjustments.columns.createdAt")}
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {adjustmentRows.map((row) => {
-                      const label = employeeLabels.get(row.employeeId);
-                      return (
-                        <TableRow key={row.id}>
-                          <TableCell>
-                            {label
-                              ? `${label.employeeCode} — ${label.name}`
-                              : "—"}
-                          </TableCell>
-                          <TableCell>
-                            {tp(`adjustmentTypes.${row.adjustmentType}`)}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {row.amount === null
-                              ? MASKED_VALUE
-                              : formatMoney(row.amount, currency, locale)}
-                          </TableCell>
-                          <TableCell className="max-w-xs truncate">
-                            {row.reason}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={statusBadgeVariant(row.status)}>
-                              {tp(`statuses.${row.status}`)}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            {formatDateTime(row.createdAt, locale, timezone)}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable
+                columns={runAdjustmentColumns}
+                rows={filteredRunAdjustments}
+                rowKey={(row) => row.id}
+                query={runAdjustmentQuery}
+                label={t("runs.adjustments.title")}
+                resultCount={filteredRunAdjustments.length}
+              />
             ) : null}
           </CardContent>
         </Card>

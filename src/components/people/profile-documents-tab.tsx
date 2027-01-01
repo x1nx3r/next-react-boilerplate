@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { DataTable } from "@/components/data-table/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -8,14 +9,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   DocumentDownloadButton,
   DocumentUploadDialog,
   type DocumentTypeOptionView,
@@ -23,6 +16,9 @@ import {
 import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import type { EmployeeDocumentView } from "@/lib/people/ui-record-queries";
 import { formatFileSize } from "@/lib/people/ui-record-helpers";
+import type { DataTableColumn } from "@/lib/table/columns";
+import { filterAndSortTableRows } from "@/lib/table/in-memory";
+import { parseTableQuery, type TableRawSearchParams } from "@/lib/table/query";
 
 function formatUploadedAt(
   value: string | null,
@@ -46,6 +42,7 @@ export async function ProfileDocumentsTab({
   locale,
   canUpload,
   selfService = false,
+  tableParams = {},
 }: {
   employeeId: string;
   documents: EmployeeDocumentView[];
@@ -53,8 +50,101 @@ export async function ProfileDocumentsTab({
   locale: string;
   canUpload: boolean;
   selfService?: boolean;
+  tableParams?: TableRawSearchParams;
 }) {
   const t = await getTranslations("people.detail");
+  const typeValues = [...new Set(documents.map((doc) => doc.documentTypeName))];
+  const columns: DataTableColumn<EmployeeDocumentView>[] = [
+    {
+      key: "title",
+      header: t("documents.columns.title"),
+      type: "text",
+      sortKey: "title",
+      className: "font-medium",
+      render: (document) => document.title || t("documents.untitled"),
+    },
+    {
+      key: "type",
+      header: t("documents.columns.type"),
+      type: "enum",
+      sortKey: "type",
+      filter: {
+        kind: "enum",
+        options: typeValues.map((value) => ({ value, label: value })),
+      },
+      render: (document) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <span>{document.documentTypeName}</span>
+          {document.sensitive ? (
+            <Badge variant="secondary">{t("documents.sensitive")}</Badge>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      key: "version",
+      header: t("documents.columns.version"),
+      type: "number",
+      sortKey: "versionNumber",
+      render: (document) =>
+        document.hasCurrentVersion
+          ? `${t("documents.versionLabel", {
+              version: document.versionNumber ?? 1,
+            })} · ${document.fileName ?? "—"}`
+          : "—",
+    },
+    {
+      key: "uploadedAt",
+      header: t("documents.columns.uploadedAt"),
+      type: "datetime",
+      sortKey: "uploadedAt",
+      render: (document) => formatUploadedAt(document.uploadedAt, locale),
+    },
+    {
+      key: "size",
+      header: t("documents.columns.size"),
+      type: "number",
+      sortKey: "sizeBytes",
+      align: "right",
+      render: (document) => formatFileSize(document.sizeBytes),
+    },
+    {
+      key: "actions",
+      header: t("documents.columns.actions"),
+      type: "actions",
+      sortKey: null,
+      align: "right",
+      render: (document) =>
+        document.hasCurrentVersion ? (
+          <DocumentDownloadButton documentId={document.id} />
+        ) : (
+          "—"
+        ),
+    },
+  ];
+  const tableQuery = parseTableQuery(tableParams, columns);
+  const filteredDocuments = filterAndSortTableRows(documents, {
+    query: tableQuery,
+    columns,
+    getValue: (document, key) => {
+      switch (key) {
+        case "title":
+          return document.title ?? "";
+        case "type":
+          return document.documentTypeName;
+        case "version":
+        case "versionNumber":
+          return document.versionNumber;
+        case "uploadedAt":
+          return document.uploadedAt;
+        case "size":
+        case "sizeBytes":
+          return document.sizeBytes;
+        default:
+          return null;
+      }
+    },
+  });
 
   return (
     <div className="flex flex-col gap-4">
@@ -82,61 +172,14 @@ export async function ProfileDocumentsTab({
               </EmptyHeader>
             </Empty>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("documents.columns.title")}</TableHead>
-                    <TableHead>{t("documents.columns.type")}</TableHead>
-                    <TableHead>{t("documents.columns.version")}</TableHead>
-                    <TableHead>{t("documents.columns.uploadedAt")}</TableHead>
-                    <TableHead>{t("documents.columns.size")}</TableHead>
-                    <TableHead className="text-right">
-                      {t("documents.columns.actions")}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {documents.map((document) => (
-                    <TableRow key={document.id}>
-                      <TableCell className="font-medium">
-                        {document.title || t("documents.untitled")}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span>{document.documentTypeName}</span>
-                          {document.sensitive ? (
-                            <Badge variant="secondary">
-                              {t("documents.sensitive")}
-                            </Badge>
-                          ) : null}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {document.hasCurrentVersion
-                          ? `${t("documents.versionLabel", {
-                              version: document.versionNumber ?? 1,
-                            })} · ${document.fileName ?? "—"}`
-                          : "—"}
-                      </TableCell>
-                      <TableCell className="text-sm whitespace-nowrap">
-                        {formatUploadedAt(document.uploadedAt, locale)}
-                      </TableCell>
-                      <TableCell className="text-sm whitespace-nowrap">
-                        {formatFileSize(document.sizeBytes)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {document.hasCurrentVersion ? (
-                          <DocumentDownloadButton documentId={document.id} />
-                        ) : (
-                          "—"
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <DataTable
+              columns={columns}
+              rows={filteredDocuments}
+              rowKey={(document) => document.id}
+              query={tableQuery}
+              label={t("documents.title")}
+              resultCount={filteredDocuments.length}
+            />
           )}
         </CardContent>
       </Card>

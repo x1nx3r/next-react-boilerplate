@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
 import { RouteTabs } from "@/components/common/route-tabs";
+import { DataTable } from "@/components/data-table/data-table";
 import { CareerPathDialog } from "@/components/performance/career-path-dialog";
 import { PerformanceEmployeePicker } from "@/components/performance/employee-picker";
 import {
@@ -41,19 +42,14 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import { getPromotionReadiness } from "@/lib/performance/career";
 import { listCareerPaths, listCompetencies } from "@/lib/performance/queries";
 import { redirectPerformancePageError } from "@/lib/performance/ui-page";
+import type { DataTableColumn } from "@/lib/table/columns";
+import { filterAndSortTableRows } from "@/lib/table/in-memory";
+import { parseTableQuery } from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -156,6 +152,133 @@ export default async function PerformanceCareerPage({
         ([, value]) => typeof value === "number",
       )
     : [];
+  const pathRows = careerPaths;
+  const pathColumns: DataTableColumn<(typeof pathRows)[number]>[] = [
+    {
+      key: "fromPosition",
+      header: t("career.fromPosition"),
+      type: "text",
+      sortKey: "fromPosition",
+      className: "font-medium",
+      render: (path) =>
+        path.fromPositionId
+          ? (positionLabels[path.fromPositionId] ?? "—")
+          : "—",
+    },
+    {
+      key: "jobFamily",
+      header: t("career.jobFamily"),
+      type: "text",
+      sortKey: "jobFamily",
+      render: (path) =>
+        path.jobFamilyId ? (familyLabels[path.jobFamilyId] ?? "—") : "—",
+    },
+    {
+      key: "nextRoles",
+      header: t("career.nextRoles"),
+      type: "longText",
+      sortKey: null,
+      render: (path) => {
+        const roles = nextRolesRows(path.nextRoles);
+        return (
+          <ul className="flex flex-col gap-1">
+            {roles.map((role) => (
+              <li key={role.positionId}>
+                {positionLabels[role.positionId] ?? "—"}
+                {role.notes ? ` — ${role.notes}` : ""}
+              </li>
+            ))}
+          </ul>
+        );
+      },
+    },
+    {
+      key: "criteria",
+      header: t("career.criteriaTitle"),
+      type: "longText",
+      sortKey: null,
+      render: (path) => {
+        const summary = careerPathSummary(path);
+        const entries = Object.entries(summary.criteria).filter(
+          ([, value]) => typeof value === "number",
+        );
+        return entries.length === 0 ? (
+          "—"
+        ) : (
+          <ul className="flex flex-col gap-1">
+            {entries.map(([key, value]) => (
+              <li key={key}>
+                {t(criterionLabelKey(key))}: {value}
+              </li>
+            ))}
+          </ul>
+        );
+      },
+    },
+    {
+      key: "active",
+      header: t("career.active"),
+      type: "boolean",
+      sortKey: "active",
+      render: (path) =>
+        path.active ? t("career.activeYes") : t("career.activeNo"),
+    },
+  ];
+  if (canManageCareer) {
+    pathColumns.push({
+      key: "actions",
+      header: tAll("common.actions"),
+      type: "actions",
+      sortKey: null,
+      align: "right",
+      render: (path) => (
+        <CareerPathDialog
+          mode="edit"
+          path={path}
+          positions={positions}
+          jobFamilies={jobFamilies}
+        />
+      ),
+    });
+  }
+  const pathQuery = parseTableQuery(params, pathColumns);
+  const filteredPaths = filterAndSortTableRows(pathRows, {
+    query: pathQuery,
+    columns: pathColumns,
+    getValue: (path, key) => {
+      switch (key) {
+        case "fromPosition":
+          return path.fromPositionId
+            ? (positionLabels[path.fromPositionId] ?? "—")
+            : "—";
+        case "jobFamily":
+          return path.jobFamilyId
+            ? (familyLabels[path.jobFamilyId] ?? "—")
+            : "—";
+        case "nextRoles":
+          return nextRolesRows(path.nextRoles)
+            .map(
+              (role) =>
+                `${positionLabels[role.positionId] ?? "—"} ${role.notes}`,
+            )
+            .join(" ");
+        case "criteria": {
+          const summary = careerPathSummary(path);
+          return Object.entries(summary.criteria)
+            .filter(([, value]) => typeof value === "number")
+            .map(
+              ([criterion, value]) =>
+                `${t(criterionLabelKey(criterion))} ${value}`,
+            )
+            .join(" ");
+        }
+        case "active":
+          return path.active;
+        default:
+          return null;
+      }
+    },
+  });
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -407,85 +530,14 @@ export default async function PerformanceCareerPage({
                 ) : null}
               </Empty>
             ) : (
-              <div className="overflow-x-auto rounded-lg border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("career.fromPosition")}</TableHead>
-                      <TableHead>{t("career.jobFamily")}</TableHead>
-                      <TableHead>{t("career.nextRoles")}</TableHead>
-                      <TableHead>{t("career.criteriaTitle")}</TableHead>
-                      <TableHead>{t("career.active")}</TableHead>
-                      {canManageCareer ? (
-                        <TableHead className="text-right">
-                          {tAll("common.actions")}
-                        </TableHead>
-                      ) : null}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {careerPaths.map((path) => {
-                      const summary = careerPathSummary(path);
-                      const roles = nextRolesRows(path.nextRoles);
-                      const criteriaEntries = Object.entries(
-                        summary.criteria,
-                      ).filter(([, value]) => typeof value === "number");
-                      return (
-                        <TableRow key={path.id}>
-                          <TableCell className="font-medium">
-                            {path.fromPositionId
-                              ? (positionLabels[path.fromPositionId] ?? "—")
-                              : "—"}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {path.jobFamilyId
-                              ? (familyLabels[path.jobFamilyId] ?? "—")
-                              : "—"}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            <ul className="flex flex-col gap-1">
-                              {roles.map((role) => (
-                                <li key={role.positionId}>
-                                  {positionLabels[role.positionId] ?? "—"}
-                                  {role.notes ? ` — ${role.notes}` : ""}
-                                </li>
-                              ))}
-                            </ul>
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {criteriaEntries.length === 0 ? (
-                              "—"
-                            ) : (
-                              <ul className="flex flex-col gap-1">
-                                {criteriaEntries.map(([key, value]) => (
-                                  <li key={key}>
-                                    {t(criterionLabelKey(key))}: {value}
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {path.active
-                              ? t("career.activeYes")
-                              : t("career.activeNo")}
-                          </TableCell>
-                          {canManageCareer ? (
-                            <TableCell className="text-right">
-                              <CareerPathDialog
-                                mode="edit"
-                                path={path}
-                                positions={positions}
-                                jobFamilies={jobFamilies}
-                              />
-                            </TableCell>
-                          ) : null}
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable
+                columns={pathColumns}
+                rows={filteredPaths}
+                rowKey={(path) => path.id}
+                query={pathQuery}
+                label={t("career.pathsTitle")}
+                resultCount={filteredPaths.length}
+              />
             )}
           </CardContent>
         </Card>

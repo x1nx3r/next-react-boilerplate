@@ -8,6 +8,7 @@ import {
   Edit02Icon as Edit,
 } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
+import { DataTable } from "@/components/data-table/data-table";
 import { EmployeeAttendanceTab } from "@/components/attendance/employee-attendance-tab";
 import { LeaveBalanceDialog } from "@/components/attendance/leave-balance-dialog";
 import { ProfilePolicyTab } from "@/components/attendance/profile-policy-tab";
@@ -26,14 +27,6 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { requireActor } from "@/lib/identity/actor";
 import { can, PermissionError } from "@/lib/identity/authorize";
@@ -69,6 +62,9 @@ import {
   maskedFieldLabelKey,
 } from "@/lib/people/ui-helpers";
 import { profilePhotoUrl } from "@/lib/people/profile-photo-url";
+import type { DataTableColumn } from "@/lib/table/columns";
+import { filterAndSortTableRows } from "@/lib/table/in-memory";
+import { parseTableQuery } from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 const TAB_VALUES = new Set([
@@ -359,6 +355,91 @@ export default async function EmployeeDetailPage({
           ? person.photoDocumentId
           : null,
       );
+  type ReportingLineRow = {
+    id: string;
+    managerName: unknown;
+    type: string;
+    effectiveFrom: unknown;
+    effectiveTo: unknown;
+    note: unknown;
+  };
+  const reportingRows: ReportingLineRow[] = reportingLines.map(
+    (line, index) => ({
+      id: String(line.id ?? index),
+      managerName: line.managerName,
+      type: typeof line.type === "string" ? line.type : "",
+      effectiveFrom: line.effectiveFrom ?? null,
+      effectiveTo: line.effectiveTo ?? null,
+      note: line.note ?? null,
+    }),
+  );
+  const reportingColumns: DataTableColumn<ReportingLineRow>[] = [
+    {
+      key: "manager",
+      header: tDetail("reporting.manager"),
+      type: "text",
+      sortKey: "manager",
+      render: (row) => formatDetailValue(row.managerName),
+    },
+    {
+      key: "type",
+      header: tDetail("reporting.type"),
+      type: "enum",
+      sortKey: "type",
+      filter: {
+        kind: "enum",
+        options: (["PRIMARY", "SECONDARY"] as const).map((value) => ({
+          value,
+          label: detailText(`reporting.types.${value}`),
+        })),
+      },
+      render: (row) => reportingTypeLabel(row.type),
+    },
+    {
+      key: "from",
+      header: tDetail("reporting.from"),
+      type: "date",
+      sortKey: "effectiveFrom",
+      render: (row) => formatDateLabel(row.effectiveFrom, locale),
+    },
+    {
+      key: "to",
+      header: tDetail("reporting.to"),
+      type: "date",
+      sortKey: "effectiveTo",
+      render: (row) => formatDateLabel(row.effectiveTo, locale),
+    },
+    {
+      key: "note",
+      header: tDetail("reporting.note"),
+      type: "longText",
+      sortKey: null,
+      render: (row) => formatDetailValue(row.note),
+    },
+  ];
+  const reportingQuery = parseTableQuery(search, reportingColumns);
+  const filteredReportingRows = filterAndSortTableRows(reportingRows, {
+    query: reportingQuery,
+    columns: reportingColumns,
+    getValue: (row, key) => {
+      switch (key) {
+        case "manager":
+          return row.managerName == null ? "" : String(row.managerName);
+        case "type":
+          return row.type;
+        case "from":
+        case "effectiveFrom":
+          return row.effectiveFrom as string | Date | null;
+        case "to":
+        case "effectiveTo":
+          return row.effectiveTo as string | Date | null;
+        case "note":
+          return row.note == null ? "" : String(row.note);
+        default:
+          return null;
+      }
+    },
+  });
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -676,36 +757,14 @@ export default async function EmployeeDetailPage({
                   {tDetail("noReportingLines")}
                 </p>
               ) : (
-                <div className="overflow-x-auto rounded-lg border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{tDetail("reporting.manager")}</TableHead>
-                        <TableHead>{tDetail("reporting.type")}</TableHead>
-                        <TableHead>{tDetail("reporting.from")}</TableHead>
-                        <TableHead>{tDetail("reporting.to")}</TableHead>
-                        <TableHead>{tDetail("reporting.note")}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {reportingLines.map((line) => (
-                        <TableRow key={String(line.id)}>
-                          <TableCell>
-                            {formatDetailValue(line.managerName)}
-                          </TableCell>
-                          <TableCell>{reportingTypeLabel(line.type)}</TableCell>
-                          <TableCell>
-                            {formatDateLabel(line.effectiveFrom, locale)}
-                          </TableCell>
-                          <TableCell>
-                            {formatDateLabel(line.effectiveTo, locale)}
-                          </TableCell>
-                          <TableCell>{formatDetailValue(line.note)}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                <DataTable
+                  columns={reportingColumns}
+                  rows={filteredReportingRows}
+                  rowKey={(row) => row.id}
+                  query={reportingQuery}
+                  label={tDetail("sections.reporting")}
+                  resultCount={filteredReportingRows.length}
+                />
               )}
             </CardContent>
           </Card>
@@ -718,6 +777,7 @@ export default async function EmployeeDetailPage({
               locale={locale}
               canCreate={canCreateEvent}
               options={eventOptionsWithDocuments}
+              tableParams={search}
             />
           ) : (
             <Card>
@@ -742,6 +802,7 @@ export default async function EmployeeDetailPage({
               documentTypes={documentTypes}
               locale={locale}
               canUpload={canUploadDocuments}
+              tableParams={search}
             />
           ) : (
             <Card>
@@ -778,6 +839,7 @@ export default async function EmployeeDetailPage({
               leaveTypes={policyLeaveTypes}
               overrides={leaveQuotaOverrides}
               currentYear={currentPolicyYear}
+              tableParams={search}
             />
           ) : null}
         </TabsContent>
@@ -795,6 +857,7 @@ export default async function EmployeeDetailPage({
               canManage={canManageOnboarding}
               canSelfUpdate={canSelfUpdate}
               canWaive={canWaiveOnboarding}
+              tableParams={search}
             />
           ) : (
             <Card>

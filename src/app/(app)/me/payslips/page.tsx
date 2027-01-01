@@ -15,8 +15,17 @@ import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import { listPayslips } from "@/lib/payroll/payslips";
 
-export default async function MyPayslipsPage() {
-  const actor = await requireActor();
+type SearchParams = Record<string, string | string[] | undefined>;
+
+export default async function MyPayslipsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<SearchParams>;
+} = {}) {
+  const [actor, tableParams] = await Promise.all([
+    requireActor(),
+    searchParams ?? Promise.resolve<SearchParams>({}),
+  ]);
   if (
     !can(actor, "hris.payroll.payslip.read") ||
     !can(actor, "hris.self.read")
@@ -72,6 +81,7 @@ export default async function MyPayslipsPage() {
         rows={rows}
         emptyHelper={t("payslips.myEmptyHelper")}
         showCompany={false}
+        tableParams={tableParams}
       />
     </div>
   );

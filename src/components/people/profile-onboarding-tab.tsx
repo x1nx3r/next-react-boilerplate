@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { DataTable } from "@/components/data-table/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -7,14 +8,6 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   CompleteTaskDialog,
   GenerateTasksButton,
@@ -26,6 +19,9 @@ import {
   onboardingStatusVariant,
   onboardingTaskActionFlags,
 } from "@/lib/people/ui-record-helpers";
+import type { DataTableColumn } from "@/lib/table/columns";
+import { filterAndSortTableRows } from "@/lib/table/in-memory";
+import { parseTableQuery, type TableRawSearchParams } from "@/lib/table/query";
 
 type OnboardingTaskView = {
   id: string;
@@ -63,6 +59,7 @@ export async function ProfileOnboardingTab({
   canManage,
   canSelfUpdate,
   canWaive,
+  tableParams = {},
 }: {
   employeeId: string;
   tasks: OnboardingTaskView[];
@@ -75,6 +72,7 @@ export async function ProfileOnboardingTab({
   canManage: boolean;
   canSelfUpdate: boolean;
   canWaive: boolean;
+  tableParams?: TableRawSearchParams;
 }) {
   const t = await getTranslations("people.detail");
   const tText = t as unknown as (key: string) => string;
@@ -103,6 +101,203 @@ export async function ProfileOnboardingTab({
   const documentLabel = new Map(
     documents.map((document) => [document.id, document.label]),
   );
+  const ownerLabel = (task: OnboardingTaskView) =>
+    task.ownerUserId
+      ? t("onboarding.ownerAssigned")
+      : t("onboarding.ownerUnassigned");
+  const evidenceText = (task: OnboardingTaskView) => {
+    const label = task.evidenceDocumentId
+      ? (documentLabel.get(task.evidenceDocumentId) ??
+        t("onboarding.evidenceAttached"))
+      : null;
+    return (
+      [
+        label,
+        task.waiverReason
+          ? t("onboarding.waiverReason", {
+              reason: task.waiverReason,
+            })
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" ") || "—"
+    );
+  };
+  const columns: DataTableColumn<OnboardingTaskView>[] = [
+    {
+      key: "task",
+      header: t("onboarding.columns.task"),
+      type: "text",
+      sortKey: "task",
+      render: (task) => (
+        <div className="flex flex-col gap-1">
+          <span className="font-medium">{task.title}</span>
+          <span className="font-mono text-xs text-muted-foreground">
+            {task.taskCode}
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: "status",
+      header: t("onboarding.columns.status"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: (
+          [
+            "NOT_STARTED",
+            "ASSIGNED",
+            "IN_PROGRESS",
+            "COMPLETED",
+            "WAIVED",
+          ] as const
+        ).map((value) => ({
+          value,
+          label: tText(`onboarding.statuses.${value}`),
+        })),
+      },
+      render: (task) => (
+        <Badge variant={onboardingStatusVariant(task.status)}>
+          {tText(`onboarding.statuses.${task.status}`)}
+        </Badge>
+      ),
+    },
+    {
+      key: "dueDate",
+      header: t("onboarding.columns.dueDate"),
+      type: "date",
+      sortKey: "dueDate",
+      render: (task) => formatDueDate(task.dueDate, locale),
+    },
+    {
+      key: "owner",
+      header: t("onboarding.columns.owner"),
+      type: "text",
+      sortKey: "owner",
+      render: (task) => ownerLabel(task),
+    },
+    {
+      key: "requirements",
+      header: t("onboarding.columns.requirements"),
+      type: "longText",
+      sortKey: null,
+      render: (task) => (
+        <div className="flex flex-wrap gap-2">
+          <Badge variant={task.required ? "default" : "outline"}>
+            {task.required
+              ? t("onboarding.required")
+              : t("onboarding.optional")}
+          </Badge>
+          {task.requiresEvidence ? (
+            <Badge variant="outline">{t("onboarding.requiresEvidence")}</Badge>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      key: "evidence",
+      header: t("onboarding.columns.evidence"),
+      type: "longText",
+      sortKey: null,
+      className: "max-w-xs",
+      render: (task) => {
+        const label = task.evidenceDocumentId
+          ? (documentLabel.get(task.evidenceDocumentId) ??
+            t("onboarding.evidenceAttached"))
+          : null;
+        if (!label && !task.waiverReason) return "—";
+        return (
+          <div className="flex flex-col gap-1">
+            {label ? <span>{label}</span> : null}
+            {task.waiverReason ? (
+              <span className="text-muted-foreground">
+                {t("onboarding.waiverReason", {
+                  reason: task.waiverReason,
+                })}
+              </span>
+            ) : null}
+          </div>
+        );
+      },
+    },
+  ];
+  if (
+    tasks.some((task) => {
+      const flags = onboardingTaskActionFlags(task, {
+        actorUserId,
+        isSelf,
+        canManage,
+        canSelfUpdate,
+        canWaive,
+      });
+      return flags.canComplete || flags.canWaive;
+    })
+  ) {
+    columns.push({
+      key: "actions",
+      header: t("onboarding.columns.actions"),
+      type: "actions",
+      sortKey: null,
+      align: "right",
+      render: (task) => {
+        const flags = onboardingTaskActionFlags(task, {
+          actorUserId,
+          isSelf,
+          canManage,
+          canSelfUpdate,
+          canWaive,
+        });
+        return flags.canComplete || flags.canWaive ? (
+          <div className="flex justify-end gap-2">
+            {flags.canComplete ? (
+              <CompleteTaskDialog
+                employeeId={employeeId}
+                task={{
+                  id: task.id,
+                  title: task.title,
+                  requiresEvidence: task.requiresEvidence,
+                }}
+                documents={documents}
+              />
+            ) : null}
+            {flags.canWaive ? (
+              <WaiveTaskDialog
+                employeeId={employeeId}
+                task={{ id: task.id, title: task.title }}
+              />
+            ) : null}
+          </div>
+        ) : (
+          "—"
+        );
+      },
+    });
+  }
+  const tableQuery = parseTableQuery(tableParams, columns);
+  const filteredTasks = filterAndSortTableRows(tasks, {
+    query: tableQuery,
+    columns,
+    getValue: (task, key) => {
+      switch (key) {
+        case "task":
+          return `${task.title} ${task.taskCode}`;
+        case "status":
+          return task.status;
+        case "dueDate":
+          return task.dueDate as string | Date | null;
+        case "owner":
+          return ownerLabel(task);
+        case "requirements":
+          return `${task.required ? t("onboarding.required") : t("onboarding.optional")} ${task.requiresEvidence ? t("onboarding.requiresEvidence") : ""}`;
+        case "evidence":
+          return evidenceText(task);
+        default:
+          return null;
+      }
+    },
+  });
 
   return (
     <div className="flex flex-col gap-4">
@@ -193,121 +388,14 @@ export async function ProfileOnboardingTab({
               </EmptyHeader>
             </Empty>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("onboarding.columns.task")}</TableHead>
-                    <TableHead>{t("onboarding.columns.status")}</TableHead>
-                    <TableHead>{t("onboarding.columns.dueDate")}</TableHead>
-                    <TableHead>{t("onboarding.columns.owner")}</TableHead>
-                    <TableHead>
-                      {t("onboarding.columns.requirements")}
-                    </TableHead>
-                    <TableHead>{t("onboarding.columns.evidence")}</TableHead>
-                    <TableHead className="text-right">
-                      {t("onboarding.columns.actions")}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {tasks.map((task) => {
-                    const flags = onboardingTaskActionFlags(task, {
-                      actorUserId,
-                      isSelf,
-                      canManage,
-                      canSelfUpdate,
-                      canWaive,
-                    });
-                    const evidenceLabel = task.evidenceDocumentId
-                      ? (documentLabel.get(task.evidenceDocumentId) ??
-                        t("onboarding.evidenceAttached"))
-                      : null;
-                    return (
-                      <TableRow key={task.id}>
-                        <TableCell>
-                          <div className="flex flex-col gap-1">
-                            <span className="font-medium">{task.title}</span>
-                            <span className="font-mono text-xs text-muted-foreground">
-                              {task.taskCode}
-                            </span>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={onboardingStatusVariant(task.status)}>
-                            {tText(`onboarding.statuses.${task.status}`)}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-sm whitespace-nowrap">
-                          {formatDueDate(task.dueDate, locale)}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {task.ownerUserId
-                            ? t("onboarding.ownerAssigned")
-                            : t("onboarding.ownerUnassigned")}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap gap-2">
-                            <Badge
-                              variant={task.required ? "default" : "outline"}
-                            >
-                              {task.required
-                                ? t("onboarding.required")
-                                : t("onboarding.optional")}
-                            </Badge>
-                            {task.requiresEvidence ? (
-                              <Badge variant="outline">
-                                {t("onboarding.requiresEvidence")}
-                              </Badge>
-                            ) : null}
-                          </div>
-                        </TableCell>
-                        <TableCell className="max-w-xs text-sm">
-                          <div className="flex flex-col gap-1">
-                            {evidenceLabel ? (
-                              <span>{evidenceLabel}</span>
-                            ) : null}
-                            {task.waiverReason ? (
-                              <span className="text-muted-foreground">
-                                {t("onboarding.waiverReason", {
-                                  reason: task.waiverReason,
-                                })}
-                              </span>
-                            ) : null}
-                            {!evidenceLabel && !task.waiverReason ? "—" : null}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {flags.canComplete || flags.canWaive ? (
-                            <div className="flex justify-end gap-2">
-                              {flags.canComplete ? (
-                                <CompleteTaskDialog
-                                  employeeId={employeeId}
-                                  task={{
-                                    id: task.id,
-                                    title: task.title,
-                                    requiresEvidence: task.requiresEvidence,
-                                  }}
-                                  documents={documents}
-                                />
-                              ) : null}
-                              {flags.canWaive ? (
-                                <WaiveTaskDialog
-                                  employeeId={employeeId}
-                                  task={{ id: task.id, title: task.title }}
-                                />
-                              ) : null}
-                            </div>
-                          ) : (
-                            "—"
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
+            <DataTable
+              columns={columns}
+              rows={filteredTasks}
+              rowKey={(task) => task.id}
+              query={tableQuery}
+              label={t("onboarding.tasksTitle")}
+              resultCount={filteredTasks.length}
+            />
           )}
         </CardContent>
       </Card>

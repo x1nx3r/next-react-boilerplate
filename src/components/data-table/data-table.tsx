@@ -53,6 +53,7 @@ export function DataTable<T>({
   resultCount,
   quickSearch,
   className,
+  mobileList,
 }: {
   columns: readonly DataTableColumn<T>[];
   rows: readonly T[];
@@ -66,6 +67,8 @@ export function DataTable<T>({
   resultCount?: number;
   quickSearch?: DataTableQuickSearch;
   className?: string;
+  /** Mobile card/list presentation; the table remains on md+ screens. */
+  mobileList?: (rows: readonly T[]) => ReactNode;
 }) {
   const metas = resolveTableColumns(columns);
   const total = resultCount ?? rows.length;
@@ -78,7 +81,15 @@ export function DataTable<T>({
         resultCount={total}
         quickSearch={quickSearch}
       />
-      <div className="overflow-x-auto rounded-lg border border-border">
+      {mobileList && rows.length > 0 ? (
+        <div className="md:hidden">{mobileList(rows)}</div>
+      ) : null}
+      <div
+        className={cn(
+          "overflow-x-auto rounded-lg border border-border",
+          mobileList && rows.length > 0 ? "hidden md:block" : undefined,
+        )}
+      >
         <Table aria-label={label}>
           <TableHeader>
             <TableRow>

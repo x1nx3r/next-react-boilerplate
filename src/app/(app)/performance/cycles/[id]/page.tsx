@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { ArrowLeftIcon } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { RouteTabs } from "@/components/common/route-tabs";
+import { DataTable } from "@/components/data-table/data-table";
 import { CycleDialog } from "@/components/performance/cycle-dialog";
 import {
   CloseCycleDialog,
@@ -46,19 +47,14 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { requireActor } from "@/lib/identity/actor";
 import { can } from "@/lib/identity/authorize";
 import { getCycle, listGoals, listReviews } from "@/lib/performance/queries";
 import { isOutstandingReviewStatus } from "@/lib/performance/state";
 import { redirectPerformancePageError } from "@/lib/performance/ui-page";
+import type { DataTableColumn } from "@/lib/table/columns";
+import { filterAndSortTableRows } from "@/lib/table/in-memory";
+import { parseTableQuery } from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -133,6 +129,301 @@ export default async function PerformanceCycleDetailPage({
   const canClose =
     canManage &&
     (cycle.status === "IN_PROGRESS" || cycle.status === "CALIBRATION");
+
+  type ParticipantRow = (typeof participants)[number];
+  const participantColumns: DataTableColumn<ParticipantRow>[] = [
+    {
+      key: "employee",
+      header: t("cycles.employee"),
+      type: "text",
+      sortKey: "employee",
+      className: "font-medium",
+      render: (row) => row.label,
+    },
+    {
+      key: "position",
+      header: t("cycleDetail.position"),
+      type: "text",
+      sortKey: "position",
+      render: (row) => row.positionTitle ?? "—",
+    },
+    {
+      key: "employmentStatus",
+      header: t("cycleDetail.employmentStatus"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: (
+          [
+            "PREBOARDING",
+            "PROBATION",
+            "ACTIVE",
+            "NOTICE_PERIOD",
+            "TERMINATED",
+            "ARCHIVED",
+          ] as const
+        ).map((value) => ({
+          value,
+          label: tPeople(`statuses.${value}`),
+        })),
+      },
+      render: (row) => tPeople(`statuses.${row.status}`),
+    },
+  ];
+  const participantQuery = parseTableQuery(query, participantColumns);
+  const filteredParticipants = filterAndSortTableRows(participants, {
+    query: participantQuery,
+    columns: participantColumns,
+    getValue: (row, key) =>
+      key === "employee"
+        ? row.label
+        : key === "position"
+          ? row.positionTitle
+          : key === "status"
+            ? row.status
+            : null,
+  });
+
+  const scoresMaskedAny = reviews.some((review) =>
+    isFieldMasked(review.maskedFields, "scores"),
+  );
+  const notesMaskedAny = reviews.some((review) =>
+    isFieldMasked(review.maskedFields, "calibrationNotes"),
+  );
+  const reviewColumns: DataTableColumn<(typeof reviews)[number]>[] = [
+    {
+      key: "employee",
+      header: t("cycles.employee"),
+      type: "text",
+      sortKey: "employee",
+      className: "font-medium",
+      render: (row) => labelFor(row.employeeId),
+    },
+    {
+      key: "reviewType",
+      header: t("cycleDetail.reviewType"),
+      type: "enum",
+      sortKey: "reviewType",
+      filter: {
+        kind: "enum",
+        options: (["SELF", "MANAGER", "PEER"] as const).map((value) => ({
+          value,
+          label: t(`enums.reviewType.${value}`),
+        })),
+      },
+      render: (row) => t(`enums.reviewType.${row.reviewType}`),
+    },
+    {
+      key: "reviewStatus",
+      header: t("cycleDetail.reviewStatus"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: (
+          ["DRAFT", "SUBMITTED", "IN_REVIEW", "CALIBRATED", "FINAL"] as const
+        ).map((value) => ({
+          value,
+          label: t(`enums.reviewStatus.${value}`),
+        })),
+      },
+      render: (row) => (
+        <Badge variant="secondary">
+          {t(`enums.reviewStatus.${row.status}`)}
+        </Badge>
+      ),
+    },
+    {
+      key: "scores",
+      header: t("cycleDetail.scores"),
+      type: "number",
+      sortKey: "scoreCount",
+      masked: scoresMaskedAny,
+      render: (row) => {
+        if (isFieldMasked(row.maskedFields, "scores")) {
+          return <PerformanceMaskedValue />;
+        }
+        const scoreCount = parseScoreRecords(row.scores).length;
+        return scoreCount > 0
+          ? t("cycleDetail.scoreCount", { count: scoreCount })
+          : "—";
+      },
+    },
+    {
+      key: "weightedScore",
+      header: t("cycleDetail.weightedScore"),
+      type: "number",
+      sortKey: "weightedScore",
+      render: (row) => formatRating(row.weightedScore),
+    },
+    {
+      key: "overallRating",
+      header: t("cycleDetail.overallRating"),
+      type: "number",
+      sortKey: "overallRating",
+      render: (row) => formatRating(row.overallRating, cycle.ratingScale),
+    },
+    {
+      key: "calibratedRating",
+      header: t("cycleDetail.calibratedRating"),
+      type: "number",
+      sortKey: "calibratedRating",
+      render: (row) => formatRating(row.calibratedRating, cycle.ratingScale),
+    },
+    {
+      key: "calibrationNotes",
+      header: t("cycleDetail.calibrationNotes"),
+      type: "longText",
+      sortKey: null,
+      masked: notesMaskedAny,
+      className: "max-w-xs",
+      render: (row) =>
+        isFieldMasked(row.maskedFields, "calibrationNotes") ? (
+          <PerformanceMaskedValue />
+        ) : (
+          <span className="line-clamp-2">{row.calibrationNotes ?? "—"}</span>
+        ),
+    },
+    {
+      key: "actions",
+      header: tAll("common.actions"),
+      type: "actions",
+      sortKey: null,
+      align: "right",
+      render: (row) => {
+        const canAggregate =
+          canManage &&
+          (row.status === "SUBMITTED" || row.status === "IN_REVIEW");
+        const canCalibrateRow =
+          canCalibrate &&
+          cycle.enableCalibration &&
+          (row.status === "SUBMITTED" ||
+            row.status === "IN_REVIEW" ||
+            row.status === "CALIBRATED");
+        return (
+          <div className="flex flex-wrap justify-end gap-2">
+            {canAggregate ? <AggregateReviewButton review={row} /> : null}
+            {canCalibrateRow ? (
+              <CalibrateReviewDialog
+                review={row}
+                ratingScale={cycle.ratingScale}
+              />
+            ) : null}
+          </div>
+        );
+      },
+    },
+  ];
+  const reviewQuery = parseTableQuery(query, reviewColumns);
+  const filteredReviews = filterAndSortTableRows(reviews, {
+    query: reviewQuery,
+    columns: reviewColumns,
+    getValue: (row, key) => {
+      switch (key) {
+        case "employee":
+          return labelFor(row.employeeId);
+        case "reviewType":
+          return row.reviewType;
+        case "reviewStatus":
+        case "status":
+          return row.status;
+        case "scores":
+        case "scoreCount":
+          return scoresMaskedAny ? null : parseScoreRecords(row.scores).length;
+        case "weightedScore":
+          return row.weightedScore;
+        case "overallRating":
+          return row.overallRating;
+        case "calibratedRating":
+          return row.calibratedRating;
+        case "calibrationNotes":
+          return notesMaskedAny ? null : (row.calibrationNotes ?? "");
+        default:
+          return null;
+      }
+    },
+  });
+
+  const goalColumns: DataTableColumn<(typeof goals)[number]>[] = [
+    {
+      key: "employee",
+      header: t("cycles.employee"),
+      type: "text",
+      sortKey: "employee",
+      className: "font-medium",
+      render: (row) => labelFor(row.employeeId),
+    },
+    {
+      key: "title",
+      header: t("goals.title"),
+      type: "text",
+      sortKey: "title",
+      render: (row) => row.title,
+    },
+    {
+      key: "weight",
+      header: t("goals.weight"),
+      type: "number",
+      sortKey: "weight",
+      render: (row) => row.weight ?? "—",
+    },
+    {
+      key: "targetValue",
+      header: t("goals.targetValue"),
+      type: "number",
+      sortKey: "targetValue",
+      render: (row) => latestGoalVersion(row)?.targetValue ?? "—",
+    },
+    {
+      key: "goalStatus",
+      header: t("cycleDetail.goalStatus"),
+      type: "enum",
+      sortKey: "status",
+      filter: {
+        kind: "enum",
+        options: (["DRAFT", "ACTIVE", "CHANGED", "CLOSED"] as const).map(
+          (value) => ({
+            value,
+            label: t(`enums.goalStatus.${value}`),
+          }),
+        ),
+      },
+      render: (row) => t(`enums.goalStatus.${row.status}`),
+    },
+    {
+      key: "goalVersions",
+      header: t("cycleDetail.goalVersions"),
+      type: "number",
+      sortKey: "versionCount",
+      render: (row) => row.versions.length,
+    },
+  ];
+  const goalQuery = parseTableQuery(query, goalColumns);
+  const filteredGoals = filterAndSortTableRows(goals, {
+    query: goalQuery,
+    columns: goalColumns,
+    getValue: (row, key) => {
+      switch (key) {
+        case "employee":
+          return labelFor(row.employeeId);
+        case "title":
+          return row.title;
+        case "weight":
+          return row.weight;
+        case "targetValue":
+          return latestGoalVersion(row)?.targetValue ?? null;
+        case "goalStatus":
+        case "status":
+          return row.status;
+        case "goalVersions":
+        case "versionCount":
+          return row.versions.length;
+        default:
+          return null;
+      }
+    },
+  });
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -353,32 +644,14 @@ export default async function PerformanceCycleDetailPage({
                 </EmptyHeader>
               </Empty>
             ) : (
-              <div className="overflow-x-auto rounded-lg border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("cycles.employee")}</TableHead>
-                      <TableHead>{t("cycleDetail.position")}</TableHead>
-                      <TableHead>{t("cycleDetail.employmentStatus")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {participants.map((participant) => (
-                      <TableRow key={participant.id}>
-                        <TableCell className="font-medium">
-                          {participant.label}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {participant.positionTitle ?? "—"}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {tPeople(`statuses.${participant.status}`)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable
+                columns={participantColumns}
+                rows={filteredParticipants}
+                rowKey={(row) => row.id}
+                query={participantQuery}
+                label={t("cycleDetail.participantsTitle")}
+                resultCount={filteredParticipants.length}
+              />
             )}
           </CardContent>
         </Card>
@@ -402,111 +675,14 @@ export default async function PerformanceCycleDetailPage({
                 </EmptyHeader>
               </Empty>
             ) : (
-              <div className="overflow-x-auto rounded-lg border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("cycles.employee")}</TableHead>
-                      <TableHead>{t("cycleDetail.reviewType")}</TableHead>
-                      <TableHead>{t("cycleDetail.reviewStatus")}</TableHead>
-                      <TableHead>{t("cycleDetail.scores")}</TableHead>
-                      <TableHead>{t("cycleDetail.weightedScore")}</TableHead>
-                      <TableHead>{t("cycleDetail.overallRating")}</TableHead>
-                      <TableHead>{t("cycleDetail.calibratedRating")}</TableHead>
-                      <TableHead>{t("cycleDetail.calibrationNotes")}</TableHead>
-                      <TableHead className="text-right">
-                        {tAll("common.actions")}
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {reviews.map((review) => {
-                      const scoresMasked = isFieldMasked(
-                        review.maskedFields,
-                        "scores",
-                      );
-                      const notesMasked = isFieldMasked(
-                        review.maskedFields,
-                        "calibrationNotes",
-                      );
-                      const scoreCount = parseScoreRecords(
-                        review.scores,
-                      ).length;
-                      const canAggregate =
-                        canManage &&
-                        (review.status === "SUBMITTED" ||
-                          review.status === "IN_REVIEW");
-                      const canCalibrateRow =
-                        canCalibrate &&
-                        cycle.enableCalibration &&
-                        (review.status === "SUBMITTED" ||
-                          review.status === "IN_REVIEW" ||
-                          review.status === "CALIBRATED");
-                      return (
-                        <TableRow key={review.id}>
-                          <TableCell className="font-medium">
-                            {labelFor(review.employeeId)}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {t(`enums.reviewType.${review.reviewType}`)}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="secondary">
-                              {t(`enums.reviewStatus.${review.status}`)}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {scoresMasked ? (
-                              <PerformanceMaskedValue />
-                            ) : scoreCount > 0 ? (
-                              t("cycleDetail.scoreCount", { count: scoreCount })
-                            ) : (
-                              "—"
-                            )}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {formatRating(review.weightedScore)}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {formatRating(
-                              review.overallRating,
-                              cycle.ratingScale,
-                            )}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {formatRating(
-                              review.calibratedRating,
-                              cycle.ratingScale,
-                            )}
-                          </TableCell>
-                          <TableCell className="max-w-xs text-sm">
-                            {notesMasked ? (
-                              <PerformanceMaskedValue />
-                            ) : (
-                              <span className="line-clamp-2">
-                                {review.calibrationNotes ?? "—"}
-                              </span>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex flex-wrap justify-end gap-2">
-                              {canAggregate ? (
-                                <AggregateReviewButton review={review} />
-                              ) : null}
-                              {canCalibrateRow ? (
-                                <CalibrateReviewDialog
-                                  review={review}
-                                  ratingScale={cycle.ratingScale}
-                                />
-                              ) : null}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable
+                columns={reviewColumns}
+                rows={filteredReviews}
+                rowKey={(row) => row.id}
+                query={reviewQuery}
+                label={t("cycleDetail.reviewsTitle")}
+                resultCount={filteredReviews.length}
+              />
             )}
           </CardContent>
         </Card>
@@ -530,47 +706,14 @@ export default async function PerformanceCycleDetailPage({
                 </EmptyHeader>
               </Empty>
             ) : (
-              <div className="overflow-x-auto rounded-lg border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("cycles.employee")}</TableHead>
-                      <TableHead>{t("goals.title")}</TableHead>
-                      <TableHead>{t("goals.weight")}</TableHead>
-                      <TableHead>{t("goals.targetValue")}</TableHead>
-                      <TableHead>{t("cycleDetail.goalStatus")}</TableHead>
-                      <TableHead>{t("cycleDetail.goalVersions")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {goals.map((goal) => {
-                      const latest = latestGoalVersion(goal);
-                      return (
-                        <TableRow key={goal.id}>
-                          <TableCell className="font-medium">
-                            {labelFor(goal.employeeId)}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {goal.title}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {goal.weight ?? "—"}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {latest?.targetValue ?? "—"}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {t(`enums.goalStatus.${goal.status}`)}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {goal.versions.length}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable
+                columns={goalColumns}
+                rows={filteredGoals}
+                rowKey={(row) => row.id}
+                query={goalQuery}
+                label={t("cycleDetail.goalsTitle")}
+                resultCount={filteredGoals.length}
+              />
             )}
           </CardContent>
         </Card>

@@ -20,6 +20,13 @@ import {
   type ReportDefinition,
   type ReportResult,
 } from "@/lib/reporting/types";
+import {
+  applyReportTableQuery,
+  hasReportTableQuery,
+  parseReportTableQuery,
+  reportColumnContracts,
+} from "@/lib/reporting/table";
+import type { TableQueryInput } from "@/lib/table/query";
 export function canViewReport(
   actor: ActorContext | null | undefined,
   definition: ReportDefinition,
@@ -64,6 +71,7 @@ export async function runReport(
   options: {
     tx?: Prisma.TransactionClient;
     pagination?: Partial<ReportPageRequest>;
+    tableQuery?: TableQueryInput;
   } = {},
 ): Promise<ReportResult> {
   if (!actor?.tenantId) throw domainError("UNAUTHORIZED");
@@ -80,11 +88,59 @@ export async function runReport(
   }
   const filters = normalizeReportFilters(definition, rawFilters);
   const page = resolveReportPage(options.pagination);
-  const queryResult = await definition.query(actor, filters, options.tx, page);
   const { columns, maskedFields: columnMasked } = visibleReportColumns(
     actor,
     definition,
   );
+  const tableColumns = columns.filter(
+    (column) => !isDatabaseIdColumnKey(column.key),
+  );
+  let queryResult: Awaited<ReturnType<ReportDefinition["query"]>>;
+  if (options.tableQuery && hasReportTableQuery(options.tableQuery)) {
+    const initialContracts = reportColumnContracts(
+      definition.key,
+      tableColumns,
+    );
+    const initialQuery = parseReportTableQuery(
+      options.tableQuery,
+      initialContracts,
+    );
+    const hasTypedControl =
+      Object.keys(initialQuery.filters).length > 0 ||
+      initialQuery.sort !== null;
+    if (hasTypedControl) {
+      const allRows = await definition.query(actor, filters, options.tx);
+      const rowMasked = allRows.maskedFields ?? [];
+      const effectiveContracts = reportColumnContracts(
+        definition.key,
+        tableColumns,
+        rowMasked,
+      );
+      const effectiveQuery = parseReportTableQuery(
+        options.tableQuery,
+        effectiveContracts,
+      );
+      const hasEffectiveControl =
+        Object.keys(effectiveQuery.filters).length > 0 ||
+        effectiveQuery.sort !== null;
+      const rows = hasEffectiveControl
+        ? applyReportTableQuery(
+            allRows.rows ?? [],
+            effectiveQuery,
+            effectiveContracts,
+          )
+        : (allRows.rows ?? []);
+      queryResult = {
+        ...allRows,
+        rows: rows.slice(page.offset, page.offset + page.limit),
+        total: rows.length,
+      };
+    } else {
+      queryResult = await definition.query(actor, filters, options.tx, page);
+    }
+  } else {
+    queryResult = await definition.query(actor, filters, options.tx, page);
+  }
   const rows = (queryResult.rows ?? []).map((row) => {
     const projected: Record<string, unknown> = {};
     for (const column of columns) {

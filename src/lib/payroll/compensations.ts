@@ -54,11 +54,45 @@ function presentCompensation(
  * Lists effective-dated compensation rows in the actor's tenant/company
  * scope. Salary fields are masked unless the actor holds hris.salary.view.
  */
+function parseCompensationDateBound(
+  value: string,
+  field: string,
+  endOfDay: boolean,
+): Date {
+  const trimmed = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const parsed = new Date(
+      `${trimmed}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}Z`,
+    );
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) {
+    throw domainError("VALIDATION_FAILED", { [field]: "invalid_date" });
+  }
+  return parsed;
+}
+
+export type CompensationSortKey =
+  "employee" | "company" | "effectiveDate" | "createdAt" | "baseSalary";
+
 export async function listCompensations(
   actor: ActorContext,
   filter: {
     employeeId?: string;
+    employeeIds?: string[];
     companyId?: string | null;
+    companyIds?: string[];
+    effectiveDateFrom?: string;
+    effectiveDateTo?: string;
+    createdAtFrom?: string;
+    createdAtTo?: string;
+    baseSalaryMin?: number;
+    baseSalaryMax?: number;
+    sort?: {
+      key: CompensationSortKey;
+      direction: "asc" | "desc";
+    };
     limit?: number;
     cursor?: string;
   } = {},
@@ -71,37 +105,164 @@ export async function listCompensations(
     throw domainError("VALIDATION_FAILED", { filter: "must_be_an_object" });
   }
   const db = tx ?? getPlatformPrisma();
-  let scopedCompanyId: string | null = null;
+  const canSeeSalary = canViewSalary(actor);
+  if (
+    !canSeeSalary &&
+    (filter.sort?.key === "baseSalary" ||
+      filter.baseSalaryMin !== undefined ||
+      filter.baseSalaryMax !== undefined)
+  ) {
+    throw domainError("FORBIDDEN_SCOPE", undefined, "Salary is masked.");
+  }
+  let scopedCompanyIds: string[] | null = null;
   if (filter.companyId) {
     const company = await assertCompanyAccess(db, actor, filter.companyId);
-    scopedCompanyId = company.id;
+    scopedCompanyIds = [company.id];
+  } else if (filter.companyIds && filter.companyIds.length > 0) {
+    const ids: string[] = [];
+    for (const companyId of [...new Set(filter.companyIds)]) {
+      const company = await assertCompanyAccess(db, actor, companyId);
+      ids.push(company.id);
+    }
+    scopedCompanyIds = ids;
   }
-  if (filter.employeeId) {
-    const employee = await assertEmployeeAccess(db, actor, filter.employeeId);
-    if (scopedCompanyId && employee.companyId !== scopedCompanyId) {
-      throw domainError("FORBIDDEN_SCOPE");
+  const employeeIds = [
+    ...new Set(
+      [
+        ...(filter.employeeId ? [filter.employeeId] : []),
+        ...(filter.employeeIds ?? []),
+      ].filter(Boolean),
+    ),
+  ];
+  if (employeeIds.length > 0) {
+    const enforceCompanyForEmployees = Boolean(
+      filter.employeeId && (filter.companyId || filter.companyIds),
+    );
+    for (const employeeId of employeeIds) {
+      const employee = await assertEmployeeAccess(db, actor, employeeId);
+      if (
+        enforceCompanyForEmployees &&
+        scopedCompanyIds &&
+        !scopedCompanyIds.includes(employee.companyId)
+      ) {
+        throw domainError("FORBIDDEN_SCOPE");
+      }
     }
   }
   const rawLimit = Number(filter.limit ?? DEFAULT_LIMIT);
   const limit = Number.isFinite(rawLimit)
     ? Math.min(Math.max(Math.trunc(rawLimit), 1), MAX_LIMIT)
     : DEFAULT_LIMIT;
-  const companyFilter = scopedCompanyId
-    ? [scopedCompanyId]
-    : filter.employeeId
+  const companyFilter = scopedCompanyIds
+    ? scopedCompanyIds
+    : employeeIds.length > 0
       ? undefined
       : companyWideIds(actor);
   const where: Prisma.CompensationWhereInput = {
     tenantId: actor.tenantId,
-    ...(filter.employeeId ? { employeeId: filter.employeeId } : {}),
+    ...(employeeIds.length === 1
+      ? { employeeId: employeeIds[0] }
+      : employeeIds.length > 1
+        ? { employeeId: { in: employeeIds } }
+        : {}),
     ...(companyFilter
       ? { employee: { companyId: { in: companyFilter } } }
       : {}),
   };
+  if (filter.effectiveDateFrom || filter.effectiveDateTo) {
+    where.effectiveDate = {
+      ...(filter.effectiveDateFrom
+        ? {
+            gte: parseCompensationDateBound(
+              filter.effectiveDateFrom,
+              "effectiveDate",
+              false,
+            ),
+          }
+        : {}),
+      ...(filter.effectiveDateTo
+        ? {
+            lte: parseCompensationDateBound(
+              filter.effectiveDateTo,
+              "effectiveDate",
+              true,
+            ),
+          }
+        : {}),
+    };
+  }
+  if (filter.createdAtFrom || filter.createdAtTo) {
+    where.createdAt = {
+      ...(filter.createdAtFrom
+        ? {
+            gte: parseCompensationDateBound(
+              filter.createdAtFrom,
+              "createdAt",
+              false,
+            ),
+          }
+        : {}),
+      ...(filter.createdAtTo
+        ? {
+            lte: parseCompensationDateBound(
+              filter.createdAtTo,
+              "createdAt",
+              true,
+            ),
+          }
+        : {}),
+    };
+  }
+  if (
+    filter.baseSalaryMin !== undefined ||
+    filter.baseSalaryMax !== undefined
+  ) {
+    where.baseSalary = {
+      ...(filter.baseSalaryMin !== undefined
+        ? { gte: filter.baseSalaryMin }
+        : {}),
+      ...(filter.baseSalaryMax !== undefined
+        ? { lte: filter.baseSalaryMax }
+        : {}),
+    };
+  }
+  const sortDirection = filter.sort?.direction === "asc" ? "asc" : "desc";
+  let orderBy: Prisma.CompensationOrderByWithRelationInput[];
+  switch (filter.sort?.key) {
+    case "employee":
+      orderBy = [
+        { employee: { employeeCode: sortDirection } },
+        { effectiveDate: "desc" },
+        { id: sortDirection },
+      ];
+      break;
+    case "company":
+      orderBy = [
+        { employee: { company: { name: sortDirection } } },
+        { employee: { employeeCode: "asc" } },
+        { id: sortDirection },
+      ];
+      break;
+    case "effectiveDate":
+      orderBy = [{ effectiveDate: sortDirection }, { id: sortDirection }];
+      break;
+    case "createdAt":
+      orderBy = [{ createdAt: sortDirection }, { id: sortDirection }];
+      break;
+    case "baseSalary":
+      orderBy = [{ baseSalary: sortDirection }, { id: sortDirection }];
+      break;
+    default:
+      orderBy = [
+        { employeeId: "asc" },
+        { effectiveDate: "desc" },
+        { id: "desc" },
+      ];
+  }
   const cursorId = filter.cursor ? decodeIdCursor(filter.cursor) : null;
   const rows = await db.compensation.findMany({
     where,
-    orderBy: [{ employeeId: "asc" }, { effectiveDate: "desc" }, { id: "desc" }],
+    orderBy,
     take: limit + 1,
     ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
   });

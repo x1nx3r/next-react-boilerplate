@@ -78,6 +78,7 @@ export function parseReportFiltersFromSearchParams(
       continue;
     }
     if (key === "page") continue;
+    if (key === "sort" || key.startsWith("f.")) continue;
     if (isPrototypeKey(key)) {
       error = "VALIDATION_FAILED";
       continue;
@@ -182,6 +183,7 @@ export function reportPageHref(
   filters: Record<string, string | number | boolean>,
   viewId?: string | null,
   page = 1,
+  tableParams?: URLSearchParams,
 ): string {
   const search = new URLSearchParams();
   if (viewId) search.set("view", viewId);
@@ -191,6 +193,12 @@ export function reportPageHref(
     if (value === undefined || value === null) continue;
     if (typeof value === "string" && value.trim().length === 0) continue;
     search.set(key, String(value));
+  }
+  if (tableParams) {
+    for (const [key, value] of tableParams.entries()) {
+      if (key === "view" || key === "page") continue;
+      search.append(key, value);
+    }
   }
   if (page > 1) search.set("page", String(page));
   const query = search.toString();

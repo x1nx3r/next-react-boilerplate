@@ -3,6 +3,7 @@ import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
+import { DataTable } from "@/components/data-table/data-table";
 import type { TranslateFn } from "@/components/performance/helpers";
 import {
   buildPerformanceHref,
@@ -30,13 +31,6 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { requireActor } from "@/lib/identity/actor";
 import { can, hasAny } from "@/lib/identity/authorize";
 import { listGoals, listReviews } from "@/lib/performance/queries";
@@ -45,6 +39,9 @@ import {
   type CycleState,
 } from "@/lib/performance/state";
 import { redirectPerformancePageError } from "@/lib/performance/ui-page";
+import type { DataTableColumn } from "@/lib/table/columns";
+import { filterAndSortTableRows } from "@/lib/table/in-memory";
+import { parseTableQuery } from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -132,6 +129,132 @@ export default async function PerformanceTeamPage({
     (selectedCycle.status === "PUBLISHED" ||
       selectedCycle.status === "IN_PROGRESS"),
   );
+  type TeamRosterTableRow = {
+    id: string;
+    label: string;
+    goalCount: number;
+    selfStatus: string | null;
+    managerStatus: string | null;
+    peerCount: number;
+    goals: typeof goals;
+    reviews: typeof reviews;
+  };
+  const teamRows: TeamRosterTableRow[] = employees.map((employee) => {
+    const employeeGoals = goals.filter(
+      (goal) => goal.employeeId === employee.id,
+    );
+    const employeeReviews = reviews.filter(
+      (review) => review.employeeId === employee.id,
+    );
+    return {
+      id: employee.id,
+      label: employee.label,
+      goalCount: employeeGoals.length,
+      selfStatus:
+        employeeReviews.find((review) => review.reviewType === "SELF")
+          ?.status ?? null,
+      managerStatus:
+        employeeReviews.find((review) => review.reviewType === "MANAGER")
+          ?.status ?? null,
+      peerCount: employeeReviews.filter(
+        (review) => review.reviewType === "PEER",
+      ).length,
+      goals: employeeGoals,
+      reviews: employeeReviews,
+    };
+  });
+  const reviewStatuses = [
+    "DRAFT",
+    "SUBMITTED",
+    "IN_REVIEW",
+    "CALIBRATED",
+    "FINAL",
+  ] as const;
+  const teamColumns: DataTableColumn<TeamRosterTableRow>[] = [
+    {
+      key: "employee",
+      header: t("cycles.employee"),
+      type: "text",
+      sortKey: "employee",
+      className: "font-medium",
+      render: (row) => row.label,
+    },
+    {
+      key: "goals",
+      header: t("team.goals"),
+      type: "number",
+      sortKey: "goalCount",
+      render: (row) => row.goalCount,
+    },
+    {
+      key: "selfAssessment",
+      header: t("team.selfAssessment"),
+      type: "enum",
+      sortKey: "selfStatus",
+      filter: {
+        kind: "enum",
+        options: reviewStatuses.map((value) => ({
+          value,
+          label: t(`enums.reviewStatus.${value}`),
+        })),
+      },
+      render: (row) => row.selfStatus ?? "—",
+    },
+    {
+      key: "managerAssessment",
+      header: t("team.managerAssessment"),
+      type: "enum",
+      sortKey: "managerStatus",
+      filter: {
+        kind: "enum",
+        options: reviewStatuses.map((value) => ({
+          value,
+          label: t(`enums.reviewStatus.${value}`),
+        })),
+      },
+      render: (row) => row.managerStatus ?? "—",
+    },
+    {
+      key: "peers",
+      header: t("team.peers"),
+      type: "number",
+      sortKey: "peerCount",
+      render: (row) => row.peerCount,
+    },
+    {
+      key: "actions",
+      header: tAll("common.actions"),
+      type: "actions",
+      sortKey: null,
+      align: "right",
+      render: () => null,
+    },
+  ];
+  const teamQuery = parseTableQuery(params, teamColumns);
+  const filteredTeamRows = filterAndSortTableRows(teamRows, {
+    query: teamQuery,
+    columns: teamColumns,
+    getValue: (row, key) => {
+      switch (key) {
+        case "employee":
+          return row.label;
+        case "goals":
+        case "goalCount":
+          return row.goalCount;
+        case "selfAssessment":
+        case "selfStatus":
+          return row.selfStatus;
+        case "managerAssessment":
+        case "managerStatus":
+          return row.managerStatus;
+        case "peers":
+        case "peerCount":
+          return row.peerCount;
+        default:
+          return null;
+      }
+    },
+  });
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -205,45 +328,30 @@ export default async function PerformanceTeamPage({
                   </EmptyHeader>
                 </Empty>
               ) : (
-                <div className="overflow-x-auto rounded-lg border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{t("cycles.employee")}</TableHead>
-                        <TableHead>{t("team.goals")}</TableHead>
-                        <TableHead>{t("team.selfAssessment")}</TableHead>
-                        <TableHead>{t("team.managerAssessment")}</TableHead>
-                        <TableHead>{t("team.peers")}</TableHead>
-                        <TableHead className="text-right">
-                          {tAll("common.actions")}
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {employees.map((employee) => (
-                        <TeamRosterRow
-                          key={employee.id}
-                          cycleId={selectedCycle.id}
-                          ratingScale={selectedCycle.ratingScale}
-                          employee={employee}
-                          employees={employees}
-                          goals={goals.filter(
-                            (goal) => goal.employeeId === employee.id,
-                          )}
-                          reviews={reviews.filter(
-                            (review) => review.employeeId === employee.id,
-                          )}
-                          canManageGoals={canManageGoals}
-                          canAssessManager={canAssessManager}
-                          canAssignPeers={canAssignPeers}
-                          goalsEditable={goalsEditable}
-                          windowOpen={windowOpen}
-                          peerAssignable={peerAssignable}
-                        />
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                <DataTable
+                  columns={teamColumns}
+                  rows={filteredTeamRows}
+                  rowKey={(row) => row.id}
+                  query={teamQuery}
+                  label={t("team.reportsTitle")}
+                  resultCount={filteredTeamRows.length}
+                  renderRow={(row) => (
+                    <TeamRosterRow
+                      cycleId={selectedCycle.id}
+                      ratingScale={selectedCycle.ratingScale}
+                      employee={{ id: row.id, label: row.label }}
+                      employees={employees}
+                      goals={row.goals}
+                      reviews={row.reviews}
+                      canManageGoals={canManageGoals}
+                      canAssessManager={canAssessManager}
+                      canAssignPeers={canAssignPeers}
+                      goalsEditable={goalsEditable}
+                      windowOpen={windowOpen}
+                      peerAssignable={peerAssignable}
+                    />
+                  )}
+                />
               )}
             </CardContent>
           </Card>

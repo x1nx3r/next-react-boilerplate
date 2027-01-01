@@ -10,6 +10,7 @@ import type {
   EmployeeLeaveQuotaOverrideView,
   EmployeeWfhPolicySnapshot,
 } from "@/lib/attendance/employee-policies";
+import type { TableRawSearchParams } from "@/lib/table/query";
 import { EmployeeLeaveQuotaPanel } from "./employee-leave-quota-panel";
 import { EmployeeWfhPolicyDialog } from "./employee-wfh-policy-dialog";
 
@@ -54,6 +55,7 @@ export async function ProfilePolicyTab({
   leaveTypes,
   overrides,
   currentYear,
+  tableParams = {},
 }: {
   employeeId: string;
   canManageWfh: boolean;
@@ -62,6 +64,7 @@ export async function ProfilePolicyTab({
   leaveTypes: readonly ProfilePolicyLeaveType[];
   overrides: readonly EmployeeLeaveQuotaOverrideView[];
   currentYear: number;
+  tableParams?: TableRawSearchParams;
 }) {
   const t = (await getTranslations(
     "attendance.employeePolicy",
@@ -162,6 +165,7 @@ export async function ProfilePolicyTab({
               leaveTypes={leaveTypes}
               overrides={overrides}
               currentYear={currentYear}
+              tableParams={tableParams}
             />
           </CardContent>
         </Card>

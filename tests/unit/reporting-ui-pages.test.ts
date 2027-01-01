@@ -31,6 +31,12 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => mocks.redirect(url),
   notFound: () => mocks.notFound(),
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    refresh: vi.fn(),
+  }),
+  usePathname: () => "/exports",
 }));
 vi.mock("next-intl/server", async () => {
   const fs = await import("node:fs");
