@@ -4973,5 +4973,38 @@
       "workflows": "Configure approval workflows and steps.",
       "configuration": "Manage platform, attendance and notification configuration."
     }
+  },
+  "table": {
+    "filters": "Filters",
+    "filtersDescription": "Filter table results",
+    "filterColumn": "Filter by {column}",
+    "searchPlaceholder": "Search...",
+    "searchOptions": "Search options...",
+    "noOptions": "No options",
+    "any": "Any",
+    "yes": "Yes",
+    "no": "No",
+    "apply": "Apply",
+    "clear": "Clear",
+    "clearColumnFilter": "Clear {column} filter",
+    "clearFilters": "Clear filters",
+    "done": "Done",
+    "activeFilters": "Active filters",
+    "removeFilter": "Remove filter {filter}",
+    "resultCount": "{count, plural, =1 {# result} other {# results}}",
+    "empty": "No results",
+    "from": "From",
+    "to": "To",
+    "min": "Min",
+    "max": "Max",
+    "presetToday": "Today",
+    "presetLast7Days": "Last 7 days",
+    "presetLast30Days": "Last 30 days",
+    "presetThisMonth": "This month",
+    "datePresets": "Quick ranges",
+    "invalidRange": "End must be after start",
+    "invalidNumber": "Enter a valid number within range",
+    "sortBy": "Sort by {column}",
+    "selectedCount": "{count} selected"
   }
 }

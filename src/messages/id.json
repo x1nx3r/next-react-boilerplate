@@ -4973,5 +4973,38 @@
       "workflows": "Atur alur persetujuan dan langkahnya.",
       "configuration": "Kelola konfigurasi platform, kehadiran, dan notifikasi."
     }
+  },
+  "table": {
+    "filters": "Filter",
+    "filtersDescription": "Filter hasil tabel",
+    "filterColumn": "Filter berdasarkan {column}",
+    "searchPlaceholder": "Cari...",
+    "searchOptions": "Cari opsi...",
+    "noOptions": "Tidak ada opsi",
+    "any": "Semua",
+    "yes": "Ya",
+    "no": "Tidak",
+    "apply": "Terapkan",
+    "clear": "Hapus",
+    "clearColumnFilter": "Hapus filter {column}",
+    "clearFilters": "Hapus filter",
+    "done": "Selesai",
+    "activeFilters": "Filter aktif",
+    "removeFilter": "Hapus filter {filter}",
+    "resultCount": "{count, plural, other {# hasil}}",
+    "empty": "Tidak ada hasil",
+    "from": "Dari",
+    "to": "Sampai",
+    "min": "Min",
+    "max": "Maks",
+    "presetToday": "Hari ini",
+    "presetLast7Days": "7 hari terakhir",
+    "presetLast30Days": "30 hari terakhir",
+    "presetThisMonth": "Bulan ini",
+    "datePresets": "Rentang cepat",
+    "invalidRange": "Nilai akhir harus setelah nilai awal",
+    "invalidNumber": "Masukkan angka yang valid dalam rentang",
+    "sortBy": "Urutkan berdasarkan {column}",
+    "selectedCount": "{count} dipilih"
   }
 }

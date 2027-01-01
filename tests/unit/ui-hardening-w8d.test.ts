@@ -1203,6 +1203,37 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "modules.cards.configuration",
       "nav.myWorkspace",
       "nav.attendanceLeave",
+      "table.filters",
+      "table.filtersDescription",
+      "table.filterColumn",
+      "table.searchPlaceholder",
+      "table.searchOptions",
+      "table.noOptions",
+      "table.any",
+      "table.yes",
+      "table.no",
+      "table.apply",
+      "table.clear",
+      "table.clearColumnFilter",
+      "table.clearFilters",
+      "table.done",
+      "table.activeFilters",
+      "table.removeFilter",
+      "table.resultCount",
+      "table.empty",
+      "table.from",
+      "table.to",
+      "table.min",
+      "table.max",
+      "table.presetToday",
+      "table.presetLast7Days",
+      "table.presetLast30Days",
+      "table.presetThisMonth",
+      "table.datePresets",
+      "table.invalidRange",
+      "table.invalidNumber",
+      "table.sortBy",
+      "table.selectedCount",
     ];
     for (const key of added) {
       expect(enKeys, key).toContain(key);
@@ -1216,8 +1247,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "491a1c5cc94b5210b26aa7cd5270827a336ac83e309033db5290aeb5d7afc1e7",
     );
-    expect(enKeys).toHaveLength(3993);
-    expect(idKeys).toHaveLength(3993);
+    expect(enKeys).toHaveLength(4024);
+    expect(idKeys).toHaveLength(4024);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 

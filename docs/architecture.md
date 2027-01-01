@@ -120,6 +120,11 @@ docs/
   Instrument Serif via `font-display`.
 - Motion is CSS-only: animate `transform`/`opacity`, gate with `motion-safe`,
   and keep the reduced-motion path fully usable.
+- Operational list tables use the typed `DataTable` contract
+  (`src/components/data-table`, `src/lib/table`) with URL-backed per-column
+  filters and header sorting; see ADR 0026 and
+  [`docs/hris/48-data-table-p0.md`](hris/48-data-table-p0.md). Masked columns
+  must never expose filter or sort controls.
 
 ## Authorization
 
