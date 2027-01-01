@@ -1,7 +1,7 @@
 # 53 — Table page-size selector
 
 - Date: 2027-01-01
-- Status: implemented; trial deployment pending
+- Status: deployed to trial (`bcf17f6`); production not deployed yet
 - Builds on: [`50-data-table-p2-migration.md`](50-data-table-p2-migration.md),
   [`51-data-table-p3-p4-migration.md`](51-data-table-p3-p4-migration.md)
 
