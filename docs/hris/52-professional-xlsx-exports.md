@@ -1,7 +1,7 @@
 # 52 — Professional XLSX report exports
 
 - Date: 2027-01-01
-- Status: ready for trial deployment
+- Status: deployed to trial (`859ab10`); production not deployed yet
 - Builds on: [`51-data-table-p3-p4-migration.md`](51-data-table-p3-p4-migration.md)
 
 ## 1. Library and packaging
