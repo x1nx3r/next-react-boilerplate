@@ -342,6 +342,7 @@ export default async function ExportsPage({
             query={tableQuery}
             label={t("exports.tableCaption")}
             resultCount={jobs.length}
+            rowNumberStart={(currentPage - 1) * pageSize + 1}
             emptyState={t("exports.emptyTitle")}
           />
           <TablePagination

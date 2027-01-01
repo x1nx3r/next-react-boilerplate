@@ -329,6 +329,7 @@ export default async function PeoplePage({
             query={tableQuery}
             label={t("title")}
             resultCount={rows.length}
+            rowNumberStart={(currentPage - 1) * pageSize + 1}
             emptyState={t("empty")}
             quickSearch={{
               param: "q",

@@ -22,6 +22,7 @@ import type { EmployeeOption, GoalView, ReviewView } from "./types";
 export function TeamRosterRow({
   cycleId,
   ratingScale,
+  rowNumber,
   employee,
   employees,
   goals,
@@ -35,6 +36,7 @@ export function TeamRosterRow({
 }: {
   cycleId: string;
   ratingScale: number;
+  rowNumber: number;
   employee: EmployeeOption;
   employees: readonly EmployeeOption[];
   goals: readonly GoalView[];
@@ -66,6 +68,9 @@ export function TeamRosterRow({
   return (
     <>
       <TableRow>
+        <TableCell className="w-12 min-w-12 px-2 text-right text-sm text-muted-foreground tabular-nums">
+          {rowNumber}
+        </TableCell>
         <TableCell className="font-medium">{employee.label}</TableCell>
         <TableCell className="text-sm">
           {goals.length === 0 ? (
@@ -165,7 +170,7 @@ export function TeamRosterRow({
       </TableRow>
       {open && goals.length > 0 ? (
         <TableRow id={detailId} className="hover:bg-transparent">
-          <TableCell colSpan={6} className="bg-muted/20 p-3 sm:p-4">
+          <TableCell colSpan={7} className="bg-muted/20 p-3 sm:p-4">
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-medium">{t("team.goalsTitle")}</p>

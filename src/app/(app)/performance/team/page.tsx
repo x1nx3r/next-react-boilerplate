@@ -335,10 +335,11 @@ export default async function PerformanceTeamPage({
                   query={teamQuery}
                   label={t("team.reportsTitle")}
                   resultCount={filteredTeamRows.length}
-                  renderRow={(row) => (
+                  renderRow={(row, rowNumber) => (
                     <TeamRosterRow
                       cycleId={selectedCycle.id}
                       ratingScale={selectedCycle.ratingScale}
+                      rowNumber={rowNumber}
                       employee={{ id: row.id, label: row.label }}
                       employees={employees}
                       goals={row.goals}

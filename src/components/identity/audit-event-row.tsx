@@ -30,7 +30,13 @@ function snapshotText(value: unknown): string | null {
   }
 }
 
-export function AuditEventRow({ event }: { event: AuditEventView }) {
+export function AuditEventRow({
+  event,
+  rowNumber,
+}: {
+  event: AuditEventView;
+  rowNumber: number;
+}) {
   const t = useTranslations("audit");
   const [open, setOpen] = useState(false);
   const beforeText = snapshotText(event.before);
@@ -38,6 +44,9 @@ export function AuditEventRow({ event }: { event: AuditEventView }) {
   return (
     <>
       <TableRow>
+        <TableCell className="w-12 min-w-12 px-2 text-right text-sm text-muted-foreground tabular-nums">
+          {rowNumber}
+        </TableCell>
         <TableCell className="text-sm whitespace-nowrap">
           {event.occurredAtLabel}
         </TableCell>
@@ -66,7 +75,7 @@ export function AuditEventRow({ event }: { event: AuditEventView }) {
       </TableRow>
       {open ? (
         <TableRow>
-          <TableCell colSpan={5} className="bg-muted/30">
+          <TableCell colSpan={6} className="bg-muted/30">
             <div className="flex flex-col gap-4 py-2">
               <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 <div className="flex flex-col gap-0.5">

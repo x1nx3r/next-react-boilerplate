@@ -5014,6 +5014,7 @@
       "custom": "Baris per halaman khusus",
       "decrease": "Kurangi baris per halaman",
       "increase": "Tambah baris per halaman"
-    }
+    },
+    "rowNumber": "No."
   }
 }

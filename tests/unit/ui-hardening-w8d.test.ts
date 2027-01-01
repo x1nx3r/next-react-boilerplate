@@ -1241,6 +1241,7 @@ describe("W8.D i18n parity and ICU placeholders", () => {
       "table.pageSize.custom",
       "table.pageSize.decrease",
       "table.pageSize.increase",
+      "table.rowNumber",
     ];
     for (const key of added) {
       expect(enKeys, key).toContain(key);
@@ -1254,8 +1255,8 @@ describe("W8.D i18n parity and ICU placeholders", () => {
     expect(createHash("sha256").update(baseline.join("\n")).digest("hex")).toBe(
       "491a1c5cc94b5210b26aa7cd5270827a336ac83e309033db5290aeb5d7afc1e7",
     );
-    expect(enKeys).toHaveLength(4031);
-    expect(idKeys).toHaveLength(4031);
+    expect(enKeys).toHaveLength(4032);
+    expect(idKeys).toHaveLength(4032);
     expect(idKeys.sort()).toEqual(enKeys.sort());
   });
 

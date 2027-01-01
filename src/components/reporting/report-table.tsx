@@ -26,6 +26,8 @@ export function ReportTable({
   emptyValue,
   query = { filters: {}, sort: null },
   resultCount,
+  rowNumberStart,
+  resultContextActive = false,
   translate = (key: string) => key,
 }: {
   reportKey?: string;
@@ -38,6 +40,8 @@ export function ReportTable({
   emptyValue: string;
   query?: TableQueryState;
   resultCount?: number;
+  rowNumberStart?: number;
+  resultContextActive?: boolean;
   translate?: (key: string) => string;
 }) {
   const displayColumns = columns.filter(
@@ -92,6 +96,8 @@ export function ReportTable({
       query={query}
       label={caption}
       resultCount={resultCount ?? rows.length}
+      rowNumberStart={rowNumberStart}
+      resultContextActive={resultContextActive}
       filterRow={displayColumns.length <= 8}
       tableClassName="table-fixed"
     />

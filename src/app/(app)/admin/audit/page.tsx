@@ -251,8 +251,11 @@ export default async function AuditPage({
         query={tableQuery}
         label={t("title")}
         resultCount={events.length}
+        rowNumberStart={(currentPage - 1) * pageSize + 1}
         emptyState={t("empty")}
-        renderRow={(event) => <AuditEventRow event={event} />}
+        renderRow={(event, rowNumber) => (
+          <AuditEventRow event={event} rowNumber={rowNumber} />
+        )}
       />
       {events.length > 0 ? (
         <TablePagination

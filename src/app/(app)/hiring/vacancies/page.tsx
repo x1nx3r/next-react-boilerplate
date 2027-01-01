@@ -295,6 +295,7 @@ export default async function HiringVacanciesPage({
         query={tableQuery}
         label={t("vacancies.title")}
         resultCount={result.data.length}
+        rowNumberStart={(currentPage - 1) * pageSize + 1}
         emptyState={t("vacancies.empty")}
         quickSearch={{
           param: "q",

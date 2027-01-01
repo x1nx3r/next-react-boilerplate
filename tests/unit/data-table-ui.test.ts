@@ -241,6 +241,8 @@ async function renderTable(
       label: string;
       placeholder?: string;
     };
+    rowNumberStart?: number;
+    resultContextActive?: boolean;
   } = {},
 ) {
   setUrl(search);
@@ -254,6 +256,8 @@ async function renderTable(
     rowHref: (row: Row) => `/admin/users/${row.id}`,
     resultCount: 3,
     quickSearch: options.quickSearch,
+    rowNumberStart: options.rowNumberStart,
+    resultContextActive: options.resultContextActive,
   });
   return render(element);
 }
@@ -278,11 +282,18 @@ afterEach(() => {
 describe("DataTable shell", () => {
   it("renders sortable headers, typed filter controls, masked columns and clickable rows", async () => {
     await renderTable();
-    expect(screen.getByRole("table", { name: "Users" })).toBeInTheDocument();
-    expect(screen.getByText("3 results")).toHaveAttribute(
-      "aria-live",
-      "polite",
-    );
+    const table = screen.getByRole("table", { name: "Users" });
+    expect(table).toBeInTheDocument();
+    expect(screen.queryByText("3 results")).toBeNull();
+    expect(
+      screen.getByRole("columnheader", { name: "No." }),
+    ).toBeInTheDocument();
+    const bodyRows = within(table)
+      .getAllByRole("row")
+      .filter((row) => within(row).queryAllByRole("cell").length > 0);
+    expect(
+      bodyRows.map((row) => within(row).getAllByRole("cell")[0]?.textContent),
+    ).toEqual(["1", "2", "3"]);
 
     const nameSort = screen.getByRole("button", { name: "Sort by Name" });
     expect(nameSort.closest("th")).toHaveAttribute("aria-sort", "none");
@@ -331,6 +342,37 @@ describe("DataTable shell", () => {
     navigation.push.mockReset();
     fireEvent.click(screen.getAllByRole("button", { name: "Open" })[0]);
     expect(navigation.push).not.toHaveBeenCalled();
+  });
+
+  it("shows the result count only after a search or filter is active", async () => {
+    await renderTable("f.status=ACTIVE");
+    expect(screen.getByText("3 results")).toHaveAttribute(
+      "aria-live",
+      "polite",
+    );
+
+    cleanup();
+    await renderTable("", {
+      quickSearch: {
+        param: "q",
+        value: "alice",
+        label: "Search people",
+      },
+    });
+    expect(screen.getByText("3 results")).toBeInTheDocument();
+
+    cleanup();
+    await renderTable("", { resultContextActive: true });
+    expect(screen.getByText("3 results")).toBeInTheDocument();
+  });
+
+  it("continues row numbering from a supplied start number", async () => {
+    await renderTable("", { rowNumberStart: 6 });
+    const cells = screen.getAllByRole("cell");
+    expect(cells[0]?.textContent).toBe("6");
+    expect(
+      screen.getByRole("columnheader", { name: "No." }),
+    ).toBeInTheDocument();
   });
 
   it("shows the empty state when there are no rows", async () => {
@@ -676,15 +718,17 @@ describe("quick search and custom row rendering", () => {
         rowKey: (row: Row) => row.id,
         query: queryFrom(""),
         label: "Users",
-        renderRow: (row: Row) =>
+        renderRow: (row: Row, rowNumber: number) =>
           createElement(
             "tr",
             null,
-            createElement("td", { colSpan: 7 }, `Custom ${row.name}`),
+            createElement("td", null, rowNumber),
+            createElement("td", { colSpan: 8 }, `Custom ${row.name}`),
           ),
       }),
     );
     expect(screen.getByText("Custom Alice")).toBeInTheDocument();
+    expect(screen.getByText("1")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Sort by Name" }),
     ).toBeInTheDocument();

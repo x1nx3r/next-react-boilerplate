@@ -325,6 +325,7 @@ export default async function HiringCandidatesPage({
         query={tableQuery}
         label={t("candidates.title")}
         resultCount={result.data.length}
+        rowNumberStart={(currentPage - 1) * pageSize + 1}
         emptyState={t("candidates.empty")}
       />
       {result.data.length > 0 || nextHref || previousHref ? (

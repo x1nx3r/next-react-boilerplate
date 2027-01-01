@@ -32,12 +32,15 @@ export function TableToolbar({
   query,
   resultCount,
   quickSearch,
+  resultContextActive = false,
   inlineFilterRow = true,
 }: {
   columns: readonly DataTableColumnMeta[];
   query: TableQueryState;
   resultCount: number;
   quickSearch?: DataTableQuickSearch;
+  /** True when a page-level filter outside the table toolbar is active. */
+  resultContextActive?: boolean;
   inlineFilterRow?: boolean;
 }) {
   const t = useTranslations("table");
@@ -50,6 +53,7 @@ export function TableToolbar({
   });
   const hasQuickSearch = Boolean(quickSearch?.value.trim());
   const hasActiveControls = activeFilters.length > 0 || hasQuickSearch;
+  const showResultCount = hasActiveControls || resultContextActive;
 
   function clearAll() {
     if (!hasActiveControls) return;
@@ -68,12 +72,14 @@ export function TableToolbar({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
           {quickSearch ? <TableQuickSearch search={quickSearch} /> : null}
-          <p
-            aria-live="polite"
-            className="text-sm text-muted-foreground tabular-nums"
-          >
-            {t("resultCount", { count: resultCount })}
-          </p>
+          {showResultCount ? (
+            <p
+              aria-live="polite"
+              className="text-sm text-muted-foreground tabular-nums"
+            >
+              {t("resultCount", { count: resultCount })}
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {hasActiveControls ? (

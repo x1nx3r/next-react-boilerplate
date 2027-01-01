@@ -444,6 +444,8 @@ export default async function ReportDetailPage({
             emptyValue={t("common.dash")}
             query={tableQueryState}
             resultCount={result.total}
+            rowNumberStart={pageOffset + 1}
+            resultContextActive={hasActiveFilters}
             translate={tAll}
           />
           <TablePagination

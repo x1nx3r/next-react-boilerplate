@@ -501,6 +501,7 @@ export default async function UsersPage({
         query={tableQuery}
         label={t("title")}
         resultCount={userRows.length}
+        rowNumberStart={(currentPage - 1) * pageSize + 1}
         emptyState={t("empty")}
         quickSearch={{
           param: "search",

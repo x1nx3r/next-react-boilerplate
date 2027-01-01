@@ -16,6 +16,7 @@ import {
 } from "@/lib/table/columns";
 import type { TableQueryState } from "@/lib/table/query";
 import { ColumnFilterRow } from "./column-filter-row";
+import { RowNumberHeader } from "./row-number-header";
 import { SortableHeader } from "./sortable-header";
 import { TableEmptyLabel } from "./table-empty-label";
 import { TableToolbar } from "./table-toolbar";
@@ -57,6 +58,9 @@ export function DataTable<T>({
   mobileList,
   filterRow = true,
   tableClassName,
+  showRowNumbers = true,
+  rowNumberStart = 1,
+  resultContextActive = false,
 }: {
   columns: readonly DataTableColumn<T>[];
   rows: readonly T[];
@@ -64,8 +68,11 @@ export function DataTable<T>({
   query: TableQueryState;
   label: string;
   rowHref?: (row: T) => string | null | undefined;
-  /** Custom body rows for tables that need expandable/full-width subrows. */
-  renderRow?: (row: T) => ReactNode;
+  /**
+   * Custom body rows for tables that need expandable/full-width subrows.
+   * Renderers receive the display number for the automatic numbering column.
+   */
+  renderRow?: (row: T, rowNumber: number) => ReactNode;
   emptyState?: ReactNode;
   resultCount?: number;
   quickSearch?: DataTableQuickSearch;
@@ -75,9 +82,18 @@ export function DataTable<T>({
   /** Render inline desktop filter controls; hide them for wide fixed tables. */
   filterRow?: boolean;
   tableClassName?: string;
+  /** Show the automatic row-number column (default true). */
+  showRowNumbers?: boolean;
+  /** First display number on the current page (for cross-page numbering). */
+  rowNumberStart?: number;
+  /** Show the result count when a page-level filter is active. */
+  resultContextActive?: boolean;
 }) {
   const metas = resolveTableColumns(columns);
   const total = resultCount ?? rows.length;
+  const firstRowNumber = Number.isFinite(rowNumberStart)
+    ? Math.max(1, Math.trunc(rowNumberStart))
+    : 1;
 
   return (
     <div className={cn("flex w-full min-w-0 flex-col gap-3", className)}>
@@ -86,6 +102,7 @@ export function DataTable<T>({
         query={query}
         resultCount={total}
         quickSearch={quickSearch}
+        resultContextActive={resultContextActive}
         inlineFilterRow={filterRow}
       />
       {mobileList && rows.length > 0 ? (
@@ -100,6 +117,7 @@ export function DataTable<T>({
         <Table aria-label={label} className={tableClassName}>
           <TableHeader>
             <TableRow>
+              {showRowNumbers ? <RowNumberHeader /> : null}
               {metas.map((meta) =>
                 meta.sortKey ? (
                   <SortableHeader
@@ -130,32 +148,43 @@ export function DataTable<T>({
               )}
             </TableRow>
             {filterRow ? (
-              <ColumnFilterRow columns={metas} query={query} />
+              <ColumnFilterRow
+                columns={metas}
+                query={query}
+                showRowNumbers={showRowNumbers}
+              />
             ) : null}
           </TableHeader>
           <TableBody>
             {rows.length === 0 ? (
               <TableRow className="hover:bg-transparent">
                 <TableCell
-                  colSpan={Math.max(metas.length, 1)}
+                  colSpan={Math.max(metas.length, 1) + (showRowNumbers ? 1 : 0)}
                   className="h-24 text-center text-sm text-muted-foreground"
                 >
                   {emptyState ?? <TableEmptyLabel />}
                 </TableCell>
               </TableRow>
             ) : renderRow ? (
-              rows.map((row) => (
-                <Fragment key={rowKey(row)}>{renderRow(row)}</Fragment>
+              rows.map((row, index) => (
+                <Fragment key={rowKey(row)}>
+                  {renderRow(row, firstRowNumber + index)}
+                </Fragment>
               ))
             ) : (
-              rows.map((row) => (
+              rows.map((row, index) => (
                 <ClickableTableRow
                   key={rowKey(row)}
                   href={rowHref ? rowHref(row) : null}
                 >
-                  {metas.map((meta, index) => (
+                  {showRowNumbers ? (
+                    <TableCell className="w-12 min-w-12 px-2 text-right text-sm text-muted-foreground tabular-nums">
+                      {firstRowNumber + index}
+                    </TableCell>
+                  ) : null}
+                  {metas.map((meta, columnIndex) => (
                     <TableCell key={meta.key} className={cellClass(meta)}>
-                      {columns[index].render(row)}
+                      {columns[columnIndex].render(row)}
                     </TableCell>
                   ))}
                 </ClickableTableRow>

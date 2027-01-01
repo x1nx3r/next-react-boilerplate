@@ -13,13 +13,18 @@ import { ColumnFilterControl } from "./filter-controls";
 export function ColumnFilterRow({
   columns,
   query,
+  showRowNumbers = true,
 }: {
   columns: readonly DataTableColumnMeta[];
   query: TableQueryState;
+  showRowNumbers?: boolean;
 }) {
   if (!columns.some((column) => column.filter !== null)) return null;
   return (
     <TableRow className="hidden hover:bg-transparent lg:table-row">
+      {showRowNumbers ? (
+        <TableHead aria-hidden="true" className="w-12 min-w-12 px-2" />
+      ) : null}
       {columns.map((column) => (
         <TableHead
           key={column.key}

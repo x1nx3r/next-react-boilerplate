@@ -5014,6 +5014,7 @@
       "custom": "Custom rows per page",
       "decrease": "Fewer rows per page",
       "increase": "More rows per page"
-    }
+    },
+    "rowNumber": "No."
   }
 }
