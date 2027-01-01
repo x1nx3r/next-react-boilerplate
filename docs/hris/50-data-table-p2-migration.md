@@ -1,7 +1,7 @@
 # 50 — Data table P2: Attendance, Hiring and P1 follow-ups
 
 - Date: 2027-01-01
-- Status: implemented on `main`; trial deployment pending
+- Status: deployed to trial (`f35f923`); production not deployed yet
 - Builds on: [`48-data-table-p0.md`](48-data-table-p0.md),
   [`49-data-table-p1-migration.md`](49-data-table-p1-migration.md), ADR 0026
 - Survey: [`47-table-redesign-survey.md`](47-table-redesign-survey.md)
@@ -95,6 +95,8 @@ Hiring notes:
   - Access edit button opens the single shared dialog after hydration;
   - Users page shows 20 rows, next/previous cursor links, page number and the
     invalid-cursor translation.
+- Trial release `f35f923` verified with `/api/health`, `/login` and a static
+  chunk returning HTTP 200.
 
 ## 5. Deferred
 
