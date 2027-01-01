@@ -9,6 +9,7 @@ import {
 } from "@/lib/identity/authorize";
 import { maskPersonFields } from "@/lib/identity/mask";
 import { domainError } from "@/lib/platform/errors";
+import { TABLE_PAGE_SIZE_MAX } from "@/lib/table/pagination";
 import {
   assertEmployeeInScope,
   employeeScopeWhere,
@@ -54,7 +55,7 @@ export async function listIdentityUsers(
     }
   }
   const now = new Date();
-  const limit = Math.min(Math.max(filters.limit ?? 20, 1), 100);
+  const limit = Math.min(Math.max(filters.limit ?? 20, 1), TABLE_PAGE_SIZE_MAX);
   if (filters.cursor) {
     const cursorRow = await prisma.user.findFirst({
       where: { id: filters.cursor, tenantId: { in: tenantIds } },

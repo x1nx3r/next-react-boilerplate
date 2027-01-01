@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TABLE_PAGE_SIZE_MAX } from "@/lib/table/pagination";
 
 export const ACCOUNT_TYPES = [
   "PLATFORM_ADMIN",
@@ -487,7 +488,7 @@ export function normalizeUserListFilters(input: {
     input.limit !== null &&
     Number.isFinite(rawLimit) &&
     Math.trunc(rawLimit) >= 1
-      ? Math.min(Math.trunc(rawLimit), 100)
+      ? Math.min(Math.trunc(rawLimit), TABLE_PAGE_SIZE_MAX)
       : undefined;
   const statuses = normalizeEnumList<UserStatusValue>(
     input.statuses,

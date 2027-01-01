@@ -255,6 +255,28 @@ describe("payroll page guards", () => {
     expect(page).not.toBeInstanceOf(RedirectSignal);
   });
 
+  it("forwards custom page sizes to listCompensations", async () => {
+    mocks.requireActor.mockResolvedValue(
+      actor(["hris.payroll.compensation.read"]),
+    );
+    mocks.getPayrollCompanyMap.mockResolvedValue(new Map());
+    mocks.listPayrollCompensationEmployees.mockResolvedValue([]);
+    mocks.listCompensations.mockResolvedValue({
+      data: [],
+      nextCursor: null,
+    });
+    const page = await capture(
+      PayrollCompensationsPage({
+        searchParams: Promise.resolve({ pageSize: "10" }),
+      }),
+    );
+    expect(page).not.toBeInstanceOf(RedirectSignal);
+    expect(mocks.listCompensations).toHaveBeenCalledWith(
+      expect.any(Object),
+      expect.objectContaining({ limit: 10 }),
+    );
+  });
+
   it("redirects /payroll/adjustments to /403 without read or adjust tokens", async () => {
     mocks.requireActor.mockResolvedValue(actor(["hris.payroll.run.read"]));
     const error = await capture(PayrollAdjustmentsPage());

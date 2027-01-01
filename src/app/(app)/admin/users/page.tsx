@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
 import { DataTable } from "@/components/data-table/data-table";
+import { PageSizeSelector } from "@/components/data-table/page-size-selector";
 import { CreateUserDialog } from "@/components/identity/create-user-dialog";
 import { StopImpersonationButton } from "@/components/identity/stop-impersonation-button";
 import { UserRowActions } from "@/components/identity/user-row-actions";
@@ -52,6 +53,7 @@ import { requireSession } from "@/lib/identity/session";
 import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import { DomainError } from "@/lib/platform/errors";
 import type { DataTableColumn } from "@/lib/table/columns";
+import { parseTablePageSize } from "@/lib/table/pagination";
 import {
   getTableListFilter,
   getTableTextFilter,
@@ -62,6 +64,7 @@ import {
 import { RefreshUsersButton } from "./refresh-button";
 
 type SearchParams = Record<string, string | string[] | undefined>;
+const DEFAULT_PAGE_SIZE = 20;
 
 function firstParam(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return (value[0] ?? "").trim();
@@ -321,6 +324,7 @@ export default async function UsersPage({
   ];
   const tableQuery = parseTableQuery(params, columns);
   const search = firstParam(params.search);
+  const pageSize = parseTablePageSize(params.pageSize, DEFAULT_PAGE_SIZE);
   const rawCursor = firstParam(params.cursor).slice(0, 64) || null;
   const history = parseCursorHistory(firstParam(params.history));
   const filters = normalizeUserListFilters({
@@ -334,6 +338,7 @@ export default async function UsersPage({
       ? `${tableQuery.sort.key}:${tableQuery.sort.direction}`
       : undefined,
     cursor: rawCursor ?? undefined,
+    limit: pageSize,
   });
   const fetchUsers = (cursor?: string) =>
     listIdentityUsers(actor, {
@@ -375,6 +380,9 @@ export default async function UsersPage({
   const effectiveCursor = invalidCursor ? null : rawCursor;
   const searchBase = tableQueryParams(tableQuery);
   if (filters.search) searchBase.set("search", filters.search);
+  if (pageSize !== DEFAULT_PAGE_SIZE) {
+    searchBase.set("pageSize", String(pageSize));
+  }
   function hrefFor(cursor: string | null, cursorHistory: string[]) {
     const searchParams = new URLSearchParams(searchBase);
     if (cursor) searchParams.set("cursor", cursor);
@@ -523,40 +531,50 @@ export default async function UsersPage({
           placeholder: tFilters("search"),
         }}
       />
-      {nextHref || previousHref ? (
-        <Pagination className="mx-0 w-full justify-between">
-          <PaginationContent className="w-full justify-between">
-            <PaginationItem>
-              {previousHref ? (
-                <PaginationPrevious
-                  href={previousHref}
-                  text={tCommon("previous")}
-                  variant="ghost"
-                  size="sm"
-                />
-              ) : null}
-            </PaginationItem>
-            <PaginationItem>
-              <PaginationLink
-                href={currentHref}
-                isActive
-                aria-label={tCommon("pageNumber", { page: currentPage })}
-              >
-                {currentPage}
-              </PaginationLink>
-            </PaginationItem>
-            <PaginationItem>
-              {nextHref ? (
-                <PaginationNext
-                  href={nextHref}
-                  text={tCommon("next")}
-                  variant="ghost"
-                  size="sm"
-                />
-              ) : null}
-            </PaginationItem>
-          </PaginationContent>
-        </Pagination>
+      {userRows.length > 0 ? (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <PageSizeSelector
+            pageSize={pageSize}
+            defaultPageSize={DEFAULT_PAGE_SIZE}
+            basePath="/admin/users"
+            baseSearch={searchBase.toString()}
+          />
+          {nextHref || previousHref ? (
+            <Pagination className="mx-0 w-auto justify-start sm:justify-end">
+              <PaginationContent>
+                <PaginationItem>
+                  {previousHref ? (
+                    <PaginationPrevious
+                      href={previousHref}
+                      text={tCommon("previous")}
+                      variant="ghost"
+                      size="sm"
+                    />
+                  ) : null}
+                </PaginationItem>
+                <PaginationItem>
+                  <PaginationLink
+                    href={currentHref}
+                    isActive
+                    aria-label={tCommon("pageNumber", { page: currentPage })}
+                  >
+                    {currentPage}
+                  </PaginationLink>
+                </PaginationItem>
+                <PaginationItem>
+                  {nextHref ? (
+                    <PaginationNext
+                      href={nextHref}
+                      text={tCommon("next")}
+                      variant="ghost"
+                      size="sm"
+                    />
+                  ) : null}
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

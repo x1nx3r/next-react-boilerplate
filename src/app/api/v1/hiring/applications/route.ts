@@ -7,6 +7,7 @@ import {
 } from "@/lib/hiring/http";
 import { parseLimitParam } from "@/lib/hiring/schemas";
 import { listApplications } from "@/lib/hiring/application-queries";
+import { TABLE_PAGE_SIZE_MAX } from "@/lib/table/pagination";
 export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const requestId = getRequestId(request);
@@ -22,7 +23,11 @@ export async function GET(request: Request) {
       from: url.searchParams.get("from") ?? undefined,
       to: url.searchParams.get("to") ?? undefined,
       cursor: url.searchParams.get("cursor") ?? undefined,
-      limit: parseLimitParam(url.searchParams.get("limit"), 20, 100),
+      limit: parseLimitParam(
+        url.searchParams.get("limit"),
+        20,
+        TABLE_PAGE_SIZE_MAX,
+      ),
     });
     return hiringJsonResponse(result, requestId);
   } catch (error) {

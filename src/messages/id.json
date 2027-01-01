@@ -5007,6 +5007,13 @@
     "invalidRange": "Nilai akhir harus setelah nilai awal",
     "invalidNumber": "Masukkan angka yang valid dalam rentang",
     "sortBy": "Urutkan berdasarkan {column}",
-    "selectedCount": "{count} dipilih"
+    "selectedCount": "{count} dipilih",
+    "pageSize": {
+      "label": "Baris per halaman",
+      "presets": "Pilihan baris per halaman",
+      "custom": "Baris per halaman khusus",
+      "decrease": "Kurangi baris per halaman",
+      "increase": "Tambah baris per halaman"
+    }
   }
 }

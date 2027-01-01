@@ -2,6 +2,7 @@ import type { AuditEvent, Prisma } from "@/generated/prisma/client";
 import { isEffective } from "@/lib/identity/actor-core";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
+import { TABLE_PAGE_SIZE_MAX } from "@/lib/table/pagination";
 
 type AuditQueryScope = {
   scopeType: string;
@@ -62,7 +63,7 @@ export type ListAuditEventsFilters = {
 };
 
 const DEFAULT_LIMIT = 50;
-const MAX_LIMIT = 200;
+const MAX_LIMIT = TABLE_PAGE_SIZE_MAX;
 
 export type AuditSortField =
   "occurredAt" | "action" | "entityType" | "sensitive";

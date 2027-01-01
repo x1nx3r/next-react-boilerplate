@@ -5007,6 +5007,13 @@
     "invalidRange": "End must be after start",
     "invalidNumber": "Enter a valid number within range",
     "sortBy": "Sort by {column}",
-    "selectedCount": "{count} selected"
+    "selectedCount": "{count} selected",
+    "pageSize": {
+      "label": "Rows per page",
+      "presets": "Rows per page presets",
+      "custom": "Custom rows per page",
+      "decrease": "Fewer rows per page",
+      "increase": "More rows per page"
+    }
   }
 }

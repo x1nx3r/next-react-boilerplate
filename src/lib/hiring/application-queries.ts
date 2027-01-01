@@ -20,6 +20,7 @@ import {
   parseDateParam,
   parseLimitParam,
 } from "@/lib/hiring/schemas";
+import { TABLE_PAGE_SIZE_MAX } from "@/lib/table/pagination";
 import { resolvePublicStageLabel, stageLabelFor } from "@/lib/hiring/state";
 import { resolvePublicTenant } from "@/lib/hiring/vacancy-queries";
 const APPLICATION_STATUSES = [
@@ -35,7 +36,7 @@ function resolveLimit(value: number | undefined): number {
       limit: "must_be_positive_integer",
     });
   }
-  return Math.min(Math.trunc(value), 100);
+  return Math.min(Math.trunc(value), TABLE_PAGE_SIZE_MAX);
 }
 function parseDateFilter(
   value: string | Date | undefined,

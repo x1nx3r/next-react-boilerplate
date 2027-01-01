@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
 import { DataTable } from "@/components/data-table/data-table";
+import { PageSizeSelector } from "@/components/data-table/page-size-selector";
 import {
   AuditEventRow,
   type AuditEventView,
@@ -31,6 +32,7 @@ import {
 } from "@/lib/identity/schemas";
 import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import type { DataTableColumn } from "@/lib/table/columns";
+import { parseTablePageSize } from "@/lib/table/pagination";
 import {
   getTableDateRangeFilter,
   getTableListFilter,
@@ -42,6 +44,7 @@ import {
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
+const DEFAULT_PAGE_SIZE = 50;
 const LEGACY_FILTER_KEYS = [
   "actorUserId",
   "action",
@@ -170,6 +173,7 @@ export default async function AuditPage({
     },
   ];
   const tableQuery = parseTableQuery(params, columns);
+  const pageSize = parseTablePageSize(params.pageSize, DEFAULT_PAGE_SIZE);
   const occurredAt = getTableDateRangeFilter(tableQuery, "occurredAt");
   const actorIds = getTableListFilter(tableQuery, "actor");
   const actionSearch = getTableTextFilter(tableQuery, "action");
@@ -188,7 +192,7 @@ export default async function AuditPage({
     ...(tableQuery.sort
       ? { sort: `${tableQuery.sort.key}:${tableQuery.sort.direction}` }
       : {}),
-    limit: 50,
+    limit: pageSize,
   };
   let result: Awaited<ReturnType<typeof listAuditEvents>>;
   let invalidCursor = false;
@@ -210,6 +214,9 @@ export default async function AuditPage({
     { dateStyle: "medium", timeStyle: "medium", timeZone: APP_TIME_ZONE },
   );
   const baseSearch = tableQueryParams(tableQuery);
+  if (pageSize !== DEFAULT_PAGE_SIZE) {
+    baseSearch.set("pageSize", String(pageSize));
+  }
   function hrefFor(cursor: string | null, history: string[]) {
     const search = new URLSearchParams(baseSearch);
     if (cursor) search.set("cursor", cursor);
@@ -269,7 +276,13 @@ export default async function AuditPage({
         renderRow={(event) => <AuditEventRow event={event} />}
       />
       {events.length > 0 ? (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <PageSizeSelector
+            pageSize={pageSize}
+            defaultPageSize={DEFAULT_PAGE_SIZE}
+            basePath="/admin/audit"
+            baseSearch={baseSearch.toString()}
+          />
           <Pagination className="mx-0 w-auto justify-start sm:justify-end">
             <PaginationContent>
               <PaginationItem>

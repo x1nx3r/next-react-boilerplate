@@ -218,4 +218,20 @@ describe("hiring cursor pagination", () => {
     );
     expect(pageBack).toMatch(/aria-label="Page 1"[^>]*>1</);
   });
+
+  it("forwards custom page sizes to hiring queries and cursor links", async () => {
+    mocks.listCandidates.mockResolvedValueOnce({
+      data: [],
+      nextCursor: "cursor-1",
+    });
+    const page = await renderHtml(HiringCandidatesPage, { pageSize: "100" });
+    expect(mocks.listCandidates).toHaveBeenLastCalledWith(
+      expect.any(Object),
+      expect.objectContaining({ limit: 100 }),
+    );
+    const nextHref = /href="([^"]*cursor=cursor-1[^"]*)"/.exec(page)?.[1];
+    expect(nextHref).toBeDefined();
+    expect(nextHref).toContain("pageSize=100");
+    expect(page).toContain('aria-current="true"');
+  });
 });

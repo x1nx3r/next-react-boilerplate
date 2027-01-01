@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
 import { DataTable } from "@/components/data-table/data-table";
+import { PageSizeSelector } from "@/components/data-table/page-size-selector";
 import { ExportDownloadButton } from "@/components/reporting/export-download-button";
 import {
   ExportRequestDialog,
@@ -55,6 +56,7 @@ import {
 import { listReportCatalog } from "@/lib/reporting/queries";
 import { redirectReportingPageError } from "@/lib/reporting/ui-page";
 import type { DataTableColumn } from "@/lib/table/columns";
+import { parseTablePageSize } from "@/lib/table/pagination";
 import {
   getTableDateRangeFilter,
   getTableListFilter,
@@ -64,6 +66,7 @@ import {
   toSearchParams,
 } from "@/lib/table/query";
 type SearchParams = Record<string, string | string[] | undefined>;
+const DEFAULT_PAGE_SIZE = 50;
 function firstSearchParam(
   value: string | string[] | undefined,
 ): string | undefined {
@@ -230,6 +233,7 @@ export default async function ExportsPage({
     },
   ];
   const tableQuery = parseTableQuery(params, columns);
+  const pageSize = parseTablePageSize(params.pageSize, DEFAULT_PAGE_SIZE);
   const reportKeys = [...getTableListFilter(tableQuery, "report")];
   const formats = [...getTableListFilter(tableQuery, "format")];
   const statuses = [...getTableListFilter(tableQuery, "status")];
@@ -251,7 +255,7 @@ export default async function ExportsPage({
     cursor: string | undefined;
     filters?: ExportListFilters;
     sort?: ExportListSort;
-  } = { limit: 50, cursor };
+  } = { limit: pageSize, cursor };
   if (Object.keys(exportFilters).length > 0) {
     listOptions.filters = exportFilters;
   }
@@ -363,7 +367,15 @@ export default async function ExportsPage({
             emptyState={t("exports.emptyTitle")}
           />
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-            <span>{t("exports.showing", { count: jobs.length })}</span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span>{t("exports.showing", { count: jobs.length })}</span>
+              <PageSizeSelector
+                pageSize={pageSize}
+                defaultPageSize={DEFAULT_PAGE_SIZE}
+                basePath="/exports"
+                baseSearch={baseQuery.toString()}
+              />
+            </div>
             <Pagination className="mx-0 w-auto justify-start sm:justify-end">
               <PaginationContent>
                 {previousHref ? (

@@ -16,6 +16,7 @@ import {
   isMaskedField,
   parseReportFiltersFromSearchParams,
   parseReportPageFromSearchParams,
+  parseReportPageSizeFromSearchParams,
   reportHref,
   reportPageHref,
   reportViewHref,
@@ -85,6 +86,9 @@ describe("reporting UI filter and formatting helpers", () => {
       page: "2",
     });
     expect(arrayValued.filters).toEqual({ status: "ACTIVE" });
+    expect(
+      parseReportFiltersFromSearchParams({ pageSize: "10" }).filters,
+    ).toEqual({});
     expect(parseReportPageFromSearchParams({})).toEqual({
       page: 1,
       error: null,
@@ -100,6 +104,23 @@ describe("reporting UI filter and formatting helpers", () => {
     expect(parseReportPageFromSearchParams({ page: "abc" }).error).toBe(
       "VALIDATION_FAILED",
     );
+    expect(parseReportPageSizeFromSearchParams({})).toEqual({
+      pageSize: 50,
+      error: null,
+    });
+    expect(parseReportPageSizeFromSearchParams({ pageSize: "10" })).toEqual({
+      pageSize: 10,
+      error: null,
+    });
+    expect(parseReportPageSizeFromSearchParams({ pageSize: "200" })).toEqual({
+      pageSize: 200,
+      error: null,
+    });
+    for (const pageSize of ["0", "-1", "201", "1.5", "many"]) {
+      expect(parseReportPageSizeFromSearchParams({ pageSize }).error).toBe(
+        "VALIDATION_FAILED",
+      );
+    }
   });
   it("coerces, sanitizes and serializes scalar filters only", () => {
     expect(
@@ -153,6 +174,16 @@ describe("reporting UI filter and formatting helpers", () => {
     expect(reportPageHref("employee.directory", {}, null, 1)).toBe(
       "/reports/employee.directory",
     );
+    expect(
+      reportPageHref(
+        "employee.directory",
+        { status: "ACTIVE", pageSize: "999" },
+        null,
+        2,
+        undefined,
+        10,
+      ),
+    ).toBe("/reports/employee.directory?status=ACTIVE&pageSize=10&page=2");
   });
   it("uses enum options for bounded report status filters", () => {
     expect(

@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { PlusIcon } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { DataTable } from "@/components/data-table/data-table";
+import { PageSizeSelector } from "@/components/data-table/page-size-selector";
 import { MaskedValue } from "@/components/people/masked-value";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ import {
 } from "@/lib/people/ui-helpers";
 import { listDirectoryOrgUnits } from "@/lib/people/ui-queries";
 import type { DataTableColumn } from "@/lib/table/columns";
+import { parseTablePageSize } from "@/lib/table/pagination";
 import {
   getTableListFilter,
   getTableTextFilter,
@@ -53,6 +55,7 @@ import {
 } from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
+const DEFAULT_PAGE_SIZE = 20;
 type PeopleRow = Awaited<ReturnType<typeof listEmployees>>["data"][number];
 
 function firstParam(value: string | string[] | undefined): string {
@@ -214,6 +217,7 @@ export default async function PeoplePage({
   ];
   const tableQuery = parseTableQuery(params, columns);
   const legacyQuery = parsePeopleSearchParams(params);
+  const pageSize = parseTablePageSize(params.pageSize, DEFAULT_PAGE_SIZE);
   const employeeCodeFilter = getTableTextFilter(tableQuery, "employeeCode");
   const nameFilter = getTableTextFilter(tableQuery, "legalName");
   const positionFilter = getTableTextFilter(tableQuery, "position");
@@ -230,7 +234,7 @@ export default async function PeoplePage({
       ? { sort: `${tableQuery.sort.key}:${tableQuery.sort.direction}` }
       : {}),
     ...(legacyQuery.cursor ? { cursor: legacyQuery.cursor } : {}),
-    limit: 20,
+    limit: pageSize,
   };
   let result: Awaited<ReturnType<typeof listEmployees>>;
   let invalidCursor = legacyQuery.invalidCursor;
@@ -263,6 +267,9 @@ export default async function PeoplePage({
   const effectiveHistory = invalidCursor ? [] : legacyQuery.history;
   const searchBase = tableQueryParams(tableQuery);
   if (legacyQuery.q) searchBase.set("q", legacyQuery.q);
+  if (pageSize !== DEFAULT_PAGE_SIZE) {
+    searchBase.set("pageSize", String(pageSize));
+  }
   function hrefFor(cursor: string | null, history: string[]) {
     const search = new URLSearchParams(searchBase);
     if (cursor) search.set("cursor", cursor);
@@ -354,7 +361,13 @@ export default async function PeoplePage({
               placeholder: t("searchPlaceholder"),
             }}
           />
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <PageSizeSelector
+              pageSize={pageSize}
+              defaultPageSize={DEFAULT_PAGE_SIZE}
+              basePath="/people"
+              baseSearch={searchBase.toString()}
+            />
             <Pagination className="mx-0 w-auto justify-start sm:justify-end">
               <PaginationContent>
                 <PaginationItem>

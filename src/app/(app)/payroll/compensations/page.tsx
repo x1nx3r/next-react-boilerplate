@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
 import { DataTable } from "@/components/data-table/data-table";
+import { PageSizeSelector } from "@/components/data-table/page-size-selector";
 import { CompensationDialog } from "@/components/payroll/compensation-dialog";
 import {
   MASKED_VALUE,
@@ -33,6 +34,7 @@ import {
   type CompensationSortKey,
 } from "@/lib/payroll/compensations";
 import type { DataTableColumn } from "@/lib/table/columns";
+import { parseTablePageSize } from "@/lib/table/pagination";
 import {
   getTableDateRangeFilter,
   getTableListFilter,
@@ -43,6 +45,7 @@ import {
 } from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
+const DEFAULT_PAGE_SIZE = 50;
 
 type CompensationRow = {
   id: string;
@@ -125,6 +128,7 @@ export default async function PayrollCompensationsPage({
     tenantId: actor.tenantId,
   });
   const cursor = firstParam(query.cursor);
+  const pageSize = parseTablePageSize(query.pageSize, DEFAULT_PAGE_SIZE);
   const [t, locale, companyMap, employeesResult] = await Promise.all([
     getTranslations("payroll.compensations"),
     getLocale(),
@@ -252,7 +256,7 @@ export default async function PayrollCompensationsPage({
       baseSalaryMin: baseSalary?.min,
       baseSalaryMax: baseSalary?.max,
       sort,
-      limit: 50,
+      limit: pageSize,
       cursor: cursor ?? undefined,
     });
   } catch (error) {
@@ -354,9 +358,15 @@ export default async function PayrollCompensationsPage({
           resultCount={viewRows.length}
         />
       )}
-      {cursor || result.nextCursor ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
+      {viewRows.length > 0 || cursor || result.nextCursor ? (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <PageSizeSelector
+            pageSize={pageSize}
+            defaultPageSize={DEFAULT_PAGE_SIZE}
+            basePath="/payroll/compensations"
+            baseSearch={baseQuery.toString()}
+          />
+          <div className="flex items-center gap-2">
             {cursor ? (
               <Button variant="outline" size="sm" asChild>
                 <Link href={compensationHref(null)}>
@@ -364,14 +374,14 @@ export default async function PayrollCompensationsPage({
                 </Link>
               </Button>
             ) : null}
+            {result.nextCursor ? (
+              <Button variant="outline" size="sm" asChild>
+                <Link href={compensationHref(result.nextCursor)}>
+                  {t("pagination.next")}
+                </Link>
+              </Button>
+            ) : null}
           </div>
-          {result.nextCursor ? (
-            <Button variant="outline" size="sm" asChild>
-              <Link href={compensationHref(result.nextCursor)}>
-                {t("pagination.next")}
-              </Link>
-            </Button>
-          ) : null}
         </div>
       ) : null}
     </div>

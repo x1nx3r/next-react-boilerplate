@@ -12,6 +12,7 @@ import {
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
 import { EMPLOYMENT_STATUS_VALUES } from "@/lib/people/employee-schemas";
+import { TABLE_PAGE_SIZE_MAX } from "@/lib/table/pagination";
 
 export type ListEmployeesFilter = {
   q?: string;
@@ -31,7 +32,7 @@ export type ListEmployeesFilter = {
 };
 
 const DEFAULT_LIMIT = 20;
-const MAX_LIMIT = 100;
+const MAX_LIMIT = TABLE_PAGE_SIZE_MAX;
 const SORT_FIELDS = new Set([
   "employeeCode",
   "legalName",

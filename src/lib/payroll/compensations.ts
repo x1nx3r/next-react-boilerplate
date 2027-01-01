@@ -3,6 +3,7 @@ import { writeAudit } from "@/lib/audit/write";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { requirePermission } from "@/lib/identity/authorize";
 import { getPlatformPrisma } from "@/lib/platform/db";
+import { TABLE_PAGE_SIZE_MAX } from "@/lib/table/pagination";
 import { domainError } from "@/lib/platform/errors";
 import { toJsonValue } from "@/lib/platform/json";
 import {
@@ -25,7 +26,7 @@ import {
 } from "@/lib/payroll/schemas";
 
 const DEFAULT_LIMIT = 20;
-const MAX_LIMIT = 100;
+const MAX_LIMIT = TABLE_PAGE_SIZE_MAX;
 
 type CompensationView =
   | Compensation

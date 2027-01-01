@@ -401,6 +401,36 @@ describe("report detail page guards and error mapping", () => {
     expect(secondHtml).toContain("status=ACTIVE&amp;page=3");
     expect(secondHtml).toMatch(/aria-current="page"[^>]*>2</);
   });
+  it("passes custom report page sizes to runReport and preserves them in links", async () => {
+    mocks.requireActor.mockResolvedValue(actor(["hris.report.view"]));
+    mocks.runReport.mockResolvedValueOnce({
+      ...result,
+      rows: [{ month: "2026-01", headcount: 12 }],
+      total: 120,
+      limit: 10,
+      offset: 10,
+      nextOffset: 20,
+    });
+    const element = await ReportDetailPage({
+      params: Promise.resolve({ key: definition.key }),
+      searchParams: Promise.resolve({
+        status: "ACTIVE",
+        page: "2",
+        pageSize: "10",
+      }),
+    });
+    expect(mocks.runReport).toHaveBeenLastCalledWith(
+      expect.any(Object),
+      definition.key,
+      { status: "ACTIVE" },
+      { pagination: { limit: 10, offset: 10 } },
+    );
+    const html = renderToStaticMarkup(element as ReactElement);
+    expect(html).toContain("Showing 11-11 of 120");
+    expect(html).toContain("status=ACTIVE&amp;pageSize=10&amp;page=3");
+    expect(html).toContain('aria-current="true"');
+    expect(html).toContain('value="10"');
+  });
 });
 describe("exports page guard and error mapping", () => {
   it("redirects /exports to /403 without report.view or export/audit permission", async () => {
@@ -570,5 +600,41 @@ describe("exports page guard and error mapping", () => {
       ExportsPage({ searchParams: Promise.resolve({}) }),
     );
     expect(missing).toBeInstanceOf(NotFoundSignal);
+  });
+  it("passes custom export page sizes to listExports and keeps them in links", async () => {
+    mocks.requireActor.mockResolvedValue(
+      actor(["hris.report.view", "hris.report.export"]),
+    );
+    mocks.listExports.mockResolvedValue({
+      data: [
+        {
+          id: "job-1",
+          jobId: "job-1",
+          reportKey: definition.key,
+          format: "XLSX",
+          filters: {},
+          status: "DONE",
+          rowCount: 2,
+          artifactExpiresAt: null,
+          artifactReady: true,
+          error: null,
+          createdAt: "2026-01-01T00:00:00.000Z",
+          startedAt: null,
+          finishedAt: null,
+        },
+      ],
+      nextCursor: "next-1",
+    });
+    const element = await ExportsPage({
+      searchParams: Promise.resolve({ pageSize: "200", cursor: "cursor-1" }),
+    });
+    expect(mocks.listExports).toHaveBeenCalledWith(expect.any(Object), {
+      limit: 200,
+      cursor: "cursor-1",
+    });
+    const html = renderToStaticMarkup(element as ReactElement);
+    expect(html).toContain("pageSize=200");
+    expect(html).toContain("cursor=next-1");
+    expect(html).toContain('value="200"');
   });
 });

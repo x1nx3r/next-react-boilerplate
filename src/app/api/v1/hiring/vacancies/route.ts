@@ -10,6 +10,7 @@ import {
 } from "@/lib/hiring/http";
 import { parseLimitParam } from "@/lib/hiring/schemas";
 import { listVacancies } from "@/lib/hiring/vacancy-queries";
+import { TABLE_PAGE_SIZE_MAX } from "@/lib/table/pagination";
 import { createVacancy } from "@/lib/hiring/vacancies";
 export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
@@ -24,7 +25,11 @@ export async function GET(request: Request) {
         url.searchParams.get("hiringManagerEmployeeId") ?? undefined,
       q: url.searchParams.get("q") ?? undefined,
       cursor: url.searchParams.get("cursor") ?? undefined,
-      limit: parseLimitParam(url.searchParams.get("limit"), 20, 100),
+      limit: parseLimitParam(
+        url.searchParams.get("limit"),
+        20,
+        TABLE_PAGE_SIZE_MAX,
+      ),
     });
     return hiringJsonResponse(result, requestId);
   } catch (error) {

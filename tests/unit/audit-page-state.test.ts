@@ -137,4 +137,23 @@ describe("audit invalid cursor reset", () => {
     expect(html).not.toContain("bad-cursor");
     expect(html).not.toContain("old-cursor");
   });
+
+  it("forwards custom page sizes to listAuditEvents and preserves them in links", async () => {
+    mocks.requireActor.mockResolvedValue(actor);
+    mocks.listIdentityUserOptions.mockResolvedValue([]);
+    mocks.listAuditEvents.mockResolvedValueOnce({
+      data: [event],
+      nextCursor: "next-cursor",
+    });
+    const element = await AuditPage({
+      searchParams: Promise.resolve({ pageSize: "100" }),
+    });
+    expect(mocks.listAuditEvents).toHaveBeenCalledWith(
+      actor,
+      expect.objectContaining({ limit: 100 }),
+    );
+    const html = renderToStaticMarkup(element as ReactElement);
+    expect(html).toContain("pageSize=100");
+    expect(html).toContain('aria-current="true"');
+  });
 });

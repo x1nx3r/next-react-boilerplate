@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
 import { DataTable } from "@/components/data-table/data-table";
+import { PageSizeSelector } from "@/components/data-table/page-size-selector";
 import type { TranslateFn } from "@/components/hiring/helpers";
 import {
   APPLICATION_STAGE_FILTER_VALUES,
@@ -35,6 +36,7 @@ import {
 import { redirectHiringPageError } from "@/lib/hiring/ui-page";
 import { DomainError } from "@/lib/platform/errors";
 import type { DataTableColumn } from "@/lib/table/columns";
+import { parseTablePageSize } from "@/lib/table/pagination";
 import {
   getTableDateRangeFilter,
   getTableListFilter,
@@ -45,6 +47,7 @@ import {
 } from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
+const DEFAULT_PAGE_SIZE = 20;
 
 function applicationStatusVariant(status: string) {
   if (status === "HIRED") return "default" as const;
@@ -250,6 +253,7 @@ export default async function HiringCandidatesPage({
     },
   ];
   const tableQuery = parseTableQuery(params, columns);
+  const pageSize = parseTablePageSize(params.pageSize, DEFAULT_PAGE_SIZE);
   const cursor = firstSearchParam(params.cursor);
   const history = parseHistoryParam(params.history);
   const name = getTableTextFilter(tableQuery, "name");
@@ -274,7 +278,7 @@ export default async function HiringCandidatesPage({
       ? { sort: `${tableQuery.sort.key}:${tableQuery.sort.direction}` }
       : {}),
     ...(cursor ? { cursor } : {}),
-    limit: 20,
+    limit: pageSize,
   };
   let result: Awaited<ReturnType<typeof listCandidates>>;
   let invalidCursor = false;
@@ -299,6 +303,9 @@ export default async function HiringCandidatesPage({
   const effectiveHistory = invalidCursor ? [] : history;
   const effectiveCursor = invalidCursor ? null : (cursor ?? null);
   const searchBase = tableQueryParams(tableQuery);
+  if (pageSize !== DEFAULT_PAGE_SIZE) {
+    searchBase.set("pageSize", String(pageSize));
+  }
   function hrefFor(cursorValue: string | null, historyValue: string[]) {
     const search = new URLSearchParams(searchBase);
     if (cursorValue) search.set("cursor", cursorValue);
@@ -341,40 +348,50 @@ export default async function HiringCandidatesPage({
         resultCount={result.data.length}
         emptyState={t("candidates.empty")}
       />
-      {nextHref || previousHref ? (
-        <Pagination className="mx-0 w-full justify-between">
-          <PaginationContent className="w-full justify-between">
-            <PaginationItem>
-              {previousHref ? (
-                <PaginationPrevious
-                  href={previousHref}
-                  text={tCommon("previous")}
-                  variant="ghost"
-                  size="sm"
-                />
-              ) : null}
-            </PaginationItem>
-            <PaginationItem>
-              <PaginationLink
-                href={currentHref}
-                isActive
-                aria-label={tCommon("pageNumber", { page: currentPage })}
-              >
-                {currentPage}
-              </PaginationLink>
-            </PaginationItem>
-            <PaginationItem>
-              {nextHref ? (
-                <PaginationNext
-                  href={nextHref}
-                  text={tCommon("next")}
-                  variant="ghost"
-                  size="sm"
-                />
-              ) : null}
-            </PaginationItem>
-          </PaginationContent>
-        </Pagination>
+      {result.data.length > 0 || nextHref || previousHref ? (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <PageSizeSelector
+            pageSize={pageSize}
+            defaultPageSize={DEFAULT_PAGE_SIZE}
+            basePath="/hiring/candidates"
+            baseSearch={searchBase.toString()}
+          />
+          {nextHref || previousHref ? (
+            <Pagination className="mx-0 w-auto justify-start sm:justify-end">
+              <PaginationContent>
+                <PaginationItem>
+                  {previousHref ? (
+                    <PaginationPrevious
+                      href={previousHref}
+                      text={tCommon("previous")}
+                      variant="ghost"
+                      size="sm"
+                    />
+                  ) : null}
+                </PaginationItem>
+                <PaginationItem>
+                  <PaginationLink
+                    href={currentHref}
+                    isActive
+                    aria-label={tCommon("pageNumber", { page: currentPage })}
+                  >
+                    {currentPage}
+                  </PaginationLink>
+                </PaginationItem>
+                <PaginationItem>
+                  {nextHref ? (
+                    <PaginationNext
+                      href={nextHref}
+                      text={tCommon("next")}
+                      variant="ghost"
+                      size="sm"
+                    />
+                  ) : null}
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

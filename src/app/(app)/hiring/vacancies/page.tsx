@@ -5,6 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { PlusIcon } from "@x1nx3r/altics-react-icons";
 import { PageHeader } from "@/components/common/page-header";
 import { DataTable } from "@/components/data-table/data-table";
+import { PageSizeSelector } from "@/components/data-table/page-size-selector";
 import {
   firstSearchParam,
   formatDateTime,
@@ -34,6 +35,7 @@ import {
 import type { VacancyView } from "@/lib/hiring/vacancies";
 import { DomainError } from "@/lib/platform/errors";
 import type { DataTableColumn } from "@/lib/table/columns";
+import { parseTablePageSize } from "@/lib/table/pagination";
 import {
   getTableDateRangeFilter,
   getTableListFilter,
@@ -45,6 +47,7 @@ import {
 } from "@/lib/table/query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
+const DEFAULT_PAGE_SIZE = 20;
 
 const STATUS_VALUES = [
   "DRAFT",
@@ -206,6 +209,7 @@ export default async function HiringVacanciesPage({
     },
   ];
   const tableQuery = parseTableQuery(params, columns);
+  const pageSize = parseTablePageSize(params.pageSize, DEFAULT_PAGE_SIZE);
   const q = firstSearchParam(params.q)?.slice(0, 100);
   const cursor = firstSearchParam(params.cursor);
   const history = parseHistoryParam(params.history);
@@ -233,7 +237,7 @@ export default async function HiringVacanciesPage({
       ? { sort: `${tableQuery.sort.key}:${tableQuery.sort.direction}` }
       : {}),
     ...(cursor ? { cursor } : {}),
-    limit: 20,
+    limit: pageSize,
   };
   let result: Awaited<ReturnType<typeof listVacancies>>;
   let invalidCursor = false;
@@ -259,6 +263,9 @@ export default async function HiringVacanciesPage({
   const effectiveCursor = invalidCursor ? null : (cursor ?? null);
   const searchBase = tableQueryParams(tableQuery);
   if (q) searchBase.set("q", q);
+  if (pageSize !== DEFAULT_PAGE_SIZE) {
+    searchBase.set("pageSize", String(pageSize));
+  }
   function hrefFor(cursorValue: string | null, historyValue: string[]) {
     const search = new URLSearchParams(searchBase);
     if (cursorValue) search.set("cursor", cursorValue);
@@ -317,40 +324,52 @@ export default async function HiringVacanciesPage({
           placeholder: t("vacancies.searchPlaceholder"),
         }}
       />
-      {nextHref || previousHref ? (
-        <Pagination className="mx-0 w-full justify-between">
-          <PaginationContent className="w-full justify-between">
-            <PaginationItem>
-              {previousHref ? (
-                <PaginationPrevious
-                  href={previousHref}
-                  text={tAll("common.previous")}
-                  variant="ghost"
-                  size="sm"
-                />
-              ) : null}
-            </PaginationItem>
-            <PaginationItem>
-              <PaginationLink
-                href={currentHref}
-                isActive
-                aria-label={tAll("common.pageNumber", { page: currentPage })}
-              >
-                {currentPage}
-              </PaginationLink>
-            </PaginationItem>
-            <PaginationItem>
-              {nextHref ? (
-                <PaginationNext
-                  href={nextHref}
-                  text={tAll("common.next")}
-                  variant="ghost"
-                  size="sm"
-                />
-              ) : null}
-            </PaginationItem>
-          </PaginationContent>
-        </Pagination>
+      {result.data.length > 0 || nextHref || previousHref ? (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <PageSizeSelector
+            pageSize={pageSize}
+            defaultPageSize={DEFAULT_PAGE_SIZE}
+            basePath="/hiring/vacancies"
+            baseSearch={searchBase.toString()}
+          />
+          {nextHref || previousHref ? (
+            <Pagination className="mx-0 w-auto justify-start sm:justify-end">
+              <PaginationContent>
+                <PaginationItem>
+                  {previousHref ? (
+                    <PaginationPrevious
+                      href={previousHref}
+                      text={tAll("common.previous")}
+                      variant="ghost"
+                      size="sm"
+                    />
+                  ) : null}
+                </PaginationItem>
+                <PaginationItem>
+                  <PaginationLink
+                    href={currentHref}
+                    isActive
+                    aria-label={tAll("common.pageNumber", {
+                      page: currentPage,
+                    })}
+                  >
+                    {currentPage}
+                  </PaginationLink>
+                </PaginationItem>
+                <PaginationItem>
+                  {nextHref ? (
+                    <PaginationNext
+                      href={nextHref}
+                      text={tAll("common.next")}
+                      variant="ghost"
+                      size="sm"
+                    />
+                  ) : null}
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

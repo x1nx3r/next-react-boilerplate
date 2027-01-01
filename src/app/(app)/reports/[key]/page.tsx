@@ -19,6 +19,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { PageHeader } from "@/components/common/page-header";
+import { PageSizeSelector } from "@/components/data-table/page-size-selector";
 import {
   Pagination,
   PaginationContent,
@@ -34,6 +35,7 @@ import {
   formatDateTime,
   parseReportFiltersFromSearchParams,
   parseReportPageFromSearchParams,
+  parseReportPageSizeFromSearchParams,
   reportHref,
   reportPageHref,
   reportViewHref,
@@ -91,8 +93,10 @@ export default async function ReportDetailPage({
   }
   const parsed = parseReportFiltersFromSearchParams(rawSearch);
   const pageParsed = parseReportPageFromSearchParams(rawSearch);
+  const pageSizeParsed = parseReportPageSizeFromSearchParams(rawSearch);
   const requestedPage = pageParsed.page;
-  const requestedOffset = (requestedPage - 1) * REPORT_DEFAULT_PAGE_SIZE;
+  const requestedPageSize = pageSizeParsed.pageSize;
+  const requestedOffset = (requestedPage - 1) * requestedPageSize;
   const [tRaw, tAllRaw, locale, timezone, views] = await Promise.all([
     getTranslations("reports"),
     getTranslations(),
@@ -111,7 +115,8 @@ export default async function ReportDetailPage({
     ? { ...coerceFilterRecord(appliedView.filters), ...parsed.filters }
     : parsed.filters;
   let result: ReportResult | null = null;
-  let errorCode: string | null = parsed.error ?? pageParsed.error;
+  let errorCode: string | null =
+    parsed.error ?? pageParsed.error ?? pageSizeParsed.error;
   const hasTableQuery = hasReportTableQuery(rawSearch);
   if (!errorCode) {
     try {
@@ -119,9 +124,12 @@ export default async function ReportDetailPage({
         pagination?: { limit: number; offset: number };
         tableQuery?: typeof rawSearch;
       } = {};
-      if (requestedOffset > 0) {
+      if (
+        requestedOffset > 0 ||
+        requestedPageSize !== REPORT_DEFAULT_PAGE_SIZE
+      ) {
         runOptions.pagination = {
-          limit: REPORT_DEFAULT_PAGE_SIZE,
+          limit: requestedPageSize,
           offset: requestedOffset,
         };
       }
@@ -198,7 +206,7 @@ export default async function ReportDetailPage({
   const hasActiveFilters =
     Object.keys(mergedFilters).length > 0 ||
     hasActiveTableFilters(tableQueryState);
-  const pageSize = result?.limit ?? REPORT_DEFAULT_PAGE_SIZE;
+  const pageSize = result?.limit ?? requestedPageSize;
   const pageOffset = result?.offset ?? requestedOffset;
   const currentPage = Math.floor(pageOffset / pageSize) + 1;
   const nextOffset =
@@ -218,6 +226,7 @@ export default async function ReportDetailPage({
           parsed.viewId,
           currentPage - 1,
           tableParams,
+          pageSize,
         ) as Route)
       : null;
   const nextHref = hasNextPage
@@ -227,6 +236,7 @@ export default async function ReportDetailPage({
         parsed.viewId,
         currentPage + 1,
         tableParams,
+        pageSize,
       ) as Route)
     : null;
   const currentHref = reportPageHref(
@@ -235,7 +245,11 @@ export default async function ReportDetailPage({
     parsed.viewId,
     currentPage,
     tableParams,
+    pageSize,
   ) as Route;
+  const pageSizeBaseSearch = currentHref.includes("?")
+    ? currentHref.slice(currentHref.indexOf("?") + 1)
+    : "";
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -440,46 +454,54 @@ export default async function ReportDetailPage({
             resultCount={result.total}
             translate={tAll}
           />
-          {currentPage > 1 || hasNextPage ? (
-            <Pagination
-              className="mx-0 w-auto justify-start sm:justify-end"
-              aria-label={tAll("common.pagination")}
-            >
-              <PaginationContent>
-                {previousHref ? (
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <PageSizeSelector
+              pageSize={pageSize}
+              defaultPageSize={REPORT_DEFAULT_PAGE_SIZE}
+              basePath={reportHref(definition.key)}
+              baseSearch={pageSizeBaseSearch}
+            />
+            {currentPage > 1 || hasNextPage ? (
+              <Pagination
+                className="mx-0 w-auto justify-start sm:justify-end"
+                aria-label={tAll("common.pagination")}
+              >
+                <PaginationContent>
+                  {previousHref ? (
+                    <PaginationItem>
+                      <PaginationPrevious
+                        href={previousHref}
+                        text={tAll("common.previous")}
+                        variant="ghost"
+                        size="sm"
+                      />
+                    </PaginationItem>
+                  ) : null}
                   <PaginationItem>
-                    <PaginationPrevious
-                      href={previousHref}
-                      text={tAll("common.previous")}
-                      variant="ghost"
-                      size="sm"
-                    />
+                    <PaginationLink
+                      href={currentHref}
+                      isActive
+                      aria-label={tAll("common.pageNumber", {
+                        page: currentPage,
+                      })}
+                    >
+                      {currentPage}
+                    </PaginationLink>
                   </PaginationItem>
-                ) : null}
-                <PaginationItem>
-                  <PaginationLink
-                    href={currentHref}
-                    isActive
-                    aria-label={tAll("common.pageNumber", {
-                      page: currentPage,
-                    })}
-                  >
-                    {currentPage}
-                  </PaginationLink>
-                </PaginationItem>
-                {nextHref ? (
-                  <PaginationItem>
-                    <PaginationNext
-                      href={nextHref}
-                      text={tAll("common.next")}
-                      variant="ghost"
-                      size="sm"
-                    />
-                  </PaginationItem>
-                ) : null}
-              </PaginationContent>
-            </Pagination>
-          ) : null}
+                  {nextHref ? (
+                    <PaginationItem>
+                      <PaginationNext
+                        href={nextHref}
+                        text={tAll("common.next")}
+                        variant="ghost"
+                        size="sm"
+                      />
+                    </PaginationItem>
+                  ) : null}
+                </PaginationContent>
+              </Pagination>
+            ) : null}
+          </div>
         </>
       ) : null}
       {result && result.rows.length === 0 ? (

@@ -116,4 +116,26 @@ describe("notifications pagination helpers", () => {
     );
     expect(url.searchParams.get("history")).toBe("_,cursor-prev");
   });
+
+  it("preserves a custom page size in notification links", () => {
+    const href = buildNotificationsHref({
+      unreadOnly: true,
+      cursor: "next",
+      history: ["_"],
+      pageSize: 10,
+    });
+    const url = new URL(href, "http://localhost");
+    expect(url.searchParams.get("pageSize")).toBe("10");
+    expect(
+      new URL(
+        buildNotificationsHref({
+          unreadOnly: false,
+          cursor: null,
+          history: [],
+          pageSize: 50,
+        }),
+        "http://localhost",
+      ).searchParams.has("pageSize"),
+    ).toBe(false);
+  });
 });

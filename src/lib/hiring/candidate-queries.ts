@@ -13,6 +13,7 @@ import {
   type CandidateView,
 } from "@/lib/hiring/candidates";
 import { parseCursorParam, parseDateParam } from "@/lib/hiring/schemas";
+import { TABLE_PAGE_SIZE_MAX } from "@/lib/table/pagination";
 function resolveLimit(value: number | undefined): number {
   if (value === undefined) return 20;
   if (!Number.isFinite(value) || Math.trunc(value) < 1) {
@@ -20,7 +21,7 @@ function resolveLimit(value: number | undefined): number {
       limit: "must_be_positive_integer",
     });
   }
-  return Math.min(Math.trunc(value), 100);
+  return Math.min(Math.trunc(value), TABLE_PAGE_SIZE_MAX);
 }
 function parseDateFilter(
   value: string | Date | undefined,

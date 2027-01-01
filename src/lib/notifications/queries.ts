@@ -2,6 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { ActorContext } from "@/lib/identity/actor-core";
 import { getPlatformPrisma } from "@/lib/platform/db";
 import { domainError } from "@/lib/platform/errors";
+import { TABLE_PAGE_SIZE_MAX } from "@/lib/table/pagination";
 
 export type ListNotificationsOptions = {
   unreadOnly?: boolean;
@@ -48,7 +49,7 @@ export async function listNotifications(
 ) {
   requireActorIdentity(actor);
   const db = tx ?? getPlatformPrisma();
-  const limit = Math.min(Math.max(options.limit ?? 20, 1), 100);
+  const limit = Math.min(Math.max(options.limit ?? 20, 1), TABLE_PAGE_SIZE_MAX);
   const where: Prisma.NotificationMessageWhereInput = {
     tenantId: actor.tenantId,
     userId: actor.userId,

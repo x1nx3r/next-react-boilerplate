@@ -43,10 +43,11 @@ import {
   runReportAllRows,
 } from "@/lib/reporting/queries";
 import { renderArtifactForFormat } from "@/lib/reporting/render";
+import { TABLE_PAGE_SIZE_MAX } from "@/lib/table/pagination";
 type DbClient = PrismaClient | Prisma.TransactionClient;
 type FilterInput = Record<string, unknown>;
 const DEFAULT_LIMIT = 20;
-const MAX_LIMIT = 100;
+const MAX_LIMIT = TABLE_PAGE_SIZE_MAX;
 const DEFAULT_EXPORT_RETENTION_HOURS = 24;
 const EXPORT_CLAIM_LEASE_MS = 10 * 60 * 1000;
 export type ExportJobSummary = {

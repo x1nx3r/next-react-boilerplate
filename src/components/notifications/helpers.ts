@@ -1,3 +1,5 @@
+import { TABLE_PAGE_SIZE_PARAM } from "@/lib/table/pagination";
+
 const UNREAD_BADGE_CAP = 99;
 const CURSOR_HISTORY_ROOT = "_";
 const MAX_CURSOR_HISTORY = 50;
@@ -64,16 +66,21 @@ export function buildNotificationsHref({
   unreadOnly,
   cursor,
   history,
+  pageSize,
 }: {
   unreadOnly: boolean;
   cursor: string | null;
   history: readonly string[];
+  pageSize?: number;
 }): string {
   const search = new URLSearchParams();
   if (unreadOnly) search.set("unreadOnly", "1");
   if (cursor) search.set("cursor", cursor);
   const encodedHistory = encodeCursorHistory(history);
   if (encodedHistory) search.set("history", encodedHistory);
+  if (pageSize !== undefined && pageSize !== NOTIFICATIONS_PAGE_SIZE) {
+    search.set(TABLE_PAGE_SIZE_PARAM, String(pageSize));
+  }
   const query = search.toString();
   return query ? `/notifications?${query}` : "/notifications";
 }

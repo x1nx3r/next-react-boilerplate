@@ -17,6 +17,7 @@ import {
 } from "@/lib/hiring/schemas";
 import { normalizePipelineConfig } from "@/lib/hiring/state";
 import { serializeVacancy, type VacancyView } from "@/lib/hiring/vacancies";
+import { TABLE_PAGE_SIZE_MAX } from "@/lib/table/pagination";
 const VACANCY_STATUSES = [
   "DRAFT",
   "OPEN",
@@ -32,7 +33,7 @@ function resolveLimit(value: number | undefined): number {
       limit: "must_be_positive_integer",
     });
   }
-  return Math.min(Math.trunc(value), 100);
+  return Math.min(Math.trunc(value), TABLE_PAGE_SIZE_MAX);
 }
 function parseVacancySort(
   raw: string | undefined,

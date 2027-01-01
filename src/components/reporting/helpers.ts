@@ -1,5 +1,9 @@
 import { APP_TIME_ZONE } from "@/lib/platform/datetime";
 import { sharedActionErrorKey } from "@/lib/platform/error-message-keys";
+import {
+  REPORT_DEFAULT_PAGE_SIZE,
+  REPORT_MAX_PAGE_SIZE,
+} from "@/lib/reporting/pagination";
 import type { ReportCatalogEntry, ReportColumn } from "@/lib/reporting/types";
 export type TranslateFn = (
   key: string,
@@ -77,7 +81,7 @@ export function parseReportFiltersFromSearchParams(
       viewId = trimmed.length > 0 ? trimmed : null;
       continue;
     }
-    if (key === "page") continue;
+    if (key === "page" || key === "pageSize") continue;
     if (key === "sort" || key.startsWith("f.")) continue;
     if (isPrototypeKey(key)) {
       error = "VALIDATION_FAILED";
@@ -178,17 +182,46 @@ export function parseReportPageFromSearchParams(
   }
   return { page, error: null };
 }
+export function parseReportPageSizeFromSearchParams(
+  params: Record<string, SearchParamValue>,
+): { pageSize: number; error: string | null } {
+  const raw = readFirst(params.pageSize);
+  if (raw === undefined || raw.trim().length === 0) {
+    return { pageSize: REPORT_DEFAULT_PAGE_SIZE, error: null };
+  }
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return { pageSize: REPORT_DEFAULT_PAGE_SIZE, error: "VALIDATION_FAILED" };
+  }
+  const pageSize = Number(trimmed);
+  if (
+    !Number.isSafeInteger(pageSize) ||
+    pageSize < 1 ||
+    pageSize > REPORT_MAX_PAGE_SIZE
+  ) {
+    return { pageSize: REPORT_DEFAULT_PAGE_SIZE, error: "VALIDATION_FAILED" };
+  }
+  return { pageSize, error: null };
+}
 export function reportPageHref(
   reportKey: string,
   filters: Record<string, string | number | boolean>,
   viewId?: string | null,
   page = 1,
   tableParams?: URLSearchParams,
+  pageSize?: number,
 ): string {
   const search = new URLSearchParams();
   if (viewId) search.set("view", viewId);
   for (const key of Object.keys(filters).sort()) {
-    if (isPrototypeKey(key) || key === "view" || key === "page") continue;
+    if (
+      isPrototypeKey(key) ||
+      key === "view" ||
+      key === "page" ||
+      key === "pageSize"
+    ) {
+      continue;
+    }
     const value = filters[key];
     if (value === undefined || value === null) continue;
     if (typeof value === "string" && value.trim().length === 0) continue;
@@ -196,9 +229,17 @@ export function reportPageHref(
   }
   if (tableParams) {
     for (const [key, value] of tableParams.entries()) {
-      if (key === "view" || key === "page") continue;
+      if (key === "view" || key === "page" || key === "pageSize") continue;
       search.append(key, value);
     }
+  }
+  if (
+    pageSize !== undefined &&
+    pageSize !== REPORT_DEFAULT_PAGE_SIZE &&
+    pageSize >= 1 &&
+    pageSize <= REPORT_MAX_PAGE_SIZE
+  ) {
+    search.set("pageSize", String(pageSize));
   }
   if (page > 1) search.set("page", String(page));
   const query = search.toString();

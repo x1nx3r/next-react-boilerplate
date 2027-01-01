@@ -154,9 +154,9 @@ describe("identity user schemas", () => {
       cursor: "abc",
       limit: 20,
     });
-    expect(normalizeUserListFilters({ limit: "500" })).toEqual({
+    expect(normalizeUserListFilters({ limit: "250" })).toEqual({
       search: "",
-      limit: 100,
+      limit: 200,
     });
     expect(normalizeUserListFilters({ cursor: "", limit: "bad" })).toEqual({
       search: "",

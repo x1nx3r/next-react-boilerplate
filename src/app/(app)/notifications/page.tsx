@@ -3,6 +3,7 @@ import type { Route } from "next";
 import { BellOff01Icon } from "@x1nx3r/altics-react-icons";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/common/page-header";
+import { PageSizeSelector } from "@/components/data-table/page-size-selector";
 import { MarkAllReadButton } from "@/components/notifications/mark-all-read-button";
 import { NotificationFeed } from "@/components/notifications/notification-feed";
 import {
@@ -34,6 +35,7 @@ import {
 } from "@/components/ui/empty";
 import { requireActor } from "@/lib/identity/actor";
 import { listNotifications } from "@/lib/notifications/queries";
+import { parseTablePageSize } from "@/lib/table/pagination";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -44,6 +46,7 @@ export default async function NotificationsPage({
 }) {
   const [actor, params] = await Promise.all([requireActor(), searchParams]);
   const unreadOnly = parseUnreadOnlyParam(params.unreadOnly);
+  const pageSize = parseTablePageSize(params.pageSize, NOTIFICATIONS_PAGE_SIZE);
   const rawCursor = firstSearchParam(params.cursor).slice(0, 200) || null;
   const history = parseCursorHistory(firstSearchParam(params.history));
   const [t, tCommon, locale, unreadCount, result] = await Promise.all([
@@ -53,7 +56,7 @@ export default async function NotificationsPage({
     getUnreadNotificationCount(actor),
     listNotifications(actor, {
       unreadOnly,
-      limit: NOTIFICATIONS_PAGE_SIZE,
+      limit: pageSize,
       cursor: rawCursor ?? undefined,
     }),
   ]);
@@ -63,6 +66,7 @@ export default async function NotificationsPage({
         unreadOnly,
         cursor: result.nextCursor,
         history: pushCursorHistory(history, rawCursor),
+        pageSize,
       })
     : null;
   const previous = popCursorHistory(history);
@@ -72,6 +76,7 @@ export default async function NotificationsPage({
           unreadOnly,
           cursor: previous.cursor,
           history: previous.history,
+          pageSize,
         })
       : null;
   const currentPage = history.length + 1;
@@ -79,17 +84,21 @@ export default async function NotificationsPage({
     unreadOnly,
     cursor: rawCursor,
     history,
+    pageSize,
   });
   const allHref = buildNotificationsHref({
     unreadOnly: false,
     cursor: null,
     history: [],
+    pageSize,
   });
   const unreadHref = buildNotificationsHref({
     unreadOnly: true,
     cursor: null,
     history: [],
+    pageSize,
   });
+  const pageSizeBaseSearch = unreadOnly ? "unreadOnly=1" : "";
 
   return (
     <div className="flex flex-col gap-6">
@@ -175,9 +184,17 @@ export default async function NotificationsPage({
             }}
           />
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">
-              {t("showing", { count: notifications.length })}
-            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm text-muted-foreground">
+                {t("showing", { count: notifications.length })}
+              </p>
+              <PageSizeSelector
+                pageSize={pageSize}
+                defaultPageSize={NOTIFICATIONS_PAGE_SIZE}
+                basePath="/notifications"
+                baseSearch={pageSizeBaseSearch}
+              />
+            </div>
             <Pagination className="mx-0 w-auto justify-start sm:justify-end">
               <PaginationContent>
                 <PaginationItem>
